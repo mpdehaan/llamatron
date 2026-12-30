@@ -25,7 +25,7 @@ solo, a breakdown and a double last chorus.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="annandale"></a>
 ## Jazz-Rock: `annandale.yml`
@@ -39,7 +39,7 @@ the verse.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="gain_distance_pedestrian"></a>
 ## Funky Hard Rock: `gain_distance_pedestrian.yml`
@@ -53,7 +53,7 @@ and I.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="green_men"></a>
 ## Pop-Punk Strumming: `green_men.yml`
@@ -66,7 +66,7 @@ on IV I V I.
 
 | FluidSynth | style | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="know_your_slang"></a>
 ## Indie Rock: `know_your_slang.yml`
@@ -79,7 +79,7 @@ is faster, with a jangling electric guitar.
 
 | FluidSynth | chords | style | ties | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="not_werewolves"></a>
 ## Outlaw Piano Rock: `not_werewolves.yml`
@@ -93,7 +93,7 @@ on vi.
 
 | FluidSynth | chords | ties | tempo changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="spot_over_there"></a>
 ## Power-Pop: `spot_over_there.yml`
@@ -106,7 +106,7 @@ and the last chorus are a minor third higher.
 
 | FluidSynth | chords | style | ties | key changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="training_montage"></a>
 ## Arena-Rock: `training_montage.yml`
@@ -120,7 +120,7 @@ last chorus.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="volcano"></a>
 ## Guitar Showpiece: `volcano.yml`
@@ -134,7 +134,7 @@ tapped arpeggios. The opening run returns at the end.
 
 | FluidSynth | chords | arps | ratchets | ties | tempo changes |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#timing) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="why_say_it_again"></a>
 ## New Wave: `why_say_it_again.yml`
@@ -148,4 +148,4 @@ scratching guitar ends it.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |

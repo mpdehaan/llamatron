@@ -91,8 +91,6 @@ pub enum Role {
     PartOnScreen,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
-    /// The arc under the place where two tied steps of a note meet.
-    Tie,
     /// The line from the end of a note to the start of the one it glides into.
     Glide,
     /// A sign in a circle at a corner of a note's bar, for one of the note's settings.
@@ -188,14 +186,22 @@ pub struct CellSpan {
     pub width: u32,
 }
 
+/// The slanted lines that cut a note's bar into even parts, from the bar's left over a width in dots.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BarCuts {
+    pub count: u32,
+    pub width: u32,
+}
+
 /// How a note's bar is drawn: how dark it is, from 0, the glass, to 100, the ink; whether it is filled with dots; and
-/// how many slanted lines cut it into even parts.
+/// its cuts.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BarLook {
     pub darkness: u32,
     pub is_dotted: bool,
-    pub cuts: u32,
+    pub cuts: BarCuts,
 }
 
 /// The sign in a circle at a corner of a note's bar, by the setting it stands for.

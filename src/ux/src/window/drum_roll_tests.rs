@@ -251,15 +251,15 @@ fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
     }
 }
 
-/// The line under the Roll says no gate of a drum whose hit rings out on its own, and that a step its note is tied onto
-/// is empty, as it is drawn; the drum played by voices has both.
+/// The line under the Roll says no gate of a drum whose hit rings out on its own; of the drum played by voices it says
+/// how long the whole note is, and that a step inside a note is empty.
 #[test]
 fn the_line_under_a_drum_voice_roll_says_a_notes_length_only_where_its_drum_plays_it() {
     for (name, key, line) in [
         (HIT_BEAT, Key::Left, "Step 1: C1"),
         (HIT_BEAT, Key::Right, "Step 6: empty"),
-        (VOICED_BEAT, Key::Left, "Step 1: C1, gate 1/16"),
-        (VOICED_BEAT, Key::Left, "Step 2: tie, holding the note before it"),
+        (VOICED_BEAT, Key::Left, "Step 1: C1, gate 1/8"),
+        (VOICED_BEAT, Key::Left, "Step 2: empty"),
     ] {
         let mut reader = UiDescriptionReader::of(on_roll(name));
         let is_said = |reader: &UiDescriptionReader| {

@@ -5,14 +5,14 @@ description: |-
 
   Tie demo: an original piece, warm, slow and nostalgic, like the theme of a 1980s television
   special played on synthesizers, in the spirit of late-1990s downtempo records, whose chords
-  are drawn with the Tie row rather than with gates.
+  are drawn as long as they sound rather than with gates.
   Run it with: llamatron examples/learning/08_tie.yml
 
   It's in D Mixolydian, so the home chord carries a flat seventh, and the same four chords run
   underneath everything: I for six beats, IV for two, v for three and the flat VII for five. The
-  pad draws those chords with the Tie row rather than with gates, which lets a chord last longer
+  pad draws those chords as long as they sound rather than with gates, which lets a chord last longer
   than one step without working out its length, and the ending holds one chord for five bars the
-  same way, over a bass note drawn with ties alone, longer than any gate could make it. The bells play the same chords
+  same way, over a bass note drawn as long, longer than any gate could make it. The bells play the same chords
   through gates, which the arpeggiator then spreads out.
 
   Things come in one at a time and go out again. The pad swells in on its own, each chord

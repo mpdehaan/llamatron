@@ -22,7 +22,7 @@ calm part for harp and strings comes before it returns.
 
 | FluidSynth | chords | arps | ties | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="four_wheels_g"></a>
 ## Eighties Synth Film Theme: `four_wheels_g.yml`
@@ -35,7 +35,7 @@ marimba plays the second part, and bells play a slow theme.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="get_the_traps_egon"></a>
 ## Spooky Funk Film Theme: `get_the_traps_egon.yml`
@@ -48,7 +48,7 @@ tune, the middle is on IV and V, and ghostly whistles play over the drums.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="space_tv"></a>
 ## Symphonic Space Theme: `space_tv.yml`
@@ -61,7 +61,7 @@ strings play the second theme, and the horns play the bridge.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="strange_woodworking"></a>
 ## Analog-Synth Score: `strange_woodworking.yml`
@@ -74,7 +74,7 @@ iv v.
 
 | FluidSynth | chords | arps | ties | velocity |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#velocity) |
 
 <a id="tumbleweeds"></a>
 ## Italian Western Theme: `tumbleweeds.yml`
@@ -88,7 +88,7 @@ bell.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="very_large_mammals"></a>
 ## Boogie-Woogie Film Tune: `very_large_mammals.yml`
@@ -101,4 +101,4 @@ calliope.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |

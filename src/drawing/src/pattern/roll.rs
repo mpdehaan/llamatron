@@ -412,7 +412,8 @@ fn covered_cell(roll: &Roll<'_>, at: &RollStep, note: &RollNote) -> RollCell {
     let RollStep { pitch, step, cursor_step, default_velocity } = *at;
     let start = note.first_step();
     let settings = NoteSettings::from_step(roll, start, default_velocity);
-    let is_tied = step != start && roll.is_tied_to_previous(step);
+    let covering =
+        CoveringNote { start, settings, repeats_in_first_step: roll.is_long_by_ties(start) };
     let dots = note_dots(note, step);
     let kind = if roll.pitch_of(start) != Some(pitch) {
         CellKind::Ghost
@@ -425,5 +426,5 @@ fn covered_cell(roll: &Roll<'_>, at: &RollStep, note: &RollNote) -> RollCell {
     let is_marked = start == step && kind != CellKind::Ghost && has_room;
     let mark = if is_marked { note_mark(roll, start) } else { None };
     let selected = cursor_step == Some(step);
-    RollCell { kind, mark, note: Some(CoveringNote { start, settings, is_tied }), dots, selected }
+    RollCell { kind, mark, note: Some(covering), dots, selected }
 }

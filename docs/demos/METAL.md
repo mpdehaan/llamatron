@@ -18,7 +18,7 @@ and the tune end it.
 
 | FluidSynth | chords | ties | tempo changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="loud_complaint"></a>
 ## Fast Heavy Metal: `loud_complaint.yml`
@@ -32,4 +32,4 @@ twin-guitar tune, two solos and a breakdown.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |

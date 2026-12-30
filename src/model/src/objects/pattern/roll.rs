@@ -586,10 +586,8 @@ impl<'a> Roll<'a> {
         pitch.rem_euclid(self.context.per_octave) == 0
     }
 
-    /// Whether a step is tied to the one before it, so that the note there goes on sounding through it.
-    pub fn is_tied_to_previous(&self, step: usize) -> bool {
-        self.plays_lengths()
-            && value(self.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true)
+    pub fn is_long_by_ties(&self, start: usize) -> bool {
+        self.plays_lengths() && notes::is_tied(self.pattern, start)
     }
 
     /// The notes that glide into the next one, which is of another pitch, each pair as the steps they start on with the

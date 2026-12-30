@@ -1172,8 +1172,7 @@
   stroke: var(--glass-backlight);
 }
 
-/* The arc under two tied steps of a note, and the line from a note to the one it glides into. */
-.drawing-shapes .role-Tie,
+/* The line from a note to the one it glides into. */
 .drawing-shapes .role-Glide {
   stroke: var(--glass-ink);
   stroke-width: var(--note-curve);

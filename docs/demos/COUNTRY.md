@@ -17,4 +17,4 @@ claps and a kick.
 
 | FluidSynth | chords | style | ties | key changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |

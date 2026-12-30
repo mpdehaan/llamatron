@@ -5,7 +5,7 @@
 // cuts of a repeated note; and the signs in circles at its corners. Its lengths are in the layer's dots; the signs are
 // in a layer of their own, measured in the glass's pixels, so that they are round.
 import { ICON_DRAWINGS } from '../icons';
-import type { CornerSign, DotArea, Primitive } from '../generated/descriptions';
+import type { BarCuts, CornerSign, DotArea, Primitive } from '../generated/descriptions';
 import { CornerSignValues, IconValues, RoleValues } from '../generated/descriptions';
 import { NOTE_DOTS } from './NoteFills';
 import { HALF } from './sheet';
@@ -22,10 +22,11 @@ const PERCENT = 100;
 type BarShown = Extract<Primitive, { kind: 'Bar' }>;
 export type CornerShown = Extract<Primitive, { kind: 'Corner' }>;
 
-/** The cuts of a bar, evenly along it, each leaning to the right. */
-function Cuts({ area, cuts, isOnInk }: { area: DotArea; cuts: number; isOnInk: boolean }) {
-  const { left, top, width, height } = area;
-  const middles = Array.from({ length: cuts }, (_, at) => left + (width * (at + 1)) / (cuts + 1));
+/** The cuts of a bar, evenly along the width that they divide, each leaning to the right. */
+function Cuts({ area, cuts, isOnInk }: { area: DotArea; cuts: BarCuts; isOnInk: boolean }) {
+  const { left, top, height } = area;
+  const { count, width } = cuts;
+  const middles = Array.from({ length: count }, (_, at) => left + (width * (at + 1)) / (count + 1));
   return (
     <>
       {middles.map((middle) => (

@@ -27,7 +27,7 @@ Described in [Tutorial Demos](TUTORIAL.md#velocity_ramp).
 
 | FluidSynth | chords | ties | velocity |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#velocity) |
 
 <a id="voice_leading"></a>
 ## Voice Leading: `05_voice_leading.yml`
@@ -38,4 +38,4 @@ Described in [Tutorial Demos](TUTORIAL.md#voice_leading).
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |

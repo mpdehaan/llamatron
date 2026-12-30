@@ -40,4 +40,4 @@ beat. Some verses are in stop time, and the guitar has two choruses.
 
 | FluidSynth | ties | grooves |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |

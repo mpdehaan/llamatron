@@ -572,12 +572,12 @@ impl CellKind {
 }
 
 /// The note that covers a cell of the piano roll: the step it starts on, what its bar tells of its settings, and
-/// whether the cell's step is tied to the one before it.
+/// whether its ratchet repeats in its first step alone, as it does where ties make the note long.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct CoveringNote {
     pub start: usize,
     pub settings: NoteSettings,
-    pub is_tied: bool,
+    pub repeats_in_first_step: bool,
 }
 
 /// A cell of the piano roll: what it contains, the mark on a note's first cell, the note on it, how many dots across of

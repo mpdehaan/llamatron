@@ -168,8 +168,9 @@ impl StepGrid {
         }
         for (line, part) in &placed {
             let hits = self.placed_hits(part, *line);
-            let bar =
-                |(area, settings): &(DotArea, NoteSettings)| note_bar(*area, settings, Role::Note);
+            let bar = |(area, settings): &(DotArea, NoteSettings)| {
+                note_bar(*area, area.width, settings, Role::Note)
+            };
             drawing.primitives.extend(hits.iter().map(bar));
             let cursor = part.cursor_down(*line);
             let frame = cursor.map(|down| self.cursor_frame(part, down));

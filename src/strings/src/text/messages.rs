@@ -76,7 +76,6 @@ pub const MSG_DESCRIBE_EMPTY: &str = "Step {step}: empty";
 pub const MSG_DESCRIBE_HIT: &str = "Step {step}: {sound}, velocity {velocity}";
 pub const MSG_HIT_VELOCITY_TITLE: &str = "Velocity";
 pub const MSG_HIT_CHANCE_TITLE: &str = "Probability, in percent";
-pub const MSG_DESCRIBE_TIED: &str = "Step {step}: tie, holding the note before it";
 pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}{under}{gate}{chord}";
 /// The chord that another track plays under a step, where the step's note is one of its notes.
 pub const MSG_DESCRIBE_CHORD_UNDER: &str = ", in the chord {chord}";
@@ -95,7 +94,6 @@ pub const MSG_LISTENING_TO_INSTRUMENT: &str = "listening to ({name}); L stops";
 pub const MSG_MIDI_CC_TITLE: &str = "MIDI CC";
 pub const MSG_LATENCY_PROMPT: &str = "Latency in milliseconds ({lowest} to {highest})";
 pub const MSG_GRABBED_SOUND: &str = "the grabbed note";
-pub const MSG_DESCRIBE_GATE_OVERRIDDEN: &str = " (the ties after it override it)";
 pub const MSG_IN_SCALE: &str = " in {scale}";
 pub const MSG_DEGREE_WITHOUT_SCALE: &str = "degree {degree}, no scale";
 pub const MSG_MANIPULATE_TITLE: &str = "Manipulate";

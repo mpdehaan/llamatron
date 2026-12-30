@@ -234,7 +234,8 @@ cursor came to it.
 
 ### Drawing
 
-Each note is a bar, darker the harder it plays. A note with no velocity of its
+Each note is one bar from its start to its end, as long as you draw it, and
+darker the harder it plays. A note with no velocity of its
 own is as dark as the song's Default velocity. A note shorter than a step fills
 part of the cell. A note goes on for as long as it sounds, also where a later note starts
 on another row before it ends. A later note on the same row ends it. Each note
@@ -257,9 +258,9 @@ moment playing. The line sweeps right to left where the pattern plays
 backward. In a direction that chooses its steps as it plays, such as
 brownian, the line jumps to each step played and sweeps it left to right.
 
-Drawing a note inside a note held by [ties](#ties) splits the held note, whose
-rest goes on after the new note. A long note with no ties ends where the new
-note starts. Where another note has started between the two, the long note
+Drawing a note inside a long note splits the long note, whose rest goes on after
+the new note. A dotted note, or one made longer past a later note, ends where
+the new note starts instead. Where another note has started between the two, the long note
 sounds on under both. A new note takes away every note that starts on a step it
 covers, on any row. Drawing on the step a chord starts on moves the chord to the
 new row.
@@ -279,7 +280,6 @@ you let the button go. A chord's note that has no row shows only then.
 | `k` in a circle at the upper right | A note with keyswitches |
 | Dice in a circle at the lower right | A note that uses a [draw](DRAWS.md) |
 | A bar of dots | A note with a Probability under 100 |
-| An arc under two bars | A [tie](#ties), with one bar a step |
 | A curved line to the next note | A glide |
 | Slanted cuts | A ratchet, one part a repeat |
 
@@ -505,26 +505,10 @@ These are the settings of a note. Its chord is in the
 
 | Setting | What it does |
 | --- | --- |
-| Dot | Makes the note's length dotted or a triplet, shown as `d` and `t` in the box |
-| Tie | Joins the note to the next step. See [Ties](#ties). |
+| Dot | Makes the note's length dotted or a triplet, shown as `d` and `t` in the box. It does nothing on a note drawn longer than a step. |
 | Glide | Slides into the next note, on a synth with glide on. See [Glide and Probability](#glide-and-probability). |
-| Ratchet | Repeats the note 1 to 16 times within the step |
+| Ratchet | Repeats the note 1 to 16 times within the step. On a note drawn longer than a step, the last repeat sounds to the note's end. |
 | Ratchet Offset | Moves each repeat along the scale by this much, from -24 to 24. In a drum pattern it moves by semitones. |
-
-### Ties
-
-A tie holds a note through the next step. A sixteenth note followed by three
-ties is a quarter note. In the box Timing, a tie is on the empty step itself, so
-that a note can have several.
-
-| When | What happens |
-| --- | --- |
-| A note has ties and a length of its own | The ties set its length |
-| A tie follows a rest, or a note dropped by probability | It is silent |
-| The pattern has a play direction | The tie holds the note that played just before it |
-| The first step is a tie | It holds the last note of the previous repeat. It is silent the first time. |
-| A tie follows a chord | It holds the whole chord |
-| A tie follows a ratchet | It holds the last repeat |
 
 ### Glide and Probability
 

@@ -32,7 +32,7 @@ takes away rumble under 20 Hz and what lies over 20 kHz.
 
 | Synth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../SYNTHS.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="dangerous_to_go_alone"></a>
 ## Adventure Game Themes: `dangerous_to_go_alone.yml`
@@ -46,7 +46,7 @@ instrument.
 
 | FluidSynth | chords | ties | key changes | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
 
 <a id="fang_removal"></a>
 ## Gothic Stage Theme: `fang_removal.yml`
@@ -59,7 +59,7 @@ square plays fast arpeggios. The chords fall from i to VII, VI and a major V.
 
 | FluidSynth | chords | arps | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="in_another_castle"></a>
 ## Platform Game Themes: `in_another_castle.yml`
@@ -72,7 +72,7 @@ world four a castle. A trip down a pipe joins them, and a fanfare ends it.
 
 | FluidSynth | chords | ties | key changes | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) |
 
 <a id="incoming_message"></a>
 ## Ten Stages: `incoming_message.yml`
@@ -87,4 +87,4 @@ stage, from stage_0 to stage_9.
 
 | FluidSynth | chords | ties | key changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |

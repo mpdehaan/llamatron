@@ -58,8 +58,8 @@ fn tied_end(pattern: &Pattern, step: usize) -> usize {
     end
 }
 
-/// Whether ties hold the note of a step.
-fn is_tied(pattern: &Pattern, step: usize) -> bool {
+/// Whether ties make the note of a step longer than a step.
+pub(super) fn is_tied(pattern: &Pattern, step: usize) -> bool {
     tied_end(pattern, step) > step + 1
 }
 

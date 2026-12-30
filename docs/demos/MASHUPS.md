@@ -18,7 +18,7 @@ for the guitar. The bass, slide answers, harmonica and solos are new.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
 
 ## Electronic
 
@@ -39,7 +39,7 @@ fifth higher. The rave piano, bass, arpeggios, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="house_entertainer"></a>
 ### The Entertainer as Piano House: `house_entertainer.yml`
@@ -52,7 +52,7 @@ solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="jungle_alarm_clock"></a>
 ### Morning Mood as Jungle: `jungle_alarm_clock.yml`
@@ -66,7 +66,7 @@ bass, stabs and piano answers are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="south_florida_squad"></a>
 ### The Moonlight Sonata's Last Movement as an Eighties Synthesizer Action Score: `south_florida_squad.yml`
@@ -80,7 +80,7 @@ tom-tom breaks are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="tripped_went_to_hospital"></a>
 ### St. James Infirmary as Trip Hop: `tripped_went_to_hospital.yml`
@@ -93,7 +93,7 @@ vibraphone and solos are new.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
 
 ## Funk
 
@@ -112,7 +112,7 @@ chords are new.
 
 | FluidSynth | ties | tempo changes |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 ## Jazz
 
@@ -130,7 +130,7 @@ walking bass, piano chords, answers, solos and drums are new.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
 
 <a id="the_bucket"></a>
 ### The Funeral March as a New Orleans Brass Band: `the_bucket.yml`
@@ -144,7 +144,7 @@ saxophones, shouts, solos and parade drums are new.
 
 | FluidSynth | chords | ties | grooves | tempo changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) |
 
 ## Metal
 
@@ -163,7 +163,7 @@ riffs, chromatic licks, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="not_so_simple"></a>
 ### Simple Gifts as Progressive Metal: `not_so_simple.yml`
@@ -179,7 +179,7 @@ drums are new.
 
 | FluidSynth | chords | ties | tempo changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="trooping_trolls"></a>
 ### Grieg as Galloping Heavy Metal: `trooping_trolls.yml`
@@ -195,7 +195,7 @@ twin-guitar line, licks, solos and drums are new.
 
 | FluidSynth | chords | ties | tempo changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 ## Rock
 
@@ -217,7 +217,7 @@ an octave lower. The riff, saxophone, solos and tom-tom breaks are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="magic_colored_smoke"></a>
 ### The Caprice No. 24 as Psychedelic Rock: `magic_colored_smoke.yml`
@@ -230,7 +230,7 @@ riff, bass, organ, jam, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="moonlight_feedback"></a>
 ### Clair de Lune as Shoegaze: `moonlight_feedback.yml`
@@ -244,7 +244,7 @@ drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="night_on_synth_mountain"></a>
 ### Night on Bald Mountain as Horror-Film Progressive Rock: `night_on_synth_mountain.yml`
@@ -258,7 +258,7 @@ edition. The synthesizer bass, bells, choir, licks, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="three_chord_joy"></a>
 ### The Ode to Joy as Punk Rock: `three_chord_joy.yml`
@@ -271,7 +271,7 @@ drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="turkish_surf"></a>
 ### The Rondo alla Turca as Surf Rock: `turkish_surf.yml`
@@ -284,7 +284,7 @@ middle themes an octave lower. The runs, saxophone, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 ## World
 
@@ -301,4 +301,4 @@ fourth lower. The bass, guitar, horns, solos and drums are new.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |

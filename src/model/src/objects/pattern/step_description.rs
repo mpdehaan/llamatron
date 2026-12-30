@@ -42,18 +42,13 @@ pub fn hit_description((voice, velocity): (&str, Option<i64>), step: usize) -> S
     }
 }
 
-/// The sentence describing a step of the roll's pattern, played in a song: an empty or tied step said as such, else the
-/// note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate with its dot, and
-/// its own chord. Where the roll offers no lengths, no gate is said and a tied step, drawn as an empty cell, is empty.
+/// The sentence describing a step of the roll's pattern, played in a song: a step on which no note starts said to be
+/// empty, else the note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate
+/// with its dot, and its own chord. Where the roll offers no lengths, no gate is said.
 pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     let number = step + 1;
     if !notes::has_sound(roll.pattern, step) {
-        let tied = roll.plays_lengths()
-            && value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
-        return named(
-            if tied { messages::MSG_DESCRIBE_TIED } else { messages::MSG_DESCRIBE_EMPTY },
-            &[(fill::STEP, number.into())],
-        );
+        return named(messages::MSG_DESCRIBE_EMPTY, &[(fill::STEP, number.into())]);
     }
     let sound = sound_text(roll, song, step);
     let under = roll.pitch_of(step).and_then(|pitch| roll.chord_with(pitch, step));
@@ -111,22 +106,20 @@ fn sound_text(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     }
 }
 
-/// A step's gate with its dot, marked where the tie after it overrides it.
+/// A step's gate with its dot, or the whole length of a note that ties make long, which its gate says nothing of.
 fn gate_text(roll: &Roll<'_>, step: usize) -> String {
+    let step_size = roll.context.step_size;
+    if roll.is_long_by_ties(step) {
+        return notes::note_length(roll.pattern, step, step_size).to_string();
+    }
     let gate_now = value(roll.pattern, PatternRowWords::GATE, step)
         .and_then(|gate| written_length(gate, Rational::whole(i128::from(MAX_GATE))).ok())
-        .unwrap_or(roll.context.step_size);
+        .unwrap_or(step_size);
     let dot = value(roll.pattern, PatternRowWords::DOT, step)
         .and_then(Data::as_str)
         .and_then(StepDot::from_word)
         .map_or("", StepDot::shown_name);
-    let mut gate = format!("{gate_now}{dot}");
-    let tied_after = step + 1 < roll.pattern.step_count() as usize
-        && matches!(value(roll.pattern, PatternRowWords::TIE, step + 1), Some(Data::Bool(true)));
-    if value(roll.pattern, PatternRowWords::GATE, step).is_some() && tied_after {
-        gate.push_str(messages::MSG_DESCRIBE_GATE_OVERRIDDEN);
-    }
-    gate
+    format!("{gate_now}{dot}")
 }
 
 /// The name and octave of the note a step plays: a drum's letter as written; else its row's name on the roll, where the

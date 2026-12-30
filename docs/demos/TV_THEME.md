@@ -28,7 +28,7 @@ each phrase. The bridge has four dominant chords.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
 
 <a id="come_on_down"></a>
 ## Game-Show Theme: `come_on_down.yml`
@@ -40,7 +40,7 @@ over a clavinet, bass octaves, busy drums and a tambourine. It has a bridge.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="eats_cats"></a>
 ## Slap-Bass Sitcom Theme: `eats_cats.yml`
@@ -53,7 +53,7 @@ seventh, followed by a second strain, and a sax joins when the tune returns.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="forgot_your_name"></a>
 ## Sitcom Theme: `forgot_your_name.yml`
@@ -66,7 +66,7 @@ alone.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="meeting_the_eye"></a>
 ## Hard-Rock Cartoon Theme: `meeting_the_eye.yml`
@@ -80,7 +80,7 @@ chorus and the slogan return.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="mysterious_spooky"></a>
 ## Creepy Harpsichord Theme: `mysterious_spooky.yml`
@@ -93,7 +93,7 @@ organ joins for the ending.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="not_painless"></a>
 ## Wistful Guitar Theme: `not_painless.yml`
@@ -106,7 +106,7 @@ VI VII v i, iv VII i. The lines of the refrain are answered.
 
 | FluidSynth | chords | style | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="phoenix_foundation"></a>
 ## Action-Show Theme: `phoenix_foundation.yml`
@@ -119,7 +119,7 @@ climbing middle leads to half of the tune.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="sax_reindeer"></a>
 ## Novelty Saxophone Romp: `sax_reindeer.yml`
@@ -132,7 +132,7 @@ IV, I and a dominant II. The ending is a step higher, without the sax.
 
 | FluidSynth | chords | ties | key changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="spy_hunting"></a>
 ## Spy Theme: `spy_hunting.yml`
@@ -144,7 +144,7 @@ low eighths. Brass swells over it, with a trumpet tune in long blue notes.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
@@ -158,7 +158,7 @@ higher, from D minor to E minor.
 
 | FluidSynth | chords | style | ties | key changes |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/STYLE.md) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="tropical_51"></a>
 ## Big-Band Police Theme: `tropical_51.yml`
@@ -171,7 +171,7 @@ Tom-toms and timpani play alone before the fanfare returns, and end the theme.
 
 | FluidSynth | chords | ties | key changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="uk_butler"></a>
 ## Ragtime Sitcom Theme: `uk_butler.yml`
@@ -184,4 +184,4 @@ second part. The piano plays the ending.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |

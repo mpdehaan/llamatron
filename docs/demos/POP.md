@@ -21,7 +21,7 @@ flute solo.
 
 | FluidSynth | chords | ties | key changes |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#scene-settings) |
 
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
@@ -32,7 +32,7 @@ Described in [Tutorial Demos](TUTORIAL.md#follow_chords).
 
 | FluidSynth | chords | follow chords | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="goodnight_world"></a>
 ## Synth-Pop: `goodnight_world.yml`
@@ -45,7 +45,7 @@ suspended i and a major IV.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 <a id="peanut_buttercup"></a>
 ## Soul-Pop: `peanut_buttercup.yml`
@@ -59,7 +59,7 @@ on IV, iii and ii, and long notes rise on V.
 
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
 
 <a id="phrasing"></a>
 ## Phrasing: `23_phrasing.yml`
@@ -70,7 +70,7 @@ Described in [Tutorial Demos](TUTORIAL.md#phrasing).
 
 | FluidSynth | chords | phrasing | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="rick_rolling"></a>
 ## Dance-Pop: `rick_rolling.yml`
@@ -83,4 +83,4 @@ band stops before each chorus, and the voice is low.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |

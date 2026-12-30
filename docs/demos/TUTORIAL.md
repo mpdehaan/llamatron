@@ -113,13 +113,13 @@ close as possible to the last. The last scene leaves the root in the bass.
 
 | FluidSynth | chords | ties |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) |
 
 **New Features Introduced**
 
 | ties |
 | :---: |
-| [✓](../PATTERNS.md#ties) |
+| [✓](../PATTERNS.md#drawing) |
 
 <a id="blues_chords"></a>
 ## Twelve-Bar Blues: `07_blues_chords.yml`
@@ -144,8 +144,8 @@ and the riff's blue note moves with the chords.
 <a id="tie"></a>
 ## Ties: `08_tie.yml`
 
-An original downtempo piece in D Mixolydian. The pad's long chords use the Tie
-row, and so does the last bass note, which is longer than a gate allows. The
+An original downtempo piece in D Mixolydian. The pad's long chords are drawn
+as long as they sound, and so is the last bass note, longer than a gate allows. The
 tracks enter one at a time, a tune morphs into its answer, an echo is grabbed
 from another track, and a CC moves a filter.
 
@@ -154,13 +154,13 @@ from another track, and a CC moves a filter.
 
 | FluidSynth | chords | arps | ratchets | grabs | morphs | directions | ties | probability | key changes | tempo changes | CCs | draws |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#timing) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#drawing) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
 
 **New Features Introduced**
 
 | arps | ratchets | grabs | morphs | directions | probability | CCs | draws |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
+| [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#timing) | [✓](../CLIPS.md#grabbing-notes) | [✓](../CLIPS.md#morphing) | [✓](../PATTERNS.md#play-directions) | [✓](../PATTERNS.md#glide-and-probability) | [✓](../PATTERNS.md#ccs) | [✓](../DRAWS.md) |
 
 <a id="groove"></a>
 ## Grooves: `09_groove.yml`
@@ -240,7 +240,7 @@ instruments.
 
 | FluidSynth | chords | ties | velocity |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#velocity) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../SCENES.md#velocity) |
 
 **New Features Introduced**
 
@@ -259,7 +259,7 @@ triads, and back to the tune. Each arpeggio is set on the clip's Arp tab.
 
 | FluidSynth | chords | arps | ratchets |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#timing) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -303,7 +303,7 @@ chorus goes up a half step, and every part follows.
 
 | FluidSynth | chords | arps | ratchets | grabs | ties | grooves | key changes | draws |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#timing) | [✓](../CLIPS.md#grabbing-notes) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) | [✓](../SCENES.md#scene-settings) | [✓](../DRAWS.md) |
 
 <a id="guitarify"></a>
 ## Guitarify: `21_guitarify.yml`
@@ -342,7 +342,7 @@ more set of chords.
 
 | FluidSynth | chords | follow chords | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHORDS.md) | [✓](../PATTERNS.md#drawing) |
 
 **New Features Introduced**
 
@@ -362,7 +362,7 @@ loudness. The last two scenes use them together.
 
 | FluidSynth | chords | phrasing | ties |
 | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#drawing) |
 
 **New Features Introduced**
 

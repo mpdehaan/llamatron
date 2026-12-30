@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
-use llamatron_drawing::drawn::{Dot, DotArea, Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
+use llamatron_drawing::drawn::{Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::pattern_grid::CELL_DOTS;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
@@ -109,35 +109,6 @@ fn on_note(degree: i64, values: &[UiStepValue]) -> UiWindow {
     window
 }
 
-/// The areas of the notes a drawing draws in a role, the bars of tied steps, which arcs join, as one note's.
-fn note_areas(drawing: &Drawing, role: Role) -> Vec<DotArea> {
-    let mut areas: Vec<DotArea> = Vec::new();
-    let mut bars = box_areas(drawing, role);
-    bars.sort_by_key(|bar| (bar.top, bar.left));
-    for bar in bars {
-        match areas.last_mut() {
-            Some(note) if is_tied(drawing, note, &bar) => {
-                note.width = bar.left + bar.width - note.left;
-            }
-            _ => areas.push(bar),
-        }
-    }
-    areas
-}
-
-/// Whether a drawing draws a tie's arc from under a note to under the bar after it.
-fn is_tied(drawing: &Drawing, note: &DotArea, bar: &DotArea) -> bool {
-    let is_under = |area: &DotArea, dot: &Dot| {
-        dot.y == area.top + area.height && (area.left..=area.left + area.width).contains(&dot.x)
-    };
-    drawing.primitives.iter().any(|shape| match shape {
-        Primitive::Curve { from, to, role: Role::Tie, .. } => {
-            is_under(note, from) && is_under(bar, to)
-        }
-        _ => false,
-    })
-}
-
 /// The notes drawn on the Roll as boxes, a chord's root left out where another note is drawn for it.
 pub(in crate::window) fn drawn(window: &UiWindow) -> UiCoveringNotes {
     let grid = window.live_page().and_then(|page| page.grid).expect("the Roll's drawing");
@@ -147,7 +118,7 @@ pub(in crate::window) fn drawn(window: &UiWindow) -> UiCoveringNotes {
     let root = scale_run(roll.setlist, scale)[0].rem_euclid(OCTAVE_HALF_STEPS);
     let spots = window.roll_spots(&shown);
     let mut notes = UiCoveringNotes::new();
-    for area in [Role::Note, Role::ChordNote].map(|role| note_areas(&grid.drawing, role)).concat() {
+    for area in [Role::Note, Role::ChordNote].map(|role| box_areas(&grid.drawing, role)).concat() {
         let spot_at = |x: u32| {
             let (column, dot) = (x / DOTS_ACROSS, x % DOTS_ACROSS);
             let cell = UiGridCell { line: area.top / DOTS_DOWN, column, dot };

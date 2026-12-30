@@ -4,7 +4,6 @@
 //! Draws the pattern editor's piano roll: its rules, its row of bars and chords, its step numbers and its rows as text,
 //! and its lines, shaded rows, notes, drag handles, cursor and where the play head can be as shapes over the text.
 
-use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
@@ -12,7 +11,7 @@ use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use crate::drawn::{Dot, DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
-use crate::note_bar::{corner_signs, glide_line, note_bar, tie_arc, tied_bar};
+use crate::note_bar::{corner_signs, glide_line, note_bar};
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern_grid::{
     line_middle, roll_row_line, row_down, spans_around, step_numbers_line, CellKind, CoveringNote,
@@ -28,14 +27,14 @@ const NOTE_INSET_DOTS: u32 = 1;
 const QUARTERS_OF_A_STEP: u32 = 4;
 
 /// A note as it is on a row on screen: the step it starts on, its last step on screen, the dots across from the line at
-/// its first step's left to as far as it sounds, the dots across where a tied step of it meets the step before, the
-/// role of its bars, and what they tell of its settings.
+/// its first step's left to as far as it sounds and to as far as its ratchet repeats, the role of its bar, and what the
+/// bar tells of its settings.
 struct RollNoteBox {
     start: usize,
     last: usize,
     left: u32,
     right: u32,
-    ties: Vec<u32>,
+    repeats_right: u32,
     role: Role,
     settings: NoteSettings,
 }
@@ -52,27 +51,13 @@ fn note_area((left, right): (u32, u32), line: u32) -> DotArea {
 }
 
 impl RollNoteBox {
-    /// The areas of the note's bars on a row drawn at a line: one from its start to its first tied step, and one for each
-    /// tied step.
-    fn bar_areas(&self, line: u32) -> Vec<DotArea> {
-        let lefts = std::iter::once(self.left).chain(self.ties.iter().copied());
-        let rights = self.ties.iter().copied().chain(std::iter::once(self.right));
-        lefts.zip(rights).map(|across| note_area(across, line)).collect()
+    fn area(&self, line: u32) -> DotArea {
+        note_area((self.left, self.right), line)
     }
 
-    /// The note's bars on a row drawn at a line, the first with the cuts of its ratchet.
-    fn bars(&self, line: u32) -> Vec<Primitive> {
-        let bar = |(place, area)| match place {
-            0 => note_bar(area, &self.settings, self.role),
-            _ => tied_bar(area, &self.settings, self.role),
-        };
-        self.bar_areas(line).into_iter().enumerate().map(bar).collect()
-    }
-
-    /// The arcs under the places where the note's tied steps meet, on a row drawn at a line.
-    fn tie_arcs(&self, line: u32) -> Vec<Primitive> {
-        let areas = self.bar_areas(line);
-        areas.windows(PAIR).map(|pair| tie_arc(pair[0], pair[1])).collect()
+    fn bar(&self, line: u32) -> Primitive {
+        let repeats_width = (self.repeats_right - self.left).saturating_sub(2 * NOTE_INSET_DOTS);
+        note_bar(self.area(line), repeats_width, &self.settings, self.role)
     }
 
     /// The signs at the corners of the note on a row drawn at a line; none on one of a chord's other notes, whose
@@ -80,7 +65,7 @@ impl RollNoteBox {
     fn signs(&self, line: u32) -> Vec<Primitive> {
         match self.role {
             Role::ChordNote => Vec::new(),
-            _ => corner_signs(note_area((self.left, self.right), line), &self.settings),
+            _ => corner_signs(self.area(line), &self.settings),
         }
     }
 
@@ -242,7 +227,7 @@ impl RollGrid {
     fn add_notes(&self, drawing: &mut Drawing, line: u32, row: &RollRow) {
         let reach = self.drag_reach();
         for note in self.notes_of(row) {
-            drawing.primitives.extend(note.bars(line));
+            drawing.primitives.push(note.bar(line));
             drawing.primitives.push(note.handle(line, reach));
         }
         for (step, _, cell) in &row.steps {
@@ -261,18 +246,29 @@ impl RollGrid {
         let mut notes: Vec<RollNoteBox> = Vec::new();
         for (step, _, cell) in &row.steps {
             let (Some(role), Some(covering)) = (cell.kind.note_role(), cell.note) else { continue };
-            let CoveringNote { start, settings, is_tied } = covering;
+            let CoveringNote { start, settings, repeats_in_first_step } = covering;
             let Some(left) = columns.line_dot(*step) else { continue };
             let right = left + cell.dots * columns.step_dots() / CELL_DOTS;
+            let is_repeating = *step == start || !repeats_in_first_step;
             match notes.last_mut() {
                 Some(note) if note.start == start && note.role == role => {
                     note.right = right;
                     note.last = *step;
-                    note.ties.extend(is_tied.then_some(left));
+                    if is_repeating {
+                        note.repeats_right = right;
+                    }
                 }
                 _ => {
-                    let (last, ties) = (*step, Vec::new());
-                    notes.push(RollNoteBox { start, last, left, right, ties, role, settings });
+                    let repeats_right = if is_repeating { right } else { left };
+                    notes.push(RollNoteBox {
+                        start,
+                        last: *step,
+                        left,
+                        right,
+                        repeats_right,
+                        role,
+                        settings,
+                    });
                 }
             }
         }
@@ -295,19 +291,17 @@ impl RollGrid {
                 x: columns.cell_column(glide.to.0).and(columns.line_dot(glide.to.0))?,
                 y: line_middle(line_of(glide.to.1)?),
             };
-            Some(glide_line(note_area((note.left, note.right), *line), to))
+            Some(glide_line(note.area(*line), to))
         };
         self.glides.iter().filter_map(glide_line_of).collect()
     }
 
-    /// What is drawn over every note: the arcs of ties, the lines of glides and the signs at the notes' corners.
+    /// What is drawn over every note: the lines of glides and the signs at the notes' corners.
     fn add_note_marks(&self, drawing: &mut Drawing, rows: &[(u32, &RollRow)]) {
         let of_rows = rows
             .iter()
             .flat_map(|(line, row)| self.notes_of(row).into_iter().map(move |note| (*line, note)));
         let notes: Vec<(u32, RollNoteBox)> = of_rows.collect();
-        let arcs = notes.iter().flat_map(|(line, note)| note.tie_arcs(*line));
-        drawing.primitives.extend(arcs);
         drawing.primitives.extend(self.glide_lines(rows));
         let signs = notes.iter().flat_map(|(line, note)| note.signs(*line));
         drawing.primitives.extend(signs);
@@ -694,7 +688,7 @@ mod tests {
             note: Some(CoveringNote {
                 start: CURSOR_STEP,
                 settings: PLAIN_SETTINGS,
-                is_tied: false,
+                repeats_in_first_step: false,
             }),
             dots: CELL_DOTS,
             selected: true,

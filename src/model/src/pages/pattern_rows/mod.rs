@@ -69,8 +69,7 @@ pub fn data_text(value: &Data) -> String {
 }
 
 fn applies_to_rests(name: &str) -> bool {
-    name == PatternRowWords::TIE
-        || name == PatternRowWords::GRAB
+    name == PatternRowWords::GRAB
         || name == PatternRowWords::SLIDE
         || CC_ROWS.contains(&name)
         || DRAW_ROWS.iter().any(|by_draw| by_draw.iter().any(|(_, row)| *row == name))
@@ -140,7 +139,6 @@ impl<'a> PatternRows<'a> {
             RowSection::Velocity => vec![PatternRowWords::VELOCITY, PatternRowWords::ACCENT],
             RowSection::Timing => vec![
                 PatternRowWords::DOT,
-                PatternRowWords::TIE,
                 PatternRowWords::GLIDE,
                 PatternRowWords::RATCHET,
                 PatternRowWords::RATCHET_OFFSET,
@@ -173,9 +171,6 @@ impl<'a> PatternRows<'a> {
     }
 
     pub fn blocked(&self, name: &str, step: usize) -> bool {
-        if name == PatternRowWords::TIE {
-            return self.is_note(step);
-        }
         !(self.is_note(step) || applies_to_rests(name))
     }
 }

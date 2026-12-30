@@ -585,12 +585,21 @@ fn click_and_edit(section: RowSection, row: &'static str) -> Option<RowKind> {
     (set(&window) != before).then_some(kind)
 }
 
+/// Whether the text after a label's words is another word of a longer label, as `Ratchet Offset` is after `Ratchet`.
+fn is_going_on_with_a_word(after: &str) -> bool {
+    after.strip_prefix(' ').is_some_and(|word| word.starts_with(char::is_alphabetic))
+}
+
 /// The page's drawing, and its line of a row of the box under the notes; none where the box has no room for it.
 fn row_line(window: &UiWindow, row: &'static str) -> Option<(UiDrawing, usize)> {
     let label = window.shown_pattern()?.page(&window.session.document).rows().label(row);
     let grid = window.live_page()?.grid?;
     let lines = &grid.drawing.lines;
-    let line = lines.iter().rposition(|line| line.trim_start().starts_with(&label))?;
+    let has_label = |line: &String| {
+        let after = line.trim_start().strip_prefix(&label);
+        after.is_some_and(|after| !is_going_on_with_a_word(after))
+    };
+    let line = lines.iter().rposition(has_label)?;
     Some((grid, line))
 }
 

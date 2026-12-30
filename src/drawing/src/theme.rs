@@ -12,7 +12,7 @@ pub fn style_of(role: Role) -> &'static str {
         Role::Plain | Role::Value | Role::Edge => Styles::PLAIN,
         Role::Note | Role::ChordNote | Role::HollowNote | Role::OnNote => Styles::PLAIN,
         Role::DragHandle | Role::Gauge => Styles::PLAIN,
-        Role::Tie | Role::Glide | Role::CornerMark => Styles::PLAIN,
+        Role::Glide | Role::CornerMark => Styles::PLAIN,
         Role::StepLine | Role::BeatLine | Role::GroupLine | Role::BarLine => Styles::PLAIN,
         Role::OctaveBoundary | Role::PitchLine | Role::OutsideRow => Styles::PLAIN,
         Role::CursorGap | Role::CursorLine | Role::CursorLabel => Styles::PLAIN,
