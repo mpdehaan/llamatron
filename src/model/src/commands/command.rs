@@ -168,12 +168,18 @@ pub enum Command {
     AuditionNotes,
 }
 
-/// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
-/// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
-/// can be used, as a pattern tab's own keys on that tab alone; the fact that lets it act while a dialog is open over
-/// the page or a row picked up on it, where one does, every other command waiting until that is over (4007); what it does, none where
-/// that is not built yet; what the second click of a double click on its button does, where that is not what it does;
-/// and the fact that says that a click on the page does the same, where one does.
+/// What the second click of a double click on a command's button does. For a command that turns something on or off it is
+/// nothing, since doing it again would undo the first click.
+#[derive(Clone, Copy)]
+enum SecondClick {
+    SameAsFirst,
+    Own(&'static CommandAction),
+    Nothing,
+}
+
+/// `keys_reach` is the fact without which the command's keys do not reach it, `in_dialog` the fact that lets it act while
+/// a dialog is open over the page or a row is picked up on it, and `clicked` the fact that says that a click on the page
+/// does the same.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
@@ -183,7 +189,7 @@ pub struct CommandDefinition {
     keys_reach: Option<Fact>,
     in_dialog: Option<Fact>,
     action: &'static CommandAction,
-    second_click: Option<&'static CommandAction>,
+    second_click: SecondClick,
     clicked: Option<Fact>,
 }
 
@@ -203,7 +209,7 @@ impl CommandDefinition {
             keys_reach: None,
             in_dialog: None,
             action,
-            second_click: None,
+            second_click: SecondClick::SameAsFirst,
             clicked: None,
         }
     }
@@ -228,9 +234,12 @@ impl CommandDefinition {
         CommandDefinition { in_dialog: Some(fact), ..self }
     }
 
-    /// The command, the second click of a double click on its button doing an action of its own.
     const fn on_second_click(self, action: &'static CommandAction) -> CommandDefinition {
-        CommandDefinition { second_click: Some(action), ..self }
+        CommandDefinition { second_click: SecondClick::Own(action), ..self }
+    }
+
+    const fn turning_on_and_off(self) -> CommandDefinition {
+        CommandDefinition { second_click: SecondClick::Nothing, ..self }
     }
 }
 
@@ -250,7 +259,7 @@ const fn mode(
     mode: SidebarMode,
     action: &'static CommandAction,
 ) -> CommandDefinition {
-    everywhere(text, Some(mode.icon()), action).when(OnWhileOpen(mode))
+    everywhere(text, Some(mode.icon()), action).when(OnWhileOpen(mode)).turning_on_and_off()
 }
 
 /// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
@@ -310,7 +319,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::GlobalSettings,
         everywhere(PageName::GLOBAL, Some(Icon::Gear), &Navigate(Global))
-            .in_dialog_when(Fact::SettingsWindowOpen),
+            .in_dialog_when(Fact::SettingsWindowOpen)
+            .turning_on_and_off(),
     ),
     (
         Command::Export,
@@ -323,7 +333,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::Songs,
         everywhere(PageName::SONGS, None, &OpenModal(Songs))
-            .in_dialog_when(Fact::SettingsWindowOpen),
+            .in_dialog_when(Fact::SettingsWindowOpen)
+            .turning_on_and_off(),
     ),
     (
         Command::Yes,
@@ -386,7 +397,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::Legend,
         everywhere(ActionTitle::LEGEND, None, &Operation(&TOGGLE_LEGEND, Song))
-            .when(Decided(legend)),
+            .when(Decided(legend))
+            .turning_on_and_off(),
     ),
     (
         Command::KeysList,
@@ -481,25 +493,29 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
             .when(ShownWhen(Fact::OnToggle))
             .keyed_when(Fact::ToggleKeyReaches)
-            .in_dialog_when(Fact::OnPageInWindow),
+            .in_dialog_when(Fact::OnPageInWindow)
+            .turning_on_and_off(),
     ),
     (
         Command::Play,
         everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play))
             .when(Decided(play))
             .keyed_when(Fact::FromScene)
-            .in_dialog_when(Fact::SettingsWindowOpen),
+            .in_dialog_when(Fact::SettingsWindowOpen)
+            .turning_on_and_off(),
     ),
     (
         Command::Listen,
         everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen))
             .when(Decided(listen))
-            .in_dialog_when(Fact::OnPickedSound),
+            .in_dialog_when(Fact::OnPickedSound)
+            .turning_on_and_off(),
     ),
     (
         Command::Loop,
         CommandDefinition::new(ActionTitle::LOOP, None, Arrange, &Playback(Loop))
-            .when(Decided(loops)),
+            .when(Decided(loops))
+            .turning_on_and_off(),
     ),
     (
         Command::Stop,
@@ -605,7 +621,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::Mute,
         CommandDefinition::new(ActionTitle::MUTE, None, Arrange, &Edit(EditRequest::Mute))
-            .when(EnabledWhen(Fact::OnTrack)),
+            .when(EnabledWhen(Fact::OnTrack))
+            .turning_on_and_off(),
     ),
     (
         Command::Solo,
@@ -615,7 +632,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
             Arrange,
             &Operation(&SOLO_TRACK, ArrangedTrack),
         )
-        .when(EnabledWhen(Fact::OnTrack)),
+        .when(EnabledWhen(Fact::OnTrack))
+        .turning_on_and_off(),
     ),
     (
         Command::RenameTrack,
@@ -652,7 +670,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         Command::Fades,
         everywhere(MSG_FADES_TAB, Some(Icon::Volume), &Navigate(Window(FADES)))
             .when(ShownWhen(Fact::HasFades))
-            .in_dialog_when(Fact::SettingsWindowOpen),
+            .in_dialog_when(Fact::SettingsWindowOpen)
+            .turning_on_and_off(),
     ),
     (
         Command::OpenPlugin,
@@ -750,7 +769,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         Command::Chord,
         on_roll(PageName::CHORD, None)
             .when(OfferedWhen { shown: Fact::HasChords, enabled: Fact::OnRoll })
-            .keyed_when(Fact::HasChords),
+            .keyed_when(Fact::HasChords)
+            .turning_on_and_off(),
     ),
     (
         Command::Split,
@@ -782,7 +802,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
             Pattern,
             &Operation(&TOGGLE_AUDITION_NOTES, Song),
         )
-        .when(ShownWhen(Fact::OnNotePattern)),
+        .when(ShownWhen(Fact::OnNotePattern))
+        .turning_on_and_off(),
     ),
     (
         Command::OpenOrCloseSection,
@@ -792,7 +813,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
             Sections,
             &Navigate(Section),
         )
-        .when(EnabledWhen(Fact::OnSection)),
+        .when(EnabledWhen(Fact::OnSection))
+        .turning_on_and_off(),
     ),
     (
         Command::SwitchTab,
@@ -913,11 +935,13 @@ impl Command {
         self.definition().map(|definition| definition.action)
     }
 
-    /// What the second click of a double click on the command's button does: its own action for the second click where
-    /// it declares one, else what it does.
     pub fn second_click_action(self) -> Option<&'static CommandAction> {
         let definition = self.definition()?;
-        Some(definition.second_click.unwrap_or(definition.action))
+        match definition.second_click {
+            SecondClick::SameAsFirst => Some(definition.action),
+            SecondClick::Own(action) => Some(action),
+            SecondClick::Nothing => None,
+        }
     }
 
     /// Whether what the command does is built.

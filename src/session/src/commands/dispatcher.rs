@@ -215,8 +215,6 @@ impl CommandDispatcher {
         Self::perform_action(host, command, command.action(), key);
     }
 
-    /// Perform what the second click of a double click on a command's button does: its own action for the second click
-    /// where it declares one, as Stop's puts the cursor on the pattern's first step, else what the command does.
     pub fn perform_second_click(host: &mut impl CommandHost, command: Command) {
         Self::perform_action(host, command, command.second_click_action(), None);
     }

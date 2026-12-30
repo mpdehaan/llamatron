@@ -226,20 +226,25 @@ function pressedButton(element: Element): HTMLElement | null {
   return element.closest<HTMLElement>('[data-action]');
 }
 
-/** A button of a bar pressed: its action sent, or on the second click of a double click the second click sent, which
- * Rust answers as the action declares; false where the element is no such button. */
-function pressButton(element: Element, clicks: number): boolean {
-  // A click on the glass round a dialog, outside the dialog, does the dialog's closing action.
+function isSecondClick(event: PointerEvent): boolean {
+  return event.detail >= DOUBLE_CLICK;
+}
+
+/** Whether the element is a button, or the glass around a dialog, whose action the press sends. */
+function pressButton(element: Element, event: PointerEvent): boolean {
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
   if (isNameOf(CommandValues, closing)) {
-    send({ kind: UiUserInputKinds.Action, action: closing });
+    // The first click of a double click may have opened this dialog, which the second one must not close.
+    if (!isSecondClick(event)) {
+      send({ kind: UiUserInputKinds.Action, action: closing });
+    }
     return true;
   }
   const action = pressedButton(element)?.dataset.action;
   if (!isNameOf(CommandValues, action)) {
     return false;
   }
-  send({ kind: clicks >= DOUBLE_CLICK ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action, action });
+  send({ kind: isSecondClick(event) ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action, action });
   return true;
 }
 
@@ -267,11 +272,11 @@ function sendRegion(event: PointerEvent, target: Element): void {
   }
 }
 
-/** A press outside the window of settings open told to Rust, with the action of the button it is on, before the press
- * does its own work: Rust says whether the window closes. */
-function sendPressOutside(target: Element): void {
+/** A press outside the window of settings that is open, sent before the press does its own work. The second click of a
+ * double click sends none, since its first click may have opened the window. */
+function sendPressOutside(event: PointerEvent, target: Element): void {
   const open = document.querySelector(`.${SETTINGS_WINDOW}`);
-  if (open && !open.contains(target)) {
+  if (open && !open.contains(target) && !isSecondClick(event)) {
     const action = pressedButton(target)?.dataset.action;
     send({ kind: UiUserInputKinds.Outside, button_action: isNameOf(CommandValues, action) ? action : null });
   }
@@ -283,9 +288,12 @@ function isButtonOnTarget(event: PointerEvent, target: Element): boolean {
   return event.button === MAIN_BUTTON && button !== null && (targetElement(target)?.contains(button) ?? false);
 }
 
-function pressTarget(element: HTMLElement, event: PointerEvent): void {
+/** A press on a target. A press on a button that is on the target only puts the cursor on the target, once for each
+ * click, since the button takes the double click. */
+function pressTarget(element: HTMLElement, event: PointerEvent, isOnButton = false): void {
   const button = event.button === SECONDARY_BUTTON ? UiPointerButtonValues.Secondary : UiPointerButtonValues.Main;
-  const clicks = event.detail >= DOUBLE_CLICK ? UiClickCountValues.Double : UiClickCountValues.Single;
+  const isDouble = isSecondClick(event) && !isOnButton;
+  const clicks = isDouble ? UiClickCountValues.Double : UiClickCountValues.Single;
   const cell = gridCell(element, event);
   send({ kind: UiUserInputKinds.Pointer, target: targetId(element), button, clicks, cell });
 }
@@ -293,7 +301,7 @@ function pressTarget(element: HTMLElement, event: PointerEvent): void {
 /** Begins a drag, which a press with the main button may become, but for a double click's, which opens what it opens,
  * a gauge's box among them. */
 function startDrag(element: HTMLElement, event: PointerEvent): void {
-  if (event.button !== MAIN_BUTTON || event.detail >= DOUBLE_CLICK) {
+  if (event.button !== MAIN_BUTTON || isSecondClick(event)) {
     return;
   }
   const box = element.getBoundingClientRect();
@@ -309,7 +317,7 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   leaveTextBox(target);
-  sendPressOutside(target);
+  sendPressOutside(event, target);
   if (dragRowsBar(event) || dragScrollBlock(event) || scrollByChevron(target)) {
     event.preventDefault();
     return;
@@ -322,7 +330,7 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   const isAfterTarget = isButtonOnTarget(event, target);
-  if (!isAfterTarget && pressButton(target, event.detail)) {
+  if (!isAfterTarget && pressButton(target, event)) {
     event.preventDefault();
     return;
   }
@@ -331,9 +339,9 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   event.preventDefault();
-  pressTarget(element, event);
+  pressTarget(element, event, isAfterTarget);
   if (isAfterTarget) {
-    pressButton(target, event.detail);
+    pressButton(target, event);
   } else {
     startDrag(element, event);
   }

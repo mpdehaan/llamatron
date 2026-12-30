@@ -1090,8 +1090,6 @@ impl UiWindow {
         }
     }
 
-    /// The second click of a double click on a command's button, where it can be used: what the command declares for
-    /// it, else what it does.
     fn act_on_second_click(&mut self, id: Command) {
         if self.can_act(id) {
             perform_second_click(self, id);
@@ -1142,7 +1140,10 @@ impl UiWindow {
             self.press_sidebar_row(place, press.clicks);
         } else if let Some(place) = self.play_button_place(press.target) {
             self.session.navigation.give_keys(KeyRegion::Page);
-            self.press_play_button(place);
+            // The second click of a double click would stop what the first one started.
+            if press.clicks == UiClickCount::Single {
+                self.press_play_button(place);
+            }
         } else if let Some(place) = self.page_place(press.target) {
             self.press_page_place(place, press.clicks);
         }
