@@ -17,6 +17,7 @@ use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::{Outcome, Status};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
+use llamatron_model::file::set_file::QUIT;
 
 use crate::dialog_values::DialogValues;
 use crate::history::ShownBefore;
@@ -117,6 +118,13 @@ impl PromptState {
     /// The dialog the prompt was asked over, where it was asked over one.
     pub fn asked_over(&self) -> Option<&OpenDialog> {
         self.asked_over.as_deref()
+    }
+
+    pub fn is_quit_question(&self) -> bool {
+        match self.asking {
+            Asking::Operation { operation, .. } => std::ptr::eq(operation, &QUIT),
+            _ => false,
+        }
     }
 
     /// The dialog shown.

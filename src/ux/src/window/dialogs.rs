@@ -25,11 +25,6 @@ use crate::window::input::{UiOutsidePress, UiPointerPress};
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
 use crate::window::UiWindow;
 
-/// Whether a prompt asks whether to save the set before it is left.
-fn is_asked_on_leaving(prompt: &PromptState) -> bool {
-    prompt.dialog().file.as_ref().is_some_and(|file| file.discard.is_some())
-}
-
 impl UiWindow {
     /// Whether a dialog is shown over the page: one of the session's own, or the prompt waiting's.
     pub(crate) fn has_subwindow(&self) -> bool {
@@ -59,20 +54,38 @@ impl UiWindow {
         }
     }
 
-    /// The subwindow over the page: the dialog shown, described; closed where none is.
     pub(crate) fn subwindow(&self) -> UiSubwindowDescription {
         let described = match (self.session.dialog(), self.session.prompt()) {
             (Some(dialog), _) => self.dialog_subwindow(dialog),
-            (None, Some(prompt)) => self.prompt_subwindow(prompt).map(|asked| {
-                let under = prompt.asked_over().filter(|_| !is_asked_on_leaving(prompt));
-                match under.and_then(|dialog| self.dialog_subwindow(dialog)) {
-                    Some(dialog) => dialog.with_question(asked),
-                    None => asked.with_alone(self.is_leaving_set(prompt)),
-                }
-            }),
+            (None, Some(prompt)) => {
+                self.prompt_subwindow(prompt).map(|asked| self.shown_over(prompt, asked))
+            }
             (None, None) => self.page_window(),
         };
         described.unwrap_or(UiSubwindowDescription::Closed)
+    }
+
+    /// A prompt's subwindow over the dialog or the window of settings that it was asked from; a dropdown already is in
+    /// the one its field is in. What is asked before the program quits is over nothing but the dialog that asks where the
+    /// set is saved.
+    fn shown_over(
+        &self,
+        prompt: &PromptState,
+        asked: UiSubwindowDescription,
+    ) -> UiSubwindowDescription {
+        if prompt.dropdown().is_some() {
+            return asked;
+        }
+        let is_quitting = self.session.is_quitting();
+        let under = match prompt.asked_over() {
+            Some(dialog) if !prompt.is_quit_question() => self.dialog_subwindow(dialog),
+            None if !is_quitting => self.page_window(),
+            _ => None,
+        };
+        match under {
+            Some(under) => under.with_question(asked),
+            None => asked.with_alone(is_quitting),
+        }
     }
 
     /// One of the session's own dialogs described; none for Help before its keys are listed.
@@ -87,12 +100,6 @@ impl UiWindow {
             OpenDialog::Progress(progress) => progress_subwindow(progress),
             OpenDialog::Files(dialog) => folder_subwindow(dialog),
         })
-    }
-
-    /// Whether a prompt is asked as a person leaves the set, by quitting, for a new one or for another: whether to save
-    /// it, or what saving it asks first.
-    fn is_leaving_set(&self, prompt: &PromptState) -> bool {
-        is_asked_on_leaving(prompt) || self.session.after_saving().is_some()
     }
 
     /// The prompt waiting described: a question under its title with its lines; a field asked by its picker, in a

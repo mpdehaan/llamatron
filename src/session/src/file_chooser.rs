@@ -27,7 +27,7 @@ use llamatron_strings::text::{files, fill};
 use crate::file_dialog::{ChosenPath, FileAction, FileDialog};
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::program_start::terminal_folder;
-use crate::prompts::Reply;
+use crate::prompts::{PromptState, Reply};
 use crate::set_session::SetSession;
 
 /// The working folder, as a path names it.
@@ -324,10 +324,10 @@ impl SetSession {
         self.after_saving = Some(after);
     }
 
-    /// What waits until the set is saved, where something does: the set is then being left, and what is asked about it
-    /// is shown alone.
-    pub fn after_saving(&self) -> Option<&AfterSaving> {
-        self.after_saving.as_ref()
+    /// Whether Quit asks its question, or the program quits once the set is saved.
+    pub fn is_quitting(&self) -> bool {
+        self.prompt().is_some_and(PromptState::is_quit_question)
+            || self.after_saving == Some(AfterSaving::Quit)
     }
 
     /// After an input: what waited until the set was saved, once it is saved. It is given up where saving stopped
