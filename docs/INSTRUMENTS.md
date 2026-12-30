@@ -260,8 +260,8 @@ own map, or an empty one.
 | `ESC` | Closes the window |
 
 A click puts the cursor on a slot's name or note, and a double click opens it.
-Each change is made at once, and `Ctrl+Z` undoes it. The X, or a click outside
-the window, also closes it.
+Each change is made at once, and `Ctrl+Z` undoes it. The X, another click on
+the button that opened the window, or a click outside it also closes it.
 
 ### How Keyswitches Play
 

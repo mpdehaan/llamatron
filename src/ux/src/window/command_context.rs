@@ -321,6 +321,7 @@ impl UiWindow {
             ),
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
             (Fact::SongsOpen, self.session.songs_window().is_some()),
+            (Fact::KeyswitchMapOpen, matches!(dialog, Some(OpenDialog::KeyswitchMap(_)))),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),
             (Fact::PickerOpen, has_picker),

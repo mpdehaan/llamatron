@@ -42,6 +42,7 @@ pub enum Fact {
     KeysTaken,
     HelpOpen,
     SongsOpen,
+    KeyswitchMapOpen,
     OnPickedSound,
     DialogAsks,
     PickerOpen,

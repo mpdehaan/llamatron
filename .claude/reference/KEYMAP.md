@@ -254,7 +254,8 @@ dragged from the sidebar onto Compare with is chosen.
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
 - A window of settings (Chord, Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
-  click outside it closes it and cancels nothing, and what is clicked does its own work · Play and Stop leave it open
+  click outside it closes it and cancels nothing, and what is clicked does its own work, but for the button that opened
+  it, which only closes it · Play and Stop leave it open
 - Chord: arrows move along a list and between lists, and Down from a list's last row to the line of Omit, Bass and Bass
   Octave, which take a settings page's keys and clicks, Up going back · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else closes the window · in the fly-out, arrows move,

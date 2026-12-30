@@ -223,8 +223,12 @@ impl KeyswitchMap {
 }
 
 impl SetSession {
-    /// Open the Keyswitch Map on the instrument the Instrument page shown plays through, as K does there.
-    pub fn open_keyswitch_map(&mut self) {
+    /// Open the Keyswitch Map on the instrument the Instrument page shown plays through, or close it where it is open.
+    pub fn open_or_close_keyswitch_map(&mut self) {
+        if matches!(self.dialog(), Some(OpenDialog::KeyswitchMap(_))) {
+            self.close_dialog();
+            return;
+        }
         let shown = self.sounding_instrument();
         let map = shown.and_then(|instrument| KeyswitchMap::of(&self.document, &instrument));
         if let Some(map) = map {

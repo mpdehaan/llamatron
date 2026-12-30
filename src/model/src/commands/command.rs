@@ -653,7 +653,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 99] = [
             &OpenModal(Modal::KeyswitchMap),
         )
         .when(Decided(keyswitch_map))
-        .clicked_when(Fact::OnInstrumentPage),
+        .clicked_when(Fact::OnInstrumentPage)
+        .in_dialog_when(Fact::KeyswitchMapOpen)
+        .turning_on_and_off(),
     ),
     (
         Command::Fades,
@@ -978,9 +980,13 @@ impl Command {
     }
 
     /// Whether a window of settings closes as the command's button, outside it, is pressed, before the command acts: not
-    /// for one that acts beside such a window, nor for Back, which closes the window itself.
-    pub fn closes_settings_window(self) -> bool {
-        let is_beside_window = self.in_dialog_fact() == Some(Fact::SettingsWindowOpen);
+    /// for one that acts beside such a window, nor for one that closes the window itself, as Back does and the command
+    /// that opened it.
+    pub fn closes_settings_window(self, context: &CommandContext) -> bool {
+        let is_beside_window = match self.in_dialog_fact() {
+            Some(fact @ (Fact::SettingsWindowOpen | Fact::KeyswitchMapOpen)) => context.has(fact),
+            _ => false,
+        };
         !is_beside_window && !matches!(self.action(), Some(Navigate(Back)))
     }
 

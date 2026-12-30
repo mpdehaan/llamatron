@@ -44,7 +44,7 @@ impl CaseStart {
     pub(super) fn session(self) -> Option<SetSession> {
         let mut session = self.page()?;
         match self {
-            CaseStart::KeyswitchMap => session.open_keyswitch_map(),
+            CaseStart::KeyswitchMap => session.open_or_close_keyswitch_map(),
             CaseStart::Arrange | CaseStart::ClipPatterns | CaseStart::Instrument => {}
         }
         Some(session)

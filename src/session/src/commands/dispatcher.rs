@@ -96,6 +96,10 @@ impl CommandDispatcher {
         command.is_clicked(&self.context)
     }
 
+    pub fn closes_settings_window(&self, command: Command) -> bool {
+        command.closes_settings_window(&self.context)
+    }
+
     /// Where the keys go.
     pub fn keys_in(&self) -> KeyScope {
         self.keys_in

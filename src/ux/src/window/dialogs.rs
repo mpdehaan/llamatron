@@ -6,7 +6,6 @@
 //! press outside a window of settings.
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
@@ -162,7 +161,9 @@ impl UiWindow {
     /// A press of the pointer outside the window of settings open closes it, before the press does its own work; not one on
     /// a button whose command leaves it open.
     pub(in crate::window) fn press_outside(&mut self, press: &UiOutsidePress) {
-        let is_closing = press.button_action.is_none_or(Command::closes_settings_window);
+        let dispatcher = self.dispatcher();
+        let is_closing =
+            press.button_action.is_none_or(|action| dispatcher.closes_settings_window(action));
         if self.session.has_settings_window() && is_closing {
             self.leave_dialog();
         }

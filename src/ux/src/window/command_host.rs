@@ -119,7 +119,7 @@ impl CommandHost for UiWindow {
         match modal {
             Modal::Help(tab) => self.open_or_close_help(tab),
             Modal::Songs => self.open_or_close_songs(),
-            Modal::KeyswitchMap => self.session.open_keyswitch_map(),
+            Modal::KeyswitchMap => self.session.open_or_close_keyswitch_map(),
         }
     }
 
