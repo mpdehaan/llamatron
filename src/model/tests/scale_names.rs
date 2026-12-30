@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::addresses::note_ref::{NotePosition, NoteRef};
+use llamatron_model::addresses::chord_ref::ChordRef;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
@@ -16,7 +16,6 @@ use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song;
 use llamatron_model::pages::lists::{ListRows, SCALES};
-use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 
 use crate::list_operations::add_pattern;
@@ -49,12 +48,8 @@ fn shown(set: &Setlist) -> Option<(Vec<String>, Vec<String>)> {
     let scope = ReadScope::new(set, &GLOBAL, SONG)?;
     let ListRows::Every(rows) = SCALES.rows else { return None };
     let listed = rows(scope).into_iter().find(|row| row.name == SCALE)?;
-    let note = NoteRef {
-        pattern: RIFF.to_string(),
-        position: NotePosition::Step(STEP),
-        opened_from: OpenedFrom::Elsewhere,
-    };
-    let names = note.chord(scope)?.note_names();
+    let chord = ChordRef { pattern: RIFF.to_string(), step: STEP };
+    let names = chord.words(scope)?.note_names();
     let counts =
         listed.cells.into_iter().skip_while(|cell| Rational::parse_whole::<usize>(cell).is_err());
     Some((counts.collect(), names))

@@ -36,6 +36,8 @@ const NO_SUCH_MIDI: &str = "no_such_file.mid";
 const REDO_KEY_ON_MAC: Key = Key::ShiftCommand('z');
 /// The key that names what a page shows.
 const NAME_KEY: Key = Key::Character('n');
+/// The key that opens the window of the chord under a roll's cursor.
+const CHORD_KEY: Key = Key::Character('c');
 /// A tempo typed a digit at a time.
 const TYPED_TEMPO: i64 = 93;
 /// A digit typed and then undone.
@@ -204,11 +206,11 @@ fn open_pattern(reader: &mut UiDescriptionReader) {
     reader.press(JUMP_KEY);
 }
 
-/// The windows of settings that a page's keys and buttons open: a note's, and an instrument's Keyswitch Map.
+/// The windows of settings that a page's keys and buttons open: a chord's, and an instrument's Keyswitch Map.
 const SETTINGS_WINDOWS: [UiDialogOpening; 2] = [
-    ("a note's window", |reader| {
+    ("a chord's window", |reader| {
         open_pattern(reader);
-        reader.press(Key::Character('e'));
+        reader.press(CHORD_KEY);
     }),
     ("a Keyswitch Map", |reader| {
         assert!(reader.open_instrument(TEST_TRACK));

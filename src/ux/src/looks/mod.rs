@@ -5,6 +5,7 @@
 
 pub mod arrange;
 pub mod bespoke;
+pub mod chord;
 pub mod clip_pictures;
 pub mod context_bar;
 pub mod details;
@@ -12,7 +13,6 @@ pub mod drag;
 pub mod gauges;
 pub mod lists;
 pub mod measures;
-mod note;
 pub mod own_editor;
 pub mod pages;
 pub mod part_panel;

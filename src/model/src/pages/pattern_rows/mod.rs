@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a pattern's steps, a row each, as the box of a section under the notes and the window of a note list
-//! them: which rows a section has for the pattern, and what they read from it.
+//! The settings of a pattern's steps, a row each, as the box of a section under the notes lists them: which rows a
+//! section has for the pattern, and what they read from it.
 
 pub mod box_lines;
 pub mod edits;
@@ -137,16 +137,6 @@ impl<'a> PatternRows<'a> {
     /// The rows of a section's settings, by the row's word, that the pattern has.
     pub fn section_rows(&self, section: RowSection) -> Vec<&'static str> {
         let rows = match section {
-            RowSection::Chord => vec![
-                PatternRowWords::CHORD,
-                PatternRowWords::INVERSION,
-                PatternRowWords::DOUBLE,
-                PatternRowWords::CHORD_SCALE,
-                PatternRowWords::OMIT,
-                PatternRowWords::BASS,
-                PatternRowWords::BASS_OCTAVE,
-                PatternRowWords::TENSION,
-            ],
             RowSection::Velocity => vec![PatternRowWords::VELOCITY, PatternRowWords::ACCENT],
             RowSection::Timing => vec![
                 PatternRowWords::DOT,
@@ -166,22 +156,10 @@ impl<'a> PatternRows<'a> {
         rows.into_iter().filter(|row| !is_drum || described(row).in_drum_patterns).collect()
     }
 
-    /// The sections with a setting that a note of the pattern has, each with the rows of its settings, the slots of the
-    /// keyswitches one row.
-    pub(crate) fn note_sections(&self) -> Vec<(RowSection, Vec<&'static str>)> {
-        let settings = |section: RowSection| {
-            let mut rows: Vec<&'static str> =
-                self.section_rows(section).into_iter().map(|row| described(row).name).collect();
-            rows.dedup();
-            (!rows.is_empty()).then_some((section, rows))
-        };
-        RowSection::ALL.into_iter().filter_map(settings).collect()
-    }
-
-    /// The sections that have a box under the notes, with a row for the pattern.
+    /// The sections with a row that the pattern has, each of which has a box under the notes.
     pub fn boxed_sections(&self) -> Vec<RowSection> {
         let has_row = |section: &RowSection| !self.section_rows(*section).is_empty();
-        RowSection::UNDER_NOTES.into_iter().filter(has_row).collect()
+        RowSection::ALL.into_iter().filter(has_row).collect()
     }
 
     pub fn slot_is_on(&self, slot: usize, step: usize) -> bool {

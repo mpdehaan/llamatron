@@ -10,22 +10,24 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::carried_row::CarriedRow;
+use llamatron_session::chord_page::FlyoutRow;
 use llamatron_session::navigation::open_pages::PageVisit;
 
 use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::bespoke_page;
+use crate::looks::chord::describe_chord;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
-use crate::looks::note::describe_note;
 use crate::looks::own_editor::describe_own_editor;
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
-/// it, and how far a pattern's drawing is scrolled.
+/// it, how far a pattern's drawing is scrolled, and the Borrow scale fly-out open over a chord's lists.
 #[derive(Clone, PartialEq)]
 pub struct UiShownVisit {
     pub visit: PageVisit,
     pub room: Option<UiGlassRoom>,
     pub scroll: PatternScroll,
+    pub scale_flyout: Option<FlyoutRow>,
 }
 
 /// The page a visit shows as the open set shows it, of the one object its address names: the drawing of a sidebar's row
@@ -49,7 +51,7 @@ pub fn describe_live_page(
     let tab = visit.shown_tab(document.scope());
     match (bespoke, &object) {
         (Some((bespoke, name)), _) => (bespoke.describe)(document, name, &page, shown),
-        (None, PageObject::Note(note)) => describe_note(document, note, (&page, tab)),
+        (None, PageObject::Chord(chord)) => describe_chord(document, chord, (&page, shown)),
         (None, _) => describe_sourced_page(&page, tab, document),
     }
 }

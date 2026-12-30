@@ -12,15 +12,14 @@ use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::part_tiles::drum_on_tab;
-use llamatron_strings::utils::pairs::lookup;
 
 use crate::carried_row::CarriedRow;
+use crate::chord_page::ChordCursor;
 use crate::navigation::focus::Focus;
 use crate::navigation::gesture::{PlaceOnPage, TypedDigits};
 use crate::navigation::page_address::PageAddress;
@@ -38,8 +37,6 @@ pub struct OpenPages {
     over: Vec<PageVisit>,
     in_window: Option<PageVisit>,
     last_id: VisitId,
-    /// The tab that the window of a note last showed, for each kind of track its pattern plays on.
-    note_tabs: Vec<(TrackType, TabName)>,
 }
 
 /// A page's opening, told from every other by a number: the same while the page is open, though what it shows is
@@ -50,8 +47,9 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// on a setting's own editor the step its cursor is on, the digits being typed into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row
-/// of its list picked up, where one is, and what the page was opened from.
+/// on a setting's own editor the step its cursor is on, on a chord's page the cursor on its lists, the digits being typed
+/// into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row of its list picked
+/// up, where one is, and what the page was opened from.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub id: VisitId,
@@ -60,6 +58,7 @@ pub struct PageVisit {
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     pub editor_step: usize,
+    pub chord: ChordCursor,
     pub typed: Option<TypedDigits>,
     pub drag_start: Option<f64>,
     pub carried_row: Option<CarriedRow>,
@@ -76,6 +75,7 @@ impl PageVisit {
             tab: None,
             pattern: PatternView::default(),
             editor_step: 0,
+            chord: ChordCursor::default(),
             typed: None,
             drag_start: None,
             carried_row: None,
@@ -201,13 +201,7 @@ impl PageVisit {
 impl Default for OpenPages {
     fn default() -> OpenPages {
         let arrange = PageVisit::from_address(PageAddress::Arrange);
-        OpenPages {
-            arrange,
-            over: Vec::new(),
-            in_window: None,
-            last_id: VisitId::default(),
-            note_tabs: Vec::new(),
-        }
+        OpenPages { arrange, over: Vec::new(), in_window: None, last_id: VisitId::default() }
     }
 }
 
@@ -250,26 +244,14 @@ impl OpenPages {
         mem::replace(&mut self.in_window, visit)
     }
 
-    /// Open a page in a window of settings over the page on the glass, in place of the one there, on its first tab, or a
-    /// note's on the tab last shown for a note of a pattern of its kind.
+    /// Open a page in a window of settings over the page on the glass, in place of the one there, on its first tab.
     pub(super) fn show_in_window(&mut self, address: PageAddress) {
-        self.close_window();
-        let tab = match &address {
-            PageAddress::Note { kind, .. } => lookup(&self.note_tabs, kind).copied(),
-            _ => None,
-        };
-        let visit = self.new_visit(address, PageContext::Nothing);
-        self.in_window = Some(PageVisit { tab, ..visit });
+        self.in_window = Some(self.new_visit(address, PageContext::Nothing));
     }
 
-    /// Close the page in a window of settings, the tab that a note's shows remembered; whether one was open.
+    /// Close the page in a window of settings; whether one was open.
     fn close_window(&mut self) -> bool {
-        let Some(closed) = self.in_window.take() else { return false };
-        if let (PageAddress::Note { kind, .. }, Some(tab)) = (closed.address, closed.tab) {
-            self.note_tabs.retain(|(of, _)| *of != kind);
-            self.note_tabs.push((kind, tab));
-        }
-        true
+        self.in_window.take().is_some()
     }
 
     /// A page as it opens, with an id of its own.

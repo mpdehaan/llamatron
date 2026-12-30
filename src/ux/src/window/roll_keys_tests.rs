@@ -229,14 +229,14 @@ fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
     }
 }
 
-/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Edit note, and
+/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Chord, and
 /// never the window's own keys, which are in the keys list (LOOP-1.2).
 #[test]
 fn the_roll_shows_a_short_legend_of_its_own_keys_and_none_of_the_windows() {
     let mut window = on_roll();
     let legend = window.description().legend.expect("the legend is described");
     let shown: Vec<String> = legend.keys.into_iter().map(|key| key.title).collect();
-    for title in [ActionTitle::SPLIT, PageName::NOTE, ActionTitle::MANIPULATE] {
+    for title in [ActionTitle::SPLIT, PageName::CHORD, ActionTitle::MANIPULATE] {
         assert!(shown.contains(&title.to_string()), "the Roll's legend shows {title}: {shown:?}");
     }
     assert!(

@@ -5,9 +5,8 @@
 //! three octaves for a scale, its notes chosen in the middle one, two for a chord, and one for a note; and finds the
 //! key under a dot.
 
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units::{HALVES, PAIR};
-use llamatron_model::objects::choices::note_doubling::NoteDoubling;
+use llamatron_model::addresses::chord_ref::ChordNote;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -58,59 +57,6 @@ fn pitch_class_of(name: &str) -> i64 {
     semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
-/// The keys that the notes of a chord are on, counted from the lowest C of two octaves: each note over the one before
-/// it, the first raised an octave as many as its inversion says, and the notes its doubling adds.
-fn chord_keys(note_names: &[String], inversion: Option<usize>, doubling: Option<&str>) -> Vec<i64> {
-    let mut keys: Vec<i64> = Vec::new();
-    let mut last = -1;
-    for name in note_names {
-        let mut key = pitch_class_of(name);
-        while key <= last {
-            key += HALF_STEPS_PER_OCTAVE;
-        }
-        last = key;
-        keys.push(key);
-    }
-    let raised_count = inversion.unwrap_or(0).min(keys.len());
-    for key in keys.iter_mut().take(raised_count) {
-        *key += HALF_STEPS_PER_OCTAVE;
-    }
-    if let Some(doubling) = doubling {
-        keys = doubled_keys(&keys, doubling);
-    }
-    let last_key = CHORD_OCTAVES * HALF_STEPS_PER_OCTAVE;
-    let mut keys: Vec<i64> =
-        keys.into_iter()
-            .map(|key| {
-                if key < last_key {
-                    key
-                } else {
-                    key % HALF_STEPS_PER_OCTAVE + HALF_STEPS_PER_OCTAVE
-                }
-            })
-            .collect();
-    keys.sort_unstable();
-    keys.dedup();
-    keys
-}
-
-fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(doubling) = NoteDoubling::from_word(doubling) else {
-        return keys.to_vec();
-    };
-    let mut by_pitch = keys.to_vec();
-    by_pitch.sort_unstable();
-    let moved = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
-    let added: Vec<i64> = doubling.doubled(&by_pitch).iter().map(|key| key + moved).collect();
-    let mut all_keys: Vec<i64> = keys.iter().chain(&added).copied().collect();
-    all_keys.sort_unstable();
-    all_keys.dedup();
-    if all_keys.first().is_some_and(|lowest| *lowest < 0) {
-        all_keys = all_keys.into_iter().map(|key| key + HALF_STEPS_PER_OCTAVE).collect();
-    }
-    all_keys
-}
-
 /// How many whole octaves fit across a width, the line at the right of the last key counted.
 fn octaves_across(width: usize) -> i64 {
     (width.saturating_sub(1) / (WHITE_KEYS.len() * KEY_COLUMNS)) as i64
@@ -130,20 +76,19 @@ impl Keyboard {
         Keyboard { octaves: fitting.clamp(1, SCALE_OCTAVES), chosen: chosen.collect() }
     }
 
-    /// The notes of a chord, by their names from its root, chosen on two octaves as its inversion and its doubling place
-    /// them.
-    pub fn from_chord(
-        note_names: &[String],
-        inversion: Option<usize>,
-        doubling: Option<&str>,
-    ) -> Keyboard {
-        let name_of = |key: i64| {
-            let is_named = |name: &&String| pitch_class_of(name) == key % HALF_STEPS_PER_OCTAVE;
-            note_names.iter().find(is_named).cloned().unwrap_or_default()
+    /// The notes that a chord sounds, chosen on two octaves from the C under the lowest of them, those over the second
+    /// octave in it.
+    pub fn from_chord(notes: &[ChordNote]) -> Keyboard {
+        let lowest = notes.iter().map(|note| note.key).min().unwrap_or(0);
+        let first_c = lowest - lowest.rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let last_octave = (CHORD_OCTAVES - 1) * HALF_STEPS_PER_OCTAVE;
+        let to_chosen = |note: &ChordNote| {
+            let key = note.key - first_c;
+            let in_octave = key.rem_euclid(HALF_STEPS_PER_OCTAVE);
+            let key = key.min(last_octave + in_octave);
+            ChosenKey { key, name: note.name.clone(), is_root: false }
         };
-        let to_chosen = |key: i64| ChosenKey { key, name: name_of(key), is_root: false };
-        let keys = chord_keys(note_names, inversion, doubling);
-        Keyboard { octaves: CHORD_OCTAVES, chosen: keys.into_iter().map(to_chosen).collect() }
+        Keyboard { octaves: CHORD_OCTAVES, chosen: notes.iter().map(to_chosen).collect() }
     }
 
     /// A note, by its pitch class, chosen on one octave.

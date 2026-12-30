@@ -831,20 +831,22 @@ function sidebarEndsOnWholeRow(sidebar: HTMLElement): string[] {
   });
 }
 
-/** Rule 17: a page's fields stand at the top of its tab box, its drawing below them, at least a line between, as on
- * every edit panel: a scale's, a draw's; a header's fields, as over a pattern's drawing, directly above it. */
+/** Rule 17: the drawing under a page's fields is at least a line below them, as on every edit panel: a scale's, a draw's;
+ * a header's fields, as over a pattern's drawing, directly above it. */
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
-  const drawing = glass.querySelector(`.tab-box > .${CHARACTER_GRID}`);
-  const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
-  const [first] = fields;
-  if (!drawing || !first) {
-    return [];
-  }
-  const isHeader = glass.querySelector('.tab-box .column-row.header') !== null;
-  const line = isHeader ? HEADER_GAP : first.height;
-  const lowest = Math.max(...lookedAt(RULE.FieldsAboveDrawing, fields).map((field) => field.bottom));
-  const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
-  return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
+  return all(glass, `.tab-body + .${CHARACTER_GRID}`).flatMap((drawing) => {
+    const settings = drawing.previousElementSibling;
+    const fields = [...(settings?.querySelectorAll('.field') ?? [])].map((field) => field.getBoundingClientRect());
+    const [first] = fields;
+    if (!first) {
+      return [];
+    }
+    const isHeader = settings?.querySelector('.column-row.header') !== null;
+    const line = isHeader ? HEADER_GAP : first.height;
+    const lowest = Math.max(...lookedAt(RULE.FieldsAboveDrawing, fields).map((field) => field.bottom));
+    const gap = drawing.getBoundingClientRect().top - lowest;
+    return gap < line - SAME_EDGE ? [`17: the drawing is ${gap} pixels under the fields, less than ${line}`] : [];
+  });
 }
 
 /** A tab of the page on the glass, in its row of tabs or on its tile. */

@@ -19,7 +19,6 @@ use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
-use llamatron_model::addresses::note_ref::NotePosition;
 use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::{
     Accidental, ChordSymbol, DrawUse, GateModifier, PatternRowWords, DRAW_NOTE_ROWS,
@@ -61,7 +60,7 @@ use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 const LISTEN_KEY: Key = Key::Character('l');
-const EDIT_NOTE_KEY: Key = Key::Character('e');
+const CHORD_KEY: Key = Key::Character('c');
 const SPLIT_KEY: Key = Key::Character('x');
 const LONGER_KEY: Key = Key::Character(']');
 const SHORTER_KEY: Key = Key::Character('[');
@@ -1064,8 +1063,8 @@ fn a_note_drawn_inside_another_splits_it_ends_it_or_sounds_over_it() {
     assert_eq!(drawn_spans(&mut window), [(0, QUARTER_STEPS)], "the later note is taken away");
 }
 
-/// A click on a note where it sounds on under a later one takes hold of the note and puts none; Edit note and Split are
-/// then the note's under the cursor. Where the later note starts, the note is not split.
+/// A click on a note where it sounds on under a later one takes hold of the note and puts none; Chord and Split are then
+/// the note's under the cursor. Where the later note starts, the note is not split.
 #[test]
 fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
     let mut window = on_overlapping_notes(None, ANOTHER_ROW, Some(QUARTER_GATE));
@@ -1077,7 +1076,7 @@ fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
     let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top());
     let place = shown.expect("a pattern").page(&window.session.document).note_place();
     assert_eq!(place.note_under_cursor, Some(0), "the click takes hold of the first note");
-    press(&mut window, &[EDIT_NOTE_KEY]);
+    press(&mut window, &[CHORD_KEY]);
     assert_eq!(edited_step(&window), Some(0), "its window");
     press(&mut window, &[Key::Escape]);
     let start = spot_cell(&mut window, first, LATER_STEP, RollGrip::Body);
@@ -1176,25 +1175,12 @@ fn a_click_on_a_kits_voice_puts_a_hit_as_space_does() {
     assert_eq!(set(&by_key), clicked, "the click puts the hit Space puts");
 }
 
-/// The step of the note whose window is open; none where no such window is.
+/// The step of the chord whose window is open; none where no such window is.
 fn edited_step(window: &UiWindow) -> Option<usize> {
     match window.page_address() {
-        PageAddress::Note { note, .. } => match note.position {
-            NotePosition::Step(step) | NotePosition::Hit { step, .. } => Some(step),
-        },
+        PageAddress::Chord(chord) => Some(chord.step),
         _ => None,
     }
-}
-
-#[test]
-fn two_clicks_on_a_note_open_its_window() {
-    let mut window = on_empty_roll();
-    let spot = empty_spot(&mut window);
-    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
-    click(&mut window, cell);
-    let target = drawing(&mut window);
-    window.perform(pressed(target, cell, UiClickCount::Double));
-    assert_eq!(edited_step(&window), Some(spot.step));
 }
 
 #[test]

@@ -60,9 +60,13 @@ impl SetSession {
     }
 
     /// Step the history of what is shown back or forward; nothing where it has no such step. The gesture going on ends,
-    /// and a number being typed.
+    /// and a number being typed; Undo with a Borrow scale fly-out open takes back what the fly-out plays alone.
     pub fn step_history(&mut self, direction: HistoryDirection) {
+        let has_flyout = self.scale_flyout().is_some();
         self.end_gesture();
+        if has_flyout && direction == HistoryDirection::Undo {
+            return;
+        }
         self.navigation.trail_mut().top_mut().typed = None;
         if self.pending_steps().is_some() {
             self.step_pending(direction);

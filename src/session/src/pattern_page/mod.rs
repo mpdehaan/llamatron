@@ -15,7 +15,6 @@ mod rows_tests;
 use std::sync::Arc;
 
 use llamatron_document::Document;
-use llamatron_model::addresses::note_ref::NotePosition;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::opened_from::OpenedFrom;
@@ -282,15 +281,5 @@ impl<'a> PatternPage<'a> {
     /// Whether a step can be taken out: never the last.
     pub fn can_remove_step(&self) -> bool {
         self.step_count() > 1
-    }
-
-    /// Where the note under the cursor is in the pattern: a kit's hit on the cursor's cell; else the note the cursor is
-    /// on, or the one that sounds at its step; none where there is none.
-    pub fn note_position(&self) -> Option<NotePosition> {
-        if self.is_kit() {
-            let place = self.kit_place();
-            return self.hit().map(|_| NotePosition::Hit { sound: place.sound, step: place.step });
-        }
-        self.note_place().covering.map(NotePosition::Step)
     }
 }

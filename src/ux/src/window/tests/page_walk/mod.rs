@@ -61,7 +61,7 @@ impl UiWalkedKind {
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
             PageAddress::Window { over, .. } => UiWalkedKind::of(over, song),
-            PageAddress::OwnEditor(_) | PageAddress::StressTable | PageAddress::Note { .. } => None,
+            PageAddress::OwnEditor(_) | PageAddress::StressTable | PageAddress::Chord(_) => None,
         }
     }
 

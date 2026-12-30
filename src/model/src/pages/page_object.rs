@@ -10,8 +10,8 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
+use crate::addresses::chord_ref::ChordRef;
 use crate::addresses::generator_address::GeneratorAddress;
-use crate::addresses::note_ref::NoteRef;
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::sound_addresses::SoundOwner;
@@ -28,8 +28,8 @@ use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Page;
 
 /// The object a page shows: a track or a clip; a scene; the instrument of a track, by the track; a scale, a pattern or a
-/// groove, by its name in the set; a draw; one of the current song's mixers; the set; the global settings; a note of a
-/// pattern; or one of the tabs of such an object, by its name, which a window over the object's page shows.
+/// groove, by its name in the set; a draw; one of the current song's mixers; the set; the global settings; the chord on a
+/// step of a pattern; or one of the tabs of such an object, by its name, which a window over the object's page shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
     Holder(GeneratorOwner),
@@ -42,7 +42,7 @@ pub enum PageObject {
     Mixer(MixerPlace),
     Set,
     Global,
-    Note(NoteRef),
+    Chord(ChordRef),
     Window { of: Box<PageObject>, name: TabName },
 }
 
@@ -92,7 +92,7 @@ impl PageObject {
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
             PageObject::Pattern(pattern) => scope.setlist().pattern(&pattern.name).is_some(),
             PageObject::Groove(groove) => groove.exists(scope),
-            PageObject::Note(note) => note.exists(scope),
+            PageObject::Chord(chord) => chord.exists(scope),
             PageObject::Mixer(_) | PageObject::Set | PageObject::Global => true,
         }
     }
@@ -108,7 +108,7 @@ impl PageObject {
             PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
             PageObject::Global => Some(GlobalRef.shared()),
-            PageObject::Note(note) => Some(note.shared()),
+            PageObject::Chord(chord) => Some(chord.shared()),
             PageObject::Window { of, .. } => of.rows(),
             PageObject::Instrument(_) | PageObject::Mixer(_) => None,
         }
@@ -130,8 +130,8 @@ impl PageObject {
 
     /// Its own name, which its page renames: a track's, a clip's or a scene's as its song names it, a scale's or a
     /// pattern's as the set names it; None for an instrument, whose page shows no name of its own, a draw, a groove and a
-    /// mixer, whose pages rename nothing, the set, which names itself by its file, the global settings, a note, and a tab
-    /// in a window.
+    /// mixer, whose pages rename nothing, the set, which names itself by its file, the global settings, a chord, and a
+    /// tab in a window.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(holder) => Some(holder.own_name(scope.song())),
@@ -145,14 +145,14 @@ impl PageObject {
             | PageObject::Mixer(_)
             | PageObject::Set
             | PageObject::Global
-            | PageObject::Note(_)
+            | PageObject::Chord(_)
             | PageObject::Window { .. } => None,
         }
     }
 
     /// The name it is shown by: a track's, also for its instrument, or a scene's as Arrange shows it, a pattern's or a
     /// groove's as the sidebar shows it, a mixer's, any other named thing's own; None for a clip, the set, the global
-    /// settings, a note and a tab in a window, which have none.
+    /// settings, a chord and a tab in a window, which have none.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(GeneratorOwner::Track(track)) | PageObject::Instrument(track) => {
@@ -170,7 +170,7 @@ impl PageObject {
             PageObject::Holder(GeneratorOwner::Clip(_))
             | PageObject::Set
             | PageObject::Global
-            | PageObject::Note(_)
+            | PageObject::Chord(_)
             | PageObject::Window { .. } => None,
         }
     }

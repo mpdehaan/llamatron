@@ -61,16 +61,6 @@ pub fn slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
     }
 }
 
-/// A slot by its number and its keyswitch's name, or by its number alone where it has none.
-pub(crate) fn numbered_slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
-    let name = slot_name(keyswitches, slot);
-    if keyswitches.get(slot).is_none_or(|keyswitch| keyswitch.own(&NAME).is_none()) {
-        return name;
-    }
-    let words = [(fill::SLOT, slot.into()), (fill::NAME, name.as_str().into())];
-    named(marks::MSG_KEYSWITCH_SLOT_AND_NAME, &words)
-}
-
 pub fn note_text(note: i64) -> String {
     let name = note_name(note);
     named(

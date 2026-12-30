@@ -462,7 +462,7 @@ fn cell_switched_by_a_press(tour: &mut UiTour, row: &str) -> Option<(u32, u32)> 
         if !open(tour, address).tabs.iter().any(|tab| tab == ROLL_TAB) {
             continue;
         }
-        tour.click(&RowSection::Velocity.tab().label());
+        tour.click(RowSection::Velocity.label());
         let shown = drawn(tour);
         let named = |line: &String| line.trim_start().starts_with(row);
         let Some(line) = shown.lines.iter().position(named) else { continue };

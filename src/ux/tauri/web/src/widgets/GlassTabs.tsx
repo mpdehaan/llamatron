@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tabs drawn on the glass itself, in a row, or in a list one under another: the chosen one lit, a gap before each group,
-// each with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs of a
-// row that do not fit the glass never wrap: the row shows the run of whole tabs that fits, as a column group shows its
-// columns, each other tab hidden whole, never cut at either end, the tab under the cursor or else the chosen one always
-// in the run, with a chevron beside the row at each end that has tabs past it, a click on it showing the next tab that
-// way.
+// Tabs drawn in a row on the glass itself: the chosen one lit, a gap before each group, each with its icon, where it has
+// one, before its name, and the toggle of a tab that switches something on. Tabs that do not fit the glass never wrap:
+// the row shows the run of whole tabs that fits, as a column group shows its columns, each other tab hidden whole, never
+// cut at either end, the tab under the cursor or else the chosen one always in the run, with a chevron beside the row at
+// each end that has tabs past it, a click on it showing the next tab that way.
 import { CURSOR } from '../classNames';
-import { type UiTabLabel, type UiTabRow, UiTabDirectionValues, type UiTargetId } from '../generated/descriptions';
+import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { Chevron } from './Chevron';
 import { TAB_ROW, useFittedRow } from './scrolling';
@@ -34,22 +33,8 @@ function Tabs({ labels, cursor }: { labels: UiTabLabel[]; cursor: UiTargetId | n
   );
 }
 
-/** A page's or a dialog's tabs, in the direction the description gives. */
-export function GlassTabs(shown: { tabs: UiTabRow; cursor: UiTargetId | null }) {
-  switch (shown.tabs.direction) {
-    case UiTabDirectionValues.Across:
-      return <TabsAcross {...shown} />;
-    case UiTabDirectionValues.Down:
-      return (
-        <nav class="tabs tab-list">
-          <Tabs labels={shown.tabs.labels} cursor={shown.cursor} />
-        </nav>
-      );
-  }
-}
-
-/** A row of tabs, which shows the run of whole ones that fits. */
-function TabsAcross({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId | null }) {
+/** A page's or a dialog's row of tabs, which shows the run of whole ones that fits. */
+export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId | null }) {
   const labels = tabs.labels;
   const underCursor = labels.findIndex((tab) => tab.target === cursor);
   const shown = underCursor >= 0 ? underCursor : labels.findIndex((tab) => tab.is_chosen);

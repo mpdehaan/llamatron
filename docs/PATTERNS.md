@@ -211,7 +211,7 @@ The choice lasts while the set is open and is not saved in it.
 | `PgUp`, `PgDn` | Move up or down an octave, and scroll the rows as far |
 | Mouse wheel | Scrolls the rows, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
-| `E` | Opens [Edit note](#edit-note) for the note under the cursor. On an empty step, it draws a note there first. |
+| `C` | Opens the [Chord window](#chord-window) for the note under the cursor. On an empty step, it draws a note there first. |
 | `I` | Inserts a step before the cursor |
 | `D` | Removes the cursor's step |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
@@ -225,7 +225,6 @@ The field Entry over the roll chooses how long new notes are.
 | --- | --- |
 | Click on an empty cell | Draws a note of the entry size |
 | Drag from an empty cell | Draws a note as long as the drag |
-| Double click on a note | Opens [Edit note](#edit-note) for the note |
 | Right click | Erases the note |
 | Drag a note | Moves it to another step or pitch |
 | Drag a note's right edge | Makes it, or its whole chord, longer or shorter, by the lengths of `[` and `]` |
@@ -242,8 +241,8 @@ on another row before it ends. A later note on the same row ends it. Each note
 of a chord ends on its own in the same way. A chord's hollow bar also ends the
 bar before it on its row, though the earlier note sounds on.
 
-Where notes overlap, `E` and a double click work on the note under the cursor.
-`[`, `]` and `X` work on a chord from the row of its written note.
+Where notes overlap, `C` works on the note under the cursor. `[`, `]` and `X`
+work on a chord from the row of its written note.
 
 Over a note's right edge, the pointer turns into a left-and-right arrow, and
 dragging there makes the note longer or shorter. The note can go past later
@@ -292,7 +291,7 @@ note names.
 On a drum voice pattern, the Roll's rows are every note in every octave, such
 as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1`
 ([Octave Numbering](MODEL.md#octave-numbering)). A drum voice has no chords, so
-[Edit note](#edit-note) has no part Chord there. Where the track's drum
+`C` does nothing there. Where the track's drum
 rings out on its own whatever a note's length, as MechaDrum's does, each note
 is drawn one step long. `[`, `]`, `X`, the Entry size field and dragging a
 note's right edge are not offered, a drag from an empty cell moves the note it
@@ -303,41 +302,30 @@ fits. The rows outside octave 1 are lightly shaded, and take notes as the
 others do. A set with another [Drum octave](MODEL.md#set-defaults) opens and
 shades its drums' rolls by that octave.
 
-## Edit Note
+## Chord Window
 
-Press `E` on a note, or double click it, for a window with all of the note's
-settings. On an empty step, `E` puts a note there first, which stays when the
-window closes.
+Press `C` on a note of the piano roll to make a chord of it. On an empty step,
+`C` puts a note there first, which stays when the window closes.
 
-![The window Edit note, on a note's chord](screenshots/note_window.png)
+![The Chord window](screenshots/chord_window.png)
 
-The parts of the settings are in a list down the left side. The window opens on
-the part you last used.
-
-| Part | Its settings |
-| --- | --- |
-| Chord | Chord, Inversion, Doubling, Borrowed scale, Omit, Bass, Bass Octave and the Tensions ([Chords](#chords)) |
-| Velocity | Velocity and Accent ([Velocity](#velocity)) |
-| Timing | Dot, Tie, Glide, Ratchet and Ratchet Offset ([Timing](#timing)) |
-| Keyswitch | A switch for each slot of the instrument's Keyswitch Map ([Keyswitches](#keyswitches)) |
-| CCs | CC 1 to CC 4 and Slide ([CCs](#ccs)) |
-| Draws | How the note uses each draw that has numbers in it ([Draws](#draws)) |
-| Advanced | Probability, Grab, and the clip's Grab track ([Advanced](#advanced)) |
-
-A drum voice's note has no Chord. A kit's hit has only Velocity, Accent and
-Probability.
+Its five lists are side by side: the chord, its inversion, its doubling, its
+tensions and the scale it is borrowed from. Under them are Omit, Bass and Bass
+Octave, then the chord's name and notes, and its notes on a keyboard. What each
+one does is under [Chords](#chords).
 
 | Key | What it does |
 | --- | --- |
-| Up, Down on the list | Show the part above or below |
-| Right on the list | Goes into the part's settings. Left goes back to the list. |
-| `Tab`, `Shift+Tab` | Show the next part, or the one before |
-| `ESC` | Closes the window |
+| Arrows | Move within a list and between lists. Down from a list's last row goes to Omit, Bass and Bass Octave, and Up goes back. |
+| `Tab` | Goes to the next list |
+| `Space` on a tension | Turns it on or off |
+| `Space` or `ENTER` on a group of scales | Opens its list of scales. Up and Down play the chord from each scale, `ENTER` borrows one, and `ESC` or Left closes the list. |
+| `ENTER` on another list, or `ESC` | Closes the window |
 
-The settings take the same keys as those of any page. Each change is made at
-once, and the pattern shows it. The X and a click outside the window also close
-it, and the changes stay. Each `Ctrl+Z` takes back one change. Play and Stop
-leave the window open, so you can change a note while you listen.
+A click on a row chooses it. The step has the chord as soon as it is chosen, and
+the pattern shows it. The X and a click outside the window also close it, and the
+chord stays. Each `Ctrl+Z` takes back one change. Play and Stop leave the window
+open, so you can change a chord while you listen.
 
 ## Boxes under the Notes
 
@@ -360,7 +348,7 @@ it is on.
 | On or off | `Space` or `ENTER`, `Bksp` for off |
 | Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none |
 
-`I`, `D` and `E` do what they do on the roll. A click moves the cursor to the
+`I`, `D` and `C` do what they do on the roll. A click moves the cursor to the
 cell clicked. A click on a row that is on or off also turns it, as `Space` does.
 A click on a choice opens a list of its values right under the cell. On any
 other row a double click does what `ENTER` does. A right click clears the value,
@@ -399,13 +387,12 @@ set. Such a hit is as dark as that velocity, and its Velocity lane shows `?`.
 | `Bksp` | Removes the hit |
 | `I` | Inserts a step before the cursor |
 | `D` | Removes the cursor's step |
-| `E` | Opens [Edit note](#edit-note) for the hit. Where there is no hit, it adds one first. |
 | `PgUp`, `PgDn` | Move to the top drum, or to the [lanes](#kit-lanes) under the drums |
 | Mouse wheel | Scrolls the drums, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `H` | Plays the drum under the cursor |
 
-A click on a drum's cell does what `Space` does, a double click what `E` does,
-and a right click what `Bksp` does. A click on Instrument in the line over the
+A click on a drum's cell does what `Space` does, and a right click what `Bksp`
+does. A click on Instrument in the line over the
 page opens the kit.
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
@@ -503,15 +490,15 @@ F G H and the cursor is on C.
 
 ## A Note's Settings
 
-These are the settings of a note, by the parts of [Edit note](#edit-note). The
-[boxes under the notes](#boxes-under-the-notes) have the same settings, a row
-each.
+These are the settings of a note. Its chord is in the
+[Chord window](#chord-window), and the others are in the
+[boxes under the notes](#boxes-under-the-notes), a row each.
 
 ### Velocity
 
 | Setting | What it does |
 | --- | --- |
-| Velocity | How hard the note plays, from 1 to 127. With none of its own, it plays at the song's Default velocity, shown with `(from song)` in Edit note and as `?` in the box. `Bksp` gives that back. |
+| Velocity | How hard the note plays, from 1 to 127. With none of its own, it plays at the song's Default velocity, shown as `?` in the box. `Bksp` gives that back. |
 | Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
 
 ### Timing
@@ -527,10 +514,8 @@ each.
 ### Ties
 
 A tie holds a note through the next step. A sixteenth note followed by three
-ties is a quarter note. In Edit note, Tie is a switch on the note. It ties the
-next step to it, which must be empty, and turned off it takes away all of the
-note's ties. In the box Timing, a tie is on the empty step itself, so that a note
-can have several.
+ties is a quarter note. In the box Timing, a tie is on the empty step itself, so
+that a note can have several.
 
 | When | What happens |
 | --- | --- |
@@ -560,20 +545,18 @@ while the song plays do not change what was already decided.
 
 ### Chords
 
-Press `E` on a note, or double click it, and choose from the part Chord of
-[Edit note](#edit-note). The chord's name and its notes on a keyboard are under
-the settings.
+Press `C` on a note, and choose in the [Chord window](#chord-window).
 
 | Setting | What it does |
 | --- | --- |
-| Chord | Builds a chord on the note. `(single note)` plays the note alone, and clears the chord's other settings. |
-| Inversion | Which note is lowest. The first inversion moves the lowest note up an octave, the second moves two, and the third moves three in a chord of four notes or more. |
-| Doubling | Plays notes again an octave away. See below. |
-| Borrowed scale | Builds the chord from another scale. In C major, degree 6 with "Minor" and a triad from the scale is A flat major. |
+| SELECT QUALITY | Builds a chord on the note. `(single note)` plays the note alone. |
+| INV. | The inversion, which note is lowest. `1` moves the lowest note up an octave, `2` moves two, and `3` moves three in a chord of four notes or more. |
+| DOUBLE | Plays notes again an octave away. See Doubling below. |
+| TENS. | The tensions, notes added above the chord, such as `b9` |
+| BORROW FROM SCALE | Builds the chord from another scale. In C major, degree 6 with "Minor" and a triad from the scale is A flat major. |
 | Omit | Leaves notes out. See below. |
 | Bass | Plays a note under the chord. See below. |
 | Bass Octave | Also plays the bass an octave lower |
-| Tensions | Switches that add notes above the chord, such as `b9` |
 
 **Named chords** are built from the note and ignore the scale. These are on C:
 
@@ -675,9 +658,9 @@ A keyswitch tells a sample library how to play a note, such as sustain or
 pizzicato. Set up the slots in the instrument's
 [Keyswitch Map](INSTRUMENTS.md#keyswitch-map).
 
-Each slot of the map that is filled in has a switch in the part Keyswitch of
-[Edit note](#edit-note), and a row in the box Keyswitch under the roll. A step
-can have several slots on. With no slot filled in, there is no Keyswitch.
+Each slot of the map that is filled in has a row in the box Keyswitch under the
+roll. A step can have several slots on. With no slot filled in, there is no
+Keyswitch.
 
 Where tracks with different instruments play the pattern, only the slots it uses
 already are shown, by number. Open the pattern from a clip to see the slots of
@@ -700,7 +683,7 @@ not repeat them.
 ### Draws
 
 [Draws](DRAWS.md) are lists of numbers that change notes and velocities each
-time a step plays. The part Draws shows once a draw has numbers in it. See
+time a step plays. The box Draws is there once a draw has numbers in it. See
 [A Draw on a Step](DRAWS.md#a-draw-on-a-step).
 
 ### Advanced

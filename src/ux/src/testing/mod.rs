@@ -1196,7 +1196,7 @@ impl UiDescriptionReader {
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
             Focus::Tab(name) => return self.tab_title(*name),
-            Focus::BoxButton(section) => return section.tab().label(),
+            Focus::BoxButton(section) => return section.label().to_string(),
             Focus::Row(row) => Some(row.name()),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),

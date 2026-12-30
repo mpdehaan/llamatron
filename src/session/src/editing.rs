@@ -117,8 +117,12 @@ impl SetSession {
         }
     }
 
-    /// End the gesture going on, where one is, its changes one undo step of what is shown.
+    /// End the gesture going on, where one is, its changes one undo step of what is shown, or taken back where they only
+    /// show what a choice would do.
     pub fn end_gesture(&mut self) {
+        if self.scale_flyout().is_some() {
+            self.revert_gesture();
+        }
         self.gesture = None;
         self.document.end_gesture();
         let scope = self.document.scope();

@@ -72,8 +72,8 @@ outside the scale is written with a sharp or a flat.
 
 With Chords enabled on, every key pressed from the first until all are let
 go is one chord, so C, then E, then G held together write a C major triad.
-The step gets the chord's root, its Chord and its Inversion, as
-[Edit note](PATTERNS.md#chords) shows them. A chord that has no name in the list
+The step gets the chord's root, its quality and its inversion, as the
+[Chord window](PATTERNS.md#chord-window) shows them. A chord that has no name in the list
 of chords is written as its lowest key, and a message over the page
 says `chord not recognized`. With Chords enabled off, only the first key pressed
 is written. Every key held still sounds.
@@ -83,7 +83,7 @@ is written. Every key held still sounds.
 With Audition notes on, every key held sounds on the track's instrument from
 press to release, whatever Recording is, at Audition velocity. A note written or
 changed in pitch on the piano roll, by a click, by `Space` or by the period's
-sharp or flat, or by a chord chosen in [Edit note](PATTERNS.md#edit-note) also
+sharp or flat, or by a chord chosen in the [Chord window](PATTERNS.md#chord-window) also
 sounds once. A note dragged up or down on the piano roll
 sounds at each new pitch it reaches, and a note dragged sideways stays
 silent. With Audition notes off, the pattern editor writes notes silently.

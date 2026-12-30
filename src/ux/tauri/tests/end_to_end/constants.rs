@@ -77,9 +77,9 @@ pub(crate) const TRACK_TABS: usize = 7;
 pub(crate) const RENAME: &str = "n";
 /// The key that opens the Keyswitch Map on an Instrument page.
 pub(crate) const KEYSWITCH_KEY: &str = "k";
-/// The keys that open Manipulate and the window of the note under the cursor on a pattern's page.
+/// The keys that open Manipulate and the window of the chord under the cursor on a pattern's page.
 pub(crate) const MANIPULATE_KEY: &str = "m";
-pub(crate) const EDIT_NOTE_KEY: &str = "e";
+pub(crate) const CHORD_KEY: &str = "c";
 /// The key that removes the step under the cursor on a pattern's page.
 pub(crate) const REMOVE_STEP_KEY: &str = "d";
 /// The key that offers the ready-made bars on an Accompaniment's Bar.

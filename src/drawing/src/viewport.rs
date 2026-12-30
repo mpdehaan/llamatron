@@ -5,6 +5,13 @@
 
 use std::ops::Range;
 
+/// The visible items, with one item in the middle unless it is near an end of the list.
+pub fn center_item(item_count: usize, item: usize, visible_count: usize) -> Range<usize> {
+    let last_first = item_count.saturating_sub(visible_count);
+    let first = item.saturating_sub(visible_count / 2).min(last_first);
+    first..(first + visible_count).min(item_count)
+}
+
 /// A list that scrolls only to keep the cursor visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScrollingList {

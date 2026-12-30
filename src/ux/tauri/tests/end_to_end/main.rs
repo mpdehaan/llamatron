@@ -16,6 +16,8 @@ mod arrange;
 mod arrange_in_use;
 #[cfg(test)]
 mod boot;
+#[cfg(test)]
+mod chord_window;
 mod constants;
 use constants::DESCRIBE_CALL;
 #[cfg(test)]
@@ -52,8 +54,6 @@ mod main_paths;
 mod menus;
 #[cfg(test)]
 mod midi_device;
-#[cfg(test)]
-mod note_window;
 #[cfg(test)]
 mod page_buttons;
 #[cfg(test)]

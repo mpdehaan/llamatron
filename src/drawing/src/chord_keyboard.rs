@@ -1,28 +1,31 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the window of a note shows under its chord's settings, as every front end draws it: the chord's name over its
-//! notes on a keyboard.
+//! What the Chord window shows under its settings: the sentences that say the chord, over the notes it sounds on a
+//! keyboard.
 
-use llamatron_model::fundamentals::chord_text::ChordInWords;
+use llamatron_model::addresses::chord_ref::ChordNote;
 
 use crate::drawn::Drawing;
+use crate::fit;
 use crate::keyboard::Keyboard;
 use crate::text::Text;
-use crate::Styles;
 
-/// A chord's name, a blank line, and its notes on a keyboard; none where no scale tells what its notes are.
-pub fn chord_drawing(chord: &ChordInWords) -> Option<Drawing> {
-    let note_names = chord.note_names();
-    if note_names.is_empty() {
-        return None;
-    }
-    let keyboard = Keyboard::from_chord(&note_names, chord.inversion, chord.doubling.as_deref());
-    let mut lines = vec![Text::styled(&chord.name(), Styles::CHORD_NAME), Text::default()];
-    let top = lines.len();
+/// Fixed, so that the window stays as tall as the chord changes.
+const SENTENCE_LINES: usize = 3;
+
+/// Under a blank line the sentences that say a chord, each cut to a width, another blank line, and the chord's notes on a
+/// keyboard, which has none chosen where no scale tells what they are.
+pub fn chord_drawing(sentences: &[String], notes: &[ChordNote], width: usize) -> Drawing {
+    let mut lines = vec![Text::default()];
+    let said = sentences.iter().take(SENTENCE_LINES);
+    lines.extend(said.map(|sentence| Text::plain(fit(sentence, width).trim_end())));
+    let keyboard = Keyboard::from_chord(notes);
+    let top = 1 + SENTENCE_LINES + 1;
+    lines.resize(top, Text::default());
     lines.extend(keyboard.lines());
     let mut drawing = Drawing::from_lines(&lines);
     keyboard.add_shapes(&mut drawing, (top, 0));
     drawing.widen_to_shapes();
-    Some(drawing)
+    drawing
 }

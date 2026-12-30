@@ -12,8 +12,8 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
 
 use crate::file::constants::file_format::{Accidental, PatternRowWords, PATTERN_ROWS};
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
@@ -430,37 +430,6 @@ fn remove_ties(pattern: &mut Pattern, start: usize) -> EditResult {
         set_step_value(pattern, PatternRowWords::TIE, tied, Some(Data::Bool(false)))?;
     }
     Ok(())
-}
-
-/// Whether a note is tied on into the step after it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TieAfter {
-    Tied,
-    NotTied,
-}
-
-impl TieAfter {
-    /// Whether the note that starts on a step is tied on.
-    pub(crate) fn of(pattern: &Pattern, start: usize) -> TieAfter {
-        if is_tied(pattern, start) {
-            TieAfter::Tied
-        } else {
-            TieAfter::NotTied
-        }
-    }
-
-    /// Ties the note that starts on a step into the empty step after it, or takes away every tie of the note; refused
-    /// where the pattern has no empty step there to tie.
-    pub(crate) fn write(self, pattern: &mut Pattern, start: usize) -> EditResult {
-        if self == TieAfter::NotTied {
-            return remove_ties(pattern, start);
-        }
-        let after = start + 1;
-        if after >= pattern.step_count() as usize || has_sound(pattern, after) {
-            return Err(Refused::said(errors::ERR_TIE_NEEDS_EMPTY_STEP.to_string()));
-        }
-        set_step_value(pattern, PatternRowWords::TIE, after, Some(Data::Bool(true)))
-    }
 }
 
 /// Make a note a step shorter, by its last tie or by its gate, or one of a step or less the next shorter part of the

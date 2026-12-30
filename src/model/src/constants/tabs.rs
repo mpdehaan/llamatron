@@ -59,23 +59,8 @@ pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_i
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 
-/// The tabs of the window of a note, in their order.
-pub const NOTE_CHORD: TabName =
-    TabName::new("note_chord", labels::MSG_CHORD_SECTION_NAME).with_icon(Icon::Layers);
-pub const NOTE_VELOCITY: TabName =
-    TabName::new("note_velocity", labels::MSG_VELOCITY_SECTION_NAME).with_icon(Icon::Gauge);
-pub const NOTE_TIMING: TabName =
-    TabName::new("note_timing", labels::MSG_TIMING_SECTION_NAME).with_icon(Icon::Clock);
-pub const NOTE_KEYSWITCH: TabName =
-    TabName::new("note_keyswitch", labels::MSG_KEYSWITCH_SECTION_NAME).with_icon(Icon::Key);
-pub const NOTE_CCS: TabName =
-    TabName::new("note_ccs", labels::MSG_CCS_SECTION_NAME).with_icon(Icon::ChartLine);
-pub const NOTE_DRAWS: TabName =
-    TabName::new("note_draws", labels::MSG_DRAWS_SECTION_NAME).with_icon(Icon::Dice);
-pub const NOTE_ADVANCED: TabName =
-    TabName::new("note_advanced", labels::MSG_ADVANCED_SECTION_NAME).with_icon(Icon::Hand);
-
-/// The one tab a scale's page places its settings on, and the one a draw's does.
+/// The tabs of the pages that have one alone.
+pub const CHORD: TabName = TabName::new("chord", labels::PageName::CHORD);
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);
 pub const DRAW: TabName = TabName::new("draw", labels::PageName::DRAW);
 

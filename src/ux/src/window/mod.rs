@@ -7,6 +7,7 @@
 mod adding;
 pub mod arrange_clipboard;
 pub mod arrange_edits;
+pub mod chord_keys;
 pub mod command_context;
 mod command_host;
 pub mod constants;
@@ -28,7 +29,6 @@ mod legend_rooms;
 pub mod list_edits;
 pub mod live_page;
 mod midi_marks;
-mod note_window;
 mod opening;
 pub mod own_editor_keys;
 pub mod page_lists;
@@ -723,8 +723,9 @@ impl UiWindow {
     }
 
     /// The page shown, as its look describes it, its cursor where the visit puts it: the one place a page's
-    /// description comes from, laid out again only once the set or the visit apart from its cursor changes, so that a
-    /// move of the cursor only places it; the stress table, which shows the window's revision, every time.
+    /// description comes from, laid out again only once the set or the visit changes, or the cursor goes on or
+    /// off a drawing, so that any other move of the cursor only places it; the stress table, which shows the window's
+    /// revision, every time.
     pub(crate) fn describe_page(&self) -> Arc<UiPageDescription> {
         let shown = self.shown_visit();
         if shown.visit.address == PageAddress::StressTable {
@@ -736,11 +737,11 @@ impl UiWindow {
         self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor))
     }
 
-    /// The page shown as its look lays it out, before its cursor is placed, with the visit it is laid out from; the
-    /// stress table, which shows the window's revision, laid out every time.
+    /// The page shown as its look lays it out, before its cursor is placed but on a drawing, which draws its own, with the
+    /// visit it is laid out from; the stress table, which shows the window's revision, laid out every time.
     fn laid_out_page(&self) -> (UiShownVisit, Arc<UiPageDescription>) {
         let mut laid_out = self.shown_visit();
-        laid_out.visit.cursor = None;
+        laid_out.visit.cursor.take_if(|place| *place != Focus::GridCell);
         if laid_out.visit.address == PageAddress::StressTable {
             let page = Arc::new(self.build_page(&laid_out));
             return (laid_out, page);
@@ -767,7 +768,8 @@ impl UiWindow {
     /// The page on top as the window shows it, in the room the glass has, with its pattern's drawing scrolled.
     fn shown_visit(&self) -> UiShownVisit {
         let visit = self.session.navigation.trail().top().clone();
-        UiShownVisit { visit, room: self.room, scroll: self.pattern_scroll() }
+        let (scroll, scale_flyout) = (self.pattern_scroll(), self.session.scale_flyout());
+        UiShownVisit { visit, room: self.room, scroll, scale_flyout }
     }
 
     /// Arrange and the song's length, worked out again only once the set changes.
@@ -1055,10 +1057,11 @@ impl UiWindow {
         matches!(page.as_ref(), UiPageDescription::Details(details) if details.has_buttons_above())
     }
 
-    /// A key on what the page's cursor is on: a pattern's drawing, a setting's own editor, or the page; whether it did
-    /// anything there.
+    /// A key on what the page's cursor is on: a pattern's drawing, a chord's lists, a setting's own editor, or the page;
+    /// whether it did anything there.
     pub(crate) fn press_on_page(&mut self, key: Key) -> bool {
         self.press_on_pattern(key)
+            || self.session.press_on_chord(key)
             || self.press_on_own_editor(key)
             || self.perform_on_page(&UiPageInput::Key(key))
     }
@@ -1106,6 +1109,11 @@ impl UiWindow {
             if let Some(reply) = reply.flatten() {
                 self.answer_prompt(reply);
             }
+            return;
+        }
+        // The preview of a scale is a gesture of its own, which the press's would end.
+        if self.click_on_chord(press) {
+            self.session.navigation.give_keys(KeyRegion::Page);
             return;
         }
         // What the press changes on the page, dragged or not, is one undo step, made as it is let go.

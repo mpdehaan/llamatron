@@ -5,10 +5,10 @@
 //! the global settings, and how each finds its object and changes it.
 
 pub mod addressed;
+pub mod chord_ref;
 pub mod effect_moves;
 pub mod generator_address;
 pub mod listed_item;
-pub mod note_ref;
 pub mod pending_rows;
 pub mod rows_address;
 pub mod scope;

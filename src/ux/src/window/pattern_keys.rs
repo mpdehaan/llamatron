@@ -24,7 +24,6 @@ use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::box_lines::ClipSetting;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_model::pages::undo_grouping::UndoGrouping;
-use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::grid::GridMove;
@@ -242,11 +241,6 @@ impl UiWindow {
             CellAct::EditClip(of_clip, edit) => self.change_field(&clip_field(of_clip), edit),
             CellAct::ChooseForClip(of_clip) => self.ask_for_clip(of_clip),
             CellAct::PlaceNote => self.place_note(),
-            CellAct::EditNote => self.edit_note(),
-            CellAct::EditTakenHit => {
-                self.session.step_history(HistoryDirection::Undo);
-                self.edit_note();
-            }
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
             }

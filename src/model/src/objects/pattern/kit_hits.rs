@@ -74,29 +74,6 @@ impl KitHit {
         let place = (velocity * thirds / (MAX_VELOCITY + 1)).clamp(0, thirds - 1);
         STRENGTHS[place as usize]
     }
-
-    /// The hit's value on a row, as a step stores it; none where the hit has none of its own.
-    pub(crate) fn row_value(self, row: &str) -> Option<Data> {
-        match (row, self.velocity) {
-            (PatternRowWords::VELOCITY, HitVelocity::Own(velocity)) => Some(Data::whole(velocity)),
-            (PatternRowWords::ACCENT, _) => Some(Data::Bool(self.accent)),
-            (PatternRowWords::PROBABILITY, _) => self.chance.map(Data::whole),
-            _ => None,
-        }
-    }
-
-    /// The hit with another value on a row, or with none of its own there.
-    pub(crate) fn with_row_value(self, row: &str, value: Option<&Data>) -> KitHit {
-        let number = value.and_then(Data::as_i64);
-        match row {
-            PatternRowWords::VELOCITY => {
-                KitHit { velocity: number.map_or(HitVelocity::Default, HitVelocity::Own), ..self }
-            }
-            PatternRowWords::ACCENT => KitHit { accent: value.is_some_and(Data::is_true), ..self },
-            PatternRowWords::PROBABILITY => KitHit { chance: number, ..self },
-            _ => self,
-        }
-    }
 }
 
 /// One sound's hits, a step each.

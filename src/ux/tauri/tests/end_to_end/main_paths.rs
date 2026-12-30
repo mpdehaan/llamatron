@@ -362,7 +362,7 @@ pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
     the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
     walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
-    crate::note_window::a_notes_window_shows_each_of_its_parts_in_one_size(walk.tour);
+    crate::chord_window::a_chords_window_stays_one_size_as_each_list_changes_it(walk.tour);
     crate::dialog_tabs::a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(
         walk.tour,
     );
@@ -519,7 +519,7 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
     };
     walk.tour.click_place(clip.target, SINGLE_CLICK);
     walk.tour.press(&[ENTER, JUMP]);
-    walk.tour.click(&RowSection::Velocity.tab().label());
+    walk.tour.click(RowSection::Velocity.label());
     walk.tour.press(&[UP, UP]);
     let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
     let before = shown(walk);
@@ -541,7 +541,7 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
 /// with it (3373 B), and pictured; ESC closes it, and undo puts the blank step back.
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[LEFT, REMOVE_STEP_KEY]);
-    walk.tour.click(&RowSection::Timing.tab().label());
+    walk.tour.click(RowSection::Timing.label());
     let label = row_label(PatternRowWords::DOT).to_string();
     let clicked: UiRowCellClicked =
         walk.tour.ask(&UiDoorStep::ClickRowCell { label: label.clone() });

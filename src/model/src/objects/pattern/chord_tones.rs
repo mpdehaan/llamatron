@@ -166,7 +166,33 @@ pub fn chord_tones(
     tones.into_iter().chain(bass).collect()
 }
 
-/// The notes a step sounds: its chord's tones, and its root where they do not hold it already.
+/// Whether the root of a step's chord sounds in another octave than the step's or not at all, as its Inversion or its
+/// Omit says; `chord_tones` then gives it where it sounds.
+pub(crate) fn is_root_moved_or_omitted(pattern: &Pattern, step: usize) -> bool {
+    if value(pattern, PatternRowWords::CHORD, step).is_none() {
+        return false;
+    }
+    let inversion = value(pattern, PatternRowWords::INVERSION, step).and_then(Data::as_whole);
+    if inversion.is_some_and(|inversion| inversion != 0) {
+        return true;
+    }
+    let omit = value(pattern, PatternRowWords::OMIT, step).and_then(Data::as_str);
+    omit.and_then(|omit| lookup(OMITTED_ROLES, &omit))
+        .is_some_and(|roles| roles.contains(&file_format::ScaleWords::ROOT))
+}
+
+/// How many half steps each note that a step sounds is above the root in octave 0 of the step's own scale, which
+/// `step_scale` gives, as a step in octave 0 plays them.
+pub(crate) fn sounding_half_steps(pattern: &Pattern, step: usize, scale: &ChordScale) -> Vec<i64> {
+    let degree = value(pattern, PatternRowWords::DEGREE, step).and_then(Data::as_i64);
+    let Some(degree) = degree else { return Vec::new() };
+    let root = (degree, 0, value_text(pattern, PatternRowWords::ACCIDENTAL, step));
+    let tones = chord_tones(pattern, step, 0, Some(scale));
+    let sounding = sounding_tones(&root, &tones, is_root_moved_or_omitted(pattern, step));
+    sounding.iter().map(|tone| tone_half_steps(tone, scale)).collect()
+}
+
+/// The notes a step sounds: its chord's tones, and its root where they do not contain it already.
 fn sounding_tones(
     root: &SpelledDegreeTuple,
     tones: &[SpelledDegreeTuple],

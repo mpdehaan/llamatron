@@ -100,7 +100,6 @@ const WORDS_SETTING: UiPlaceFacts = &[
 /// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, and a cell of the Kit.
 const ROLL_CELL: UiPlaceFacts = &[
     Fact::OnSteps,
-    Fact::OnNotes,
     Fact::OnRoll,
     Fact::CanRemoveStep,
     Fact::CanAdjust,
@@ -110,7 +109,6 @@ const ROLL_CELL: UiPlaceFacts = &[
 const BOX_BUTTON: UiPlaceFacts = &[Fact::HasSections, Fact::OnSection];
 const KIT_CELL: UiPlaceFacts = &[
     Fact::OnSteps,
-    Fact::OnNotes,
     Fact::OnKit,
     Fact::CanRemoveStep,
     Fact::CanAdjust,
@@ -120,7 +118,7 @@ const KIT_CELL: UiPlaceFacts = &[
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 33] = [
+const OF_PLACES: [Fact; 32] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -142,7 +140,6 @@ const OF_PLACES: [Fact; 33] = [
     Fact::OnSection,
     Fact::HasSections,
     Fact::OnSteps,
-    Fact::OnNotes,
     Fact::OnRoll,
     Fact::OnKit,
     Fact::CanRemoveStep,
@@ -199,7 +196,7 @@ impl UiWindow {
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
             PageAddress::Global
             | PageAddress::Window { .. }
-            | PageAddress::Note { .. }
+            | PageAddress::Chord(_)
             | PageAddress::OwnEditor(_)
             | PageAddress::StressTable => Vec::new(),
         };

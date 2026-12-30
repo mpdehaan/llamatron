@@ -5,6 +5,7 @@
 //! what a page shows worked out from the set.
 
 pub mod carried_row;
+pub mod chord_page;
 pub mod clipboard;
 pub mod commands;
 mod constants;

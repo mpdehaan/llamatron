@@ -119,7 +119,7 @@ pub enum Command {
     ReadyMade,
     Manipulate,
     LoadOver,
-    EditNote,
+    Chord,
     Split,
     SharpOrFlat,
     Adjust,
@@ -747,10 +747,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
         CommandDefinition::new(ActionTitle::LOAD_OVER, Some(Icon::FileImport), Pattern, &NotBuilt),
     ),
     (
-        Command::EditNote,
-        CommandDefinition::new(PageName::NOTE, None, Pattern, &NotBuilt)
-            .when(EnabledWhen(Fact::OnNotes))
-            .keyed_when(Fact::OnNotes),
+        Command::Chord,
+        on_roll(PageName::CHORD, None)
+            .when(OfferedWhen { shown: Fact::HasChords, enabled: Fact::OnRoll })
+            .keyed_when(Fact::HasChords),
     ),
     (
         Command::Split,

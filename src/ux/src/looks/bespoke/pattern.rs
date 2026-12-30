@@ -209,15 +209,12 @@ fn box_buttons(
         return Vec::new();
     }
     let open = page.open_box();
-    let button = |(section, target): (RowSection, UiTargetId)| {
-        let tab = section.tab();
-        UiBoxButton {
-            target,
-            section: Some(section),
-            icon: tab.icon(),
-            label: tab.label(),
-            is_open: open == Some(section),
-        }
+    let button = |(section, target): (RowSection, UiTargetId)| UiBoxButton {
+        target,
+        section: Some(section),
+        icon: Some(section.icon()),
+        label: section.label().to_string(),
+        is_open: open == Some(section),
     };
     page.rows().boxed_sections().into_iter().zip(targets).map(button).collect()
 }

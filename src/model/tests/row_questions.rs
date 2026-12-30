@@ -66,7 +66,7 @@ fn questions(set: &Setlist) -> Vec<(&'static str, RowQuestion)> {
             ASKING.map(|asked| act(set, name, asked).and_then(|answered| answered.question));
         asked.into_iter().flatten().map(move |question| (name, question))
     };
-    RowSection::UNDER_NOTES.into_iter().flat_map(rows).flat_map(questions_on).collect()
+    RowSection::ALL.into_iter().flat_map(rows).flat_map(questions_on).collect()
 }
 
 /// The answer that OK gives a question's dialog as it opens: the row its cursor is on, or the text in its box.

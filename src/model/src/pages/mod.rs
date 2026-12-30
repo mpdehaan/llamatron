@@ -7,6 +7,7 @@
 
 pub mod about;
 pub mod artwork;
+pub mod chord_lists;
 pub mod lists;
 pub mod matrix_table;
 pub mod opened_from;
@@ -38,6 +39,7 @@ use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::global::GlobalSettings;
+use crate::objects::pattern::chord_settings::{BASS, BASS_OCTAVE, OMIT};
 use crate::objects::pattern::{
     Pattern, PatternContext, ENTRY_SIZE, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE,
 };
@@ -172,11 +174,12 @@ pub static GLOBAL_PAGE: Page = Page::new(
     None,
 );
 
-/// A note's of a pattern, or a hit's of a kit's, in a window of settings over the pattern's page.
-pub static NOTE_PAGE: Page = Page::new(
+/// A chord's of a pattern, in a window of settings over the pattern's page: the lists a front end draws, and its fields.
+pub static CHORD_PAGE: Page = Page::new(
     None,
-    PageHead::WindowTitle(PageName::NOTE),
-    PageTabs::new(&[TabSource::Note]).with_buttons(&[]),
+    PageHead::WindowTitle(PageName::CHORD),
+    PageTabs::new(&[TabSource::Drawings(TabDrawings { names: chord_tab, lines: chord_fields })])
+        .with_buttons(&[]),
     None,
 );
 
@@ -238,6 +241,20 @@ fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField
     }
     bottom.push(field(ENTRY_SIZE.id(), Some(labels::MSG_ENTRY_SHORT_LABEL)));
     vec![top, bottom]
+}
+
+fn chord_tab(object: &PageObject, _scope: ReadScope<'_>) -> &'static [TabName] {
+    match object {
+        PageObject::Chord(_) => &[tabs::CHORD],
+        _ => &[],
+    }
+}
+
+/// The line of fields under a chord's lists: Omit, Bass and Bass Octave.
+fn chord_fields(object: &PageObject, _scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
+    let PageObject::Chord(chord) = object else { return Vec::new() };
+    let rows = PageRow::settings(&chord.shared(), &[OMIT.id(), BASS.id(), BASS_OCTAVE.id()]);
+    vec![rows.into_iter().map(|row| PageField { label: None, row }).collect()]
 }
 
 /// The kind of track a pattern plays on; none for another object or a pattern the set does not hold.

@@ -1,18 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sections that the settings of a note, a row of a pattern's steps each, are grouped under, each with its tab in
-//! the window of a note, whose name and icon its box under the notes has too.
+//! The sections that the rows of a pattern's steps are grouped under, each with the name and the icon of the button
+//! that opens its box under the notes.
 
-use llamatron_core::editing::tab_name::TabName;
+use llamatron_core::editing::icon::Icon;
+use llamatron_strings::labels;
 
-use crate::constants::tabs;
-
-/// A section of a note's settings, in the order they are listed.
+/// A section of rows, in the order of the buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum RowSection {
-    Chord,
     Velocity,
     Timing,
     Keyswitch,
@@ -22,9 +20,7 @@ pub enum RowSection {
 }
 
 impl RowSection {
-    /// Every section, in the order they are listed.
-    pub const ALL: [RowSection; 7] = [
-        RowSection::Chord,
+    pub const ALL: [RowSection; 6] = [
         RowSection::Velocity,
         RowSection::Timing,
         RowSection::Keyswitch,
@@ -33,26 +29,25 @@ impl RowSection {
         RowSection::Advanced,
     ];
 
-    /// The sections that have a box under the notes, which shows their settings for every step, a row each.
-    pub const UNDER_NOTES: [RowSection; 6] = [
-        RowSection::Velocity,
-        RowSection::Timing,
-        RowSection::Keyswitch,
-        RowSection::Ccs,
-        RowSection::Draws,
-        RowSection::Advanced,
-    ];
-
-    /// The section's tab in the window of a note.
-    pub fn tab(self) -> TabName {
+    pub fn label(self) -> &'static str {
         match self {
-            RowSection::Chord => tabs::NOTE_CHORD,
-            RowSection::Velocity => tabs::NOTE_VELOCITY,
-            RowSection::Timing => tabs::NOTE_TIMING,
-            RowSection::Keyswitch => tabs::NOTE_KEYSWITCH,
-            RowSection::Ccs => tabs::NOTE_CCS,
-            RowSection::Draws => tabs::NOTE_DRAWS,
-            RowSection::Advanced => tabs::NOTE_ADVANCED,
+            RowSection::Velocity => labels::MSG_VELOCITY_SECTION_NAME,
+            RowSection::Timing => labels::MSG_TIMING_SECTION_NAME,
+            RowSection::Keyswitch => labels::MSG_KEYSWITCH_SECTION_NAME,
+            RowSection::Ccs => labels::MSG_CCS_SECTION_NAME,
+            RowSection::Draws => labels::MSG_DRAWS_SECTION_NAME,
+            RowSection::Advanced => labels::MSG_ADVANCED_SECTION_NAME,
+        }
+    }
+
+    pub fn icon(self) -> Icon {
+        match self {
+            RowSection::Velocity => Icon::Gauge,
+            RowSection::Timing => Icon::Clock,
+            RowSection::Keyswitch => Icon::Key,
+            RowSection::Ccs => Icon::ChartLine,
+            RowSection::Draws => Icon::Dice,
+            RowSection::Advanced => Icon::Hand,
         }
     }
 }

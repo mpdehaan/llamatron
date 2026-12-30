@@ -6,6 +6,7 @@
 //! description of a drawing every front end shows.
 
 pub mod chord_keyboard;
+pub mod chord_lists;
 pub mod clip_picture;
 pub mod constants;
 pub mod drawn;
@@ -40,6 +41,7 @@ pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
 pub const SELECTED_MARK: &str = "❯ ";
+pub const PICKED_MARK: &str = "• ";
 /// The blank cells between a label and what it labels.
 pub const LABEL_GAP: usize = 2;
 
@@ -48,6 +50,15 @@ pub fn cursor_mark(selected: bool) -> &'static str {
         SELECTED_MARK
     } else {
         INDENT
+    }
+}
+
+/// The mark for something that is on or off.
+pub fn toggle_mark(on: bool) -> &'static str {
+    if on {
+        llamatron_strings::marks::MSG_TOGGLE_ON
+    } else {
+        llamatron_strings::marks::MSG_FIELD_TOGGLE_OFF
     }
 }
 
@@ -75,6 +86,7 @@ impl Styles {
     pub const SELECTED_EDGE: &'static str = "";
     /// Reads equally well on a white terminal and a black one.
     pub const CURSOR: &'static str = "rgb(30,120,230)";
+    pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
     pub const SOUNDING: &'static str = "bold green";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DETAILS_DIVIDER: &'static str = styles::BLUE;

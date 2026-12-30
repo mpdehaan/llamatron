@@ -195,6 +195,16 @@ pub fn section_mark(state: SectionState) -> &'static str {
     }
 }
 
+/// A flyout's row with the choice made inside it: "[ Common ▸ Major ]".
+pub fn flyout_chosen(name: &str, chosen: &str) -> String {
+    named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())])
+}
+
+/// A flyout's row with no choice made inside it: "[ Common ]".
+pub fn flyout_closed(name: &str) -> String {
+    named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
+}
+
 /// A scale's notes said as its root and its kind in words: "C harmonic minor".
 pub fn scale_root_and_kind(root: &str, kind: &str) -> String {
     named(

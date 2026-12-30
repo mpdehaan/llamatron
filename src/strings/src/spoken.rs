@@ -10,10 +10,10 @@ pub fn as_words(name: &str) -> String {
     name.replace('_', MSG_NAME_WORDS_GAP)
 }
 
-/// A text's words, split at its spaces, each with a capital first letter and the rest small: `Harmonic Minor`.
+/// A text's words, split at its spaces and hyphens, each with a capital first letter and the rest small:
+/// `Harmonic Minor`, `Half-Diminished`.
 pub fn as_title(text: &str) -> String {
-    let words: Vec<String> = text.split(' ').map(capitalized).collect();
-    words.join(MSG_NAME_WORDS_GAP)
+    text.split_inclusive([' ', '-']).map(capitalized).collect()
 }
 
 /// A text with a capital first letter and the rest small: `Harmonic minor`.

@@ -74,20 +74,24 @@ pub struct UiDrawnCursor {
     pub width: usize,
 }
 
-/// A window of settings of a name that contains a drawing, its target, and the cursor's outline around where it is drawn
-/// on it, as on the pattern's grids. The drawing is as wide wherever its cursor is, so that the window's size does not
-/// change as it moves.
+/// The cursor's outline around where it is drawn on a drawing, as on the pattern's grids. The drawing is as wide wherever
+/// its cursor is, so that the window's size does not change as it moves.
+pub fn mark_cursor(drawing: &mut Drawing, cursor: Option<&UiDrawnCursor>) {
+    let dots = |column: usize| to_u32(column) * DOTS_ACROSS;
+    drawing.widen_to_shapes();
+    drawing.primitives.extend(cursor.map(|cursor| {
+        outline((dots(cursor.column), dots(cursor.column + cursor.width)), to_u32(cursor.line))
+    }));
+}
+
+/// A window of settings of a name that contains a drawing with its cursor marked, and the drawing's target.
 pub fn drawing_window(
     name: &str,
     mut drawing: Drawing,
     target: UiTargetId,
     cursor: Option<&UiDrawnCursor>,
 ) -> UiSubwindowDescription {
-    let dots = |column: usize| to_u32(column) * DOTS_ACROSS;
-    drawing.widen_to_shapes();
-    drawing.primitives.extend(cursor.map(|cursor| {
-        outline((dots(cursor.column), dots(cursor.column + cursor.width)), to_u32(cursor.line))
-    }));
+    mark_cursor(&mut drawing, cursor);
     let page = UiDetailsDescription {
         grid: Some(UiDrawing::new(Some(target), drawing)),
         cursor: Some(target),

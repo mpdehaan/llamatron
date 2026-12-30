@@ -255,10 +255,10 @@ impl SetSession {
     }
 
     /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; an export under way, cancelled; the
-    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left with its
-    /// text as typed, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
-    /// waiting, refused (a sound's trial on its picker stopped), a row picked up on the page, put back, then the page on
-    /// top, never Arrange.
+    /// Chord window's fly-out, the chord as it was before it; the Keyswitch Map's note picker or name's box, a settings
+    /// dialog's box, a dialog; a box of several lines left with its text as typed, the reply that answers it handed back
+    /// with the cursor staying on its field (3502 A); the prompt waiting, refused (a sound's trial on its picker
+    /// stopped), a row picked up on the page, put back, then the page on top, never Arrange.
     pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
             self.cancel_drag();
@@ -266,6 +266,10 @@ impl SetSession {
         }
         if self.shown_progress().is_some() {
             self.cancel_export();
+            return None;
+        }
+        if self.scale_flyout().is_some() {
+            self.end_gesture();
             return None;
         }
         let is_layer_closed = match self.dialog.as_mut() {

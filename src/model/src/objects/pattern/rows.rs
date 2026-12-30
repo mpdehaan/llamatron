@@ -4,23 +4,12 @@
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::format::Format;
-use llamatron_core::editing::picker::PickerPage;
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::{MAX_CC_VALUE, MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_music_theory::constants::scales;
-use llamatron_strings::{labels, marks, messages};
+use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::objects::choices::note_doubling::NoteDoubling;
-use crate::objects::choices::ramp::PERCENT_SHOWN;
-use crate::objects::choices::step_dot::StepDot;
-use crate::objects::choices::written_chord::chord_said;
-use crate::objects::pattern::chord_tones::chord_symbol_data;
-use crate::objects::scale::pickers::kind_pages;
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
-use crate::values::scale::ScaleType;
 
 /// The least chance a step plays, as a percent.
 pub const MIN_PROBABILITY: i64 = 0;
@@ -96,39 +85,7 @@ pub struct RowDescription {
     pub(crate) edit_kind: Option<RowKind>,
     /// What a step's cell on the row shows.
     pub(crate) cell: CellText,
-    /// Whether the row changes a chord alone, so that a note with no chord has no use for it.
-    pub(crate) needs_chord: bool,
-    /// How the row is drawn as a field of the window of a note.
-    pub(crate) field: StepField,
 }
-
-/// How a row of a pattern's steps is drawn as a field of the window of a note.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct StepField {
-    /// The field's control, where the row's storage and choices do not give it.
-    pub(crate) control: Option<ControlKind>,
-    pub(crate) format: Format,
-    /// The name of one of the row's choices.
-    pub(crate) choice_label: fn(&Plain) -> String,
-    /// One of the row's choices as a step stores it.
-    pub(crate) choice_data: fn(&Plain) -> Data,
-    /// The name of the choice of no value.
-    pub(crate) none_label: &'static str,
-    /// The pages the picker of the row's choices has, where the choices are in groups.
-    pub(crate) pages: Option<fn() -> Vec<PickerPage>>,
-}
-
-/// A field as most are: the control and the names its row's storage and choices give, and a plain number.
-const PLAIN_FIELD: StepField = StepField {
-    control: None,
-    format: Format::plain(),
-    choice_label: plain_text,
-    choice_data: plain_data,
-    none_label: marks::MSG_NONE_SHOWN,
-    pages: None,
-};
-/// The field of a number that says how much.
-const GAUGE_FIELD: StepField = StepField { control: Some(ControlKind::GAUGE), ..PLAIN_FIELD };
 
 /// A plain value as text, a choice's name where its file word is what a person reads.
 pub(crate) fn plain_text(value: &Plain) -> String {
@@ -138,42 +95,6 @@ pub(crate) fn plain_text(value: &Plain) -> String {
         Plain::Flag(flag) => if *flag { "True" } else { "False" }.to_string(),
         _ => String::new(),
     }
-}
-
-/// The name of a chord, by its symbol.
-fn chord_label(symbol: &Plain) -> String {
-    chord_said(&plain_text(symbol)).to_string()
-}
-
-/// A chord as a step stores it, by its symbol.
-fn chord_data(symbol: &Plain) -> Data {
-    chord_symbol_data(&plain_text(symbol))
-}
-
-/// The name of a scale type, by its word.
-fn scale_label(kind: &Plain) -> String {
-    ScaleType::shown_name_of(&plain_text(kind))
-}
-
-/// The name of a doubling, by its word.
-fn doubling_label(doubling: &Plain) -> String {
-    NoteDoubling::from_word(&plain_text(doubling))
-        .map_or_else(String::new, |doubling| doubling.shown_name().to_string())
-}
-
-/// The name of what a dot does to a gate, by its word.
-fn dot_label(dot: &Plain) -> String {
-    StepDot::from_word(&plain_text(dot))
-        .map_or_else(String::new, |dot| dot.shown_name().trim().to_string())
-}
-
-/// What a step does with a draw's value.
-fn draw_use_label(draw_use: &Plain) -> String {
-    match draw_use {
-        Plain::Whole(file_format::DrawUse::SUBTRACT) => labels::MSG_SUBTRACTS_DRAW,
-        _ => labels::MSG_ADDS_DRAW,
-    }
-    .to_string()
 }
 
 /// What a step's cell on a row shows.
@@ -219,8 +140,6 @@ impl RowDescription {
             reads_draws: false,
             edit_kind: None,
             cell: CellText::Value,
-            needs_chord: false,
-            field: PLAIN_FIELD,
         }
     }
 
@@ -236,7 +155,6 @@ impl RowDescription {
             reads_draws: true,
             held_by_rest: true,
             cell: CellText::DrawUse,
-            field: StepField { choice_label: draw_use_label, ..PLAIN_FIELD },
             ..self
         }
     }
@@ -262,7 +180,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::GateModifier::TRIPLET),
         ],
         cell: CellText::NoteValue,
-        field: StepField { choice_label: dot_label, ..PLAIN_FIELD },
         ..RowDescription::plain(
             file_format::PatternRowWords::DOT,
             labels::MSG_DOT_PATTERN_ROW_LABEL,
@@ -331,12 +248,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ChordSymbol::MAJOR_SIXTH),
         ],
         in_drum_patterns: false,
-        field: StepField {
-            choice_label: chord_label,
-            choice_data: chord_data,
-            none_label: messages::MSG_QUALITY_SINGLE_NOTE,
-            ..PLAIN_FIELD
-        },
         ..RowDescription::plain(
             file_format::PatternRowWords::CHORD,
             labels::MSG_CHORD_PATTERN_ROW_LABEL,
@@ -345,8 +256,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(3)],
         in_drum_patterns: false,
-        needs_chord: true,
-        field: StepField { none_label: labels::MSG_ROOT_POSITION, ..PLAIN_FIELD },
         ..RowDescription::plain(
             file_format::PatternRowWords::INVERSION,
             labels::MSG_INVERSION_PATTERN_ROW_LABEL,
@@ -360,7 +269,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::DoublingWords::TOP_DOWN),
         ],
         in_drum_patterns: false,
-        field: StepField { choice_label: doubling_label, ..PLAIN_FIELD },
         ..RowDescription::plain(
             file_format::PatternRowWords::DOUBLE,
             labels::MSG_DOUBLE_PATTERN_ROW_LABEL,
@@ -436,7 +344,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Tension::FLAT_THIRTEENTH),
             Plain::Text(file_format::Tension::THIRTEENTH),
         ]),
-        needs_chord: true,
         ..RowDescription::plain(
             file_format::PatternRowWords::TENSION,
             labels::MSG_TENSION_PATTERN_ROW_LABEL,
@@ -496,7 +403,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(scales::ScaleTypeWords::YO),
         ],
         in_drum_patterns: false,
-        field: StepField { choice_label: scale_label, pages: Some(kind_pages), ..PLAIN_FIELD },
         ..RowDescription::plain(
             file_format::PatternRowWords::CHORD_SCALE,
             labels::MSG_CHORD_SCALE_PATTERN_ROW_LABEL,
@@ -506,7 +412,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         lowest: Some(MIN_VELOCITY),
         highest: Some(MAX_VELOCITY),
         inherited: true,
-        field: GAUGE_FIELD,
         ..RowDescription::plain(
             file_format::PatternRowWords::VELOCITY,
             labels::MSG_VELOCITY_PATTERN_ROW_LABEL,
@@ -524,7 +429,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         lowest: Some(MIN_PROBABILITY),
         highest: Some(MAX_PROBABILITY),
         default: Some(Plain::Whole(DEFAULT_PROBABILITY)),
-        field: StepField { format: PERCENT_SHOWN, ..GAUGE_FIELD },
         ..RowDescription::plain(
             file_format::PatternRowWords::PROBABILITY,
             labels::MSG_PROBABILITY_PATTERN_ROW_LABEL,
@@ -610,7 +514,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        field: GAUGE_FIELD,
         ..RowDescription::plain(
             file_format::PatternRowWords::CC1,
             labels::MSG_CC1_PATTERN_ROW_LABEL,
@@ -621,7 +524,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        field: GAUGE_FIELD,
         ..RowDescription::plain(
             file_format::PatternRowWords::CC2,
             labels::MSG_CC2_PATTERN_ROW_LABEL,
@@ -632,7 +534,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        field: GAUGE_FIELD,
         ..RowDescription::plain(
             file_format::PatternRowWords::CC3,
             labels::MSG_CC3_PATTERN_ROW_LABEL,
@@ -643,7 +544,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         highest: Some(MAX_CC_VALUE),
         quiet: true,
         held_by_rest: true,
-        field: GAUGE_FIELD,
         ..RowDescription::plain(
             file_format::PatternRowWords::CC4,
             labels::MSG_CC4_PATTERN_ROW_LABEL,

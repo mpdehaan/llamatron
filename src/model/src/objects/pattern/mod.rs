@@ -8,6 +8,8 @@
 //! and Insert step and Remove step.
 
 pub mod beat_steps;
+pub mod chord_choice;
+pub mod chord_settings;
 pub mod chord_spans;
 pub mod chord_tones;
 pub mod gate_dots;
@@ -32,7 +34,6 @@ pub(crate) mod settings;
 pub(crate) mod step_checks;
 pub mod step_description;
 pub mod step_rows;
-pub(crate) mod step_settings;
 pub mod voice_leading;
 pub mod whole_pattern;
 
@@ -346,11 +347,11 @@ impl Pattern {
 
     /// An edit of the note a step starts, made; its outcome hears the note once where the edit changed what the step
     /// plays and the step still holds a note of its own (3484 A), so that every note written is heard by one rule.
-    pub(crate) fn edit_heard(
+    pub(crate) fn edit_heard<E>(
         &mut self,
         step: usize,
-        edit: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
-    ) -> Result<Outcome, Refused> {
+        edit: impl FnOnce(&mut Pattern) -> Result<(), E>,
+    ) -> Result<Outcome, E> {
         let before = self.pitch(step);
         edit(self)?;
         let is_written = self.has_note(step) && self.pitch(step) != before;

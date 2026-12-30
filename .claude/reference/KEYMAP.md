@@ -10,7 +10,7 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
-  of settings (Edit note, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
+  of settings (Chord, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the window Songs, Arrange); `Cmd+N` is New set
@@ -196,17 +196,17 @@ Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` giv
 dragged from the sidebar onto Compare with is chosen.
 
 - Every drawing: `M` Manipulate · `O` Load over · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step
-  (never the last step) · `E` Edit note (the window of the note or of the hit under the cursor, one put there first where
-  there is none, which stays as the window closes)
+  (never the last step)
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
   it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
   following the play head again while Listen plays
 - **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step, or one
   inside a step to a half and a quarter of it, not under 1/64, the steps one undo step until the cursor leaves the
-  note or something else changes · `X` Split · `.` sharp/flat. Mouse: a click on an empty cell puts a note, a drag from it
-  draws one as long as the drag; a double click on a note does what `E` does; a right click erases; a note dragged moves
-  or stretches. Where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,
+  note or something else changes · `X` Split · `.` sharp/flat · `C` Chord (the window of the note under the cursor, one
+  put there first where there is none, which stays as the window closes). Mouse: a click on an empty cell puts a note, a
+  drag from it draws one as long as the drag; a right click erases; a note dragged moves
+  or stretches. On a drum voice pattern no `C`; where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,
   drawing by a drag or stretching, each note one step long.
 - **A box under the Roll's notes**, by row: digits type a number; `[`, `]` step, the steps one undo step until the cursor
   leaves the cell or something else changes; `Bksp` clears; a toggle or a keyswitch slot: `Space` or `ENTER` flips; a row
@@ -220,7 +220,7 @@ dragged from the sidebar onto Compare with is chosen.
   putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with none, `ENTER`
   asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too); Probability `Bksp`
   clears · `H` Hear voice. Mouse: a click does what `Space`
-  does, a double click on a voice what `E` does and on a lane what `ENTER` does, a right click what `Bksp` does.
+  does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
 - A click on an entry of the legend at the foot gives its command, one of two keys the second's: Adjust steps up, Next
   tab goes on, Scroll goes down.
 
@@ -251,12 +251,13 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- A window of settings (Edit note, Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
+- A window of settings (Chord, Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
   click outside it closes it and cancels nothing, and what is clicked does its own work · Play and Stop leave it open
-- Edit note: its parts are a list down its left side, on which Up and Down show the part above and below and Right goes
-  into its settings · Left from the leftmost setting goes back to the list · `Tab` and `Shift+Tab` the part after and
-  before · the settings take a settings page's keys and clicks · each change is an undo step of its own · an undo that
-  takes its note away closes it
+- Chord: arrows move along a list and between lists, and Down from a list's last row to the line of Omit, Bass and Bass
+  Octave, which take a settings page's keys and clicks, Up going back · `Tab` the next list · `Space` flips a tension or
+  opens a Borrow scale row · `ENTER` opens a Borrow scale row, else closes the window · in the fly-out, arrows move,
+  Left or `ESC` close it, `ENTER` borrows · each change is an undo step of its own · an undo that takes its note away
+  closes it
 - Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
 - An export's progress: `ESC` or Cancel cancels the export, leaves no file and silences stuck notes as `Ctrl+T` does ·
   no other key acts on it, and a click outside it does nothing

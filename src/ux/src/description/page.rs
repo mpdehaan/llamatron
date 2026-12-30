@@ -62,10 +62,14 @@ impl UiPageDescription {
         UiTargetTable::of(self.places()).place(self.cursor()?).cloned()
     }
 
-    /// Where the cursor stands as the page opens: on the tab shown, so that the arrows go along the tabs first, on a
-    /// page with tabs; else on its first field, the first row of its first column; none on a page with neither.
+    /// Where the cursor is as the page opens: on the drawing over its fields that has one, such as a chord's lists; else on
+    /// the tab shown, so that the arrows go along the tabs first, on a page with tabs; else on its first field, the first
+    /// row of its first column; none on a page with none of them.
     pub fn first_place(&self) -> Option<Focus> {
         if let UiPageDescription::Details(details) = self {
+            if details.has_cursor_above_fields() {
+                return Some(Focus::GridCell);
+            }
             if let Some(name) = details.chosen_tab().and_then(|tab| tab.name) {
                 return Some(Focus::Tab(name));
             }

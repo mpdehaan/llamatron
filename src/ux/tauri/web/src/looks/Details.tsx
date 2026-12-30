@@ -3,20 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The details look on the glass, its caption above the glass on a strip of its own: first the fields above the object's
 // tabs, where it has any, each in a box of its own, with the page's buttons at their right; then its tabs, on tiles with
-// their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part, or in a list down
-// the left side of the tab box where the page has one; a pattern editor's marks at the tabs' right, each its picture and
-// word, a click on it acting; then the tab box, as tall as what its tab shows where the glass has the room and else
-// scrolling up and down inside it, plain text arrows at its right where it contains more (answer 1126), with what the
-// chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups top to
-// bottom from the left, a group's list first among its columns, such as a clip's patterns before its ORDER, with the
-// marks of the drag under way, a table of fields such as the Mod Matrix's, as tall as the longest of the tabs with the
-// same buttons; two blank lines under them a drawing, as a scale's keyboard, or directly under a header of fields, as a
-// pattern's piano roll, and over it the one line of the moment playing; a blank line under the tab box, the buttons of
-// the boxes that the drawing opens under its notes, and at their right the page's own buttons, drawn as its tabs are,
-// such as Listen and Stop, the one the keys' cursor is on ringed; at the page's foot, clear of its picture, the tab's
-// remarks, and what the row of its table the cursor is on does; and behind them all, at the glass's lower right, the page's
-// picture with its kind in words, where it has one. A column is a grid whose tracks are its measures in character
-// cells; the page measures nothing.
+// their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part; a pattern editor's
+// marks at the tabs' right, each its picture and word, a click on it acting; then the tab box, as tall as what its tab
+// shows where the glass has the room and else scrolling up and down inside it, plain text arrows at its right where it
+// contains more (answer 1126), with what the chosen tab contains: a drawing over the rest, such as a dialog's remarks
+// above its fields or a chord's lists; its column groups top to bottom from the left, a group's list first among its
+// columns, such as a clip's patterns before its ORDER, with the marks of the drag under way, a table of fields such as
+// the Mod Matrix's, as tall as the longest of the tabs with the same buttons; two blank lines under them a drawing, as a
+// scale's keyboard, or directly under a header of fields, as a pattern's piano roll, and over it the one line of the
+// moment playing; a blank line under the tab box, the buttons of the boxes that the drawing opens under its notes, and at
+// their right the page's own buttons, drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on
+// ringed; at the page's foot, clear of its picture, the tab's remarks, and what the row of its table the cursor is on
+// does; and behind them all, at the glass's lower right, the page's picture with its kind in words, where it has one. A
+// column is a grid whose tracks are its measures in character cells; the page measures nothing.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
@@ -28,7 +27,6 @@ import {
   type UiDragDescription,
   UiDrawingHeightValues,
   UiGroupStyleValues,
-  UiTabDirectionValues,
   type UiTargetId,
   type UiTileSettings,
   type VisitId,
@@ -253,23 +251,16 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
   return (
     <div class="details">
       <PageLines details={details}>
-        <TabsAndBox isBeside={details.tabs.direction === UiTabDirectionValues.Down}>
-          {details.tabs.labels.length > 0 && <PageTabs details={details} pictures={pictures} drag={drag} />}
-          <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
-            {tabBox}
-          </UnderTabs>
-        </TabsAndBox>
+        {details.tabs.labels.length > 0 && <PageTabs details={details} pictures={pictures} drag={drag} />}
+        <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
+          {tabBox}
+        </UnderTabs>
       </PageLines>
       {details.above_tabs.length === 0 && <PageButtons details={details} />}
       {!panel && !isUnderTilesEmpty && remarks}
       {!panel && !isUnderTilesEmpty && details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );
-}
-
-/** A page's tabs and the box of the chosen one: the box under a row of tabs, or at the right of a list of them. */
-function TabsAndBox({ isBeside, children }: { isBeside: boolean; children: ComponentChildren }) {
-  return isBeside ? <div class="tabs-beside-box">{children}</div> : <>{children}</>;
 }
 
 /** What is under a page's tabs: the panel of the chosen part, with the tab box in it, on a page of tiles; the room of a

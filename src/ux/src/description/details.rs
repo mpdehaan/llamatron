@@ -103,16 +103,18 @@ impl Default for UiDetailsDescription {
 
 impl UiDetailsDescription {
     /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; the types of the parts on
-    /// their tiles; group by group, the rows of the group's list, then its fields column by column; the buttons at the
-    /// foot of the tab's settings; the table's fields; then the drawing that has its own cursor, and last the buttons
-    /// under it.
+    /// their tiles; the drawing over the rest, where it has the cursor; group by group, the rows of the group's list, then
+    /// its fields column by column; the buttons at the foot of the tab's settings; the table's fields; then the drawing
+    /// under them that has its own cursor, and last the buttons under it.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
+        let grid_place = |grid: &UiDrawing| Some((grid.target?, Focus::GridCell));
         let mut places: Vec<_> =
             self.fields_above_tabs().filter_map(UiFieldDescription::place).collect();
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
         places.extend(self.type_fields().filter_map(UiFieldDescription::place));
+        places.extend(self.opening.iter().filter_map(grid_place));
         places.extend(self.group_places());
         places.extend(self.groups.iter().flat_map(UiColumnGroupDescription::places));
         places.extend(
@@ -122,11 +124,16 @@ impl UiDetailsDescription {
         );
         let cells = self.table.iter().flat_map(UiFieldTable::cells);
         places.extend(cells.filter_map(UiFieldDescription::place));
-        places.extend(self.grid.iter().filter_map(|grid| Some((grid.target?, Focus::GridCell))));
+        places.extend(self.grid.iter().filter_map(grid_place));
         let button =
             |button: &UiBoxButton| Some((button.target, Focus::BoxButton(button.section?)));
         places.extend(self.box_buttons.iter().filter_map(button));
         places
+    }
+
+    /// Whether the cursor goes on the drawing over the fields, as on a chord's lists.
+    pub fn has_cursor_above_fields(&self) -> bool {
+        self.opening.as_ref().is_some_and(|opening| opening.target.is_some())
     }
 
     /// The type of each part whose type is chosen on its tile, such as a filter's, tile by tile.
@@ -314,29 +321,18 @@ impl UiColumnDescription {
     }
 }
 
-/// The tabs as the page draws them: the way they are placed, and their labels; none of a page or a dialog of one tab,
-/// where there is no other to choose, but where that tab is a tile, which shows its settings.
+/// The tabs as the page draws them, across the top of what they show; none of a page or a dialog of one tab, where there
+/// is no other to choose, but where that tab is a tile, which shows its settings.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
-    pub direction: UiTabDirection,
     pub labels: Vec<UiTabLabel>,
 }
 
-/// The way a page's tabs are placed: across the top of what they show, or down its left side, as in a window of
-/// settings.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiTabDirection {
-    Across,
-    Down,
-}
-
 impl UiTabRow {
-    /// Tabs across the top of what they show.
     pub fn new(tabs: Vec<UiTabLabel>) -> UiTabRow {
         let is_shown = tabs.len() > 1 || tabs.iter().any(|tab| tab.tile.is_some());
-        let labels = if is_shown { tabs } else { Vec::new() };
-        UiTabRow { direction: UiTabDirection::Across, labels }
+        UiTabRow { labels: if is_shown { tabs } else { Vec::new() } }
     }
 }
 

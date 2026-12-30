@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's steps edited by keys on its Roll and Kit tabs, on the wizard's song: the cursor put in the drawing and
 //! moved, every row of a box under the notes taking its kind's key as the session's own edit in one undo step, a number
-//! typed digit by digit and asked in a box, a step put in and taken out, the play head on the step playing, and E
-//! opening the window of a note.
+//! typed digit by digit and asked in a box, a step put in and taken out, the play head on the step playing, and C
+//! opening the window of a chord.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures::wizard_song;
@@ -51,7 +51,7 @@ use crate::window::tests::type_and_answer;
 /// The keys this file presses, each by what it does here.
 const INSERT_STEP_KEY: Key = Key::Character('i');
 const REMOVE_STEP_KEY: Key = Key::Character('d');
-const EDIT_NOTE_KEY: Key = Key::Character('e');
+const CHORD_KEY: Key = Key::Character('c');
 const LISTEN_KEY: Key = Key::Character('l');
 const DOWN_KEY: Key = Key::Down;
 const UP_KEY: Key = Key::Up;
@@ -263,7 +263,7 @@ fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
 #[test]
 fn every_row_of_the_boxes_takes_its_kinds_key_as_the_session_makes_it() {
     let mut kinds = Vec::new();
-    for section in RowSection::UNDER_NOTES {
+    for section in RowSection::ALL {
         let (mut window, name) = in_box(section);
         while let (Some(row), step) = cursor_row(&window) {
             assert_key_makes_the_sessions_edit(&mut window, &name, RowCell { row, step });
@@ -554,7 +554,7 @@ fn the_play_head_follows_a_jumping_step_order_step_by_step() {
 #[test]
 fn a_click_on_a_cell_of_every_row_puts_the_cursor_there_to_edit() {
     let mut kinds = Vec::new();
-    for section in RowSection::UNDER_NOTES {
+    for section in RowSection::ALL {
         let (window, _) = on_box_button(section);
         let shown = window.shown_pattern().expect("a pattern's page");
         let rows = shown.page(&window.session.document).rows().section_rows(section);
@@ -647,26 +647,26 @@ fn in_a_patterns_notes_the_control_keys_choose_modes_and_arrange() {
     assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
 }
 
-/// E on an empty cell puts a note there and opens its window, a melodic note's on Chord, and the note stays as the window
-/// closes; E on it again opens its window and puts nothing.
+/// C on an empty cell of a melodic pattern's Roll puts a note there and opens the Chord window, and the note stays as the
+/// window closes; C on it again opens the window and puts nothing.
 #[test]
-fn e_opens_the_window_of_the_note_under_the_cursor_and_puts_one_on_an_empty_cell() {
-    for (drawing, window) in on_every_drawing() {
-        let mut reader = UiDescriptionReader::of(window);
-        reader.press(Key::Backspace);
-        let has_note = |reader: &UiDescriptionReader| {
-            let shown = reader.window().shown_pattern().expect("a pattern's page");
-            shown.page(&reader.window().session.document).note_position().is_some()
-        };
-        assert!(!has_note(&reader), "an empty cell on {drawing}");
-        reader.press(EDIT_NOTE_KEY);
-        assert_eq!(reader.subwindow_title(), Some(PageName::NOTE), "on {drawing}");
-        reader.press(Key::Escape);
-        assert!(!reader.is_subwindow_open(), "ESC closes the window on {drawing}");
-        assert!(has_note(&reader), "the note stays on {drawing}");
-        let put = set(reader.window());
-        reader.press(EDIT_NOTE_KEY);
-        assert_eq!(reader.subwindow_title(), Some(PageName::NOTE), "again on {drawing}");
-        assert_eq!(set(reader.window()), put, "nothing is put on {drawing}");
-    }
+fn c_opens_the_chord_under_the_cursor_and_puts_a_note_on_an_empty_cell() {
+    let mut window = on_pattern(&melodic_pattern(&wizard_song()));
+    down_into_drawing(&mut window, tabs::ROLL);
+    let mut reader = UiDescriptionReader::of(window);
+    reader.press(Key::Backspace);
+    let has_note = |reader: &UiDescriptionReader| {
+        let shown = reader.window().shown_pattern().expect("a pattern's page");
+        shown.page(&reader.window().session.document).note_place().covering.is_some()
+    };
+    assert!(!has_note(&reader), "an empty cell");
+    reader.press(CHORD_KEY);
+    assert_eq!(reader.subwindow_title(), Some(PageName::CHORD));
+    reader.press(Key::Escape);
+    assert!(!reader.is_subwindow_open(), "ESC closes the window");
+    assert!(has_note(&reader), "the note stays");
+    let put = set(reader.window());
+    reader.press(CHORD_KEY);
+    assert_eq!(reader.subwindow_title(), Some(PageName::CHORD), "again");
+    assert_eq!(set(reader.window()), put, "nothing is put");
 }

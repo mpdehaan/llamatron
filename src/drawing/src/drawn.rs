@@ -293,7 +293,11 @@ impl Drawing {
     /// off its lines' ends, spans every shape and every cell under one.
     pub fn widen_to_shapes(&mut self) {
         let Some(right) = self.primitives.iter().map(Primitive::right_dot).max() else { return };
-        let columns = (right / DOTS_ACROSS + 1) as usize;
+        self.widen_to((right / DOTS_ACROSS + 1) as usize);
+    }
+
+    /// Each line widened with blanks to a number of columns.
+    pub fn widen_to(&mut self, columns: usize) {
         for line in &mut self.lines {
             let short = columns.saturating_sub(line.chars().count());
             line.push_str(&SPACE.repeat(short));

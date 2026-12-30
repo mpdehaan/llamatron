@@ -382,7 +382,6 @@ impl UiWindow {
         vec![
             (Fact::OnPattern, self.page_address().is_pattern()),
             (Fact::OnSteps, grid.is_some() || self.own_editor().is_some() && is_open),
-            (Fact::OnNotes, grid.is_some()),
             (Fact::OnRoll, grid == Some(CursorGrid::Roll)),
             (Fact::OnKit, grid == Some(CursorGrid::Kit)),
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
@@ -391,6 +390,7 @@ impl UiWindow {
             (Fact::OnNotePattern, self.is_on_note_pattern()),
             (Fact::RecordsKeys, self.records_keys()),
             (Fact::HasNoteLengths, roll.as_ref().is_some_and(Roll::plays_lengths)),
+            (Fact::HasChords, roll.as_ref().is_some_and(Roll::has_chords)),
         ]
     }
 
@@ -419,11 +419,16 @@ impl UiWindow {
             .collect()
     }
 
-    /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a step of a setting's own editor that
-    /// is not locked, or a field.
+    /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a chord's lists, a step of a setting's own
+    /// editor that is not locked, or a field.
     fn takes_key(&self, field: Option<&UiFieldDescription>, key: Key) -> bool {
         if self.cursor_grid().is_some() {
             return self.is_taken_by_cell(key);
+        }
+        if self.page_cursor_place() == Some(Focus::GridCell) {
+            if let Some(lists) = self.session.chord_page() {
+                return lists.takes(key);
+            }
         }
         if self.own_editor().is_some() {
             return !self.is_own_editor_locked() && self.is_taken_by_step(key);

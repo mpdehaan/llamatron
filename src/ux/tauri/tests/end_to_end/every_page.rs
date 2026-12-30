@@ -42,13 +42,13 @@ pub(crate) fn open(tour: &mut UiTour, address: &PageAddress) -> UiStopReport {
 }
 
 /// The kind of thing a page shows, named; none for the pages other tours walk: Arrange, the stress table, a setting's
-/// own editor (`edits.rs`), and a note's window (`note_window.rs`).
+/// own editor (`edits.rs`), and a chord's window (`chord_window.rs`).
 fn thing_shown(address: &PageAddress) -> Option<String> {
     match address {
         PageAddress::Arrange
         | PageAddress::StressTable
         | PageAddress::OwnEditor(_)
-        | PageAddress::Note { .. } => None,
+        | PageAddress::Chord(_) => None,
         PageAddress::SetFile => Some("the set".to_string()),
         PageAddress::Global => Some("the global settings".to_string()),
         PageAddress::Scene { .. } => Some("a scene".to_string()),

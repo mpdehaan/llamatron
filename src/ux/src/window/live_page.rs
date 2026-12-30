@@ -2,16 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key or a click does on a page drawn from the open set, the page's tab stored on its visit: from a field the
-//! arrows move by where the fields are, the arrow toward the tabs from one with nothing that way going to the tab shown,
-//! and from the tabs to the fields above them, where the page has any, and Down from one with nothing under it into the
-//! row edited under the fields; elsewhere Up and Down move along the page's places, and the arrows along its tabs,
-//! showing each, as Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
-//! its choices are known; ENTER and a double click on a row of a clip's patterns open that pattern. On a field, `[` and
-//! `]` step it, `Bksp` clears it, digits type a number, a click with the secondary button does what `Bksp` does, ENTER,
-//! Space or a click on it (the page's Toggle) flips a switch, ENTER and a double click on a gauge open the box a
-//! value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows it, as a filter's, is
-//! a field too: a click on it shows the part's settings and opens its picker, the cursor on the tile, where the same keys
-//! change it. A click on the button of a box under a pattern's notes opens or closes the box.
+//! arrows move by where the fields are, Up from one with nothing above it going to the drawing over the fields that has a
+//! cursor or else to the tab shown, and from the tabs to the fields above them, where the page has any, and Down from one
+//! with nothing under it into the row edited under the fields; elsewhere Up and Down move along the page's places, and
+//! Left and Right along its tabs, showing each, as Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a
+//! click on a choice field open its picker where its choices are known; ENTER and a double click on a row of a clip's
+//! patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits type a number, a click with the
+//! secondary button does what `Bksp` does, ENTER, Space or a click on it (the page's Toggle) flips a switch, ENTER and a
+//! double click on a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). The type of a part
+//! whose tile shows it, as a filter's, is a field too: a click on it shows the part's settings and opens its picker, the
+//! cursor on the tile, where the same keys change it. A click on the button of a box under a pattern's notes opens or
+//! closes the box.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
@@ -23,7 +24,7 @@ use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabDirection, UiTabLabel,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
 };
 use crate::window::field_arrows::{field_toward, upper_left_field};
 use crate::window::field_edit::UiFieldInput;
@@ -222,39 +223,29 @@ fn press(
     }
 }
 
-/// Where an arrow goes from a tab: along the tabs, showing the one beside it; else into the settings of the tab, or
-/// away from them to the fields above the tabs.
+/// Where an arrow goes from a tab: along the tabs, showing the one beside it; down into the settings of the tab, or up to
+/// the fields above the tabs.
 fn from_tab(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
     name: TabName,
     key: Key,
 ) -> UiPageMove {
-    let (back, on, into) = match details.tabs.direction {
-        UiTabDirection::Across => (Key::Left, Key::Right, Key::Down),
-        UiTabDirection::Down => (Key::Up, Key::Down, Key::Right),
+    let shown = match key {
+        Key::Left => beside(details, visit, name, BACK_ONE),
+        Key::Right => beside(details, visit, name, ON_ONE),
+        Key::Down => return step_along(&details_stops(details), Some(&Focus::Tab(name)), key),
+        _ => return first_above_tabs(details),
     };
-    if key == back || key == on {
-        let by = if key == back { BACK_ONE } else { ON_ONE };
-        let shown = beside(details, visit, name, by);
-        return shown.map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name)));
-    }
-    if key == into {
-        return step_along(&details_stops(details), Some(&Focus::Tab(name)), Key::Down);
-    }
-    first_above_tabs(details)
+    shown.map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name)))
 }
 
-/// Where an arrow goes from a field or a list's row beside or under the tabs: to the field or row that way, else past
-/// the end of the settings.
+/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, else past the end of
+/// the settings.
 fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
-    let toward_tabs = match details.tabs.direction {
-        UiTabDirection::Across => Key::Up,
-        UiTabDirection::Down => Key::Left,
-    };
     match field_toward(details, place, key) {
         Some(reached) => UiPageMove::Cursor(reached),
-        None if key == toward_tabs => above_the_tab(details),
+        None if key == Key::Up => above_the_fields(details),
         None if key == Key::Down => row_under(details),
         None => UiPageMove::Nothing,
     }
@@ -265,9 +256,9 @@ fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiP
 fn row_under(details: &UiDetailsDescription) -> UiPageMove {
     let first_button =
         details.tab_buttons.first().map(|placed| Focus::Button(placed.button.action));
-    let mut places = details.places().into_iter().map(|(_, place)| place);
-    let grid = || places.find(|place| *place == Focus::GridCell);
-    first_button.or_else(grid).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+    let has_row = details.grid.as_ref().is_some_and(|grid| grid.target.is_some());
+    let row = has_row.then_some(Focus::GridCell);
+    first_button.or(row).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
 /// The button beside one at the foot of the tab's settings, by how many places on; nothing at either end.
@@ -303,8 +294,12 @@ fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where an arrow past the end of a tab's fields toward the tabs goes: the tab shown, or the fields above on a page that shows no tabs.
-fn above_the_tab(details: &UiDetailsDescription) -> UiPageMove {
+/// Where Up from a tab's topmost field goes: the drawing over the fields that has the cursor, such as a chord's lists;
+/// else the tab shown, or the fields above on a page that shows no tabs.
+fn above_the_fields(details: &UiDetailsDescription) -> UiPageMove {
+    if details.has_cursor_above_fields() {
+        return UiPageMove::Cursor(Focus::GridCell);
+    }
     match tab_shown(details) {
         UiPageMove::Nothing => first_above_tabs(details),
         shown => shown,

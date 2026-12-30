@@ -60,8 +60,7 @@ from scene to scene.
 ## A Draw on a Step
 
 Once a draw has a number in it, a pattern's notes have three settings for it, in
-the part Draws of [Edit note](PATTERNS.md#edit-note) and in the box Draws
-[under the notes](PATTERNS.md#boxes-under-the-notes).
+the box Draws [under the notes](PATTERNS.md#boxes-under-the-notes).
 
 | Setting | What a step does |
 | --- | --- |
@@ -69,9 +68,8 @@ the part Draws of [Edit note](PATTERNS.md#edit-note) and in the box Draws
 | Vel+=AD | Adds the next number to the velocity, or subtracts it |
 | Reset AD | Goes back to the first slot before this step |
 
-In the box, press `Space` or `ENTER` to change a Note+= or Vel+= step between
-`+`, `-` and blank. In Edit note the same choices are add, subtract and
-`(none)`.
+Press `Space` or `ENTER` to change a Note+= or Vel+= step between `+`, `-` and
+blank.
 
 A step that uses one draw for both its note and its velocity takes one number
 for both. A step that is silenced by probability still takes its number.

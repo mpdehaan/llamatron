@@ -23,7 +23,7 @@ use crate::fundamentals::chord_text::{key_degree, key_name, ChordScale};
 use crate::objects::instrument::listened_instrument::{listened_among, listened_instrument};
 use crate::objects::pattern::chord_spans::SoundingChord;
 use crate::objects::pattern::chord_tones::{
-    chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
+    self, chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
 };
 use crate::objects::pattern::notes::{
     self, covering_notes, letter_name, scale_half_steps, scale_root, value, StepNote,
@@ -339,19 +339,7 @@ impl<'a> Roll<'a> {
     }
 
     pub fn is_root_moved_or_omitted(&self, start: usize) -> bool {
-        if value(self.pattern, PatternRowWords::CHORD, start).is_none() {
-            return false;
-        }
-        if value(self.pattern, PatternRowWords::INVERSION, start)
-            .and_then(Data::as_whole)
-            .is_some_and(|inversion| inversion != 0)
-        {
-            return true;
-        }
-        let omit = value(self.pattern, PatternRowWords::OMIT, start).and_then(Data::as_str);
-        file_format::OMITTED_ROLES.iter().any(|(name, roles)| {
-            Some(*name) == omit && roles.contains(&file_format::ScaleWords::ROOT)
-        })
+        chord_tones::is_root_moved_or_omitted(self.pattern, start)
     }
 
     /// The highest row: the top of the highest octave, or on a drum's the highest MIDI note, the highest its Note row

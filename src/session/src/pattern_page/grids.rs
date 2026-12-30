@@ -27,17 +27,14 @@ use crate::pattern_page::questions::StepRowPlace;
 use crate::pattern_page::{CellPlace, CursorGrid, PatternPage, PatternView};
 
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
-/// size and heard once, or the note there taken away; the window of the note or the hit under the cursor opened; the
-/// hit that the click before took away put back and its window opened; an edit of the note or the hit under the cursor;
-/// the note's length stepped; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken away; a
-/// hit's number in a lane stepped, up as a positive number; or the number in the lane under the cursor asked.
+/// size and heard once, or the note there taken away; an edit of the note or the hit under the cursor; the note's length
+/// stepped; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken away; a hit's number in a
+/// lane stepped, up as a positive number; or the number in the lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     EditClip(ClipSetting, FieldEdit<'static>),
     ChooseForClip(ClipSetting),
     PlaceNote,
-    EditNote,
-    EditTakenHit,
     Edit(&'static Operation, Target),
     StepNoteLength(&'static Operation, Target),
     PutOrTakeHit(Target),
@@ -234,14 +231,14 @@ impl Grid for RollCells<'_> {
         }
     }
 
-    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its window; one click on a note
-    /// only moves the cursor, where a drag of the note may begin.
-    fn click(&self, click: CellClick) -> Option<CellAct> {
+    /// A click on an empty cell puts a note as Space does; one on a note only moves the cursor, where a drag of the note
+    /// may begin, and so does the second of two clicks, the first of which put the note.
+    fn click(&self, _click: CellClick) -> Option<CellAct> {
         let has_note = self.0.note_place().note_under_cursor.is_some();
-        match (click, has_note) {
-            (_, false) => self.act(Key::Space, ""),
-            (CellClick::Double, true) => Some(CellAct::EditNote),
-            (CellClick::Single, true) => None,
+        if has_note {
+            None
+        } else {
+            self.act(Key::Space, "")
         }
     }
 }
@@ -311,17 +308,12 @@ impl Grid for KitCells<'_> {
         })
     }
 
-    /// A click on a cell does what Space does there, on a voice putting a hit or taking it away (1545 A). Two clicks on
-    /// a voice open the window of the hit, one that the first of them took away put back; on a lane they ask its number,
-    /// and do nothing more where the first click acted.
+    /// A click on a cell does what Space does there, on a voice putting a hit or taking it away (1545 A). Two clicks do
+    /// nothing more where the first click acted, and ask the number of a lane.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let first = self.act(Key::Space, "");
         match (click, first) {
             (CellClick::Single, first) => first,
-            (CellClick::Double, Some(CellAct::PutOrTakeHit(_))) => Some(match self.0.hit() {
-                Some(_) => CellAct::EditNote,
-                None => CellAct::EditTakenHit,
-            }),
             (CellClick::Double, Some(_)) => None,
             (CellClick::Double, None) => self.act(Key::Enter, ""),
         }

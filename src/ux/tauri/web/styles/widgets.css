@@ -27,12 +27,12 @@
 }
 
 /* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
-   the groups of tabs, past a pattern editor's marks too; a list of tabs has none. */
+   the groups of tabs, past a pattern editor's marks too. */
 :is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-marks:not(:has(> .tab-list)), .subwindow > .tab-row, .panel-head > .tab-row)::after {
+:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
@@ -200,43 +200,6 @@
 
 .tab-row .tab.cursor:has(+ .tab:not([hidden], .group-start)) {
   --tab-right-line: calc(100% - var(--tab-cut) + var(--box-line) + var(--tab-cursor-line));
-}
-
-/* A list of tabs, one under another at the left of their box, a line down between the two: each a row as wide as the
-   widest, with no box of its own, the chosen one's filled as every chosen thing is. */
-.tabs-beside-box {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.tab-list {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  box-sizing: border-box;
-  margin-right: var(--glass-cell);
-  padding-right: var(--glass-cell);
-  border-right: var(--box-outline);
-}
-
-.tab-list > .tab {
-  height: var(--setting-line);
-  margin-right: 0;
-  border: none;
-  background-color: transparent;
-}
-
-.tab-list > .tab.cursor {
-  box-shadow: var(--cursor-line);
-}
-
-.tabs-beside-box .tab-box {
-  margin-top: 0;
-}
-
-.tabs-beside-box > .tab-frame {
-  min-width: 0;
 }
 
 /* A details page fills its glass: its tabs, then its tab box. */
@@ -1380,15 +1343,6 @@
 
 .settings-window .character-grid[data-target] .drawing-shapes {
   left: var(--cursor-outline);
-}
-
-/* A chord's name over its notes on a keyboard, large and in the type of the labels, from the keyboard's left side. */
-.settings-window .character-grid .role-ChordName {
-  display: inline-block;
-  font-family: var(--font-labels);
-  font-weight: var(--heading-weight);
-  transform: scale(1.5);
-  transform-origin: left center;
 }
 
 /* A keyboard's keys, hollow, a chosen one darker, each with the glass under it, as a black key is over two white ones;
