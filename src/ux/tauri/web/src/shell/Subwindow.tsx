@@ -9,7 +9,7 @@
 // room there, the page under it left as it was. A dialog's tabs not shown are drawn unseen under the one shown, so that
 // the dialog's size is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its
 // dialog, and a question that a dialog asks, which is over that one.
-import { DROPDOWN, GLASS_STACK, LEAVING, SUBWINDOW, WINDOW_GLASS } from '../classNames';
+import { DROPDOWN, GLASS_STACK, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
@@ -180,10 +180,9 @@ function anchorSelector(anchor: UiDropdownAnchor): string {
 }
 
 /** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
- * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. */
+ * Arrange's glass, whose targets the page's may repeat. */
 export function anchorOf(selector: string): Element | null {
-  const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest(`.${LEAVING}`));
-  return drawn.at(-1) ?? null;
+  return [...document.querySelectorAll(selector)].at(-1) ?? null;
 }
 
 /** The part of the glass a dropdown's anchor is on: the page's, or the window's whole glass for one off the page. */

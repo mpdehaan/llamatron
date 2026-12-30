@@ -51,7 +51,6 @@ import {
   status,
   pluses,
   boxButtons,
-  settled,
   sidebar,
   stop,
   subwindow,
@@ -196,20 +195,14 @@ type DoorStep =
   | { step: typeof STEP.DragBar; from: number; to: number }
   | { step: typeof STEP.KeyWork; key: string };
 
-/** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
-const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
-
 /** The steps a key or a click takes, whose answer also says what holds the web engine's focus after them, as the tour
  * checks after each. */
 const FOCUS_STEPS: string[] = [STEP.Keys, STEP.Click, STEP.ClickRow, STEP.ClickPlace, STEP.PressInSidebar];
 
-/** A step of the door run once the page has settled (but for a boot's steps), its answer written as the door's text,
- * a key's or a click's with what then holds the web engine's focus. */
+/** A step of the door, its answer written as the door's text, a key's or a click's with what then has the web engine's
+ * focus. */
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
-  if (!BOOT_STEPS.includes(step.step)) {
-    await settled();
-  }
   if (step.step === STEP.Ready) {
     return 'ready';
   }

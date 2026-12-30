@@ -7,7 +7,7 @@
 // chevron a row of tabs by a tab, and a row of columns by a whole column.
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { ARRIVING, CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } from '../classNames';
+import { CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } from '../classNames';
 import type { UiScroll, UiTargetId } from '../generated/descriptions';
 import { UiScrollValues } from '../generated/descriptions';
 import { fitAndWatch } from './fitting';
@@ -91,13 +91,14 @@ function keepInView(area: HTMLElement, elements: HTMLElement[]): void {
   }
 }
 
-/** What can stand in front, the front first: a dropdown, a dialog, a page over another, and the page under it. */
-const FRONTS = [DROPDOWN, SUBWINDOW, ARRIVING, GLASS_PAGE];
+/** What can be in front, the front first: a dropdown, a dialog, and a page. Of two of a kind the one drawn last is over
+ * the other. */
+const FRONTS = [DROPDOWN, SUBWINDOW, GLASS_PAGE];
 
 /** Scroll what is in front up or down by as much as it shows under what stays in place at its top: its first area that
  * contains more than it shows, where it has one (PgUp and PgDn). */
 export function scrollFront(way: UiScroll): void {
-  const front = FRONTS.map((kind) => document.querySelector(`.${kind}`)).find((each) => each !== null);
+  const front = FRONTS.map((kind) => [...document.querySelectorAll(`.${kind}`)].at(-1)).find((each) => each);
   const areas = [...(front?.querySelectorAll<HTMLElement>(`.${SCROLL_AREA}`) ?? [])];
   const area = areas.find(holdsMoreDown);
   if (!area) {

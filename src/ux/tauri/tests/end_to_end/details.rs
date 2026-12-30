@@ -8,7 +8,7 @@
 //! changes its value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field,
 //! letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the
 //! page or the sidebar clicked, and a tab box taller than the glass shows text arrows that scroll it a line. In the
-//! real window alone: a key pressed while the page slides in acts at once.
+//! real window alone: a key pressed as the page opens acts at once.
 
 use std::collections::BTreeMap;
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How much the page does for a key on an instrument's page, counted and not timed, so that a busy computer changes
-//! nothing: the page that closes slides away as it is, and what a key does not change is not drawn again.
+//! nothing: a page that closes draws nothing anew, and what a key does not change is not drawn again.
 
 use std::collections::BTreeMap;
 
@@ -62,8 +62,8 @@ fn work_of(tour: &mut UiTour, key: &str) -> UiKeyWork {
 
 /// A synth's page and a kit's, each used by an arrow and by Tab, closed, and opened again: Arrange under it is not drawn
 /// again until the page closes, what the cursor is on lays out its part of the page alone, no more tiles are drawn again
-/// than the one Tab leaves and the one it goes to, the glass that slides away is the one that was there, with nothing on
-/// it made again, and the pictures of a page that opens are all measured before any of them is drawn.
+/// than the one Tab leaves and the one it goes to, nothing is made again as the page closes, and the pictures
+/// of a page that opens are all measured before any of them is drawn.
 pub(crate) fn a_page_draws_only_what_a_key_changes(tour: &mut UiTour) {
     for track in [MATRIX_TRACK, KIT_TRACK] {
         tour.open_track_page(track, TrackHalf::Instrument);

@@ -32,9 +32,6 @@ const SIZE = 'Size';
 const SAVED = 'saved';
 /** The answer to a call that nothing answers. */
 const NOTHING = JSON.stringify({ ok: null });
-/** How long a glass slides in or out on the headless page: no step looks at a slide halfway, so they take no time; the
- * real window has the page's own time. */
-const SLIDE_TIME = '0ms';
 
 const [dist, width, height] = process.argv.slice(2);
 const browser = await webkit.launch({ headless: true });
@@ -130,4 +127,3 @@ lines.on('line', (line) => {
 });
 lines.on('close', () => void browser.close());
 await page.goto(`${ORIGIN}/`);
-await page.addStyleTag({ content: `:root { --slide-time: ${SLIDE_TIME}; }` });

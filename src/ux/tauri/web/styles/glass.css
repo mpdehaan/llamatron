@@ -2,8 +2,8 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The glass: the window's one backlit pane in its case, the LCD's fine lines and the bezel's shadow over all that it
-   shows; and on it the page's part, where a page that opens over another slides in over it and away again, in the one
-   rectangle: nothing of the page under it shows through, and it cannot be scrolled. */
+   shows; and on it the page's part, where a page that opens over another covers it, in the one rectangle: nothing of
+   the page under it shows through, and it cannot be scrolled. */
 
 .window-glass {
   position: relative;
@@ -74,25 +74,4 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-}
-
-.glass.arriving {
-  animation: glass-arrives var(--slide-time) ease-out;
-}
-
-.glass.leaving {
-  pointer-events: none;
-  animation: glass-leaves var(--slide-time) ease-in forwards;
-}
-
-@keyframes glass-arrives {
-  from {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes glass-leaves {
-  to {
-    transform: translateX(100%);
-  }
 }

@@ -14,7 +14,6 @@ import {
   DROPDOWN,
   FILTER,
   GLASS_STACK,
-  LEAVING,
   SET_NAME,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
@@ -130,9 +129,9 @@ export function glassType(): object {
   return { size: glass ? Number.parseFloat(getComputedStyle(glass).fontSize) : 0, layout: brokenRules() };
 }
 
-/** Every element of the window but a page's sliding away, in the page's order, by its kind, with its box. */
+/** Every element of the window, in the page's order, by its kind, with its box. */
 export function parts(): { name: string; box: Box | null }[] {
-  const elements = [...document.body.querySelectorAll('*')].filter((each) => !each.closest(`.${LEAVING}`));
+  const elements = [...document.body.querySelectorAll('*')];
   // A drawing's shapes are SVG elements, whose class is read as an attribute.
   return elements.map((each) => ({ name: each.getAttribute('class') ?? each.tagName, box: boxOf(each) }));
 }
@@ -219,19 +218,6 @@ export function drawnNotes(drawing: HTMLElement): { line: number; left: number; 
     const right = (at('x') + at('width')) / dots.across;
     return { line: Math.floor(at('y') / dots.down), left: at('x') / dots.across, right };
   });
-}
-
-/** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
- * blinking never ends and is not waited for. Presses never wait for it, as a person's never do. Each slide is taken
- * to its end at once, where it stands as when its time runs out, so that the tests wait no slide's time. */
-export async function settled(): Promise<void> {
-  const slides = document
-    .getAnimations()
-    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
-  for (const slide of slides) {
-    slide.finish();
-  }
-  await Promise.all(slides.map((animation) => animation.finished));
 }
 
 /** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is

@@ -17,7 +17,6 @@ import {
   GAUGE,
   GLASS_PAGE,
   GLASS_STACK,
-  LEAVING,
   LEGEND_KEY,
   LEGEND_SQUARE,
   SET_NAME,
@@ -787,7 +786,7 @@ function scrollBoxesEndOnWholeLines(): string[] {
 function cursorsRowWhole(): string[] {
   const cursors = all(document.body, `.${SCROLL_AREA} .${CURSOR}`).flatMap((row) => {
     const area = row.closest<HTMLElement>(`.${SCROLL_AREA}`);
-    const isShown = row.getClientRects().length > 0 && !row.closest(`.${LEAVING}, .${UNSEEN_TAB}`);
+    const isShown = row.getClientRects().length > 0 && !row.closest(`.${UNSEEN_TAB}`);
     return area && isShown && holdsMoreDown(area) ? [{ row, area }] : [];
   });
   return lookedAt(RULE.CursorsRowWhole, cursors).flatMap(({ row, area }) => {
@@ -1039,9 +1038,7 @@ export function unseenBecause(mark: HTMLElement, row: HTMLElement): string | nul
  * dialog is open, its own row alone, the page's standing under it. */
 function tabRowsShowTheirEnds(): string[] {
   const top = document.querySelector(`.${SUBWINDOW}`) ?? document;
-  const rows = [...top.querySelectorAll<HTMLElement>(`.${TAB_ROW}`)].filter(
-    (row) => row.getClientRects().length > 0 && !row.closest(`.${LEAVING}`),
-  );
+  const rows = [...top.querySelectorAll<HTMLElement>(`.${TAB_ROW}`)].filter((row) => row.getClientRects().length > 0);
   return rows.flatMap((row) => {
     const strip = row.querySelector<HTMLElement>('nav')?.getBoundingClientRect();
     const marks = [
@@ -1072,8 +1069,7 @@ function tabRowsShowTheirEnds(): string[] {
 
 /** The rows of whole items on the page, of tabs and of columns, whose ends show chevrons. */
 function rowsOfWholeItems(): HTMLElement[] {
-  const rows = [...document.querySelectorAll<HTMLElement>(`.${TAB_ROW}, .${COLUMN_ROW}`)];
-  return rows.filter((row) => !row.closest(`.${LEAVING}`));
+  return [...document.querySelectorAll<HTMLElement>(`.${TAB_ROW}, .${COLUMN_ROW}`)];
 }
 
 /** The chevrons a row of whole items shows, and the items it shows. */
@@ -1169,8 +1165,7 @@ function boxesHaveHeadings(glass: HTMLElement): string[] {
 /** Rule 27: a table drawn in parts, as Help's keys list, stands each shown part's rows on the same lines as the first
  * shown part's, its heading row included. */
 function tablePartsRowsLevel(): string[] {
-  const tables = all(document.body, '.table.in-parts').filter((table) => !table.closest(`.${LEAVING}`));
-  return tables.flatMap((table) => {
+  return all(document.body, '.table.in-parts').flatMap((table) => {
     const tops = (part: HTMLElement) => all(part, '.table-row').map((row) => row.getBoundingClientRect().top);
     const [first = [], ...later] = all(table, '.table-part').map(tops);
     return lookedAt(RULE.TablePartsLevel, later).flatMap((rows) =>
@@ -1190,7 +1185,7 @@ const HELD_THINGS = `[data-target], .table-row, .field, .${COLUMN_HEADING}, .${C
  * where something it holds stands past its room, never for blank lines alone. */
 function marksShowOnlyForWhatIsHeld(): string[] {
   const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLL_FRAME}[${OVERFLOWS}]`)].filter(
-    (frame) => frame.getClientRects().length > 0 && !frame.closest(`.${LEAVING}`),
+    (frame) => frame.getClientRects().length > 0,
   );
   return lookedAt(RULE.MarksOnlyForWhatIsHeld, frames).flatMap((frame) => {
     const area = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);

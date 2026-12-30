@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests do to the page: keys, clicks, drags, letters typed and files dropped, each sent through the same
 // listeners a person's reaches, and answered once the page has painted.
-import { FILTER, GAUGE, LEAVING, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
+import { FILTER, GAUGE, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
@@ -39,7 +39,6 @@ import {
   middleOf,
   named,
   painted,
-  settled,
   shown,
   subwindow,
   titled,
@@ -400,9 +399,9 @@ export async function scrollGrid(): Promise<object> {
 export type UiScrolledPlace = 'TabBox' | 'Dialog' | 'Arrange';
 
 export const SCROLLED_PLACES: Record<UiScrolledPlace, string> = {
-  TabBox: `.glass:not(.${LEAVING}) .${TAB_FRAME}`,
+  TabBox: `.glass .${TAB_FRAME}`,
   Dialog: `.${SUBWINDOW} .dialog-frame`,
-  Arrange: `.glass:not(.${LEAVING}) .arrange-frame`,
+  Arrange: '.glass .arrange-frame',
 };
 
 /** How far along its track a test drags a scroll mark's block, in pixels. */
@@ -459,7 +458,6 @@ export async function back(): Promise<object> {
   clickOn(llama);
   await lastAnswer;
   await painted();
-  await settled();
   return covering();
 }
 
@@ -475,7 +473,6 @@ export async function open(text: string): Promise<object> {
   pointer('pointerup', element, x, y, { detail: DOUBLE_CLICK });
   await lastAnswer;
   await painted();
-  await settled();
   return shown();
 }
 
@@ -677,7 +674,6 @@ export async function pressUntilStopped(key: string): Promise<object> {
   for (;;) {
     pressKey(key);
     await lastAnswer;
-    await settled();
     holders.push(...[focused()].filter((holder) => holder !== null));
     const after = read();
     if (JSON.stringify(after) === JSON.stringify(before)) {

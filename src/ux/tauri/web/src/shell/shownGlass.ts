@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The glass a person sees, of those one over another while a page is open over Arrange or slides away, the places drawn
-// there, and whether a thing is seen.
-import { LEAVING } from '../classNames';
+// The glass a person sees, of those one over another while a page is open over Arrange, the places drawn there, and
+// whether a thing is seen.
 import type { UiTargetId } from '../generated/descriptions';
 import { HALF } from '../widgets/sheet';
 
-/** The glass the person sees: the one on top, never one sliding away. */
+/** The glass the person sees: the one on top. */
 export function shownGlass(): HTMLElement | null {
-  const glasses = document.querySelectorAll<HTMLElement>(`.glass:not(.${LEAVING})`);
+  const glasses = document.querySelectorAll<HTMLElement>('.glass');
   return glasses[glasses.length - 1] ?? null;
 }
 

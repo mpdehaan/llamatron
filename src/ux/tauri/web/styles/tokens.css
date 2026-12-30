@@ -223,8 +223,6 @@
   --gauge-height: var(--glass-size);
   /* How wide the graph of a ramp in and a ramp out is where its box has the room. */
   --ramp-plot-width: 42ch;
-  /* How long a page's glass takes to slide in or away: under a fifth of a second. */
-  --slide-time: 150ms;
   /* A table: the one gap between its columns; the room a column with a line at its left takes for the line and the
      gap after it, as a settings page's column has; and the gap between a table's parts, each starting at such a
      column, five cells more than the table's gap, as Help's keys list's (3098, 3105). */
