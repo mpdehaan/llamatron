@@ -258,7 +258,7 @@ fn the_line_under_a_drum_voice_roll_says_a_notes_length_only_where_its_drum_play
     for (name, key, line) in [
         (HIT_BEAT, Key::Left, "Step 1: C1"),
         (HIT_BEAT, Key::Right, "Step 6: empty"),
-        (VOICED_BEAT, Key::Left, "Step 1: C1, gate 1/8"),
+        (VOICED_BEAT, Key::Left, "Step 1: C1, length 1/8"),
         (VOICED_BEAT, Key::Left, "Step 2: empty"),
     ] {
         let mut reader = UiDescriptionReader::of(on_roll(name));

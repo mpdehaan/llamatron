@@ -344,7 +344,7 @@ fn the_line_under_the_roll_names_the_chord_where_the_note_is_one_of_its_notes() 
         );
         reader.press(Key::Right);
     }
-    let line = "Step 22: Eb5 in G Major, in the chord Eb, gate 1/16";
+    let line = "Step 22: Eb5 in G Major, in the chord Eb, length 1/16";
     assert!(said.iter().any(|shown| shown == line), "{line} in {said:#?}");
     assert!(said.iter().any(|shown| !shown.contains("in the chord")), "a note of no chord");
 }

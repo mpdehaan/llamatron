@@ -148,8 +148,8 @@ scale's third degree. The rows have the names the scale gives its notes, such
 as `Bb` in F Major. The rows stand taller than lines of text, so that a
 note reads as a bar. The rows that do not fit the window scroll as the
 cursor moves. The line under the roll names the note under the cursor, such
-as `Step 1: G1 in G Major, gate 1/8`, and the chord that sounds there, such as
-`Step 22: Eb5 in G Major, in the chord Eb, gate 1/16`.
+as `Step 1: G1 in G Major, length 1/8`, and the chord that sounds there, such as
+`Step 22: Eb5 in G Major, in the chord Eb, length 1/16`.
 
 ![The piano roll, on a bass pattern](screenshots/pattern_roll.png)
 

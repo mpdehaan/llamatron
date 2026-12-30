@@ -43,7 +43,6 @@ pub const ERROR: &str = "error";
 pub const FEWEST: &str = "fewest";
 pub const FILE: &str = "file";
 pub const FIRST: &str = "first";
-pub const GATE: &str = "gate";
 pub const GROOVE: &str = "groove";
 pub const GROUP: &str = "group";
 pub const HIGH: &str = "high";

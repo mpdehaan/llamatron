@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sentence that describes a step of a pattern: the note it plays and in which scale, the chord under it that the
-//! note is one of, its gate where its instrument plays notes' lengths, and its own chord; or a kit's voice and the
+//! note is one of, its length where its instrument plays notes' lengths, and its own chord; or a kit's voice and the
 //! velocity of its hit.
 
 use llamatron_core::data::Data;
@@ -43,8 +43,8 @@ pub fn hit_description((voice, velocity): (&str, Option<i64>), step: usize) -> S
 }
 
 /// The sentence describing a step of the roll's pattern, played in a song: a step on which no note starts said to be
-/// empty, else the note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate
-/// with its dot, and its own chord. Where the roll offers no lengths, no gate is said.
+/// empty, else the note it plays (or that it grabs), its scale, the chord under it that the note is one of, its
+/// length, and its own chord. Where the roll offers no lengths, none is said.
 pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     let number = step + 1;
     if !notes::has_sound(roll.pattern, step) {
@@ -56,10 +56,10 @@ pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
         let chord = roll.chord_name(chord);
         named(messages::MSG_DESCRIBE_CHORD_UNDER, &[(fill::CHORD, chord.as_str().into())])
     });
-    let gate = match roll.plays_lengths() {
+    let length = match roll.plays_lengths() {
         true => named(
-            messages::MSG_DESCRIBE_GATE,
-            &[(fill::GATE, gate_text(roll, step).as_str().into())],
+            messages::MSG_DESCRIBE_LENGTH,
+            &[(fill::LENGTH, length_text(roll, step).as_str().into())],
         ),
         false => String::new(),
     };
@@ -74,7 +74,7 @@ pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
             (fill::STEP, number.into()),
             (fill::SOUND, sound.as_str().into()),
             (fill::UNDER, under.as_str().into()),
-            (fill::GATE, gate.as_str().into()),
+            (fill::LENGTH, length.as_str().into()),
             (fill::CHORD, chord.as_str().into()),
         ],
     )
@@ -107,7 +107,7 @@ fn sound_text(roll: &Roll<'_>, song: &Song, step: usize) -> String {
 }
 
 /// A step's gate with its dot, or the whole length of a note that ties make long, which its gate says nothing of.
-fn gate_text(roll: &Roll<'_>, step: usize) -> String {
+fn length_text(roll: &Roll<'_>, step: usize) -> String {
     let step_size = roll.context.step_size;
     if roll.is_long_by_ties(step) {
         return notes::note_length(roll.pattern, step, step_size).to_string();

@@ -76,10 +76,10 @@ pub const MSG_DESCRIBE_EMPTY: &str = "Step {step}: empty";
 pub const MSG_DESCRIBE_HIT: &str = "Step {step}: {sound}, velocity {velocity}";
 pub const MSG_HIT_VELOCITY_TITLE: &str = "Velocity";
 pub const MSG_HIT_CHANCE_TITLE: &str = "Probability, in percent";
-pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}{under}{gate}{chord}";
+pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}{under}{length}{chord}";
 /// The chord that another track plays under a step, where the step's note is one of its notes.
 pub const MSG_DESCRIBE_CHORD_UNDER: &str = ", in the chord {chord}";
-pub const MSG_DESCRIBE_GATE: &str = ", gate {gate}";
+pub const MSG_DESCRIBE_LENGTH: &str = ", length {length}";
 pub const MSG_DESCRIBE_CHORD: &str = ", chord {chord}";
 pub const MSG_KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_NAME_PROMPT: &str = "Name of slot {slot} (blank for none)";
