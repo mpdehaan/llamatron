@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests read of the page once it has painted: its regions, bars, lists, fields, drawings and cursors as the
 // person sees them.
-import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import {
   ABOVE_TABS,
   CHARACTER_GRID,
@@ -30,6 +29,7 @@ import { LandingKindValues, type Role, RoleValues } from '../generated/descripti
 import { targetElement } from '../input';
 import { SHADE, UNSEEN_TAB, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
+import { BOX_BUTTONS } from '../widgets/BoxButtons';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { PANEL_HEAD } from '../widgets/PartPanel';
 import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
@@ -51,9 +51,12 @@ const REGIONS = {
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
 export const EDGE_GRAIN = 0.5;
 
-/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell, a name or the
- * heading of a box that takes a press. */
-const WORDS = '.tab-title, .label, .cell, .name, [data-press-target]';
+/** The buttons under a pattern's notes that open a box. */
+const BOX_BUTTON = `.${BOX_BUTTONS} > [data-target]`;
+
+/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell, a name, the button of
+ * a box under the notes or the heading of a box that takes a press. */
+const WORDS = `.tab-title, .label, .cell, .name, ${BOX_BUTTON}, [data-press-target]`;
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';
@@ -389,18 +392,14 @@ function untitled(): string[] {
 }
 
 /** What the glass shows: every word on it, the tab chosen, the labels of its fields and table rows, and
- * whether the cursor's row and the first line it opens lie inside the tab box. */
+ * whether the cursor's row is inside the tab box. */
 export function shown(): object {
   const glass = shownGlass();
   const tabBox = glass?.querySelector('.tab-frame')?.getBoundingClientRect();
   const cursorRow = glass?.querySelector(`.tab-frame .${CURSOR}`);
   const cursor = cursorRow?.getBoundingClientRect();
-  // What the cursor's row opens, such as a draw section's lines, shows its first line under it.
-  const opened = cursorRow?.nextElementSibling?.matches(`.${CHARACTER_GRID}`) ? cursorRow.nextElementSibling : null;
-  const isOpenedSeen =
-    !opened || !cursor || !tabBox || opened.getBoundingClientRect().top + cursor.height <= tabBox.bottom;
   return {
-    is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
+    is_cursor_seen: !cursor || !tabBox || isInside(cursor, tabBox),
     text: glass ? pageText(glass) : '',
     chosen: chosenTab(glass),
     labels: [...(glass?.querySelectorAll('.label') ?? [])].map((label) => label.textContent),
@@ -685,9 +684,7 @@ export function stop(): object {
   };
 }
 
-/** The headings of the glass's sections, in order. */
-export function sectionHeadings(): string[] {
-  return [...(shownGlass()?.querySelectorAll(`.sections .${SECTION_HEADING_CLASS} .cell`) ?? [])].map(
-    (row) => row.textContent,
-  );
+/** The buttons under the notes of the pattern shown, in order. */
+export function boxButtons(): string[] {
+  return [...(shownGlass()?.querySelectorAll(BOX_BUTTON) ?? [])].map((button) => button.textContent);
 }

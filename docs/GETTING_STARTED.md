@@ -278,8 +278,8 @@ is the E in octave 3, which is the scale's third degree.
 
 `Space` on a note takes it away. A step with no note is a rest. A click on an
 empty cell also places a note, and a right click takes one away. `]` makes a
-note longer and `[` makes it shorter. `E` chooses how long new notes are.
-Press `L`, or click Play at the top, to hear the pattern loop,
+note longer and `[` makes it shorter. `E` opens a window with the note's other
+settings, such as its chord and its velocity, and `ESC` closes it. Press `L`, or click Play at the top, to hear the pattern loop,
 and `L` again to stop. [Patterns](PATTERNS.md) describes the page in full. Press `ESC`
 to go back to Arrange.
 

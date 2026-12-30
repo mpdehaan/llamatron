@@ -70,14 +70,13 @@ pub enum ProgramRequest {
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
-/// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange, or
-/// the cell of a scene and a track; the song's own cell there, where no track is left; a row of the sidebar's list, by its item's name; a new item's row
-/// there, its page opened; the heading of a group of patterns in the sidebar's list, by the group's name; Arrange of the song turned to; a new pattern's page opened; or a row of the list on
-/// the page shown, by its identity.
+/// same note; a scene's or a track's header on Arrange, or the cell of a scene and a track; the song's own cell there,
+/// where no track is left; a row of the sidebar's list, by its item's name; a new item's row there, its page opened; the
+/// heading of a group of patterns in the sidebar's list, by the group's name; Arrange of the song turned to; a new
+/// pattern's page opened; or a row of the list on the page shown, by its identity.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
-    Top,
     Scene(SceneId),
     Track(TrackId),
     Clip { scene: SceneId, track: TrackId },

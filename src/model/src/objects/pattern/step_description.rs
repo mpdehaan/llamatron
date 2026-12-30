@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sentence that describes a step of a pattern: the note it plays and in which scale, the chord under it that the
-//! note is one of, its gate where its instrument plays notes' lengths, and its own chord.
+//! note is one of, its gate where its instrument plays notes' lengths, and its own chord; or a kit's voice and the
+//! velocity of its hit.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -23,6 +24,23 @@ use crate::objects::song::{self, Song};
 use crate::pages::pattern_rows::data_text;
 use crate::schema::validation::written_length;
 use crate::values::note::Spelling;
+
+/// The sentence describing a step of a kit's voice by its name: an empty step said as such, else the voice and the
+/// velocity that its hit plays at.
+pub fn hit_description((voice, velocity): (&str, Option<i64>), step: usize) -> String {
+    let number = step + 1;
+    match velocity {
+        None => named(messages::MSG_DESCRIBE_EMPTY, &[(fill::STEP, number.into())]),
+        Some(velocity) => named(
+            messages::MSG_DESCRIBE_HIT,
+            &[
+                (fill::STEP, number.into()),
+                (fill::SOUND, voice.into()),
+                (fill::VELOCITY, velocity.into()),
+            ],
+        ),
+    }
+}
 
 /// The sentence describing a step of the roll's pattern, played in a song: an empty or tied step said as such, else the
 /// note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate with its dot, and

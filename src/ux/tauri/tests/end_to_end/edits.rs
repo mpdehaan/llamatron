@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A value of every kind changed by the pointer on the real page, the new value read from what the page then shows: a row
-//! of each kind of cell that a setting is edited as; a field of every kind of control; a step of a pattern's Grid; and a
-//! cell of a table of fields.
+//! of each kind of cell that a setting is edited as; a field of every kind of control; a step of a pattern, in a box
+//! under its notes; and a cell of a table of fields.
 
 use std::collections::BTreeMap;
 use std::mem::discriminant;
@@ -35,14 +35,10 @@ use serde_json::Value;
 use crate::constants::{ADD, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO};
 use crate::every_page::open;
 use crate::keyboard::open_track_on;
-use crate::main_paths::DELETE;
-use crate::tour::{UiTour, STEPS_TAB};
+use crate::pattern_in_use::ROLL_TAB;
+use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
 
-/// The key that steps a value up.
-const STEP_UP: &str = "]";
-/// The clicks that close an open section and open it again.
-const CLICKS_TO_OPEN_AGAIN: usize = 2;
 /// The key that shows the sidebar's grooves, by the web engine's name.
 const GROOVES_KEY: &str = "Control+r";
 /// A digit typed on a number's cell.
@@ -457,69 +453,42 @@ fn a_field_takes_the_pointer(tour: &mut UiTour, field: &UiFieldDescription, kind
     );
 }
 
-/// The first melodic pattern's Grid shown, and the line its degrees are on; none where no pattern has them.
-fn open_degrees(tour: &mut UiTour) -> Option<u32> {
+/// The box Velocity opened by a click on its button under the piano roll of the first pattern with notes: the line of a
+/// row of the box, and the first of its cells that a press switches; none where no pattern has such a cell.
+fn cell_switched_by_a_press(tour: &mut UiTour, row: &str) -> Option<(u32, u32)> {
     let is_pattern =
         |page: &&PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Patterns, .. });
-    let degree = row_label(PatternRowWords::DEGREE);
     for address in every_page_address().iter().filter(is_pattern) {
-        if !open(tour, address).tabs.iter().any(|tab| tab == STEPS_TAB) {
+        if !open(tour, address).tabs.iter().any(|tab| tab == ROLL_TAB) {
             continue;
         }
-        tour.click(STEPS_TAB);
-        let lines = drawn(tour).lines;
-        let found = (0..).zip(&lines).find(|(_, line)| line.trim_start().starts_with(degree));
-        if let Some((line, _)) = found {
-            return Some(line);
+        tour.click(&RowSection::Velocity.tab().label());
+        let shown = drawn(tour);
+        let named = |line: &String| line.trim_start().starts_with(row);
+        let Some(line) = shown.lines.iter().position(named) else { continue };
+        let is_switched = |tour: &mut UiTour, column: u32| {
+            press_cell(tour, (line as u32, column)).lines.get(line) != shown.lines.get(line)
+        };
+        let (_, columns) = shown.cells();
+        if let Some(column) = columns.into_iter().find(|column| is_switched(tour, *column)) {
+            return Some((line as u32, column));
         }
     }
-    tour.fault(format!("no pattern's Grid has the row {degree}"));
     None
 }
 
-/// The degree of a step of a pattern's Grid set by a press on the gauge over it.
+/// The accent of a note of a pattern switched by a press on its cell in the box under the piano roll, and put back by a
+/// second press.
 pub(crate) fn a_step_is_changed_by_the_pointer(tour: &mut UiTour) {
-    let Some(line) = open_degrees(tour) else { return };
-    let (numbers, columns) = drawn(tour).cells();
-    let Some(&column) = columns.get(1) else { return };
-    let before = press_cell(tour, (line, column)).lines;
-    let gauge = [LINES_PRESSED, NEXT_LEVEL].map(|below| {
-        press_cell(tour, (numbers + below, column));
-        drawn(tour).lines.get(line as usize).cloned()
-    });
-    tour.expect(
-        gauge[0] != gauge[1],
-        format!("presses on two levels of a step's gauge both show {:?}", gauge[0]),
-    );
+    let accent = row_label(PatternRowWords::ACCENT);
+    let Some((line, column)) = cell_switched_by_a_press(tour, accent) else {
+        return tour.fault(format!("a press switches no cell of a pattern's row {accent}"));
+    };
+    let row = |lines: Vec<String>| lines.get(line as usize).cloned();
+    let switched = row(drawn(tour).lines);
+    let pressed_again = row(press_cell(tour, (line, column)).lines);
+    tour.expect(pressed_again != switched, format!("a second press leaves {accent} {switched:?}"));
     tour.press(&[UNDO, UNDO]);
-    let undone = drawn(tour).lines;
-    tour.expect(undone == before, "Undo leaves the step's degree as the pointer set it");
-}
-
-/// The heading of a section of a pattern's Grid clicked twice, which closes it and opens it again, with the cursor on a
-/// step of another row before: Backspace then clears nothing of that step.
-pub(crate) fn a_sections_heading_clicked_takes_the_next_key(tour: &mut UiTour) {
-    let Some(line) = open_degrees(tour) else { return };
-    let (_, columns) = drawn(tour).cells();
-    let Some(&column) = columns.get(1) else { return };
-    press_cell(tour, (line, column));
-    tour.press(&[STEP_UP]);
-    let before = drawn(tour).lines;
-    let title = RowSection::Timing.shown_name();
-    for _ in 0..CLICKS_TO_OPEN_AGAIN {
-        let shown: Vec<String> = tour.ask(&UiDoorStep::Sections);
-        match shown.iter().find(|shown| shown.ends_with(title)) {
-            Some(heading) => tour.click(heading),
-            None => tour.fault(format!("the Grid shows no {title} among {shown:?}")),
-        }
-    }
-    tour.press(&[DELETE]);
-    let after = drawn(tour).lines;
-    tour.expect(
-        after == before,
-        format!("{DELETE} on the heading {title} clears a step elsewhere"),
-    );
-    tour.press(&[UNDO]);
 }
 
 /// The words of the table's cells of the tab shown, as the page draws them.

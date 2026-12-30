@@ -18,8 +18,7 @@ use crate::window::UiWindow;
 const ARROWS: [Key; 4] = [Key::Left, Key::Up, Key::Right, Key::Down];
 
 /// The places of the tab shown that the arrows go to: all but the names of the other tabs, the type of a part on its tile
-/// and the name of a group of settings, which a click chooses, the heading of a section of a drawing, which the
-/// drawing's own cursor goes over, and a place only a drag lands on.
+/// and the name of a group of settings, which a click chooses, and a place only a drag lands on.
 fn places_to_reach(window: &UiWindow) -> Vec<Focus> {
     let page = details(window);
     let tab_shown = page.as_ref().and_then(|page| page.chosen_tab().and_then(|tab| tab.name));
@@ -27,7 +26,7 @@ fn places_to_reach(window: &UiWindow) -> Vec<Focus> {
     let is_reached = |place: &Focus| match place {
         Focus::Field(id) => !is_type(id),
         Focus::Tab(name) => Some(*name) == tab_shown,
-        Focus::SettingsGroup(_) | Focus::Section(_) => false,
+        Focus::SettingsGroup(_) => false,
         _ => !place.is_drop_only(),
     };
     let places = window.describe_page().places().into_iter().map(|(_, place)| place);

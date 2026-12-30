@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Lays out the line over a pattern's drawing: what is on screen at its right, where some of the steps or a kit's
-//! voices are hidden.
+//! Lays out the line over a pattern's drawing: what is on screen at its right, where some of the steps, a kit's voices
+//! or the settings under a roll are hidden.
 
 use llamatron_strings::{fill, marks, named};
 
@@ -31,6 +31,20 @@ pub fn steps_shown_text(count: usize, first: usize, last: usize) -> String {
 /// A kit's voices on screen, numbered from the bottom of the grid, where some are hidden; else nothing.
 pub fn voices_shown_text(window: &ScrollingList) -> String {
     let visible = window.visible_items();
+    let numbers = (window.item_count - visible.end + 1, window.item_count - visible.start);
+    rows_shown_text(window, marks::MSG_VOICES_SHOWN, numbers)
+}
+
+/// The settings on screen of the box under a roll, numbered from its top, where some are hidden; else nothing.
+pub fn settings_shown_text(window: &ScrollingList) -> String {
+    let visible = window.visible_items();
+    rows_shown_text(window, marks::MSG_SETTINGS_SHOWN, (visible.start + 1, visible.end))
+}
+
+/// The rows on screen in a message's words, from the lowest of their numbers to the highest, with a mark on each side
+/// where more are hidden; nothing where all are on screen.
+fn rows_shown_text(window: &ScrollingList, message: &str, (first, last): (usize, usize)) -> String {
+    let visible = window.visible_items();
     if visible.len() == window.item_count {
         return String::new();
     }
@@ -38,11 +52,11 @@ pub fn voices_shown_text(window: &ScrollingList) -> String {
     let after = if visible.end < window.item_count { marks::MSG_MORE_BELOW } else { "" };
     let words = [
         (fill::BEFORE, before.into()),
-        (fill::FIRST, (window.item_count - visible.end + 1).into()),
-        (fill::LAST, (window.item_count - visible.start).into()),
+        (fill::FIRST, first.into()),
+        (fill::LAST, last.into()),
         (fill::AFTER, after.into()),
     ];
-    named(marks::MSG_VOICES_SHOWN, &words)
+    named(message, &words)
 }
 
 /// The line over a pattern's drawing across a width: what is on screen of what is partly hidden, at its right end;

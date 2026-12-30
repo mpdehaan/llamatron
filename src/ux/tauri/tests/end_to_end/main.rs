@@ -41,6 +41,8 @@ mod joined_tabs;
 #[cfg(test)]
 mod keyboard;
 #[cfg(test)]
+mod keyswitch_map;
+#[cfg(test)]
 mod lists;
 #[cfg(test)]
 mod long_plugin_name;
@@ -50,6 +52,8 @@ mod main_paths;
 mod menus;
 #[cfg(test)]
 mod midi_device;
+#[cfg(test)]
+mod note_window;
 #[cfg(test)]
 mod page_buttons;
 #[cfg(test)]
@@ -63,8 +67,6 @@ mod roll_behind;
 mod single_tab;
 #[cfg(test)]
 mod status;
-#[cfg(test)]
-mod step_dialogs;
 #[cfg(test)]
 mod top_box;
 #[cfg(test)]
@@ -341,7 +343,7 @@ pub enum UiDoorStep {
     Names,
     Pluses,
     Gaps,
-    Sections,
+    BoxButtons,
     TopBar,
     ClickBlank { in_sidebar: bool },
     Reach,

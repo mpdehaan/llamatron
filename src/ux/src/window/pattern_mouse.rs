@@ -1,16 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by the mouse, on its Roll, Grid and Kit tabs: the window finds the cell under the pointer and
-//! the session says what a press there does (its grids in session/pattern_page/grids.rs); a press on the Degree gauge
-//! and a drag up and down from it put the step's note at the degree under the pointer; on the roll a note pressed
-//! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
+//! A pattern's drawing by the mouse, on its Roll and Kit tabs: the window finds the cell under the pointer and the
+//! session says what a press there does (its grids in session/pattern_page/grids.rs); on the roll a note pressed and
+//! dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
 //! column or the divider after it) ends on the step under the pointer, or on a part of its first step, and a press on
 //! an empty cell and a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll
 //! bar move the rows on screen, and a click or a drag on the whole pattern drawn small over the roll the steps, the
 //! cursor staying.
 
-use llamatron_drawing::pattern::steps::StepsLine;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
@@ -20,12 +18,12 @@ use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
-use llamatron_session::pattern_page::{PatternPage, PatternShown};
+use llamatron_session::pattern_page::CellPlace;
 
-use crate::description::details::UiPageSection;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, UiShownPattern};
 use crate::window::dragging::UiPressOrigin;
@@ -90,9 +88,9 @@ pub(crate) fn pointer_press(press: &UiPointerPress) -> PointerPress {
 }
 
 impl UiWindow {
-    /// A click on a cell of the pattern's drawing on its Roll, Grid or Kit tab: the window finds the cell under the
-    /// pointer, the session puts the cursor there and says what the click does, and the window does it; a single
-    /// press on a note of the roll then begins a drag of it. False for a click anywhere else.
+    /// A click on a cell of the pattern's drawing on its Roll or Kit tab: the window finds the cell under the pointer,
+    /// the session puts the cursor there and says what the click does, and the window does it; a single press on a note
+    /// of the roll then begins a drag of it. False for a click anywhere else.
     pub(crate) fn click_on_pattern(&mut self, press: &UiPointerPress) -> bool {
         let Some(shown) = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab)) else {
             return false;
@@ -101,19 +99,16 @@ impl UiWindow {
         if shown.tab == tabs::ROLL && self.press_on_overview(&shown, press, cell) {
             return true;
         }
-        let Some((at, level)) = self.cursor_under(&shown, press.target, cell) else {
-            return false;
-        };
-        let spot = (shown.tab == tabs::ROLL).then(|| self.roll_spot(&shown, cell)).flatten();
+        let Some(at) = self.cell_under(&shown, press.target, cell) else { return false };
+        let is_on_roll = shown.tab == tabs::ROLL && !at.is_in_box;
+        let spot = is_on_roll.then(|| self.roll_spot(&shown, cell)).flatten();
         let is_secondary = pointer_press(press) == PointerPress::SecondaryClick;
         let stretched =
             spot.filter(|_| !is_secondary).and_then(|spot| self.note_edge(&shown, spot));
-        let page = shown.page(&self.session.document);
-        let pressed = page.press(at, pointer_press(press), level);
-        let place = PatternPage { view: &pressed.view, ..page }.focus();
+        let pressed = shown.page(&self.session.document).press(at, pointer_press(press));
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = pressed.view.clone();
-        visit.cursor = Some(place);
+        visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
         let shown = UiShownPattern { view: pressed.view, ..shown };
         // The edge of a chord's other note, whose row the chord's own note is not on, grips the chord.
@@ -126,9 +121,6 @@ impl UiWindow {
             });
         }
         let is_click = pointer_press(press) == PointerPress::Click;
-        if is_click && level.is_some() {
-            self.begin_press(UiPressOrigin::GaugeStep);
-        }
         if let (true, Some(spot)) = (is_click, spot) {
             match stretched {
                 Some(start) => self.begin_stretch(&shown.name, start),
@@ -159,9 +151,8 @@ impl UiWindow {
         let steps = drawing.roll_steps(room);
         let is_in_frame = steps.contains(&step);
         let offset = if is_in_frame { step - steps.start } else { steps.len() / 2 };
-        let place = shown.page(document).focus();
         let visit = self.session.navigation.trail_mut().top_mut();
-        visit.cursor = Some(place);
+        visit.cursor = Some(Focus::GridCell);
         if !is_in_frame {
             visit.pattern.show_from_step(step.saturating_sub(offset));
         }
@@ -193,69 +184,41 @@ impl UiWindow {
         is_edge.then(|| note.first_step())
     }
 
-    /// A step of a drag begun on the Degree gauge: the cursor's step's note put at the degree the pointer is at, limited
-    /// to the gauge's top and bottom, as part of the press's one undo step.
-    pub(crate) fn drag_on_degree_gauge(&mut self, step: &UiDragStep) {
-        let Some(shown) = self.shown_pattern() else { return };
-        let Some(cell) = step.cell else { return };
-        let width = drawing_room(self.room).width;
-        let level = {
-            let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-            drawing.degree_toward(width, cell.line as usize)
-        };
-        let page = shown.page(&self.session.document);
-        let Some(act) = level.and_then(|level| page.drag_to(level)) else { return };
-        self.change_in_gesture(GestureOwner::Press, |window| window.perform_cell_act(&shown, act));
-    }
-
-    /// The place of the cursor on the cell of the grid the page shows drawn at a character of a target, with the level
-    /// of the gauge drawn there where one is; none where no cell is drawn there.
-    fn cursor_under(
+    /// The cell of the page's drawing at a character of a target: one of the roll or of the box open under it, or one of
+    /// a kit's grid; none where no cell is drawn there.
+    fn cell_under(
         &mut self,
         shown: &UiShownPattern,
         target: UiTargetId,
         cell: UiGridCell,
-    ) -> Option<(PatternCursor, Option<i64>)> {
-        let without_level = |cursor| (cursor, None);
-        match shown.page(&self.session.document).shown() {
-            PatternShown::Steps => self.steps_cursor_at(shown, target, cell),
-            PatternShown::PianoRoll => self.roll_cursor_at(shown, target, cell).map(without_level),
-            PatternShown::KitGrid => self.kit_cursor_at(shown, target, cell).map(without_level),
+    ) -> Option<CellPlace> {
+        if !self.is_drawing(target) {
+            return None;
         }
+        if shown.page(&self.session.document).is_kit() {
+            let cursor = self.kit_cursor_at(shown, cell)?;
+            return Some(CellPlace { cursor, is_in_box: false });
+        }
+        let in_box = self.box_cursor_at(shown, cell);
+        let is_in_box = in_box.is_some();
+        let cursor = in_box.or_else(|| self.roll_cursor_at(shown, cell))?;
+        Some(CellPlace { cursor, is_in_box })
     }
 
-    /// Whether a target is the page's drawing: the roll's, the kit's, or the steps' above their sections.
+    /// Whether a target is the page's drawing.
     fn is_drawing(&self, target: UiTargetId) -> bool {
         let page = self.describe_page();
         let UiPageDescription::Details(details) = page.as_ref() else { return false };
         details.grid.as_ref().is_some_and(|grid| grid.target == Some(target))
     }
 
-    /// The place of the steps' cursor on the cell drawn at a character of the steps, above their sections or in an
-    /// open one, with the degree of the Degree gauge drawn there where it is.
-    fn steps_cursor_at(
-        &self,
-        shown: &UiShownPattern,
-        target: UiTargetId,
-        cell: UiGridCell,
-    ) -> Option<(PatternCursor, Option<i64>)> {
-        let (line, column) = (cell.line as usize, cell.column as usize);
-        let at = if self.is_drawing(target) {
-            StepsLine::Above(line)
-        } else {
-            let page = self.describe_page();
-            let UiPageDescription::Details(details) = page.as_ref() else { return None };
-            let is_clicked = |each: &&UiPageSection| each.grid.target == Some(target);
-            StepsLine::Section(details.sections.iter().find(is_clicked)?.section?, line)
-        };
-        let width = drawing_room(self.room).width;
+    /// The place of the cursor on the cell of the box open under the roll drawn at a character of the drawing.
+    fn box_cursor_at(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<PatternCursor> {
+        let room = drawing_room(self.room);
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-        let (row, step) = drawing.view_on_cell(width, at, column)?;
-        let level = match at {
-            StepsLine::Above(line) => drawing.degree_on_line(width, line),
-            StepsLine::Section(..) => None,
-        };
-        Some((PatternCursor { row, step, ..shown.view.cursor() }, level))
+        let at = (cell.line as usize, cell.column as usize);
+        let (row, step) = drawing.roll_laid_out(room).box_cell(room, at)?;
+        Some(PatternCursor { row, step, ..shown.view.cursor() })
     }
 
     /// The rows of the piano roll or the kit shown scrolled so that a row is the first on screen, or as far as they go,
@@ -269,26 +232,13 @@ impl UiWindow {
     }
 
     /// The place of the roll's cursor on the cell drawn at a character of the roll.
-    fn roll_cursor_at(
-        &self,
-        shown: &UiShownPattern,
-        target: UiTargetId,
-        cell: UiGridCell,
-    ) -> Option<PatternCursor> {
-        let spot = self.roll_spot(shown, cell).filter(|_| self.is_drawing(target))?;
+    fn roll_cursor_at(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<PatternCursor> {
+        let spot = self.roll_spot(shown, cell)?;
         Some(PatternCursor { step: spot.step, pitch: Some(spot.pitch), ..shown.view.cursor() })
     }
 
     /// The place of a kit's cursor on the cell drawn at a character of its grid, the grid's scroll stored as laid out.
-    fn kit_cursor_at(
-        &mut self,
-        shown: &UiShownPattern,
-        target: UiTargetId,
-        cell: UiGridCell,
-    ) -> Option<PatternCursor> {
-        if !self.is_drawing(target) {
-            return None;
-        }
+    fn kit_cursor_at(&mut self, shown: &UiShownPattern, cell: UiGridCell) -> Option<PatternCursor> {
         let room = drawing_room(self.room);
         let document = &self.session.document;
         let pattern = shown.page(document).pattern()?;

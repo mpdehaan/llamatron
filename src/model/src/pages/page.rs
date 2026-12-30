@@ -24,8 +24,8 @@ use crate::pages::page_tab::{PageField, PageList, PageTab};
 use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
-    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TAB_WINDOW, TRACK_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, NOTE_PAGE,
+    PATTERN_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TAB_WINDOW, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -130,6 +130,7 @@ impl Page {
             PageObject::Mixer(_) => &MIXER_PAGE,
             PageObject::Set => &SET_PAGE,
             PageObject::Global => &GLOBAL_PAGE,
+            PageObject::Note(_) => &NOTE_PAGE,
             PageObject::Window { .. } => &TAB_WINDOW,
         }
     }
@@ -270,8 +271,8 @@ pub enum PageHead {
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
 /// those that its page shows each in a window; the one of them that a window of settings shows; the current song's tabs,
 /// the song's name above the first; the tabs of the parts of the sound that the object is, an instrument's or a mixer's;
-/// a tab for each generator built into the object; a list of the object's, on a tab of its own or joining an earlier
-/// one; or the tabs a front end draws the object on, as it is now.
+/// a tab for each generator built into the object; one for each part of a note's settings, as the note is; a list of the
+/// object's, on a tab of its own or joining an earlier one; or the tabs a front end draws the object on, as it is now.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -279,6 +280,7 @@ pub enum TabSource {
     CurrentSong,
     Sound,
     Generators,
+    Note,
     List(TabList),
     Drawings(TabDrawings),
 }
@@ -352,6 +354,11 @@ impl TabSource {
             TabSource::Generators => {
                 let tab = |generator: GeneratorAddress| generator.tab(scope);
                 tabs.add_built(object.generators(scope).into_iter().filter_map(tab).collect());
+            }
+            TabSource::Note => {
+                if let PageObject::Note(note) = object {
+                    tabs.add_built(note.tabs(scope));
+                }
             }
             TabSource::List(list) => tabs.add(list.name, || list.tab(object, scope)),
             TabSource::Drawings(drawings) => {

@@ -28,6 +28,7 @@ mod legend_rooms;
 pub mod list_edits;
 pub mod live_page;
 mod midi_marks;
+mod note_window;
 mod opening;
 pub mod own_editor_keys;
 pub mod page_lists;
@@ -68,6 +69,8 @@ mod guitar_bar_editor_tests;
 #[cfg(test)]
 mod keyboard_keys_tests;
 #[cfg(test)]
+mod keyswitch_map_tests;
+#[cfg(test)]
 mod kit_keys_tests;
 #[cfg(test)]
 mod legend_tests;
@@ -91,8 +94,6 @@ mod pattern_keys_tests;
 mod play_head_tests;
 #[cfg(test)]
 mod roll_keys_tests;
-#[cfg(test)]
-mod step_dialog_tests;
 #[cfg(test)]
 mod stop_second_click_tests;
 #[cfg(test)]
@@ -612,11 +613,6 @@ impl UiWindow {
         is_listed.then(|| UiTargetTable::of(sidebar.list.places()).target(&place)).flatten()
     }
 
-    /// The tab of a pattern's page shown; none on any other page.
-    pub(crate) fn pattern_tab(&self) -> Option<TabName> {
-        pattern::shown_tab(&self.session.document, self.session.navigation.trail().top())
-    }
-
     /// The pattern shown and how; none on any other page.
     pub(crate) fn shown_pattern(&self) -> Option<pattern::UiShownPattern> {
         pattern::shown_pattern(&self.session.document, self.session.navigation.trail().top())
@@ -848,24 +844,22 @@ impl UiWindow {
         self.land_in_drawing();
     }
 
-    /// Where the cursor stands as the page shown opens: on its tab or its first field; else where its description puts
-    /// it; else on its first section that opens and closes.
+    /// Where the cursor is as the page shown opens: on its tab or its first field; else where its description puts it.
     fn opening_place(&self) -> Option<Focus> {
         let page = self.describe_page();
-        let places = page.places().into_iter().map(|(_, place)| place);
-        let mut sections = places.filter(|place| matches!(place, Focus::Section(_)));
-        page.first_place().or_else(|| page.cursor_place()).or_else(|| sections.next())
+        page.first_place().or_else(|| page.cursor_place())
     }
 
-    /// Open or close the heading the cursor is on where the keys are: a section of the page shown, or a group of the
-    /// sidebar's list; false where it is on none.
+    /// Open or close what the cursor is on where the keys are: the box of a button under a pattern's notes, or a group of
+    /// the sidebar's list; false where it is on neither.
     pub(crate) fn open_or_close_section(&mut self) -> bool {
-        match self.heading_under_cursor() {
-            Some(Focus::Section(section)) => pattern::open_or_close_section(
-                &self.session.document,
-                self.session.navigation.trail_mut().top_mut(),
-                section,
-            ),
+        match self.section_under_cursor() {
+            Some(Focus::BoxButton(section)) => {
+                let Some(shown) = self.shown_pattern() else { return false };
+                let view = shown.page(&self.session.document).with_box_switched(section);
+                self.session.navigation.trail_mut().top_mut().pattern = view;
+                true
+            }
             Some(Focus::Group(group)) => {
                 self.session.navigation.sidebar_mut().open_or_close(group);
                 true
@@ -874,15 +868,15 @@ impl UiWindow {
         }
     }
 
-    /// The heading that opens and closes under the cursor where the keys are: a section's of the page shown, or a
-    /// group's of the sidebar's list; none on anything else.
-    pub(crate) fn heading_under_cursor(&self) -> Option<Focus> {
+    /// What opens and closes under the cursor where the keys are: the button of a box under a pattern's notes, or the
+    /// heading of a group of the sidebar's list; none on anything else.
+    pub(crate) fn section_under_cursor(&self) -> Option<Focus> {
         let place = match self.key_scope() {
             KeyScope::Page => self.page_cursor_place(),
             KeyScope::SidebarList => self.sidebar_cursor_place(),
             KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::Filter | KeyScope::Bar => None,
         };
-        place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
+        place.filter(|place| matches!(place, Focus::BoxButton(_) | Focus::Group(_)))
     }
 
     /// The power button, which is only a cosmetic simulation (3402 A): the box's look switches off, the page playing
@@ -1353,7 +1347,7 @@ impl UiWindow {
             }
             UiPageMove::Pick(place, name, choices) => {
                 visit.cursor = Some(place);
-                self.open_field_picker(name, choices);
+                self.open_field_picker(name, *choices);
             }
             UiPageMove::Act(place, action) => {
                 visit.cursor = Some(place);

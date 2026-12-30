@@ -5,7 +5,6 @@
 //! what a page shows worked out from the set.
 
 pub mod carried_row;
-pub mod chord_dialog;
 pub mod clipboard;
 pub mod commands;
 mod constants;
@@ -21,10 +20,10 @@ pub mod file_dialog;
 pub mod history;
 pub mod input;
 pub mod keyboard;
-pub mod keyswitch_dialog;
 pub mod keyswitch_map;
 #[cfg(test)]
 mod keyswitch_map_tests;
+pub mod keyswitch_slots;
 pub mod launch;
 mod movable_rows;
 pub mod navigation;
@@ -42,7 +41,5 @@ pub mod settings_dialog;
 pub mod shown_device;
 pub mod songs_window;
 pub mod status;
-#[cfg(test)]
-mod step_dialog_tests;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

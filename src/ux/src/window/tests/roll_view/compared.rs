@@ -147,7 +147,7 @@ fn the_notes_of_the_pattern_compared_are_drawn_where_they_sound_and_nowhere_unde
     let reader = on_tune_compared();
     let expected = SPARE_DRAWN.map(|(note, first, last)| (note.to_string(), first, last));
     assert_eq!(behind(&reader), BTreeSet::from(expected));
-    let drawing = reader.drawings()[0];
+    let drawing = reader.drawing().expect("the Roll's drawing");
     let crosses = |area: &DotArea| {
         drawing.primitives.iter().any(|shape| match shape {
             Primitive::Line { from, to, role: Role::StepLine | Role::BeatLine } => {

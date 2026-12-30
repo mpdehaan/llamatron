@@ -6,7 +6,7 @@
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::action::{CommandAction, Move, PlaybackRequest, TargetKind};
-use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope, Fact};
+use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 
@@ -126,17 +126,10 @@ impl CommandDispatcher {
         }
     }
 
-    /// Whether a key types where the cursor is, so that it presses no command: a note's letter on a drum's notes.
-    fn is_typed(&self, key: Key) -> bool {
-        self.keys_in == KeyScope::Page && self.context.has(Fact::TypesNotes) && key.is_note_letter()
-    }
-
     /// Whether a command's keys reach it from here, whether or not it waits for a dialog to close: its part of the
-    /// program is shown, and there they press it and type nothing.
+    /// program is shown, and there they press it.
     fn is_keyed(&self, command: Command) -> bool {
-        command.scope().is_some_and(|scope| self.reaches(scope))
-            && command.is_keyed(&self.context)
-            && !self.keys(command).iter().any(|key| self.is_typed(*key))
+        command.scope().is_some_and(|scope| self.reaches(scope)) && command.is_keyed(&self.context)
     }
 
     /// Whether the keys reach a command from here, and it waits for no dialog to close.

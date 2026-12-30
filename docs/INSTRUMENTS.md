@@ -233,8 +233,8 @@ Cleared, they say nothing.
 
 A keyswitch is a note, usually very low, that tells a sample library how to
 play, such as sustain or pizzicato. The Keyswitch Map gives ten of them names
-and notes, in slots 0 to 9. A pattern's Keyswitch row then chooses slots for
-each step ([Patterns](PATTERNS.md)), so one pattern works with any library.
+and notes, in slots 0 to 9. Each note of a pattern then chooses its slots
+([Keyswitches](PATTERNS.md#keyswitches)), so one pattern works with any library.
 
 ### Keyswitch Map
 

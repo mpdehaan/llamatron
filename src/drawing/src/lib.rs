@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's
+//! llamatron's drawings in character cells, for what no standard widget shows, such as a piano roll and a groove's
 //! cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one
 //! description of a drawing every front end shows.
 
-pub mod chord_dialog;
+pub mod chord_keyboard;
 pub mod clip_picture;
 pub mod constants;
 pub mod drawn;
@@ -39,7 +39,6 @@ pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
 pub const SELECTED_MARK: &str = "❯ ";
-pub const PICKED_MARK: &str = "• ";
 /// The blank cells between a label and what it labels.
 pub const LABEL_GAP: usize = 2;
 
@@ -48,15 +47,6 @@ pub fn cursor_mark(selected: bool) -> &'static str {
         SELECTED_MARK
     } else {
         INDENT
-    }
-}
-
-/// The mark for something that is on or off.
-pub fn toggle_mark(on: bool) -> &'static str {
-    if on {
-        llamatron_strings::marks::MSG_TOGGLE_ON
-    } else {
-        llamatron_strings::marks::MSG_FIELD_TOGGLE_OFF
     }
 }
 
@@ -84,10 +74,7 @@ impl Styles {
     pub const SELECTED_EDGE: &'static str = "";
     /// Reads equally well on a white terminal and a black one.
     pub const CURSOR: &'static str = "rgb(30,120,230)";
-    pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
     pub const SOUNDING: &'static str = "bold green";
-    pub const CHORD_KEY: &'static str = "bold color(2)";
-    pub const SCALE_KEY: &'static str = "color(6)";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DETAILS_DIVIDER: &'static str = styles::BLUE;
     /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
@@ -101,6 +88,8 @@ impl Styles {
     pub const BEAT_NUMBER: &'static str = "bold underline";
     /// The other text over a grid's steps.
     pub const OVER_STEPS: &'static str = styles::UNDERLINE;
+    /// The name of a scale's root under a keyboard.
+    pub const ROOT_NAME: &'static str = "bold italic underline";
     /// The name of a grid's row, found so by its style, so that a name that is dim until the cursor is on its row changes
     /// its role alone.
     pub const LABEL: &'static str = styles::ITALIC;

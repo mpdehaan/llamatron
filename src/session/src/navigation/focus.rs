@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the cursor is on, by identity: the ids of the tracks and scenes, the names of tabs and rows, the sections and
+//! What the cursor is on, by identity: the ids of the tracks and scenes, the names of tabs and rows, the buttons and
 //! the fields by what they are, so that it stays put while a page is described afresh.
 
 use llamatron_core::editing::setting::SettingId;
@@ -20,11 +20,12 @@ use crate::pattern_page::roll_behind::RollSource;
 /// What the cursor is on: the song's square in Arrange's corner, a track's header, a scene's header, a clip's cell (each
 /// by the ids of its track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the
 /// others'), on the headers' row or a scene's, the `+` that adds a scene, or a cell of its row under a track's column or
-/// a `+` column, a place only a drag lands on; a tab or a side by its name; a section of a pattern's rows view; the name
-/// of a group of a panel's settings, by the group's first field; a field; a button at the foot of a tab's settings, by
-/// its command, as a plugin's Open; a list's row by its identity, its name and its place among the rows of that name;
-/// the row that adds an item to a page's list, last in it; the heading of a group of a list's rows, by which group it
-/// is; a cell of a pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
+/// a `+` column, a place only a drag lands on; a tab or a side by its name; the button under a pattern's notes that opens
+/// the box of a section of their settings; the name of a group of a panel's settings, by the group's first field; a
+/// field; a button at the foot of a tab's settings, by its command, as a plugin's Open; a list's row by its identity, its
+/// name and its place among the rows of that name; the row that adds an item to a page's list, last in it; the heading of
+/// a group of a list's rows, by which group it is; a cell of a pattern's drawing, which cell the page's own cursor says
+/// (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
     Corner,
@@ -35,7 +36,7 @@ pub enum Focus {
     AddScene,
     NewSceneCell(DropTrack),
     Tab(TabName),
-    Section(RowSection),
+    BoxButton(RowSection),
     SettingsGroup(FieldId),
     Field(FieldId),
     Button(Command),

@@ -29,7 +29,7 @@ pub enum UiPageMove {
     Open(PageAddress),
     /// The cursor goes to a place, where the picker of a choice field opens on its choices: the field, or the tile of the
     /// part whose type it is.
-    Pick(Focus, FieldId, FieldPicker),
+    Pick(Focus, FieldId, Box<FieldPicker>),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
     NotBuilt(Focus, String),
     /// The cursor goes to a field, which an input changes.
@@ -149,7 +149,8 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
 }
 
 /// A details page's places Up and Down move over: the tab shown, then its list's rows or its fields; never the name of a
-/// group of settings or the type of a part on its tile, which only a click is on.
+/// group of settings or the type of a part on its tile, which only a click is on, nor the buttons of the boxes under a
+/// pattern's notes, which are in one row.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let chosen: Vec<Focus> = details
         .tabs
@@ -160,7 +161,7 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
         .collect();
     let is_stop = |place: &Focus| match place {
         Focus::Tab(_) => chosen.contains(place),
-        Focus::SettingsGroup(_) => false,
+        Focus::SettingsGroup(_) | Focus::BoxButton(_) => false,
         Focus::Field(id) => details.tab_of_type(id).is_none(),
         _ => true,
     };
@@ -180,7 +181,8 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
     let UiFieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
         return None;
     };
-    Some(UiPageMove::Pick(details.cursor_place_of(name), name.clone(), choices.clone()))
+    let choices = Box::new(choices.clone());
+    Some(UiPageMove::Pick(details.cursor_place_of(name), name.clone(), choices))
 }
 
 /// What a row of a page's list does when pressed: the row that adds one adds there, and any other row opens what it

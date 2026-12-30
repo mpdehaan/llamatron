@@ -32,6 +32,7 @@ pub(crate) mod settings;
 pub(crate) mod step_checks;
 pub mod step_description;
 pub mod step_rows;
+pub(crate) mod step_settings;
 pub mod voice_leading;
 pub mod whole_pattern;
 
@@ -53,7 +54,7 @@ use llamatron_strings::{errors, messages, named};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
-use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::outcome::Outcome;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
     PatternRowWords, PatternWords, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
@@ -813,10 +814,6 @@ pub static SIZE: Operation =
 pub static LOAD_OVER: Operation =
     Operation::asks_each(ActionTitle::LOAD_OVER, load_over_prompt, Change::Edit(apply_load_over));
 
-/// Entry size (E on the piano roll): asked exactly as the pattern's Entry size field asks it.
-pub static ASK_ENTRY_SIZE: Operation =
-    Operation::asks_field(ActionTitle::ENTRY_SIZE, ENTRY_SIZE.id());
-
 /// Insert step: a blank step put before the cursor's step, the steps after it moving on one.
 pub static INSERT_STEP: Operation = Operation::immediate(
     ActionTitle::INSERT_STEP,
@@ -895,8 +892,7 @@ fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Di
     }
 }
 
-/// The pattern chosen loaded over the pattern, a preview taking the scale the other plays in; the cursor on the
-/// rows' top.
+/// The pattern chosen loaded over the pattern, a preview taking the scale the other plays in.
 fn apply_load_over(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -912,7 +908,7 @@ fn apply_load_over(
         scales.into_iter().next().filter(|_| !is_drum)
     });
     load_pattern_over(scope.setlist, &target.name, other, scale.as_deref())?;
-    Ok(Outcome::at(FocusAfter::Top))
+    Ok(Outcome::default())
 }
 
 /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.

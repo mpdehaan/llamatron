@@ -12,6 +12,7 @@ pub mod drag;
 pub mod gauges;
 pub mod lists;
 pub mod measures;
+mod note;
 pub mod own_editor;
 pub mod pages;
 pub mod part_panel;

@@ -15,6 +15,7 @@ use llamatron_session::navigation::open_pages::PageVisit;
 use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::bespoke_page;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::note::describe_note;
 use crate::looks::own_editor::describe_own_editor;
 use crate::window::input::UiGlassRoom;
 
@@ -45,9 +46,11 @@ pub fn describe_live_page(
     if let Some(carried) = visit.carried_row {
         place_carried_row(&mut page.tabs, carried);
     }
-    match bespoke {
-        Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
-        None => describe_sourced_page(&page, visit.shown_tab(document.scope()), document),
+    let tab = visit.shown_tab(document.scope());
+    match (bespoke, &object) {
+        (Some((bespoke, name)), _) => (bespoke.describe)(document, name, &page, shown),
+        (None, PageObject::Note(note)) => describe_note(document, note, (&page, tab)),
+        (None, _) => describe_sourced_page(&page, tab, document),
     }
 }
 

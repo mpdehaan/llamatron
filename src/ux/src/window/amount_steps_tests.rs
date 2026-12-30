@@ -7,7 +7,9 @@
 use llamatron_core::data::Data;
 use llamatron_drawing::drawn::Drawing;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 
 use crate::testing::constants::{INSERT_STEP_KEY, UNDO_KEY};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
@@ -16,7 +18,6 @@ use crate::window::draw_slots_tests::in_slots;
 use crate::window::groove_editor_tests::on_new_groove;
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::offsets_editor_tests::on_offsets;
-use crate::window::pattern_keys_tests::on_grid;
 use crate::window::roll_keys_tests::on_roll_of;
 
 /// The drawings with amounts, each by what a person calls it, with a reader whose cursor is on the first of two steps.
@@ -25,7 +26,7 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
     ("an Arp's offsets", || with_a_second_step(on_offsets())),
     ("the arpeggio", || with_a_second_step(on_arpeggio())),
     ("a draw's slots", in_slots),
-    ("a pattern's Degree", || UiDescriptionReader::of(on_grid().0)),
+    ("a pattern's Velocity", on_two_velocities),
     ("a kit's hits", on_two_hits),
     ("a kit's Velocity lane", || after_keys(on_two_hits(), &[Key::PageDown])),
 ];
@@ -33,8 +34,8 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
 const STEP_UP: Key = Key::Character(']');
 const STEP_DOWN: Key = Key::Character('[');
 const PRESSES: usize = 5;
-/// The key that makes a note of the piano roll grab its pitch.
-const GRAB_KEY: Key = Key::Character('g');
+/// The key that makes a note of the piano roll sharp or flat.
+const SHARP_OR_FLAT_KEY: Key = Key::Character('.');
 /// The degree of the notes on the piano roll.
 const DEGREE: i64 = 1;
 
@@ -55,15 +56,25 @@ fn on_two_notes() -> UiDescriptionReader {
     UiDescriptionReader::of(on_roll_of(&[note(0), note(PRESSES + 1)]))
 }
 
+/// The box Velocity open under a piano roll with a note on each of its first two steps, the cursor on the first's
+/// Velocity.
+fn on_two_velocities() -> UiDescriptionReader {
+    let note = |step| (step, PatternRowWords::DEGREE, Data::whole(DEGREE));
+    let mut window = on_roll_of(&[note(0), note(1)]);
+    let visit = window.session.navigation.trail_mut().top_mut();
+    visit.cursor = Some(Focus::BoxButton(RowSection::Velocity));
+    after_keys(UiDescriptionReader::of(window), &[Key::Space, Key::Up, Key::Up, Key::Up])
+}
+
 /// A page after some keys pressed on it.
 fn after_keys(mut reader: UiDescriptionReader, keys: &[Key]) -> UiDescriptionReader {
     press_all(&mut reader, keys);
     reader
 }
 
-/// The page's drawings as a person sees them now.
-fn drawn(reader: &UiDescriptionReader) -> Vec<Drawing> {
-    reader.drawings().into_iter().cloned().collect()
+/// The page's drawing as a person sees it now.
+fn drawn(reader: &UiDescriptionReader) -> Option<Drawing> {
+    reader.drawing().cloned()
 }
 
 fn press_all(reader: &mut UiDescriptionReader, keys: &[Key]) {
@@ -100,7 +111,7 @@ fn ctrl_z_takes_back_each_time_a_notes_length_was_changed_as_one_step() {
         ("longer and shorter", &[&[STEP_UP, STEP_UP, STEP_DOWN]]),
         ("along the note", &[&[STEP_UP, STEP_UP, Key::Right, STEP_UP, Key::Left, STEP_UP]]),
         ("a press, off the note and back, a press", &[&[STEP_UP, Key::Up, Key::Down], &[STEP_UP]]),
-        ("a press, another edit, a press", &[&[STEP_UP], &[GRAB_KEY], &[STEP_UP]]),
+        ("a press, another edit, a press", &[&[STEP_UP], &[SHARP_OR_FLAT_KEY], &[STEP_UP]]),
     ];
     for (case, steps) in cases {
         assert_undone_step_by_step(case, on_two_notes(), steps);

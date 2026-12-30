@@ -75,7 +75,9 @@ impl SetSession {
             self.navigation.show_named_page(address);
         } else if self.window_title(&address).is_some() {
             self.navigation.open_in_window(address);
-            self.navigation.trail_mut().top_mut().show_tab(tab);
+            if tab.is_some() {
+                self.navigation.trail_mut().top_mut().show_tab(tab);
+            }
         } else {
             self.navigation.open(address);
             self.navigation.trail_mut().top_mut().show_tab(tab);

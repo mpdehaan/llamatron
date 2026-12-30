@@ -12,14 +12,13 @@ use crate::navigation::focus::Focus;
 use crate::navigation::open_pages::VisitId;
 
 /// What a gesture is made of, by which its next change is told from any other edit: the steps of `[` and `]` through the
-/// values of a place of a page, a field or a cell of a drawing; the digits of a number typed on such a place; a press of
-/// the pointer until it is let go; or the changes of the Chord dialog until it closes.
+/// values of a place of a page, a field or a cell of a drawing; the digits of a number typed on such a place; or a press
+/// of the pointer until it is let go.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GestureOwner {
     Steps(PlaceOnPage),
     Digits(PlaceOnPage),
     Press,
-    ChordDialog,
 }
 
 impl GestureOwner {
@@ -27,7 +26,7 @@ impl GestureOwner {
     pub fn place(&self) -> Option<&PlaceOnPage> {
         match self {
             GestureOwner::Steps(place) | GestureOwner::Digits(place) => Some(place),
-            GestureOwner::Press | GestureOwner::ChordDialog => None,
+            GestureOwner::Press => None,
         }
     }
 }

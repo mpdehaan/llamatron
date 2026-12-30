@@ -30,10 +30,10 @@ use llamatron_strings::text::labels::{
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_GRID_TAB,
-    MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KIT_TAB,
-    MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
-    MSG_WINDOW_NOT_BUILT, MSG_WINDOW_ROLL_TAB,
+    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
+    MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KIT_TAB, MSG_WINDOW_MENU_EDIT,
+    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    MSG_WINDOW_ROLL_TAB,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -411,8 +411,7 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// Each page of values with its cursor on a value, by name, and whether it is a drawing, into which Space and ENTER put
-/// a note, a hit or a value: a scene's Groove, a pattern's Roll and Grid, a kit's Grid
-/// and a groove's cells.
+/// a note, a hit or a value: a scene's Groove, a pattern's Roll, a kit's voices and a groove's cells.
 fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let opened = |track: &str| {
         let mut reader = UiDescriptionReader::new();
@@ -423,30 +422,24 @@ fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let mut field = on_arranges(TEST_SCENE);
     field.press(Key::Enter);
     assert!(field.move_to(MSG_GROOVE_LABEL));
-    let mut grid = opened(TEST_TRACK);
-    assert!(grid.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
     let mut groove = UiDescriptionReader::new();
     groove.press(GROOVES_MODE_KEY);
     groove.press(ADD_KEY);
     vec![
         ("a scene's Groove", field, false),
         ("a pattern's Roll", opened(TEST_TRACK), true),
-        ("a pattern's Grid", grid, true),
-        ("a kit's Grid", opened(KIT_TRACK), true),
+        ("a kit's voices", opened(KIT_TRACK), true),
         ("a groove's cells", groove, false),
     ]
 }
 
 /// What PgUp and PgDn do in each drawing of a pattern, by its tab, and the titles F1's keys list has for them.
 const PAGING_KEYS: &str = "PgUp/PgDn";
-const PAGED_DRAWINGS: [(&str, &str); 3] = [
-    (MSG_WINDOW_ROLL_TAB, ActionTitle::OCTAVE),
-    (MSG_WINDOW_GRID_TAB, ActionTitle::SECTION),
-    (MSG_WINDOW_KIT_TAB, ActionTitle::SECTION),
-];
+const PAGED_DRAWINGS: [(&str, &str); 2] =
+    [(MSG_WINDOW_ROLL_TAB, ActionTitle::OCTAVE), (MSG_WINDOW_KIT_TAB, ActionTitle::SECTION)];
 
-/// F1's keys list says what PgUp and PgDn do where the cursor is: Octave on a pattern's Roll, Section on its Grid and on
-/// a kit's, and Scroll on a page they scroll.
+/// F1's keys list says what PgUp and PgDn do where the cursor is: Octave on a pattern's Roll, Section on a kit's voices,
+/// and Scroll on a page they scroll.
 #[test]
 fn the_keys_list_says_what_pgup_and_pgdn_do_in_each_drawing() {
     for (page, mut reader, _) in pages_of_values() {

@@ -21,8 +21,9 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
-use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
+use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::part_drawing::PartDrawing;
+use llamatron_math::constants::units::HALVES;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -41,6 +42,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
+use crate::description::drawing::UiDrawing;
 use crate::description::legend::UiLegendDescription;
 use crate::description::list::UiListDescription;
 use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
@@ -795,8 +797,7 @@ impl UiDescriptionReader {
     }
 
     /// Every word the details page shows, a line each: the places on the line over it, its tabs' titles, its list's rows,
-    /// its fields' labels and values, its drawing's lines, its sections' titles, each open one's lines after it, and its
-    /// remarks.
+    /// its fields' labels and values, its drawing's lines, its boxes' buttons, and its remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
@@ -808,12 +809,7 @@ impl UiDescriptionReader {
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
         lines.extend(details.grid.iter().flat_map(|grid| grid.drawing.lines.iter().cloned()));
-        for section in &details.sections {
-            lines.push(section.title.clone());
-            if section.is_open {
-                lines.extend(section.grid.drawing.lines.iter().cloned());
-            }
-        }
+        lines.extend(details.box_buttons.iter().map(|button| button.label.clone()));
         lines.extend(details.remarks.iter().cloned());
         lines.join("\n")
     }
@@ -832,13 +828,9 @@ impl UiDescriptionReader {
         report
     }
 
-    /// The details page's drawings on screen: its one drawing, or on a pattern's Grid the one above its sections, then each
-    /// open section's.
-    pub fn drawings(&self) -> Vec<&Drawing> {
-        let Some(details) = self.details() else { return Vec::new() };
-        let open = details.sections.iter().filter(|section| section.is_open);
-        let grids = details.grid.iter().chain(open.map(|section| &section.grid));
-        grids.map(|grid| &grid.drawing).collect()
+    /// The details page's drawing; none on a page of none.
+    pub fn drawing(&self) -> Option<&Drawing> {
+        self.details()?.grid.as_ref().map(|grid| &grid.drawing)
     }
 
     /// The shapes the details page's drawing draws in a role, such as the piano roll's notes or its cursor's outline.
@@ -1048,18 +1040,47 @@ impl UiDescriptionReader {
     /// Click the drawing of the dialog open where it draws a text, by the text's place from 0 among those it draws alike,
     /// once, or twice as a person does, a click then a second one; false where it draws no such text.
     pub fn click_in_dialog(&mut self, text: &str, place: usize, clicks: UiClickCount) -> bool {
-        let grid = self.subwindow_details().and_then(|details| details.grid.as_ref());
-        let target = grid.and_then(|grid| grid.target);
-        let lines = grid.map(|grid| grid.drawing.lines.clone()).unwrap_or_default();
+        let lines = self.dialog_drawing().map(|grid| grid.drawing.lines.clone());
+        let lines = lines.unwrap_or_default();
         let mut places = (0..).zip(&lines).flat_map(|(line, drawn)| {
             let columns = drawn.match_indices(text).map(|(at, _)| drawn[..at].chars().count());
             columns.map(move |column| UiGridCell::new(line, column as u32)).collect::<Vec<_>>()
         });
-        let cell = places.nth(place);
-        let (Some(target), Some(_)) = (target, cell) else { return false };
+        places.nth(place).is_some_and(|cell| self.click_dialog_cell(cell, clicks))
+    }
+
+    /// Click a key of the keyboard that the dialog open draws, by its place from 0 among the keys in the order they are
+    /// drawn, the white ones first; false where no such key is drawn.
+    pub fn click_piano_key(&mut self, place: usize) -> bool {
+        let drawing = self.dialog_drawing().map(|grid| &grid.drawing);
+        let mut keys =
+            drawing.into_iter().flat_map(|drawing| &drawing.primitives).filter_map(|primitive| {
+                match primitive {
+                    Primitive::Box { area, role: Role::PianoKey | Role::ChosenPianoKey } => {
+                        Some(*area)
+                    }
+                    _ => None,
+                }
+            });
+        let Some(area) = keys.nth(place) else { return false };
+        let line = (area.top + area.height) / DOTS_DOWN - 1;
+        let column = (area.left + area.width / HALVES as u32) / DOTS_ACROSS;
+        self.click_dialog_cell(UiGridCell::new(line, column), UiClickCount::Single)
+    }
+
+    /// The drawing of the dialog open; none where it has none.
+    fn dialog_drawing(&self) -> Option<&UiDrawing> {
+        self.subwindow_details()?.grid.as_ref()
+    }
+
+    /// Click a cell of the drawing of the dialog open; false where no click on its drawing does anything.
+    fn click_dialog_cell(&mut self, cell: UiGridCell, clicks: UiClickCount) -> bool {
+        let Some(target) = self.dialog_drawing().and_then(|grid| grid.target) else {
+            return false;
+        };
         for input in click_inputs(target, clicks) {
             let UiUserInput::Pointer(press) = input else { continue };
-            self.send(UiUserInput::Pointer(UiPointerPress { cell, ..press }));
+            self.send(UiUserInput::Pointer(UiPointerPress { cell: Some(cell), ..press }));
         }
         true
     }
@@ -1175,7 +1196,7 @@ impl UiDescriptionReader {
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
             Focus::Tab(name) => return self.tab_title(*name),
-            Focus::Section(section) => Some(section.shown_name()),
+            Focus::BoxButton(section) => return section.tab().label(),
             Focus::Row(row) => Some(row.name()),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),

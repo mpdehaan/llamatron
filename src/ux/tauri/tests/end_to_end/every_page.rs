@@ -28,7 +28,7 @@ const LOOK_JOIN: &str = "|";
 /// is over is shown, as a person opens it.
 fn show(tour: &mut UiTour, address: &PageAddress) {
     if !is_on_glass(address) {
-        show(tour, address.on_glass());
+        show(tour, &address.on_glass());
     }
     let opened = address.clone();
     tour.door_window(move |window| open_page(window, &opened));
@@ -41,11 +41,14 @@ pub(crate) fn open(tour: &mut UiTour, address: &PageAddress) -> UiStopReport {
     tour.stop_in_any_size()
 }
 
-/// The kind of thing a page shows, named; none for the pages other tours walk: Arrange, the stress table, and a
-/// setting's own editor (`edits.rs`).
+/// The kind of thing a page shows, named; none for the pages other tours walk: Arrange, the stress table, a setting's
+/// own editor (`edits.rs`), and a note's window (`note_window.rs`).
 fn thing_shown(address: &PageAddress) -> Option<String> {
     match address {
-        PageAddress::Arrange | PageAddress::StressTable | PageAddress::OwnEditor(_) => None,
+        PageAddress::Arrange
+        | PageAddress::StressTable
+        | PageAddress::OwnEditor(_)
+        | PageAddress::Note { .. } => None,
         PageAddress::SetFile => Some("the set".to_string()),
         PageAddress::Global => Some("the global settings".to_string()),
         PageAddress::Scene { .. } => Some("a scene".to_string()),

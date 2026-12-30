@@ -30,7 +30,7 @@ impl SetSession {
     /// (3090 A). Any edit but one of its own ends the gesture going on. A change of the global settings is saved to their
     /// file at once and makes no undo step (3639 A), a save that fails told on the status line, and the sound output they
     /// choose plays from then on. A pending object the change filled in further is stored where it is shown, as one step
-    /// of its own history. What the change answers is given back.
+    /// of its own history. A note whose pitch the change wrote is heard. What the change answers is given back.
     pub fn edit<T>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, Refused>,
@@ -39,12 +39,16 @@ impl SetSession {
             self.end_gesture();
         }
         let pending = self.pending_steps().map(|steps| steps.current().clone());
-        let (answered, filled_in) = self.document.change_whole_set(|edited, random| {
+        let (answered, filled_in, heard) = self.document.change_whole_set(|edited, random| {
             edited.pending = pending;
-            change(edited, random).map(|answered| (answered, edited.pending.take()))
+            let answered = change(edited, random)?;
+            Ok::<_, Refused>((answered, edited.pending.take(), edited.heard_note))
         })?;
         self.record_pending(filled_in);
         self.document.record_edit();
+        if let Some(start) = heard {
+            self.hear_note(start);
+        }
         if let Err(error) = self.document.save_global_settings() {
             self.tell(error.into_message());
         }
@@ -130,15 +134,6 @@ impl SetSession {
         }
     }
 
-    /// Take back the gesture going on where it is an owner's, and end it: what is shown is as it was before the gesture,
-    /// which makes no undo step.
-    pub fn cancel_gesture_of(&mut self, owner: &GestureOwner) {
-        if self.gesture_owner() == Some(owner) {
-            self.revert_gesture();
-            self.end_gesture();
-        }
-    }
-
     /// Step a gauge up or down by one, as part of an owner's gesture: a step back after a step gives the value it had, also
     /// a value between two steps. A step out from either end of the gauge changes nothing, and is not one to step back
     /// from.
@@ -170,7 +165,7 @@ impl SetSession {
         }
         let stepped = place.hit(self.document.setlist()).map(|hit| hit.velocity);
         let velocity = stepped.unwrap_or(HitVelocity::Default).or_default(first.velocity);
-        self.navigation.trail_mut().top_mut().pattern.keep_velocity(velocity);
+        self.navigation.trail_mut().top_mut().pattern.store_velocity(velocity);
     }
 
     /// Move a gauge, as part of an owner's gesture, to where so many steps of `[` or `]` take it from the value it had as
@@ -237,6 +232,7 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use crate::history::HistoryDirection;
+    use crate::navigation::focus::Focus;
     use crate::navigation::gesture::GestureOwner;
     use crate::set_session::SetSession;
 
@@ -325,7 +321,10 @@ mod tests {
     fn the_edits_of_a_gesture_are_one_undo_step_whatever_ends_it() {
         let ends: &[(&str, GestureEnd)] = &[
             ("its own end", SetSession::end_gesture),
-            ("another gesture", |session| session.begin_gesture(GestureOwner::ChordDialog)),
+            ("another gesture", |session| {
+                let place = session.navigation.trail().top().place_at(Focus::GridCell);
+                session.begin_gesture(GestureOwner::Steps(place));
+            }),
             ("a song turned to", |session| {
                 let song = session.document.current_song_name().to_string();
                 session.document.select_song(&song);

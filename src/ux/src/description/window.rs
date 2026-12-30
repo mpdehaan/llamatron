@@ -21,13 +21,11 @@ use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
-/// How PgUp or PgDn scrolls what is shown: up or down, how far being the page's own; or, on a pattern's Grid, to the
-/// section the cursor is in, from its heading.
+/// How PgUp or PgDn scrolls what is shown: up or down, how far being the page's own.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiScroll {
     Up,
     Down,
-    ToSection,
 }
 
 impl UiScroll {

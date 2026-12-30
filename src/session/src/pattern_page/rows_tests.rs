@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The steps' rows: what a draw's row shows, and which cells are drawn blocked.
+//! The rows of the boxes under the notes: what a draw's row shows, and which cells are drawn blocked.
 
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names;
@@ -9,7 +9,6 @@ use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::DRAW_NOTE_ROWS;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell};
-use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_strings::text::marks;
 
 use crate::pattern_page::{PatternPage, PatternView};
@@ -38,21 +37,17 @@ fn a_draws_row_shows_what_each_step_does() {
 }
 
 /// Every act a key makes on a step's row.
-const EVERY_ACT: [RowAct; 10] = [
+const EVERY_ACT: [RowAct; 7] = [
     RowAct::Less,
     RowAct::More,
     RowAct::Clear,
     RowAct::Toggle,
-    RowAct::Note,
-    RowAct::PlaceNote,
     RowAct::Digit,
-    RowAct::ToggleNote,
     RowAct::Choose,
     RowAct::Ask,
 ];
 
-/// On every row of every section, on a note's step and a rest's, with a chord and without, a cell is drawn blocked
-/// exactly where no key acts on it.
+/// On every row of every box, on a note's step and a rest's, a cell is drawn blocked exactly where no key acts on it.
 #[test]
 fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
     let document = Document::new(read_set("pages/steps_of_every_kind.yml"), None);
@@ -60,8 +55,7 @@ fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
     let page = tune_page(&document, &view);
     let rows = page.rows();
     let mut checked_kinds = Vec::new();
-    for row in rows.every_row() {
-        let RowName::Row(name) = row else { continue };
+    for name in rows.boxed_sections().into_iter().flat_map(|section| rows.section_rows(section)) {
         for step in 0..page.step_count() {
             let place = RowCell { row: name, step };
             let is_offered = EVERY_ACT.iter().any(|act| rows.offers(*act, place));
@@ -75,7 +69,7 @@ fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
     }
     let is_checked = |kind, is_note| checked_kinds.contains(&(kind, is_note));
     assert!(
-        is_checked(RowKind::Toggle, true) && is_checked(RowKind::Octave, false),
+        is_checked(RowKind::Toggle, true) && is_checked(RowKind::Number, false),
         "the walk reaches every kind"
     );
 }

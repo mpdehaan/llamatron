@@ -8,7 +8,6 @@ use std::sync::LazyLock;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
@@ -21,8 +20,6 @@ use llamatron_model::file::set_file::{SetFile, OPEN, QUIT, SAVE};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
-use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::{ASK_ENTRY_SIZE, ENTRY_SIZE};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_GROUP, ADD_PATTERN, DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP,
@@ -279,33 +276,6 @@ fn quit_and_open_with_nothing_unsaved_ask_nothing() {
     assert!(is_question, "Open asks over unsaved changes");
 }
 
-/// A set of one song and one pattern, and the pattern as its page stands, the cursor on its first step.
-fn one_pattern() -> Option<(Setlist, Target)> {
-    let mut set = one_song_set()?;
-    apply(&mut set, &ADD_PATTERN, Target::Song, vec![Answer::Text(RIFF.to_string())]).ok()?;
-    let first_step = 0;
-    let pattern = WholePattern::new(ReadScope::new(&set, &GLOBAL, SONG)?, RIFF, first_step)?;
-    Some((set, Target::Pattern(pattern)))
-}
-
-#[test]
-fn entry_size_is_asked_as_its_field_and_stores_the_choice_or_gives_it_back_to_the_song() {
-    let (mut set, target) = one_pattern().expect("a pattern");
-    let asked = first_prompt(&set, &ASK_ENTRY_SIZE, target.clone()).expect("not refused");
-    let input = asked.as_ref().and_then(Dialog::input);
-    let is_entry_size = |asked: &SettingId| *asked == ENTRY_SIZE.id();
-    assert!(matches!(input, Some(DialogInput::Field { setting, .. }) if is_entry_size(setting)));
-    assert!(asked.is_some_and(|dialog| !dialog.title.is_empty()), "titled as its field");
-    let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
-    let chosen = vec![Answer::Choice(Some(size.to_string()))];
-    apply(&mut set, &ASK_ENTRY_SIZE, target.clone(), chosen).expect("the size stored");
-    let own = |set: &Setlist| set.pattern(RIFF).and_then(|pattern| pattern.own(&ENTRY_SIZE));
-    assert_eq!(own(&set), Some(size));
-    let song_s = vec![Answer::Choice(None)];
-    apply(&mut set, &ASK_ENTRY_SIZE, target, song_s).expect("the song's taken");
-    assert_eq!(own(&set), None);
-}
-
 /// Preview pattern on each kind of track: the instrument given a starting preview pattern of its track's kind, a drum's
 /// on a drum track and a kit's on a kit track, its page opened; opened again, the preview stays as it is.
 #[test]
@@ -323,16 +293,4 @@ fn preview_pattern_makes_a_preview_of_the_tracks_kind_once_and_opens_it() {
         apply(&mut set, &OPEN_PREVIEW, target(), Vec::new()).expect("opened again");
         assert_eq!(set.pattern(&preview), Some(&made), "{kind:?}: opened again, it stays");
     }
-}
-
-/// The answer of a text a person types.
-fn typed_answer(text: &str) -> Answer {
-    Answer::Text(String::from(text))
-}
-
-#[test]
-fn entry_size_typed_that_is_no_length_is_refused() {
-    let (mut set, target) = one_pattern().expect("a pattern");
-    let typed = vec![typed_answer("3 bananas")];
-    assert!(apply(&mut set, &ASK_ENTRY_SIZE, target, typed).is_err());
 }

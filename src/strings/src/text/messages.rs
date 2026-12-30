@@ -72,17 +72,16 @@ pub const MSG_LIST_LAST_JOIN: &str = " and ";
 /// Between the lines of a text printed on the terminal.
 pub const MSG_LINE_JOIN: &str = "\n";
 pub const MSG_SCALE_NOTES_DETAIL: &str = "{root} {kind}: {notes}";
-pub const MSG_GATE_PROMPT: &str = "Gate";
 pub const MSG_DESCRIBE_EMPTY: &str = "Step {step}: empty";
+pub const MSG_DESCRIBE_HIT: &str = "Step {step}: {sound}, velocity {velocity}";
 pub const MSG_HIT_VELOCITY_TITLE: &str = "Velocity";
-pub const MSG_HIT_CHANCE_TITLE: &str = "Chance, in percent";
+pub const MSG_HIT_CHANCE_TITLE: &str = "Probability, in percent";
 pub const MSG_DESCRIBE_TIED: &str = "Step {step}: tie, holding the note before it";
 pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}{under}{gate}{chord}";
 /// The chord that another track plays under a step, where the step's note is one of its notes.
 pub const MSG_DESCRIBE_CHORD_UNDER: &str = ", in the chord {chord}";
 pub const MSG_DESCRIBE_GATE: &str = ", gate {gate}";
 pub const MSG_DESCRIBE_CHORD: &str = ", chord {chord}";
-pub const MSG_KEYSWITCH_DIALOG_TITLE: &str = "Keyswitches";
 pub const MSG_KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_NAME_PROMPT: &str = "Name of slot {slot} (blank for none)";
 pub const MSG_KEYSWITCH_NOTE_TITLE: &str = "Note of slot {slot}";
@@ -95,9 +94,6 @@ pub const MSG_LISTENING_TO_INSTRUMENT: &str = "listening to ({name}); L stops";
 /// The dialog that asks which MIDI CC a Mod Matrix slot reads.
 pub const MSG_MIDI_CC_TITLE: &str = "MIDI CC";
 pub const MSG_LATENCY_PROMPT: &str = "Latency in milliseconds ({lowest} to {highest})";
-pub const MSG_KEYSWITCH_SEVERAL_INSTRUMENTS: &str =
-    "This pattern plays on more than one instrument.";
-pub const MSG_KEYSWITCH_NO_INSTRUMENT: &str = "No instrument plays this pattern.";
 pub const MSG_GRABBED_SOUND: &str = "the grabbed note";
 pub const MSG_DESCRIBE_GATE_OVERRIDDEN: &str = " (the ties after it override it)";
 pub const MSG_IN_SCALE: &str = " in {scale}";
@@ -123,15 +119,7 @@ pub const MSG_STEPS_PROMPT: &str = "Number of steps";
 pub static MSG_SHORTEN_QUESTION: &[&str] =
     &["Remove 1 step that holds an item?", "Remove {count} steps that hold items?"];
 pub const MSG_RENAME_PATTERN_PROMPT: &str = "Rename pattern ({name})";
-pub const MSG_CHORD_DIALOG_TITLE: &str = "Chord";
 pub const MSG_QUALITY_SINGLE_NOTE: &str = "(single note)";
-pub const MSG_SCALE_NOT_BORROWED: &str = "(the clip's own)";
-pub const MSG_CHORD_SENTENCE: &str = "In {scale}, the chord on {degree} is {name}.";
-pub const MSG_CHORD_OWN_SENTENCE: &str = "In {scale}, the clip's own, the chord is {name}.";
-pub const MSG_NOTE_SENTENCE: &str = "In {scale}, the note on {degree} is {name}.";
-pub const MSG_CHORD_NOTES: &str = "Notes: {notes}";
-pub const MSG_DOUBLED_SENTENCE: &str = "Doubled: {doubled}.";
-pub const MSG_CHORD_NO_SCALE_KNOWN: &str = "No scale is known here, so the chord has no name yet.";
 pub const MSG_RENAME_GROOVE_PROMPT: &str = "Rename groove ({name})";
 pub const MSG_GM_SOUND_TITLE: &str = "General MIDI sound";
 pub const MSG_CHANNEL_PROMPT: &str = "Channel ({lowest} to {highest})";
@@ -176,7 +164,3 @@ pub const MSG_COPY_TRACK_TITLE: &str = "Copy track ({name})";
 pub const MSG_CLAUSE_JOIN: &str = "; ";
 pub const MSG_PASTE_TRACK_AMONG_ITS_KIND: &str = "a track pastes only among tracks of its kind";
 pub const MSG_PATTERN_KIND_REFUSED: &str = "{pattern} patterns cannot be applied to {track} tracks";
-pub const MSG_LOW_UP_DOUBLING_SAID: &str = "the lowest note again an octave up";
-pub const MSG_ALL_UP_DOUBLING_SAID: &str = "every note again an octave up";
-pub const MSG_ALL_DOWN_DOUBLING_SAID: &str = "every note again an octave down";
-pub const MSG_TOP_DOWN_DOUBLING_SAID: &str = "the top note again an octave down";

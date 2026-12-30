@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll on a drum voice's pattern (3895 A), by keys as a person uses it: the pattern's tabs are a melodic
-//! pattern's, its rows every half step named by its letter, it offers no chord, and a note's length only where the
+//! pattern's, its rows every half step named by its letter, it offers a note's length only where the
 //! drum's engine plays it, a note on a drum whose hit rings out on its own drawn one step long; it opens on the octave
 //! the drum is played in, C1 its lowest row, the rows outside that octave shaded and taking notes as the others do.
 
@@ -124,21 +124,15 @@ fn space_on_a_drum_voice_roll_writes_the_rows_letter_one_step_long_where_the_hit
     }
 }
 
-/// The drum voice's roll offers no chord; Split and Entry size, and Adjust on a note, only on the drum played by voices;
-/// the melodic tune's roll offers each.
+/// The drum voice's roll offers Split, and Adjust on a note, only on the drum played by voices; the melodic tune's roll
+/// offers both.
 #[test]
-fn a_drum_voice_roll_offers_no_chord_and_a_note_length_only_where_its_drum_plays_lengths() {
-    let lengths = [Command::Split, Command::EntrySize];
-    for (name, has_chords, has_lengths) in
-        [(HIT_BEAT, false, false), (VOICED_BEAT, false, true), (TUNE, true, true)]
-    {
+fn a_drum_voice_roll_offers_a_note_length_only_where_its_drum_plays_lengths() {
+    for (name, has_lengths) in [(HIT_BEAT, false), (VOICED_BEAT, true), (TUNE, true)] {
         let window = on_roll(name);
-        let offered = |command: Command| window.availability(command) != Availability::Hidden;
-        assert_eq!(offered(Command::Chord), has_chords, "{name}: Chord");
+        let is_split_offered = window.availability(Command::Split) != Availability::Hidden;
+        assert_eq!(is_split_offered, has_lengths, "{name}: Split");
         assert_eq!(window.can_act(Command::Adjust), has_lengths, "{name}: Adjust");
-        for command in lengths {
-            assert_eq!(offered(command), has_lengths, "{name}: {command:?}");
-        }
     }
 }
 
@@ -194,8 +188,8 @@ fn named_line((line, text): (u32, &String)) -> Option<(u32, String)> {
 
 /// The rows of the piano roll the page shows, each by its line and its note.
 pub(super) fn rows_shown(reader: &UiDescriptionReader) -> Vec<(u32, String)> {
-    let drawings = reader.drawings();
-    drawings.iter().flat_map(|drawing| (0..).zip(&drawing.lines)).filter_map(named_line).collect()
+    let lines = reader.drawing().into_iter().flat_map(|drawing| (0..).zip(&drawing.lines));
+    lines.filter_map(named_line).collect()
 }
 
 /// The note of the lowest row shown.
@@ -228,8 +222,8 @@ fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
         reader.press(Key::Up);
     }
     let shaded_boxes = |reader: &UiDescriptionReader| {
-        let drawings = reader.drawings();
-        drawings.iter().flat_map(|drawing| box_areas(drawing, Role::OutsideRow)).collect::<Vec<_>>()
+        let drawing = reader.drawing();
+        drawing.map(|drawing| box_areas(drawing, Role::OutsideRow)).unwrap_or_default()
     };
     let shaded = shaded_boxes(&reader);
     let is_shaded = |line: u32| {

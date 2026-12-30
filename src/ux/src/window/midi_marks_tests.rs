@@ -18,10 +18,10 @@ use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern}
 use super::*;
 use crate::testing::UiDescriptionReader;
 
-/// A reader of the window on a melodic pattern's rows view, the set as a new set starts.
+/// A reader of the window on a melodic pattern's Roll, the set as a new set starts.
 fn on_melodic_pattern() -> UiDescriptionReader {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window, tabs::GRID);
+    down_into_drawing(&mut window, tabs::ROLL);
     UiDescriptionReader::of(window)
 }
 

@@ -13,17 +13,14 @@ use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 use llamatron_session::prompts::{Dropdown, PromptState};
 
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::subwindows::chord::chord_subwindow;
 use crate::subwindows::confirmation::{confirmation_subwindow, notice_subwindow};
 use crate::subwindows::dialog_tab_at;
 use crate::subwindows::files::{folder_spot, folder_subwindow};
 use crate::subwindows::help::UiHelpDialog;
-use crate::subwindows::keyswitch::keyswitch_subwindow;
-use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
+use crate::subwindows::keyswitch_map::{keyswitch_map_spot, keyswitch_map_subwindow};
 use crate::subwindows::progress::progress_subwindow;
 use crate::subwindows::settings_dialog::{cursor_target, settings_dialog_spot, settings_subwindow};
 use crate::subwindows::songs::{songs_spot, songs_subwindow};
-use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::{UiOutsidePress, UiPointerPress};
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
 use crate::window::UiWindow;
@@ -84,8 +81,6 @@ impl UiWindow {
         Some(match dialog {
             OpenDialog::Help(tab) => self.help_lists.as_ref()?.subwindow(*tab),
             OpenDialog::Notice(notice) => notice_subwindow(notice),
-            OpenDialog::Chord(chord) => chord_subwindow(chord, document),
-            OpenDialog::Keyswitch(picker) => keyswitch_subwindow(picker),
             OpenDialog::KeyswitchMap(map) => keyswitch_map_subwindow(map),
             OpenDialog::Songs(window) => songs_subwindow(window, document),
             OpenDialog::Settings(dialog) => settings_subwindow(dialog, document),
@@ -177,7 +172,7 @@ impl UiWindow {
     }
 
     /// The place of the dialog shown under the pointer: a tab of its row of tabs, a row of the prompt's picker, or a
-    /// place of a pattern's step dialog's drawing; none elsewhere.
+    /// place of the Keyswitch Map; none elsewhere.
     pub(in crate::window) fn dialog_spot(&self, press: &UiPointerPress) -> Option<DialogSpot> {
         if let Some(at) = dialog_tab_at(press.target) {
             return Some(DialogSpot::Tab(at));
@@ -188,7 +183,8 @@ impl UiWindow {
             }
             Some(OpenDialog::Files(_)) => folder_spot(press),
             Some(OpenDialog::Songs(_)) => songs_spot(press),
-            Some(dialog) => step_dialog_spot(dialog, press),
+            Some(OpenDialog::KeyswitchMap(map)) => keyswitch_map_spot(map, press),
+            Some(OpenDialog::Help(_) | OpenDialog::Notice(_) | OpenDialog::Progress(_)) => None,
             None => {
                 let (choices, _) = self.session.picker()?;
                 picker_row_at(press.target, choices.choices.len()).map(DialogSpot::Row)

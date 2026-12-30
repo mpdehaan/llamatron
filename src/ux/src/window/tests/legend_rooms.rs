@@ -25,17 +25,18 @@ fn rooms(window: &UiWindow) -> BTreeSet<UiLegendKeySet> {
     window.legend_rooms().iter().map(|legend| keys_of(legend)).collect()
 }
 
-/// The legends the tab shown has: with the cursor on each of its places over its drawing, and on each line of the
-/// drawing, which Down goes to one after another.
+/// The legends the tab shown has: with the cursor on each of its places over and under its drawing, and on each line of
+/// the drawing, which Down goes to one after another from the first place.
 fn legends_on_tab(window: &mut UiWindow) -> BTreeSet<UiLegendKeySet> {
     let mut legends = BTreeSet::new();
     let places = window.describe_page().places().into_iter().map(|(_, place)| place);
-    for place in places.filter(|place| !matches!(place, Focus::Section(_) | Focus::GridCell)) {
+    let places: Vec<Focus> = places.filter(|place| *place != Focus::GridCell).collect();
+    // The first place last, for Down to start from.
+    for place in places.into_iter().rev() {
         window.session.navigation.trail_mut().top_mut().cursor = Some(place);
         legends.insert(keys_of(&window.legend().keys));
     }
-    let is_drawn =
-        details(window).is_some_and(|page| page.grid.is_some() || !page.sections.is_empty());
+    let is_drawn = details(window).is_some_and(|page| page.grid.is_some());
     let mut was_shown = None;
     while is_drawn && was_shown.as_ref() != Some(&window.shown_visit()) {
         was_shown = Some(window.shown_visit());

@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A note's name, the same wherever a person reads it, middle C being C3: on a pattern's Roll, on the line under it, on
-//! its Grid, on its scale's page, and in the dialog that says why the song cannot play.
+//! its scale's page, and in the dialog that says why the song cannot play.
 
 use std::collections::BTreeSet;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
@@ -14,7 +15,7 @@ use llamatron_drawing::SPACE;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::commands::command::Command;
-use llamatron_model::file::constants::file_format::{SetSectionWords, SongWords};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords, SongWords};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::Setlist;
@@ -22,12 +23,9 @@ use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::{
-    PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_OCTAVE_PATTERN_ROW_LABEL, MSG_SET_DEFAULTS_TAB,
-};
-use llamatron_strings::marks::MSG_DRUM_LETTER_ROW;
+use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_DEFAULTS_TAB};
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
-use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
+use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 use llamatron_strings::{messages, named};
 
 use super::tests::roll_and_sound::TALL_ROOM;
@@ -42,9 +40,8 @@ const DRUM_VOICES: &str = "pages/drum_voices.yml";
 const HIT_BEAT: &str = "hit beat";
 /// The most rows a walk down a pattern's page passes, past its fields and every row of its steps.
 const MOST_ROWS_DOWN: usize = 60;
-/// The highest letter, whose note in the highest octave is above every MIDI note, and the key that types it.
+/// The highest letter, whose note in the highest octave is above every MIDI note.
 const B_LETTER: &str = "B";
-const B_KEY: Key = Key::Character('b');
 /// The key of the pattern's Listen.
 const LISTEN_KEY: Key = Key::Character('l');
 
@@ -81,8 +78,8 @@ const NOTES_OUTSIDE: [(&str, &str, &str); 4] = [
 pub(super) const SHARP_KEY: Key = Key::Character('.');
 /// The letters in an octave's order.
 const LETTERS: &str = "CDEFGAB";
-/// The highest octave a step is put in, and what the dialog says of the B there.
-const HIGHEST_OCTAVE: i64 = 8;
+/// The highest octave a step is put in, as a set's file counts octaves, and what the dialog says of the B there.
+const HIGHEST_OCTAVE: i64 = 10;
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 
 /// The window on a set, its Set Defaults tab open.
@@ -130,20 +127,6 @@ fn cursor_line(reader: &UiDescriptionReader) -> Vec<&str> {
     line.map(|line| words(line)).unwrap_or_default()
 }
 
-/// On the Grid, Down to the Octave row and the highest octave typed there, which the row then shows.
-fn type_highest_octave(reader: &mut UiDescriptionReader, octave: i64) {
-    press_down_until(reader, |reader| {
-        cursor_line(reader).starts_with(&[MSG_OCTAVE_PATTERN_ROW_LABEL])
-    });
-    let typed = octave.to_string();
-    for digit in typed.chars() {
-        reader.press(Key::Character(digit));
-    }
-    let shown = cursor_line(reader);
-    let is_shown = shown.starts_with(&[MSG_OCTAVE_PATTERN_ROW_LABEL, typed.as_str()]);
-    assert!(is_shown, "{octave} in {shown:?}");
-}
-
 /// Listen on the pattern's page, and Space on Arrange, each open a dialog whose one line ends in why the note cannot
 /// be played, and play nothing.
 fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
@@ -161,9 +144,9 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
 }
 
 /// The kick's note, MIDI note 36, in a drum voice's pattern has one name: C1 on the Roll's row and on the line under
-/// the Roll, and 1 on the Grid's Octave row and as the set's Drum octave.
+/// the Roll, and 1 as the set's Drum octave.
 #[test]
-fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_grid() {
+fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
     let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     let kick_octave = KICK_OCTAVE.to_string();
     assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(kick_octave.as_str()));
@@ -174,17 +157,11 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_gri
     let text = reader.details_text();
     let is_described = |line: &str| line.trim() == KICK_DESCRIBED;
     assert!(text.lines().any(is_described), "{KICK_DESCRIBED} in {text}");
-    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
-    let text = reader.details_text();
-    let kick_octave = KICK_OCTAVE.to_string();
-    let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, kick_octave.as_str()];
-    assert!(text.lines().any(|line| words(line).starts_with(&octave)), "{octave:?} in {text}");
 }
 
 /// The Roll's rows by their notes, from the highest.
 fn roll_rows(reader: &UiDescriptionReader) -> Vec<String> {
-    let drawings = reader.drawings();
-    let roll = drawings.iter().find_map(|drawing| UiRollShown::new(drawing)).expect("the Roll");
+    let roll = reader.drawing().and_then(UiRollShown::new).expect("the Roll");
     roll.rows().into_iter().map(|(note, _)| note).collect()
 }
 
@@ -222,9 +199,9 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
 
 /// A scale's notes have the names its key signature gives them, such as Bb in F and Cb in Gb, wherever a person reads
 /// them: on the Roll's rows, whose octaves' numbers change at the letter C; on the line under the Roll, for a note
-/// drawn on each of its rows; at the Grid's Degree row; and on the scale's page.
+/// drawn on each of its rows; and on the scale's page.
 #[test]
-fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on_its_page() {
+fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() {
     for (root, kind, notes) in SPELLED_SCALES {
         let mut reader = on_tune_in(root, kind);
         let document = &reader.window().session.document;
@@ -247,12 +224,6 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on
                 reader.press(Key::Space);
             }
             assert!(is_described(&reader, &row), "{row} drawn in {root} {kind}");
-        }
-        go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
-        let text = reader.details_text();
-        for note in &expected {
-            let has_note = text.lines().any(|line| words(line).contains(note));
-            assert!(has_note, "{note} beside the Degree row in {root} {kind}: {text}");
         }
         assert!(reader.click_mode(PageName::SCALES), "the sidebar has its Scales");
         assert!(reader.click(&scales[0], UiClickCount::Double), "the sidebar lists the scale");
@@ -283,29 +254,38 @@ fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
     }
 }
 
-/// Where a song cannot play because a note is above the highest MIDI note, the dialog names the note as its pattern's
-/// Grid shows it: a B typed on the Grid in the highest octave, 8, is B8.
+/// A set's pattern with the note of its first step in the highest octave a step is put in.
+fn put_in_highest_octave(set: &mut Setlist, pattern: &str) {
+    let pattern = set.pattern_mut(pattern).expect("a pattern of the set");
+    let octave = Data::whole(HIGHEST_OCTAVE);
+    pattern.set_value(PatternRowWords::OCTAVE, 0, Some(octave)).expect("an octave of a step");
+}
+
+/// Where a song cannot play because a note is above the highest MIDI note, the dialog names the note as the Roll does:
+/// a drum's B in the highest octave is B8.
 #[test]
-fn the_dialog_that_a_drums_note_cannot_play_names_it_in_the_octave_the_grid_shows() {
-    let mut reader = on_set_defaults(read_set(DRUM_VOICES));
-    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
-    reader.press(B_KEY);
-    assert!(cursor_line(&reader).starts_with(&[MSG_DRUM_LETTER_ROW, B_LETTER]), "B is typed");
-    type_highest_octave(&mut reader, HIGHEST_OCTAVE);
+fn the_dialog_that_a_drums_note_cannot_play_names_it_as_the_roll_does() {
+    let mut set = read_set(DRUM_VOICES);
+    let beat = set.pattern_mut(HIT_BEAT).expect("the beat");
+    let letter = Data::text(B_LETTER);
+    beat.set_value(PatternRowWords::DEGREE, 0, Some(letter)).expect("a letter of a drum's step");
+    put_in_highest_octave(&mut set, HIT_BEAT);
+    let mut reader = on_set_defaults(set);
+    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
     assert_play_refused(&mut reader, B_REFUSED);
 }
 
 /// A melodic pattern's note in the highest octave of a scale whose root is B, above the highest MIDI note, is refused
-/// by the root's name in the octave the Grid shows.
+/// by the root's name in the octave that the Roll shows.
 #[test]
-fn the_dialog_that_a_scales_root_cannot_play_names_it_in_the_octave_the_grid_shows() {
+fn the_dialog_that_a_scales_root_cannot_play_names_it_as_the_roll_does() {
     let mut set = read_set(DRUM_VOICES);
     for scale in set.names_of(SetSectionWords::SCALES) {
         let scale = set.named_scale_mut(&scale).expect("a scale of the set");
         scale.set(&ROOT, Some(B_LETTER.to_string())).expect("B is a root");
     }
+    put_in_highest_octave(&mut set, TUNE);
     let mut reader = on_set_defaults(set);
-    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
-    type_highest_octave(&mut reader, HIGHEST_OCTAVE);
+    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
     assert_play_refused(&mut reader, B_REFUSED);
 }

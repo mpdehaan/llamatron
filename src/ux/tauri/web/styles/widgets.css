@@ -27,12 +27,12 @@
 }
 
 /* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
-   the groups of tabs, past a pattern editor's marks too. */
+   the groups of tabs, past a pattern editor's marks too; a list of tabs has none. */
 :is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row)::after {
+:is(.tabs-and-marks:not(:has(> .tab-list)), .subwindow > .tab-row, .panel-head > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
@@ -112,9 +112,9 @@
   white-space: pre;
 }
 
-/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut, with the cursor's line
-   inside it. */
-.tab::before {
+/* A row's tab has its upper left corner cut: the glass over the corner of its box, and its outline along the cut, with
+   the cursor's line inside it. */
+.tab-row .tab::before {
   content: '';
   position: absolute;
   top: calc(-1 * var(--box-line));
@@ -133,7 +133,7 @@
 /* A tab right before another continues into the corner cut from that one, as a card behind it does: its fill, the line
    over it, the outline along the cut, the cursor's line inside these, and a press there. The mask gives all of it one
    edge along the cut, and the clip, which decides where a press is the tab's, is just past it. */
-.tab:has(+ .tab:not([hidden], .group-start))::after {
+.tab-row .tab:has(+ .tab:not([hidden], .group-start))::after {
   content: '';
   position: absolute;
   z-index: 1;
@@ -178,9 +178,9 @@
   background: var(--hover-fill);
 }
 
-/* The keys' cursor's line follows the tab's cut corners: along its edges here, that at its right only under the corner
-   that it continues into, and along the cuts by the parts of the tab that draw them. */
-.tab.cursor {
+/* The keys' cursor's line follows a row's tab's cut corners: along its edges here, that at its right only under the
+   corner that it continues into, and along the cuts by the parts of the tab that draw them. */
+.tab-row .tab.cursor {
   --tab-cursor-line: var(--cursor-outline);
   background-image:
     linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0),
@@ -198,8 +198,45 @@
   background-repeat: no-repeat;
 }
 
-.tab.cursor:has(+ .tab:not([hidden], .group-start)) {
+.tab-row .tab.cursor:has(+ .tab:not([hidden], .group-start)) {
   --tab-right-line: calc(100% - var(--tab-cut) + var(--box-line) + var(--tab-cursor-line));
+}
+
+/* A list of tabs, one under another at the left of their box, a line down between the two: each a row as wide as the
+   widest, with no box of its own, the chosen one's filled as every chosen thing is. */
+.tabs-beside-box {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tab-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin-right: var(--glass-cell);
+  padding-right: var(--glass-cell);
+  border-right: var(--box-outline);
+}
+
+.tab-list > .tab {
+  height: var(--setting-line);
+  margin-right: 0;
+  border: none;
+  background-color: transparent;
+}
+
+.tab-list > .tab.cursor {
+  box-shadow: var(--cursor-line);
+}
+
+.tabs-beside-box .tab-box {
+  margin-top: 0;
+}
+
+.tabs-beside-box > .tab-frame {
+  min-width: 0;
 }
 
 /* A details page fills its glass: its tabs, then its tab box. */
@@ -1309,8 +1346,7 @@
   fill: var(--cursor-label-tint);
 }
 
-/* The cursor's row and column, from end to end slightly lighter than the glass, in the drawings of the Grid and of the
-   Kit while the cursor is in one of them, as the Grid's sections are drawings each. */
+/* The cursor's row and column, from end to end slightly lighter than the glass, while the cursor is in the drawing. */
 .drawing-shapes .role-CursorLine {
   display: none;
   fill: var(--cursor-line-tint);
@@ -1342,8 +1378,34 @@
   padding-inline: var(--cursor-outline);
 }
 
-.settings-window .drawing-shapes {
+.settings-window .character-grid[data-target] .drawing-shapes {
   left: var(--cursor-outline);
+}
+
+/* A chord's name over its notes on a keyboard, large and in the type of the labels, from the keyboard's left side. */
+.settings-window .character-grid .role-ChordName {
+  display: inline-block;
+  font-family: var(--font-labels);
+  font-weight: var(--heading-weight);
+  transform: scale(1.5);
+  transform-origin: left center;
+}
+
+/* A keyboard's keys, hollow, a chosen one darker, each with the glass under it, as a black key is over two white ones;
+   and under it the name of a scale's root, heavier than the other notes' and underlined. */
+.drawing-shapes :is(.role-PianoKey, .role-ChosenPianoKey) {
+  fill: var(--glass-backlight);
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-ChosenPianoKey {
+  fill: var(--chosen-key-fill);
+}
+
+.character-grid .role-RootName {
+  font-weight: 800;
+  text-decoration: underline;
 }
 
 .drawing-shapes .role-DragHandle {
@@ -2011,44 +2073,6 @@
   background: none;
   color: var(--off-ink);
   cursor: default;
-}
-
-/* Sections that open and close: each its heading's line as the terminal draws it, in a drawing's cells, an open one's
-   lines under it. */
-.sections {
-  width: max-content;
-}
-
-.section-heading {
-  font-family: var(--font-grid);
-  font-size: var(--grid-size);
-  line-height: var(--grid-line);
-  white-space: pre;
-  scroll-snap-align: start;
-  position: relative;
-  width: max-content;
-}
-
-/* A heading's line carries the frame's sides of the drawings above and below it, down the middles of its first and
-   last characters, as the drawings draw them. */
-.section-heading::before,
-.section-heading::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--hairline);
-  background: var(--glass-ink);
-}
-
-.section-heading::before {
-  left: 0.5ch;
-  translate: -50% 0;
-}
-
-.section-heading::after {
-  right: 0.5ch;
-  translate: 50% 0;
 }
 
 /* The mark before a heading that folds, ▾ open or ▸ folded, about as tall as the heading's capitals: the number type
@@ -2815,7 +2839,6 @@
 .table-row:is(.chosen, .cursor),
 .field.cursor,
 .field-cell.cursor,
-.section-heading.cursor .cell,
 .character-grid .role-Cursor,
 :is(.llama, .context-cell).shown,
 .name-box:focus,
@@ -2830,7 +2853,6 @@
 .table-row.cursor,
 .field.cursor,
 .field-cell.cursor,
-.section-heading.cursor .cell,
 .character-grid .role-Cursor,
 .name-box:focus,
 .bar-button.cursor:not(.top-bar *) {

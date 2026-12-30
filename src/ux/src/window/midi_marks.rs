@@ -7,7 +7,6 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::global::midi_input::{MidiRecording, MIDI_RECORDING};
 use llamatron_model::objects::global::midi_marks::PATTERN_MARKS;
-use llamatron_session::pattern_page::PatternShown;
 
 use crate::description::button_bar::{action_button, UiBarButton, UiButtonFace};
 use crate::looks::details::cells;
@@ -19,7 +18,7 @@ impl UiWindow {
     pub(crate) fn is_on_note_pattern(&self) -> bool {
         let document = &self.session.document;
         let shown = self.shown_pattern();
-        shown.is_some_and(|shown| shown.page(document).shown() != PatternShown::KitGrid)
+        shown.is_some_and(|shown| !shown.page(document).is_kit())
     }
 
     /// Whether the global Recording writes a MIDI keyboard's keys into the pattern editor.

@@ -5,18 +5,24 @@
 //! click on an empty cell of the roll puts a note there as Space does and plays it, a click on a note only moves the
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; a press on an empty cell and a drag draws a note as long as the drag; two clicks on a note open its
-//! Chord dialog; a click on a kit's voice puts a hit there as Space does.
-//! On the steps one click, wherever the cursor stood, flips a toggle and opens a row of choices' picker under its cell.
+//! window; a click on a kit's voice puts a hit there as Space does.
+//! In a box under the notes one click, wherever the cursor was, flips a toggle and opens a row of choices' picker under
+//! its cell.
 
 use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::testing::sets::read_set;
+use llamatron_document::testing::test_names::TUNE;
+use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
+use llamatron_model::addresses::note_ref::NotePosition;
+use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::{
-    Accidental, ChordSymbol, GateModifier, PatternRowWords,
+    Accidental, ChordSymbol, DrawUse, GateModifier, PatternRowWords, DRAW_NOTE_ROWS,
 };
 use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
@@ -25,14 +31,16 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
-use llamatron_model::pages::pattern_rows::RowName;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::open_dialog::OpenDialog;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::prompts::Reply;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::errors::ERR_NOTHING_TO_SPLIT;
+use llamatron_strings::text::marks::MSG_REGISTER_SUBTRACTS;
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -42,8 +50,8 @@ use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests;
 use crate::window::input::{UiDragPhase, UiGlassRoom, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
-use crate::window::pattern_edits_tests::{press, set};
-use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
+use crate::window::pattern_edits_tests::{down_into_drawing, press, set};
+use crate::window::pattern_keys_tests::{cursor_row, in_box};
 use crate::window::roll_keys_tests::{
     is_heard, listened_notes, on_empty_roll, on_roll_of, roll_name, UiSentNote, UiStepValue,
 };
@@ -52,13 +60,10 @@ use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 const LISTEN_KEY: Key = Key::Character('l');
-/// Opens the Chord dialog on the note under the cursor, whose chords Down goes through and ENTER chooses.
-const CHORD_KEY: Key = Key::Character('h');
+const EDIT_NOTE_KEY: Key = Key::Character('e');
 const SPLIT_KEY: Key = Key::Character('x');
 const LONGER_KEY: Key = Key::Character(']');
 const SHORTER_KEY: Key = Key::Character('[');
-const DOWN_KEY: Key = Key::Down;
-const ENTER_KEY: Key = Key::Enter;
 /// How many steps the tests drag a note along or stretch it by.
 const STEPS_DRAGGED: usize = 2;
 /// The steps a note entered on the voiced beat lasts, its Entry size 1/8 over steps of 1/16.
@@ -554,10 +559,11 @@ fn a_drag_from_another_row_of_a_chord_moves_it_there_as_long_as_the_drag() {
     let spot = empty_spot(&mut window);
     let root = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
     click(&mut window, root);
-    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
     let name = roll_name(&window);
-    let chord = held(&window, &name, PatternRowWords::CHORD, spot.step);
-    assert!(chord.is_some(), "the note plays a chord");
+    let chord = Some(Data::text(TRIAD));
+    change_shown_pattern(&mut window, |pattern| {
+        Ok(pattern.set_value(PatternRowWords::CHORD, spot.step, chord.clone())?)
+    });
     let other = cell_where(&mut window, |each| each.step == spot.step && each.pitch != spot.pitch);
     let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top());
     let pitch = window.roll_spot(&shown.expect("a pattern"), other).expect("a cell").pitch;
@@ -654,9 +660,7 @@ fn a_note_on_the_first_step_dragged_past_the_steps_drawn_stretches_to_the_patter
 
 /// The area of the one box the page's drawing draws in a role.
 fn one_box(reader: &UiDescriptionReader, role: Role) -> DotArea {
-    let drawings = reader.drawings();
-    let areas: Vec<DotArea> =
-        drawings.into_iter().flat_map(|drawing| box_areas(drawing, role)).collect();
+    let areas = box_areas(reader.drawing().expect("the page's drawing"), role);
     assert_eq!(areas.len(), 1, "one box of {role:?}: {areas:?}");
     areas[0]
 }
@@ -1059,12 +1063,11 @@ fn a_note_drawn_inside_another_splits_it_ends_it_or_sounds_over_it() {
     assert_eq!(drawn_spans(&mut window), [(0, QUARTER_STEPS)], "the later note is taken away");
 }
 
-/// A click on a note where it sounds on under a later one takes hold of the note and puts none; the Chord dialog and
-/// Split are then the note's under the cursor. Where the later note starts, the note is not split.
+/// A click on a note where it sounds on under a later one takes hold of the note and puts none; Edit note and Split are
+/// then the note's under the cursor. Where the later note starts, the note is not split.
 #[test]
 fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
     let mut window = on_overlapping_notes(None, ANOTHER_ROW, Some(QUARTER_GATE));
-    let name = roll_name(&window);
     let first = pitch_at(&window, 0).expect("the first note");
     let before = set(&window);
     let cell = spot_cell(&mut window, first, FIRST_LAST, RollGrip::Body);
@@ -1073,10 +1076,9 @@ fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
     let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top());
     let place = shown.expect("a pattern").page(&window.session.document).note_place();
     assert_eq!(place.note_under_cursor, Some(0), "the click takes hold of the first note");
-    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
-    assert!(held(&window, &name, PatternRowWords::CHORD, 0).is_some(), "its Chord dialog");
-    assert_eq!(held(&window, &name, PatternRowWords::CHORD, LATER_STEP), None);
-    window.session.step_history(HistoryDirection::Undo);
+    press(&mut window, &[EDIT_NOTE_KEY]);
+    assert_eq!(edited_step(&window), Some(0), "its window");
+    press(&mut window, &[Key::Escape]);
     let start = spot_cell(&mut window, first, LATER_STEP, RollGrip::Body);
     click(&mut window, start);
     press(&mut window, &[SPLIT_KEY]);
@@ -1173,18 +1175,25 @@ fn a_click_on_a_kits_voice_puts_a_hit_as_space_does() {
     assert_eq!(set(&by_key), clicked, "the click puts the hit Space puts");
 }
 
+/// The step of the note whose window is open; none where no such window is.
+fn edited_step(window: &UiWindow) -> Option<usize> {
+    match window.page_address() {
+        PageAddress::Note { note, .. } => match note.position {
+            NotePosition::Step(step) | NotePosition::Hit { step, .. } => Some(step),
+        },
+        _ => None,
+    }
+}
+
 #[test]
-fn two_clicks_on_a_note_open_its_chord_dialog() {
+fn two_clicks_on_a_note_open_its_window() {
     let mut window = on_empty_roll();
     let spot = empty_spot(&mut window);
     let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
     click(&mut window, cell);
     let target = drawing(&mut window);
     window.perform(pressed(target, cell, UiClickCount::Double));
-    assert!(
-        matches!(window.session.dialog(), Some(OpenDialog::Chord(_))),
-        "two clicks on a note open its Chord dialog"
-    );
+    assert_eq!(edited_step(&window), Some(spot.step));
 }
 
 #[test]
@@ -1209,70 +1218,41 @@ fn pressed_by(
     UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) })
 }
 
-/// The target and the character of the drawn cell, of any of the page's drawings, that puts the cursor where wanted,
-/// with the level of a gauge drawn there as wanted.
+/// The target of the page's drawing and the character of it that puts the cursor where wanted.
 fn cell_under(
     window: &mut UiWindow,
-    wanted: impl Fn(&UiWindow, PatternCursor, Option<i64>) -> bool,
+    wanted: impl Fn(&UiWindow, CellPlace) -> bool,
 ) -> (UiTargetId, UiGridCell) {
-    let _ = window.description();
-    let page = window.live_page().expect("the pattern's page");
-    let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
-    let cells: Vec<(UiTargetId, UiGridCell)> = grids
-        .filter_map(|grid| Some((grid.target?, grid)))
-        .flat_map(|(target, grid)| {
-            (0..).zip(&grid.drawing.lines).flat_map(move |(line, text)| {
-                let columns = 0..text.chars().count() as u32;
-                columns.map(move |column| (target, UiGridCell::new(line, column)))
-            })
-        })
-        .collect();
-    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
-        .expect("a pattern");
-    let found = cells.into_iter().find(|(target, cell)| {
-        let at = window.cursor_under(&shown, *target, *cell);
-        at.is_some_and(|(at, level)| wanted(window, at, level))
+    let target = drawing(window);
+    let shown = window.shown_pattern().expect("a pattern");
+    let found = drawn_cells(window).into_iter().find(|cell| {
+        let at = window.cell_under(&shown, target, *cell);
+        at.is_some_and(|at| wanted(window, at))
     });
-    found.expect("a cell drawn")
+    (target, found.expect("a cell drawn"))
 }
 
-/// The target and the character of a row's cell on a step of the steps, off any gauge.
+/// The target and the character of a row's cell on a step, in the box open under the notes.
 fn step_cell(window: &mut UiWindow, row: &str, step: usize) -> (UiTargetId, UiGridCell) {
-    gauge_cell(window, row, step, None)
-}
-
-/// The target and the character of a row's cell on a step of the steps where a gauge drawn there stands at a level,
-/// or where none is drawn.
-fn gauge_cell(
-    window: &mut UiWindow,
-    row: &str,
-    step: usize,
-    level: Option<i64>,
-) -> (UiTargetId, UiGridCell) {
-    cell_under(window, |window, at, found| {
-        if found != level {
-            return false;
-        }
-        let document = &window.session.document;
-        let shown = shown_pattern(document, window.session.navigation.trail().top());
-        let shown = shown.expect("a pattern");
-        let rows = shown.page(document).rows();
-        let is_row = matches!(rows.reachable_row(at.row).1, RowName::Row(name) if name == row);
-        at.step == step && is_row
+    cell_under(window, |window, at| {
+        let shown = window.shown_pattern().expect("a pattern");
+        let page = shown.page(&window.session.document);
+        let section = page.open_box().filter(|_| at.is_in_box);
+        let found = section.and_then(|section| page.rows().row_at(section, at.cursor.row));
+        at.cursor.step == step && found.is_some_and(|(_, name)| name == row)
     })
 }
 
-/// A press of the main button on a row's cell on a step of the steps, once or a second time, let go where pressed.
+/// A press of the main button on a row's cell on a step, once or a second time, let go where pressed.
 fn click_step(window: &mut UiWindow, row: &str, step: usize, clicks: UiClickCount) {
     let (target, cell) = step_cell(window, row, step);
     window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
     window.perform(dragged(target, UiDragPhase::End, cell));
 }
 
-/// The window on a melodic pattern's Grid tab, every section open, and the first step that plays a note.
-fn on_grid_note() -> (UiWindow, String, usize) {
-    let (mut window, name) = on_grid();
-    open_every_section(&mut window);
+/// The window on a melodic pattern's Roll, the box Velocity open under the notes, and the first step that plays a note.
+fn on_velocity_box() -> (UiWindow, String, usize) {
+    let (window, name) = in_box(RowSection::Velocity);
     let document = &window.session.document;
     let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
     let page = shown.page(document);
@@ -1293,7 +1273,7 @@ fn is_box_open(window: &UiWindow) -> bool {
 
 /// The window with its cursor put by the keys on a row's cell of a step, as the click put another window's.
 fn by_keys_on(window: &UiWindow) -> UiWindow {
-    let mut by_keys = on_grid_note().0;
+    let mut by_keys = on_velocity_box().0;
     by_keys.session.navigation.trail_mut().top_mut().pattern =
         window.session.navigation.trail().top().pattern.clone();
     by_keys
@@ -1303,12 +1283,12 @@ fn by_keys_on(window: &UiWindow) -> UiWindow {
 /// onto it (3374 A).
 #[test]
 fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there() {
-    let (mut window, name, step) = on_grid_note();
+    let (mut window, name, step) = on_velocity_box();
     let accent = PatternRowWords::ACCENT;
     assert!(held(&window, &name, accent, step).is_none_or(|on| !on.is_true()), "off to begin");
     let steps = window.session.document.undo_step_count();
     click_step(&mut window, accent, step, UiClickCount::Single);
-    assert_eq!(cursor_row(&window), (RowName::Row(accent), step), "the cursor moves there");
+    assert_eq!(cursor_row(&window), (Some(accent), step), "the cursor moves there");
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let mut by_keys = by_keys_on(&window);
     press(&mut by_keys, &[SPACE_KEY]);
@@ -1320,25 +1300,47 @@ fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there(
 /// nothing, and moves the cursor onto it (3373 B); the choice clicked is written to the step.
 #[test]
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell() {
-    let (mut window, name, step) = on_grid_note();
-    let accidental = PatternRowWords::ACCIDENTAL;
+    let mut window = on_draws_box();
     let before = set(&window);
-    click_step(&mut window, accidental, step, UiClickCount::Single);
+    click_step(&mut window, DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    assert_eq!(cursor_row(&window), (RowName::Row(accidental), step), "the cursor moves there");
-    let rows = cell_dropdown(&window).expect("the picker stands under the cell");
-    let sharp = Accidental::SHARP;
-    let place = rows.iter().position(|row| row.first().map(String::as_str) == Some(sharp));
-    let place = place.expect("sharp offered");
-    let (choices, _) = window.session.picker().expect("the picker is open");
-    window.answer_prompt(Reply::Choice(choices.keys[place].clone()));
-    assert_eq!(held(&window, &name, accidental, step), Some(Data::text(sharp)));
+    assert_eq!(cursor_row(&window), (Some(DRAW_ROW), UNUSED_STEP), "the cursor moves there");
+    choose_shown(&mut window, MSG_REGISTER_SUBTRACTS);
+    let subtracts = Some(Data::whole(DrawUse::SUBTRACT));
+    assert_eq!(held(&window, TUNE, DRAW_ROW, UNUSED_STEP), subtracts);
     assert!(window.session.prompt().is_none(), "the picker closes once chosen");
+}
+
+/// The first draw's row of notes, and the steps of the set's tune where the draw adds and where it is not used.
+const DRAW_ROW: &str = DRAW_NOTE_ROWS[0].1;
+const ADDS_STEP: usize = 0;
+const UNUSED_STEP: usize = 2;
+
+/// The window on a tune whose first draw adds, subtracts and is not used, its Roll shown with the box Draws open.
+fn on_draws_box() -> UiWindow {
+    let document = Document::new(read_set("pages/draw_uses.yml"), None);
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(PageAddress::pattern(TUNE)), "the tune's page opens");
+    down_into_drawing(&mut window, tabs::ROLL);
+    let visit = window.session.navigation.trail_mut().top_mut();
+    visit.cursor = Some(Focus::BoxButton(RowSection::Draws));
+    press(&mut window, &[SPACE_KEY]);
+    window
+}
+
+/// A choice of the dropdown open under a cell chosen by its words.
+fn choose_shown(window: &mut UiWindow, words: &str) {
+    let rows = cell_dropdown(window).expect("the picker is under the cell");
+    let place = rows.iter().position(|row| row.iter().any(|cell| cell == words));
+    let place = place.unwrap_or_else(|| panic!("{words} in {rows:?}"));
+    let (choices, _) = window.session.picker().expect("the picker is open");
+    let chosen = choices.keys[place].clone();
+    window.answer_prompt(Reply::Choice(chosen));
 }
 
 #[test]
 fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
-    let (mut window, name, step) = on_grid_note();
+    let (mut window, name, step) = on_velocity_box();
     let velocity = PatternRowWords::VELOCITY;
     click_step(&mut window, velocity, step, UiClickCount::Single);
     click_step(&mut window, velocity, step, UiClickCount::Double);
@@ -1351,77 +1353,42 @@ fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
 /// Two clicks on a row of choices leave its picker open under the cell, the second click let be.
 #[test]
 fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
-    let (mut window, _, step) = on_grid_note();
-    let accidental = PatternRowWords::ACCIDENTAL;
+    let mut window = on_draws_box();
     let before = set(&window);
-    click_step(&mut window, accidental, step, UiClickCount::Single);
-    click_step(&mut window, accidental, step, UiClickCount::Double);
+    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Single);
+    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Double);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    assert!(cell_dropdown(&window).is_some(), "the picker stands open under the cell");
+    assert!(cell_dropdown(&window).is_some(), "the picker is open under the cell");
 }
 
 /// OK in the picker of a row that the step does not use, on the choice it opened on, leaves the set as it was, so that
 /// the next undo takes back the edit made before.
 #[test]
 fn ok_with_nothing_changed_in_a_rows_picker_leaves_the_last_edit_to_undo() {
-    let (mut window, _, step) = on_grid_note();
+    let mut window = on_draws_box();
     let before = set(&window);
-    click_step(&mut window, PatternRowWords::GLIDE, step, UiClickCount::Single);
+    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Single);
+    choose_shown(&mut window, MSG_REGISTER_SUBTRACTS);
     let edited = set(&window);
-    assert_ne!(edited, before, "the glide is turned");
-    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
+    assert_ne!(edited, before, "the draw subtracts");
+    click_step(&mut window, DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
     assert!(window.session.picker().is_some(), "the picker opens");
-    press(&mut window, &[DOWN_KEY, Key::Up, ENTER_KEY]);
+    press(&mut window, &[Key::Down, Key::Up, Key::Enter]);
     assert!(window.session.prompt().is_none(), "the picker is answered");
     assert_eq!(set(&window), edited);
     window.session.step_history(HistoryDirection::Undo);
-    assert_eq!(set(&window), before, "one undo takes back the glide");
-}
-
-/// One click on a chord's row only moves the cursor, and two open the Chord dialog, as before (3373 B leaves it).
-#[test]
-fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_dialog() {
-    let (mut window, _, step) = on_grid_note();
-    let chord = PatternRowWords::CHORD;
-    let before = set(&window);
-    click_step(&mut window, chord, step, UiClickCount::Single);
-    assert_eq!(cursor_row(&window), (RowName::Row(chord), step), "the cursor moves there");
-    assert!(!window.has_subwindow(), "one click opens nothing");
-    click_step(&mut window, chord, step, UiClickCount::Double);
-    assert!(matches!(window.session.dialog(), Some(OpenDialog::Chord(_))), "the Chord dialog");
-    assert_eq!(set(&window), before, "nothing changes");
-}
-
-/// A gate answered in its box longer than the longest gate takes the longest, with no refusal; one of none is refused.
-#[test]
-fn a_gate_answered_longer_than_the_longest_takes_the_longest() {
-    let (mut window, name, step) = on_grid_note();
-    let gate = PatternRowWords::GATE;
-    let ask = |window: &mut UiWindow, answered: &str| {
-        click_step(window, gate, step, UiClickCount::Single);
-        click_step(window, gate, step, UiClickCount::Double);
-        type_and_answer(window, answered);
-    };
-    ask(&mut window, &(MAX_GATE + 1).to_string());
-    assert!(!window.session.status().is_refusal, "a gate too long shows no refusal");
-    let longest = Data::whole(MAX_GATE);
-    assert_eq!(held(&window, &name, gate, step), Some(longest.clone()));
-    ask(&mut window, &0.to_string());
-    assert!(window.session.status().is_refusal, "a gate of none is refused");
-    assert_eq!(held(&window, &name, gate, step), Some(longest), "the gate stays");
+    assert_eq!(set(&window), before, "one undo takes back the choice made before");
 }
 
 #[test]
 fn a_secondary_click_on_a_cell_clears_it_as_bksp_does() {
-    let (mut window, name, step) = on_grid_note();
+    let (mut window, name, step) = on_velocity_box();
     let velocity = PatternRowWords::VELOCITY;
     click_step(&mut window, velocity, step, UiClickCount::Single);
     let more = Key::Character(']');
     press(&mut window, &[more]);
     assert!(held(&window, &name, velocity, step).is_some(), "a velocity to clear");
-    let mut by_key = on_grid_note().0;
-    by_key.session.navigation.trail_mut().top_mut().pattern =
-        window.session.navigation.trail().top().pattern.clone();
+    let mut by_key = by_keys_on(&window);
     press(&mut by_key, &[more, Key::Backspace]);
     let (target, cell) = step_cell(&mut window, velocity, step);
     window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
@@ -1429,64 +1396,10 @@ fn a_secondary_click_on_a_cell_clears_it_as_bksp_does() {
     assert_eq!(set(&window), set(&by_key), "as Bksp does");
 }
 
-/// The count of lines of the Degree gauge the page draws, its top line the highest degree.
-fn gauge_lines(window: &UiWindow) -> i64 {
-    let document = &window.session.document;
-    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
-    shown.page(document).rows().gauge_rows() as i64
-}
-
-/// A click at a height of the Degree gauge puts the step's note at the degree there, on a step with a note or without
-/// one, one undo step each (2571 A).
-#[test]
-fn a_click_on_the_degree_gauge_sets_the_degree_at_its_height() {
-    let (mut window, name, step) = on_grid_note();
-    let degree = PatternRowWords::DEGREE;
-    let clicked = 3;
-    assert_ne!(held(&window, &name, degree, step), Some(Data::whole(clicked)));
-    let rest = {
-        let document = &window.session.document;
-        let top = window.session.navigation.trail().top();
-        let shown = shown_pattern(document, top).expect("a page");
-        let page = shown.page(document);
-        (0..page.step_count()).find(|each| !page.rows().is_note(*each)).expect("a step resting")
-    };
-    for at in [step, rest] {
-        let steps = window.session.document.undo_step_count();
-        let (target, cell) = gauge_cell(&mut window, degree, at, Some(clicked));
-        window.perform(pressed(target, cell, UiClickCount::Single));
-        window.perform(dragged(target, UiDragPhase::End, cell));
-        assert_eq!(held(&window, &name, degree, at), Some(Data::whole(clicked)));
-        assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-    }
-}
-
-/// A drag up and down from a press on the Degree gauge puts the step's note at the degree under the pointer, past the
-/// gauge's top holding at its highest degree, the whole drag one undo step (2571 A).
-#[test]
-fn a_drag_along_the_degree_gauge_sets_the_degree_under_the_pointer() {
-    let (mut window, name, step) = on_grid_note();
-    let degree = PatternRowWords::DEGREE;
-    let (pressed_at, dragged_to) = (2, 5);
-    let steps = window.session.document.undo_step_count();
-    let (target, cell) = gauge_cell(&mut window, degree, step, Some(pressed_at));
-    window.perform(pressed(target, cell, UiClickCount::Single));
-    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(pressed_at)));
-    let (_, to) = gauge_cell(&mut window, degree, step, Some(dragged_to));
-    window.perform(dragged(target, UiDragPhase::Move, to));
-    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(dragged_to)));
-    let highest = gauge_lines(&window);
-    let (_, top) = gauge_cell(&mut window, degree, step, Some(highest));
-    let above = UiGridCell { line: top.line - 1, ..top };
-    window.perform(dragged(target, UiDragPhase::End, above));
-    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(highest)), "held at the top");
-    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-}
-
 /// The target and the character of a kit's cell on a row of its grid, on the step the cursor is on.
 fn kit_cell(window: &mut UiWindow, row: KitCursorRow) -> (UiTargetId, UiGridCell) {
     let step = window.session.navigation.trail().top().pattern.step();
-    cell_under(window, |_, at, _| at.kit == row && at.step == step)
+    cell_under(window, |_, at| at.cursor.kit == row && at.cursor.step == step)
 }
 
 /// The hit under a kit's cursor.

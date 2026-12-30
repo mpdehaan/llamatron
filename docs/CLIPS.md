@@ -111,8 +111,11 @@ ignored.
 A clip can play another track's notes with its own rhythm, such as a pad that
 follows the bass.
 
-1. In the pattern, turn on the Grab row for the steps that should grab.
-2. On the clip page, choose a track with Grab track.
+1. In the pattern, press `E` on each note that should grab, and turn on Grab in
+   the part Grab of [Edit note](PATTERNS.md#edit-note). On an empty step, `E`
+   puts a note there first.
+2. Choose the track to grab from with Grab track, on the clip page or in the part
+   Grab of a pattern opened from the clip.
 
 Each grab step plays the note that the other track started most recently. A
 step keeps its own note if the other track has not played yet. Grabs use the
@@ -121,8 +124,8 @@ arpeggio takes the arpeggio's notes.
 
 If the other track plays a chord, the step takes its root. If the step has a
 chord of its own, that chord is built on the grabbed note. When the bass plays
-D and the step's chord is `m7`, the step plays D, F, A and C. The chords `3`
-to `13` add notes from the clip's scale.
+D and the step's chord is minor seven, the step plays D, F, A and C. The chords
+named "from the scale" add notes from the clip's scale.
 
 A track can grab from a track that also grabs. Two tracks cannot grab from
 each other, and the clip page says which clips to change.

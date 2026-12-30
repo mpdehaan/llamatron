@@ -1,11 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The line of the moment playing, glowing, slid across by the lights: over a tab box's drawings of steps, one unbroken
-// line from the top of the first drawing's rows of steps to the foot of the last, crossing every section's heading and
-// every drawing between, placed on the tab box's own dots; another over the whole pattern drawn small, where a drawing
-// has it; and on Arrange, across the header of a scene that plays and
-// the picture of each clip that plays, a clip's once a pass, with a box filled for each pass of a clip of a set number.
+// The line of the moment playing, glowing, slid across by the lights: over a tab box's drawing of steps, one unbroken
+// line down its rows of notes, placed on the tab box's own dots; another over the whole pattern drawn small, where the
+// drawing has it; and on Arrange, across the header of a scene that plays and the picture of each clip that plays, a
+// clip's once a pass, with a box filled for each pass of a clip of a set number.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { UiLightId } from '../generated/descriptions';
@@ -42,8 +41,6 @@ export const OVERVIEW_PLAY_HEAD: UiDrawingPlayHead = {
   top: 'data-overview-play-head-top',
   bottom: 'data-overview-play-head-bottom',
 };
-/** The class of a section's heading, which the line crosses. */
-export const SECTION_HEADING_CLASS = 'section-heading';
 
 /** The pixels down from the box's top and across from its left a rectangle stands at, as the box scrolls with it. */
 function offsetIn(box: HTMLElement, rect: DOMRect) {
@@ -51,35 +48,25 @@ function offsetIn(box: HTMLElement, rect: DOMRect) {
   return { top: rect.top - outer.top + box.scrollTop, left: rect.left - outer.left + box.scrollLeft };
 }
 
-/** Places the line in its box: across, at the dots' left edge of the first drawing it crosses; down, from the first
- * drawing's first dot it can stand on to the lower of the last drawing's last such dot and the last heading's foot. */
+/** Places the line in its box: across, at the left edge of the drawing's dots; down, from the first dot of the drawing
+ * that it crosses to the last. */
 function placePlayHead(line: HTMLElement, playHead: UiDrawingPlayHead): void {
   const box = line.parentElement;
-  const layers = box ? [...box.querySelectorAll<SVGSVGElement>(`[${playHead.top}]`)] : [];
-  const first = layers.at(0);
-  const last = layers.at(-1);
-  if (!box || !first || !last) {
+  const layer = box?.querySelector<SVGSVGElement>(`[${playHead.top}]`);
+  if (!box || !layer) {
     return;
   }
-  const pixelsADot = (layer: SVGSVGElement) => layer.getBoundingClientRect().height / layer.viewBox.baseVal.height;
-  const dotAt = (layer: SVGSVGElement, attribute: string) => {
-    const at = offsetIn(box, layer.getBoundingClientRect());
-    return { ...at, top: at.top + Number(layer.getAttribute(attribute)) * pixelsADot(layer) };
-  };
-  const start = dotAt(first, playHead.top);
-  const headings = [...box.querySelectorAll<HTMLElement>(`.${SECTION_HEADING_CLASS}`)];
-  const feet = headings.map((heading) => {
-    const rect = heading.getBoundingClientRect();
-    return offsetIn(box, rect).top + rect.height;
-  });
-  const foot = Math.max(dotAt(last, playHead.bottom).top, ...feet);
-  line.style.top = `${start.top}px`;
-  line.style.left = `${start.left}px`;
-  line.style.height = `${foot - start.top}px`;
+  const shapes = layer.getBoundingClientRect();
+  const pixelsADot = shapes.height / layer.viewBox.baseVal.height;
+  const pixelsDown = (attribute: string) => Number(layer.getAttribute(attribute)) * pixelsADot;
+  const at = offsetIn(box, shapes);
+  line.style.top = `${at.top + pixelsDown(playHead.top)}px`;
+  line.style.left = `${at.left}px`;
+  line.style.height = `${pixelsDown(playHead.bottom) - pixelsDown(playHead.top)}px`;
 }
 
-/** The line, shown only while the lights place it; placed again after every drawing of the page, as a section opened
- * or closed or the glass's room changed moves what it crosses. */
+/** The line, shown only while the lights place it; placed again after every drawing of the page, as a box opened or
+ * closed under the notes or the glass's room changed moves what it crosses. */
 export function PlayHead({ over }: { over: UiDrawingPlayHead }) {
   const line = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

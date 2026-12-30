@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing following the play head while its Listen plays, as a person sees it on each drawing, the Roll,
-//! the Grid and the Kit, in a window narrow enough that the pattern's steps scroll (3565 A): the steps on screen follow
+//! A pattern's drawing following the play head while its Listen plays, as a person sees it on each drawing, the Roll
+//! and the Kit, in a window narrow enough that the pattern's steps scroll (3565 A): the steps on screen follow
 //! the play head, leaving the cursor off screen; there Left puts the cursor on the play head's step, or on the first
 //! step once the Listen has stopped, and Right brings the view back to the cursor; with the cursor on screen Left
 //! moves it as ever.
@@ -35,15 +35,9 @@ const FIRST_STEP: usize = 0;
 /// Each drawing of a pattern, by its tab, on a window narrowed, the cursor in the drawing on the tests' step, what
 /// plays there run on a test's clock that stands still until the test moves it on, so that every run shows the same.
 fn every_drawing() -> Vec<(TabName, UiDescriptionReader, TestClock)> {
-    let melodic = melodic_pattern(&wizard_song());
-    let on_tab = |tab: TabName| {
-        let mut window = on_pattern(&melodic);
-        down_into_drawing(&mut window, tab);
-        window
-    };
-    let windows =
-        [(tabs::ROLL, on_tab(tabs::ROLL)), (tabs::GRID, on_tab(tabs::GRID)), (tabs::KIT, on_kit())];
-    windows
+    let mut roll = on_pattern(&melodic_pattern(&wizard_song()));
+    down_into_drawing(&mut roll, tabs::ROLL);
+    [(tabs::ROLL, roll), (tabs::KIT, on_kit())]
         .into_iter()
         .map(|(tab, mut window)| {
             window.perform(UiUserInput::Room(NARROW));

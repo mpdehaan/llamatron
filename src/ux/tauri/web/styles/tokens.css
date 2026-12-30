@@ -158,6 +158,8 @@
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --hover-fill: color-mix(in srgb, white 35%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
+  /* What fills a chosen key of a keyboard, halfway between the glass and the ink. */
+  --chosen-key-fill: color-mix(in srgb, var(--glass-ink) 45%, var(--glass-backlight));
   /* A toggle switch: its width and its height, and the gap between its outline and its knob; and the first two on an
      instrument's panel, whose rows are lower on a small glass. */
   --toggle-width: round(calc(30px * var(--glass-scale)), 1px);

@@ -156,7 +156,7 @@ fn session_at(case: &StepCase) -> SetSession {
         Ok(set.transpose()?)
     });
     assert!(put.is_ok_and(|set| set.is_some()), "the kit's pattern takes the hit");
-    session.navigation.trail_mut().top_mut().pattern.keep_velocity(case.page_velocity);
+    session.navigation.trail_mut().top_mut().pattern.store_velocity(case.page_velocity);
     session
 }
 

@@ -5,12 +5,15 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::Renames;
+use llamatron_model::addresses::note_ref::NoteRef;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
     ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
 };
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -21,8 +24,9 @@ use crate::navigation::focus::Focus;
 /// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
 /// that opens it, a scene's by its id, a clip's by its track's and scene's ids; the set's page; the global settings';
 /// the page of a row of one of the sidebar's lists, by the list's mode and the row's name; the page a setting is edited
-/// on of its own, by the setting; one tab of what another page shows, by its name, in a window over that page; and, for
-/// the speed harness alone, the stress table.
+/// on of its own, by the setting; one tab of what another page shows, by its name, in a window over that page; a note of
+/// a pattern, in a window over the pattern's page, with the kind of track the pattern plays on; and, for the speed
+/// harness alone, the stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -34,6 +38,7 @@ pub enum PageAddress {
     Item { mode: SidebarMode, name: String },
     OwnEditor(EditedSetting),
     Window { over: Box<PageAddress>, tab: TabName },
+    Note { note: NoteRef, kind: TrackType },
     StressTable,
 }
 
@@ -61,6 +66,7 @@ impl PageAddress {
             PageAddress::Arrange | PageAddress::StressTable => None,
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Global => Some(PageObject::Global),
+            PageAddress::Note { note, .. } => Some(PageObject::Note(note.clone())),
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::Window { over, tab } => {
                 Some(PageObject::Window { of: Box::new(over.page_object(scope)?), name: *tab })
@@ -78,10 +84,11 @@ impl PageAddress {
     }
 
     /// The page on the glass: a window's, the page it is over; any other, itself.
-    pub fn on_glass(&self) -> &PageAddress {
+    pub fn on_glass(&self) -> PageAddress {
         match self {
             PageAddress::Window { over, .. } => over.on_glass(),
-            _ => self,
+            PageAddress::Note { note, .. } => PageAddress::pattern(&note.pattern),
+            _ => self.clone(),
         }
     }
 
@@ -164,6 +171,9 @@ impl PageAddress {
                 }
             }
             PageAddress::Window { over, .. } => over.follow_renames(renames),
+            PageAddress::Note { note, .. } => {
+                renames.follow(&mut note.pattern, SetSectionWords::PATTERNS);
+            }
             _ => {}
         }
     }

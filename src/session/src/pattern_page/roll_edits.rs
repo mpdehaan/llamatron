@@ -10,7 +10,7 @@ use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 
-use crate::pattern_page::{PatternPage, PatternShown};
+use crate::pattern_page::{CursorGrid, PatternPage};
 
 /// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
 /// step at another pitch, by its right edge, so that it ends elsewhere, or from an empty cell, which draws it from there
@@ -45,7 +45,7 @@ impl PatternPage<'_> {
     /// cursor is on, the one it starts on; else the cursor's own.
     pub fn stepped_cell(&self) -> PatternCursor {
         let cursor = self.view.cursor();
-        if self.shown() != PatternShown::PianoRoll {
+        if self.cursor_grid() != CursorGrid::Roll {
             return cursor;
         }
         self.note_place().note_under_cursor.map_or(cursor, |step| {

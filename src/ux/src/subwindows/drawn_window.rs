@@ -1,25 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The drawn windows of settings, a pattern's step's Chord and Keyswitch windows and an instrument's Keyswitch Map, each
-//! drawn on the glass with its cursor marked and a fly-out laid over it where one is open; and the place of its drawing
-//! under the pointer.
+//! A window of settings that contains a drawing, with its cursor marked, and a fly-out laid over the drawing where one is
+//! open.
 
 use llamatron_drawing::drawn::{Drawing, DOTS_ACROSS};
 use llamatron_drawing::pattern_grid::{frame, outline};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
-use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::chord::chord_spot;
-use crate::subwindows::keyswitch::keyswitch_spot;
-use crate::subwindows::keyswitch_map::keyswitch_map_spot;
-use crate::window::input::{UiClickCount, UiPointerPress};
-use crate::window::targets::{UiTargetId, UiTargetRange};
+use crate::window::targets::UiTargetId;
 
 /// How far a fly-out stands right of its dialog's drawing, as the text UI places it.
 pub const FLYOUT_SHIFT: usize = 2;
@@ -100,32 +94,4 @@ pub fn drawing_window(
         ..UiDetailsDescription::default()
     };
     UiSubwindowDescription::settings_window(name, UiPageDescription::Details(Box::new(page)))
-}
-
-/// The place of a pattern's step dialog under the pointer, on its drawing: a row of the Chord dialog or of its fly-out,
-/// a slot of the Keyswitch dialog, the Keyswitch Map's place, else the drawing; none off its drawing. The second click of
-/// a double click lands on the drawing alone, so that a double click flips a tension or a slot once (2554), except on
-/// the Keyswitch Map, where it opens the cell its first click stood on.
-pub fn step_dialog_spot(dialog: &OpenDialog, press: &UiPointerPress) -> Option<DialogSpot> {
-    let range = match dialog {
-        OpenDialog::Chord(_) => UiTargetRange::ChordDrawing,
-        OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_) => UiTargetRange::KeyswitchDrawing,
-        OpenDialog::Help(_)
-        | OpenDialog::Notice(_)
-        | OpenDialog::Settings(_)
-        | OpenDialog::Progress(_)
-        | OpenDialog::Files(_)
-        | OpenDialog::Songs(_) => return None,
-    };
-    if press.target != UiTargetId(range.first()) {
-        return None;
-    }
-    let single = press.cell.filter(|_| press.clicks == UiClickCount::Single);
-    let spot = match (dialog, single) {
-        (OpenDialog::KeyswitchMap(map), _) => keyswitch_map_spot(map, press),
-        (OpenDialog::Chord(chord), Some(cell)) => chord_spot(chord, cell),
-        (OpenDialog::Keyswitch(_), Some(cell)) => keyswitch_spot(cell),
-        _ => None,
-    };
-    Some(spot.unwrap_or(DialogSpot::Drawing))
 }

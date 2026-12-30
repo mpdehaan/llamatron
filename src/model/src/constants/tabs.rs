@@ -9,8 +9,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::labels;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_GRID_TAB, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS, MSG_WINDOW_KIT_TAB,
-    MSG_WINDOW_ROLL_TAB,
+    MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
 };
 
 use crate::objects::generators::{accompaniment, arp, chords, phrasing, timing};
@@ -56,10 +55,25 @@ pub const PHRASING: TabName =
     TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
-/// The tabs of a pattern's page that draw it, before its own Details.
+/// The tab of a pattern's page that draws it, before its own Details: a kit's, and any other pattern's.
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
-pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Icon::Grid);
+
+/// The tabs of the window of a note, in their order.
+pub const NOTE_CHORD: TabName =
+    TabName::new("note_chord", labels::MSG_CHORD_SECTION_NAME).with_icon(Icon::Layers);
+pub const NOTE_VELOCITY: TabName =
+    TabName::new("note_velocity", labels::MSG_VELOCITY_SECTION_NAME).with_icon(Icon::Gauge);
+pub const NOTE_TIMING: TabName =
+    TabName::new("note_timing", labels::MSG_TIMING_SECTION_NAME).with_icon(Icon::Clock);
+pub const NOTE_KEYSWITCH: TabName =
+    TabName::new("note_keyswitch", labels::MSG_KEYSWITCH_SECTION_NAME).with_icon(Icon::Key);
+pub const NOTE_CCS: TabName =
+    TabName::new("note_ccs", labels::MSG_CCS_SECTION_NAME).with_icon(Icon::ChartLine);
+pub const NOTE_DRAWS: TabName =
+    TabName::new("note_draws", labels::MSG_DRAWS_SECTION_NAME).with_icon(Icon::Dice);
+pub const NOTE_GRAB: TabName =
+    TabName::new("note_grab", labels::MSG_GRAB_SECTION_NAME).with_icon(Icon::Hand);
 
 /// The one tab a scale's page places its settings on, and the one a draw's does.
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);

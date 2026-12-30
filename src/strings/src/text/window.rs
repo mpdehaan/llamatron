@@ -105,16 +105,11 @@ impl ActionTitle {
     pub const CELL_LENGTH: &'static str = "Cell length";
     pub const READY_MADE_BAR: &'static str = "Ready-made bar";
     pub const HEAR_VOICE: &'static str = "Hear voice";
-    pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";
     pub const MANIPULATE: &'static str = "Manipulate";
     pub const LOAD_OVER: &'static str = "Load over";
-    pub const CHORD: &'static str = "Chord";
-    pub const KEYSWITCH: &'static str = "Keyswitch";
-    pub const GRAB: &'static str = "Grab";
     pub const SPLIT: &'static str = "Split";
     pub const SHARP_OR_FLAT: &'static str = "sharp/flat";
-    pub const ENTRY_SIZE: &'static str = "Entry size";
     pub const ADJUST: &'static str = "adjust";
     pub const CLEAR: &'static str = "clear";
     pub const GROUP: &'static str = "Group";
@@ -155,10 +150,9 @@ pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The tabs of a pattern's page before its Details, each where it applies: a kit's grid, the piano roll and the steps.
+/// The tab of a pattern's page before its Details: a kit's grid, or the piano roll.
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
-pub const MSG_WINDOW_GRID_TAB: &str = "Grid";
 /// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.
 pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
 pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";

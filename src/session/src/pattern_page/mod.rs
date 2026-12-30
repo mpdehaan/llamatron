@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page as every front end holds it while it is open: the view shown, its cursors and its sections open,
-//! read with the pattern from the set.
+//! A pattern's page as every front end shows it while it is open: its cursors, the grid the cursor is in and the box
+//! open under the notes, read with the pattern from the set.
 
 pub mod grids;
 pub mod kit;
@@ -12,16 +12,15 @@ pub mod roll_edits;
 #[cfg(test)]
 mod rows_tests;
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use llamatron_document::Document;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::addresses::note_ref::NotePosition;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, MovedView, PatternCursor};
-use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
+use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
 
 use crate::pattern_page::roll_behind::RollBehind;
@@ -29,38 +28,36 @@ use crate::pattern_page::roll_behind::RollBehind;
 /// The velocity of the first hit that a person puts in a kit's grid.
 const STARTING_VELOCITY: i64 = 100;
 
-/// The sections of the steps open as the program starts.
-const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
-
 /// What a pattern's page stores while it is open: its cursor, the part of the pattern a person moved the view to, the
-/// velocity the next hit a person puts in a kit's grid starts at, the kit's voice a hit was last put on, the sections of the steps that are open, which of its views a
-/// melodic pattern shows, the pitches of the piano roll's rows as the button went down on it, until it is let go, so
-/// that no row comes or goes under the pointer, none while it is not pressed; and what the roll shows behind its notes.
+/// velocity the next hit a person puts in a kit's grid starts at, the kit's voice a hit was last put on, the section
+/// whose box is open under the piano roll and whether the cursor is in it, the pitches of the piano roll's rows as the
+/// button went down on it, until it is let go, so that no row comes or goes under the pointer, none while it is not
+/// pressed; and what the roll shows behind its notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
     moved: MovedView,
     velocity: i64,
     put_voice: Option<usize>,
-    open: BTreeSet<RowSection>,
-    melodic: MelodicView,
+    open_box: Option<RowSection>,
+    is_in_box: bool,
     fixed_rows: Option<Vec<i64>>,
     behind: Arc<RollBehind>,
 }
 
-/// The view a melodic pattern shows: its piano roll, or its steps.
+/// The grid of a pattern's page that its cursor is in: the piano roll, the box open under it, or a kit's grid.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MelodicView {
-    PianoRoll,
-    Steps,
+pub enum CursorGrid {
+    Roll,
+    Box(RowSection),
+    Kit,
 }
 
-/// The view a pattern's page shows: a kit pattern's grid, else the melodic view chosen.
+/// A cell of a pattern's page: the cursor on it, and whether it is in the box open under the piano roll.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PatternShown {
-    Steps,
-    PianoRoll,
-    KitGrid,
+pub struct CellPlace {
+    pub cursor: PatternCursor,
+    pub is_in_box: bool,
 }
 
 impl Default for PatternView {
@@ -70,8 +67,8 @@ impl Default for PatternView {
             moved: MovedView::default(),
             velocity: STARTING_VELOCITY,
             put_voice: None,
-            open: BTreeSet::from(OPEN_AT_START),
-            melodic: MelodicView::PianoRoll,
+            open_box: None,
+            is_in_box: false,
             fixed_rows: None,
             behind: Arc::default(),
         }
@@ -89,7 +86,7 @@ impl PatternView {
         self.cursor.step
     }
 
-    /// The steps' row under the cursor, by its place among the rows reachable.
+    /// The row under the cursor in the box open under the notes, by its place among the box's rows.
     pub fn row(&self) -> usize {
         self.cursor.row
     }
@@ -152,8 +149,8 @@ impl PatternView {
         self.behind = behind;
     }
 
-    /// Keep a velocity stepped to for the next hit put in.
-    pub fn keep_velocity(&mut self, velocity: i64) {
+    /// Store a velocity stepped to for the next hit put in.
+    pub fn store_velocity(&mut self, velocity: i64) {
         self.velocity = velocity;
     }
 
@@ -173,24 +170,31 @@ impl PatternView {
         }
     }
 
-    /// The sections of the steps open.
-    pub fn open_sections(&self) -> &BTreeSet<RowSection> {
-        &self.open
-    }
-
     /// Put the cursor on a step.
     pub fn go_to_step(&mut self, step: usize) {
         self.go_to(PatternCursor { step, ..self.cursor });
     }
 
-    /// Put the steps' cursor on their first row.
-    pub fn go_to_top(&mut self) {
-        self.go_to(PatternCursor { row: 0, ..self.cursor });
-    }
-
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
     pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
         self.go_to(PatternCursor { pitch, ..self.cursor });
+    }
+
+    /// Put the cursor in the piano roll, on the pitch it was on.
+    fn go_to_roll(&mut self) {
+        self.is_in_box = false;
+    }
+
+    /// Put the cursor in the box open under the piano roll, on its first row.
+    fn go_to_box(&mut self) {
+        self.is_in_box = true;
+        self.go_to(PatternCursor { row: 0, ..self.cursor });
+    }
+
+    /// Put the cursor on a cell of the page.
+    fn go_to_cell(&mut self, cell: CellPlace) {
+        self.is_in_box = cell.is_in_box;
+        self.go_to(cell.cursor);
     }
 
     /// The pitches of the piano roll's rows while the button is down on it; none while it is not.
@@ -207,29 +211,6 @@ impl PatternView {
     pub(crate) fn free_rows(&mut self) {
         self.fixed_rows = None;
     }
-
-    /// Open a section of the steps, or close it where it is open.
-    fn open_or_close(&mut self, section: RowSection) {
-        if !self.open.remove(&section) {
-            self.open.insert(section);
-        }
-    }
-
-    /// The view a pattern's page shows: a kit's grid on a kit's pattern, else the piano roll or the steps, as chosen.
-    pub fn shown(&self, document: &Document, name: &str) -> PatternShown {
-        match document.setlist().pattern_type(name) {
-            Some(TrackType::Kit) => PatternShown::KitGrid,
-            Some(TrackType::Normal | TrackType::Drum) if self.melodic == MelodicView::PianoRoll => {
-                PatternShown::PianoRoll
-            }
-            _ => PatternShown::Steps,
-        }
-    }
-
-    /// The view showing a melodic pattern's piano roll or its steps, as a front end with a tab for each chooses.
-    pub fn showing(&self, melodic: MelodicView) -> PatternView {
-        PatternView { melodic, ..self.clone() }
-    }
 }
 
 /// A pattern's page read from the set: the pattern by name, its view, and the track whose clip opened it, where one did.
@@ -242,19 +223,6 @@ pub struct PatternPage<'a> {
 }
 
 impl<'a> PatternPage<'a> {
-    /// The view once a section of the steps is opened, or closed where it is open, with the cursor's row at the
-    /// section's heading, so that the next key acts there and never on the row the cursor was on before.
-    pub fn with_section_switched(&self, section: RowSection) -> PatternView {
-        let mut view = self.view.clone();
-        view.open_or_close(section);
-        let rows = PatternPage { view: &view, ..*self }.rows().reachable_rows();
-        let is_heading = |row: &RowName| *row == RowName::Section(section.word());
-        if let Some(heading) = rows.iter().position(is_heading) {
-            view.cursor.row = heading;
-        }
-        view
-    }
-
     /// The pattern; none where the set no longer has it, before the page closes on it.
     pub fn pattern(&self) -> Option<&'a Pattern> {
         self.document.setlist().pattern(self.name)
@@ -267,22 +235,47 @@ impl<'a> PatternPage<'a> {
             .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
-    /// The cursor's step, held to the pattern's last.
+    /// The cursor's step, limited to the pattern's last.
     pub fn cursor_step(&self) -> usize {
         self.view.step().min(self.step_count().saturating_sub(1))
     }
 
-    pub fn shown(&self) -> PatternShown {
-        self.view.shown(self.document, self.name)
+    /// Whether the pattern is a kit's, shown as a grid of its voices.
+    pub fn is_kit(&self) -> bool {
+        self.document.setlist().pattern_type(self.name) == Some(TrackType::Kit)
     }
 
-    /// The rows of the steps view, read from the pattern.
+    /// The section whose box is open under the piano roll; none where none is, or where the pattern has no row in it.
+    pub fn open_box(&self) -> Option<RowSection> {
+        let section = self.view.open_box.filter(|_| !self.is_kit())?;
+        self.rows().boxed_sections().contains(&section).then_some(section)
+    }
+
+    /// The view with a section's box open under the piano roll in place of the one there, or closed where it is the one
+    /// open.
+    pub fn with_box_switched(&self, section: RowSection) -> PatternView {
+        let mut view = self.view.clone();
+        view.open_box = Some(section).filter(|section| self.open_box() != Some(*section));
+        view.go_to_roll();
+        view
+    }
+
+    /// The grid the cursor is in.
+    pub fn cursor_grid(&self) -> CursorGrid {
+        if self.is_kit() {
+            return CursorGrid::Kit;
+        }
+        let open = self.open_box().filter(|_| self.view.is_in_box);
+        open.map_or(CursorGrid::Roll, CursorGrid::Box)
+    }
+
+    /// The rows of the settings of the pattern's steps, read from the pattern.
     #[expect(
         clippy::expect_used,
         reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
     )]
     pub fn rows(&self) -> PatternRows<'a> {
-        PatternRows::new(self.document.scope(), (self.name, None), &self.view.open)
+        PatternRows::new(self.document.scope(), (self.name, self.opened_track))
             .expect("the page's pattern is in the set")
     }
 
@@ -291,10 +284,13 @@ impl<'a> PatternPage<'a> {
         self.step_count() > 1
     }
 
-    /// Whether the steps' cursor is on a drum's notes, which a note's letter writes.
-    pub fn is_on_drum_notes(&self) -> bool {
-        let rows = self.rows();
-        let (_, cursor) = rows.reachable_row(self.view.row());
-        rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE)
+    /// Where the note under the cursor is in the pattern: a kit's hit on the cursor's cell; else the note the cursor is
+    /// on, or the one that sounds at its step; none where there is none.
+    pub fn note_position(&self) -> Option<NotePosition> {
+        if self.is_kit() {
+            let place = self.kit_place();
+            return self.hit().map(|_| NotePosition::Hit { sound: place.sound, step: place.step });
+        }
+        self.note_place().covering.map(NotePosition::Step)
     }
 }

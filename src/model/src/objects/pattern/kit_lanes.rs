@@ -4,7 +4,7 @@
 //! The lanes under a kit pattern's grid, each a value of the hits of one voice.
 
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_strings::{labels, marks, messages, shown};
+use llamatron_strings::{marks, messages, shown};
 
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
@@ -26,12 +26,12 @@ impl KitLane {
         LANES.iter().position(|lane| *lane == self).unwrap_or(0)
     }
 
-    pub fn label(self) -> String {
-        match self {
-            KitLane::Velocity => row_label(PatternRowWords::VELOCITY).to_string(),
-            KitLane::Accent => row_label(PatternRowWords::ACCENT).to_string(),
-            KitLane::Chance => labels::MSG_CHANCE_LANE.to_string(),
-        }
+    pub fn label(self) -> &'static str {
+        row_label(match self {
+            KitLane::Velocity => PatternRowWords::VELOCITY,
+            KitLane::Accent => PatternRowWords::ACCENT,
+            KitLane::Chance => PatternRowWords::PROBABILITY,
+        })
     }
 
     pub fn title(self) -> &'static str {

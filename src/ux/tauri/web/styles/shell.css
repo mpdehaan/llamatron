@@ -297,10 +297,12 @@ body {
   resize: none;
 }
 
-/* A page's own buttons under its tab box, lined up with its boxes' left edge: a blank line below what the page shows and
-   one above the legend. */
+/* The buttons under a page's tab box, lined up with its boxes' left edge: a blank line below what the page shows and one
+   above the legend; the page's own at the right end where those of a pattern's boxes are before them. */
 .page-buttons {
+  display: flex;
   flex-shrink: 0;
+  justify-content: space-between;
   margin-block: var(--glass-line);
 }
 

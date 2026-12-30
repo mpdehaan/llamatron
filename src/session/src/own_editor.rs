@@ -19,9 +19,6 @@ use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress
 use crate::pattern_page::grids::{row_act, row_click_act};
 use crate::set_session::SetSession;
 
-/// Whether an editor's row is a drum's, whose keys put its notes: never, so that its keys are a switch row's or a
-/// number row's.
-const IS_DRUM: bool = false;
 /// The one line of cells of an editor's row, and how many there are.
 const ROW_LINE: usize = 0;
 const LINE_COUNT: usize = 1;
@@ -126,13 +123,13 @@ impl Grid for EditorCells<'_> {
     /// Space and ENTER flip a switch or a cell's accent; ENTER asks a number in a box; `[` and `]` step a number or a
     /// cell's stroke, a digit types a number and `Bksp` blanks it.
     fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {
-        self.edit_of(row_act(self.kind(), IS_DRUM, key), key, typed)
+        self.edit_of(row_act(self.kind(), key), key, typed)
     }
 
     /// A click on a step, wherever the cursor was, does what it does on a pattern's row of the same kind: it flips a
     /// switch or a cell's accent; two clicks ask a number in a box.
     fn click(&self, click: CellClick) -> Option<EditorAct> {
-        self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
+        self.edit_of(row_click_act(self.kind(), click), Key::Escape, "")
     }
 
     /// A press or a drag at a level of a gauge sets the step's number to the level (2572 A).

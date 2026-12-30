@@ -18,30 +18,22 @@ use crate::commands::outcome::{Outcome, Status};
 use crate::file::constants::file_format::{PatternRowWords, INTERVAL_CHORDS};
 use crate::fundamentals::chord_text::{key_degree, ChordScale};
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
-use crate::objects::pattern::note_edits::{note_sizes, NoteSizes};
+use crate::objects::pattern::note_edits::note_sizes;
 use crate::objects::pattern::notes::{self, NoteSpan, StepNote};
 use crate::objects::pattern::{Pattern, MAX_STEPS};
 use crate::objects::setlist::shown::drum_key;
 
-/// Keys played together, by their MIDI note numbers, to be written at a step of a pattern in a scale, in the rows view
-/// on the step alone, on the piano roll as a note of the Entry size.
+/// Keys played together, by their MIDI note numbers, to be written at a step of a pattern in a scale as a note of the
+/// Entry size.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayedKeys {
     pub name: String,
     pub step: usize,
     pub keys: Vec<i64>,
     pub scale: Option<ChordScale>,
-    pub span: PlayedSpan,
-    /// Whether the pattern grows past its last step to hold the step after the note, as continuous step recording
+    /// Whether the pattern grows past its last step to contain the step after the note, as continuous step recording
     /// moves onto it.
     pub grows: bool,
-}
-
-/// How long a played note is written: as the step it is written on already holds it, or as a note of the Entry size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlayedSpan {
-    Step,
-    Entry,
 }
 
 /// A chord keys make: the note number of its root as it is voiced up from the lowest key, its symbol, and how many of
@@ -78,10 +70,14 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
         return Ok(Outcome::default());
     };
     let grown = match played.grows {
-        true => grow(pattern, played.step + steps_written(played.span, &sizes))?,
+        true => {
+            let written = notes::round_down_to_steps(sizes.entry, sizes.step);
+            grow(pattern, played.step + written)?
+        }
         false => None,
     };
-    write_note(pattern, played, note, &sizes)?;
+    let span = NoteSpan { step: played.step, length: sizes.entry, step_size: sizes.step };
+    notes::draw_note(pattern, note, &span)?;
     let symbol = chord.as_ref().map(|chord| Data::text(chord.symbol));
     let inversion = chord.map(|chord| chord.inversion).filter(|inversion| *inversion != 0);
     pattern.set_value(PatternRowWords::CHORD, played.step, symbol)?;
@@ -89,16 +85,7 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
     Ok(Outcome { status: status.or(grown), ..Outcome::default() })
 }
 
-/// The steps a played note is written over: one in the rows view, the Entry size's on the piano roll, as a note put
-/// there takes them.
-fn steps_written(span: PlayedSpan, sizes: &NoteSizes) -> usize {
-    match span {
-        PlayedSpan::Step => 1,
-        PlayedSpan::Entry => notes::round_down_to_steps(sizes.entry, sizes.step),
-    }
-}
-
-/// The pattern grown so that it holds a step, the one after a note written; held to the most steps a pattern has,
+/// The pattern grown so that it contains a step, the one after a note written; limited to the most steps a pattern has,
 /// saying so where it reaches them (3496 A).
 fn grow(pattern: &mut Pattern, step: usize) -> Result<Option<Status>, Refused> {
     let wanted = step as i128 + 1;
@@ -110,25 +97,7 @@ fn grow(pattern: &mut Pattern, step: usize) -> Result<Option<Status>, Refused> {
     Ok((wanted > i128::from(MAX_STEPS)).then_some(Status::Told(said)))
 }
 
-/// The note written at the step: its Degree, Accidental and Octave alone in the rows view; on the piano roll a note of
-/// the Entry size, as a note put there is.
-fn write_note(
-    pattern: &mut Pattern,
-    played: &PlayedKeys,
-    note: StepNote,
-    sizes: &NoteSizes,
-) -> Result<(), Refused> {
-    let step = played.step;
-    if played.span == PlayedSpan::Entry {
-        let span = NoteSpan { step, length: sizes.entry, step_size: sizes.step };
-        return notes::draw_note(pattern, note, &span);
-    }
-    pattern.set_value(PatternRowWords::DEGREE, step, Some(note.degree))?;
-    pattern.set_value(PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
-    Ok(pattern.set_value(PatternRowWords::ACCIDENTAL, step, note.accidental.map(Data::text))?)
-}
-
-/// The note a step holds to sound a key in a scale; none for a key no degree is a half step from.
+/// The note a step has to sound a key in a scale; none for a key no degree is a half step from.
 fn step_note(scale: Option<&ChordScale>, key: i64) -> Option<StepNote> {
     let (degree, octave, sign) = key_degree(scale, key)?;
     Some(StepNote { degree: Data::whole(degree), octave, accidental: sign.map(ClosedSet::word) })

@@ -25,8 +25,7 @@ use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::manipulation_table::MANIPULATIONS;
 use llamatron_model::objects::pattern::note_edits::{
-    NotePlace, ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE,
-    SPLIT_NOTE,
+    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
 };
 use llamatron_model::objects::pattern::notes::{has_sound, note_span, note_steps, value, StepNote};
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
@@ -127,7 +126,7 @@ fn place_puts_a_note_where_none_is_and_takes_away_the_one_there() {
 #[test]
 fn every_edit_of_the_note_under_the_cursor_is_refused_off_a_note() {
     let rest = 3;
-    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &SHARP_OR_FLAT, &GRAB_NOTE] {
+    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &SHARP_OR_FLAT] {
         let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
         let refused = apply(&mut set, operation, note_at(rest, None), Vec::new());
         assert!(refused.is_err(), "{:?} is refused off a note", operation.title);
@@ -335,7 +334,7 @@ const SPLIT_STEP: usize = 1;
 /// Some rows of a step of the test's pattern written.
 fn write_rows(set: &mut Setlist, step: usize, rows: Vec<(&str, Data)>) -> Result<(), Refused> {
     let writes = rows.into_iter().map(|(row, value)| (row.to_string(), Some(value))).collect();
-    let rows = StepRows { writes, ..StepRows::default() };
+    let rows = StepRows { writes };
     let target = Target::Step(StepWrite { name: PATTERN.to_string(), step, rows });
     apply(set, &WRITE_STEP, target, Vec::new()).map(drop)
 }
@@ -347,7 +346,7 @@ fn notes_shown(set: &Setlist) -> Option<Vec<(usize, usize)>> {
     Some(note_steps(pattern).into_iter().map(span).collect())
 }
 
-/// A chord with a value on many rows, as a person builds it on the Grid.
+/// A chord with a value on many rows, as a person builds it in the window of its note.
 fn chord_rows() -> Vec<(&'static str, Data)> {
     let (inversion, chance, ratchet) = (1, 50, 2);
     vec![

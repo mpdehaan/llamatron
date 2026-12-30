@@ -13,12 +13,12 @@ use llamatron_model::objects::global::midi_input::{AUDITION_NOTES, MIDI_INPUT};
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, listened_instrument, ListenInstrument,
 };
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::keyboard::{KeyMessage, KeyMotion, KeyboardInput};
 use llamatron_playback::realtime::keys::SoundingKey;
 
 use crate::navigation::page_address::PageAddress;
-use crate::pattern_page::PatternShown;
 use crate::set_session::SetSession;
 
 /// The keyboard as the session holds it: where its keys go, the input opened, the keys held down and those pressed
@@ -124,12 +124,12 @@ impl SetSession {
         let scope = self.document.scope();
         let track = match visit.address.on_glass() {
             PageAddress::Item { mode: SidebarMode::Patterns, name } => {
-                let is_kit = visit.pattern.shown(&self.document, name) == PatternShown::KitGrid;
+                let is_kit = scope.setlist().pattern_type(&name) == Some(TrackType::Kit);
                 let auditions = self.document.global().get(&AUDITION_NOTES);
                 return (auditions && !is_kit)
-                    .then(|| listened_instrument(scope, name, visit.opened_track()));
+                    .then(|| listened_instrument(scope, &name, visit.opened_track()));
             }
-            PageAddress::Track { track, .. } | PageAddress::Clip { track, .. } => *track,
+            PageAddress::Track { track, .. } | PageAddress::Clip { track, .. } => track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
             PageAddress::SetFile | PageAddress::Global => return Some(ListenInstrument::Trial),
             _ => return None,

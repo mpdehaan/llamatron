@@ -2,12 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away,
-//! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page on its Oscillators tab.
+//! each as the model's own edit and one undo step; H plays the voice.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_drawing::drawn::Role;
-use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
@@ -15,14 +14,12 @@ use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
-use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_strings::marks;
 
 use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
 use super::pattern_edits_tests::{down_into_drawing, operated, press, set};
-use super::tests::choose;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -31,7 +28,6 @@ use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const HEAR_VOICE_KEY: Key = Key::Character('h');
-pub(super) const INSTRUMENT_KEY: Key = Key::Character('i');
 
 /// The web engine's names of the keys the tests press.
 const DOWN_KEY: Key = Key::Down;
@@ -84,14 +80,10 @@ fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
 }
 
 #[test]
-fn h_plays_the_voice_and_i_opens_the_instrument_on_the_drum() {
+fn h_plays_the_voice() {
     let mut window = on_kit();
     press(&mut window, &[HEAR_VOICE_KEY]);
     assert!(!window.status().is_refusal, "H plays the voice: {}", window.status().text);
-    window.perform(choose(Command::Stop));
-    press(&mut window, &[INSTRUMENT_KEY]);
-    assert!(matches!(window.page_address(), PageAddress::Track { .. }), "I opens a track's page");
-    assert_eq!(window.session.navigation.trail().top().tab, Some(DRUMS.at(0)));
 }
 
 /// The velocity H plays at: a hit at the Default velocity at the song's, not the velocity last stepped to; a hit of its
@@ -106,7 +98,7 @@ fn h_plays_a_hit_at_the_default_velocity_at_the_songs_default_velocity() {
     };
     let songs_default = window.session.document.song().get(&DEFAULT_VELOCITY);
     let stepped = songs_default - KitLane::Velocity.stride();
-    window.session.navigation.trail_mut().top_mut().pattern.keep_velocity(stepped);
+    window.session.navigation.trail_mut().top_mut().pattern.store_velocity(stepped);
     assert_eq!(heard(&window), stepped, "no hit plays at the velocity last stepped to");
     press(&mut window, &[SPACE_KEY]);
     assert_eq!(heard(&window), songs_default, "a hit at the Default velocity plays at the song's");
@@ -264,7 +256,7 @@ fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_bar_and_no_question_
         .filter(|line| line.contains(marks::MSG_INHERITED_CELL))
         .collect();
     assert!(
-        marked.iter().all(|line| line.contains(&velocity_lane)),
+        marked.iter().all(|line| line.contains(velocity_lane)),
         "only the Velocity lane shows the mark: {marked:?}"
     );
     assert_eq!(marked.len(), 1, "the Velocity lane shows the mark");
@@ -282,7 +274,7 @@ fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_
         press(&mut window, &[DOWN_KEY]);
     }
     let velocity_lane = KitLane::Velocity.label();
-    let lane_line = kit_lines(&window).into_iter().find(|line| line.contains(&velocity_lane));
+    let lane_line = kit_lines(&window).into_iter().find(|line| line.contains(velocity_lane));
     let lane_line = lane_line.expect("the Velocity lane");
     assert!(lane_line.contains(marks::MSG_INHERITED_CELL), "{lane_line}");
     for lane in LANES {

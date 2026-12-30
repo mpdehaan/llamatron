@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::{labels, messages};
+use llamatron_strings::labels;
 
 use crate::file::constants::file_format::DoublingWords;
 
@@ -30,12 +30,11 @@ impl ClosedSet for NoteDoubling {
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
-/// What a doubling is: the name a page shows it by; what it plays, as a sentence about the chord says it; and which
-/// notes of a chord, lowest first, it plays again, from its first place to its last (None for the end), each counted
-/// from the bottom, or from the top when negative, moved by so many octaves, up or down.
+/// What a doubling is: the name a page shows it by; and which notes of a chord, lowest first, it plays again, from its
+/// first place to its last (None for the end), each counted from the bottom, or from the top when negative, moved by so
+/// many octaves, up or down.
 struct DoublingTraits {
     shown_name: &'static str,
-    said: &'static str,
     first: i64,
     last: Option<i64>,
     octaves: i64,
@@ -51,37 +50,15 @@ const OCTAVE_DOWN: i64 = -1;
 
 impl NoteDoubling {
     fn traits(self) -> DoublingTraits {
-        let (shown_name, said, first, last, octaves) = match self {
-            NoteDoubling::LowUp => (
-                labels::MSG_LOW_UP_DOUBLING,
-                messages::MSG_LOW_UP_DOUBLING_SAID,
-                LOWEST,
-                Some(SECOND_LOWEST),
-                OCTAVE_UP,
-            ),
-            NoteDoubling::AllUp => (
-                labels::MSG_ALL_UP_DOUBLING,
-                messages::MSG_ALL_UP_DOUBLING_SAID,
-                LOWEST,
-                None,
-                OCTAVE_UP,
-            ),
-            NoteDoubling::AllDown => (
-                labels::MSG_ALL_DOWN_DOUBLING,
-                messages::MSG_ALL_DOWN_DOUBLING_SAID,
-                LOWEST,
-                None,
-                OCTAVE_DOWN,
-            ),
-            NoteDoubling::TopDown => (
-                labels::MSG_TOP_DOWN_DOUBLING,
-                messages::MSG_TOP_DOWN_DOUBLING_SAID,
-                HIGHEST,
-                None,
-                OCTAVE_DOWN,
-            ),
+        let (shown_name, first, last, octaves) = match self {
+            NoteDoubling::LowUp => {
+                (labels::MSG_LOW_UP_DOUBLING, LOWEST, Some(SECOND_LOWEST), OCTAVE_UP)
+            }
+            NoteDoubling::AllUp => (labels::MSG_ALL_UP_DOUBLING, LOWEST, None, OCTAVE_UP),
+            NoteDoubling::AllDown => (labels::MSG_ALL_DOWN_DOUBLING, LOWEST, None, OCTAVE_DOWN),
+            NoteDoubling::TopDown => (labels::MSG_TOP_DOWN_DOUBLING, HIGHEST, None, OCTAVE_DOWN),
         };
-        DoublingTraits { shown_name, said, first, last, octaves }
+        DoublingTraits { shown_name, first, last, octaves }
     }
 
     /// The name a page shows the value by.
@@ -89,12 +66,7 @@ impl NoteDoubling {
         self.traits().shown_name
     }
 
-    /// What the doubling plays, as a sentence about the chord says it.
-    pub fn said(self) -> &'static str {
-        self.traits().said
-    }
-
-    /// The notes of a chord, lowest first, that the doubling plays again, held to the chord.
+    /// The notes of a chord, lowest first, that the doubling plays again, never more than the chord has.
     pub fn doubled<T>(self, lowest_first: &[T]) -> &[T] {
         let DoublingTraits { first, last, .. } = self.traits();
         let count = lowest_first.len() as i64;

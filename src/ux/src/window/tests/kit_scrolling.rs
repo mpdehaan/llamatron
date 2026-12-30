@@ -19,7 +19,7 @@ const TALL_GLASS: UiGlassRoom = UiGlassRoom { lines: 60, columns: 97 };
 
 /// Which of the kit's voices are on screen, and where they are drawn.
 fn voices(reader: &UiDescriptionReader) -> ScrolledRows {
-    let shown = reader.drawings().into_iter().find_map(|drawing| drawing.scrolled_rows);
+    let shown = reader.drawing().and_then(|drawing| drawing.scrolled_rows);
     shown.expect("the Kit has a bar beside its voices")
 }
 
@@ -39,8 +39,7 @@ fn scroll_to(reader: &mut UiDescriptionReader, first: u32) {
 
 /// The first step's cell of the highest voice on screen.
 fn highest_cell(reader: &UiDescriptionReader) -> UiGridCell {
-    let drawings = reader.drawings();
-    let steps = drawings.iter().find_map(|drawing| UiRollShown::new(drawing));
+    let steps = reader.drawing().and_then(UiRollShown::new);
     let (_, column) = steps.expect("the steps' numbers").steps()[0];
     UiGridCell::new(voices(reader).top / DOTS_DOWN, column as u32)
 }

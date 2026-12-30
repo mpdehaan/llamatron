@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A MIDI keyboard's keys, fed as the messages a keyboard sends, no device needed: in the pattern editor each Recording
-//! mode on the rows view and the piano roll, keys held together, a kit pattern, and Recording off; the keys held
+//! mode on the piano roll, keys held together, a kit pattern, and Recording off; the keys held
 //! sounding there with Audition notes on, and always on a track's and a clip's page; and a note written by a key of the
 //! computer heard once.
 
@@ -31,7 +31,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::notes::{played_scale, value};
-use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
+use llamatron_model::objects::pattern::played_keys::{PlayedKeys, WRITE_PLAYED_KEYS};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
@@ -42,17 +42,16 @@ use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::keys::{KeyEngine, Keys, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::timeline::TimelineEvent;
+use llamatron_strings::labels::PageName;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
     MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PREVIEW_WORDS,
 };
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
-use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
-use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
-};
-use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
+use super::kit_keys_tests::on_kit;
+use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, operated, set};
+use super::roll_keys_tests::{on_roll, AUDITION_OFF};
 use super::*;
 use crate::description::details::UiFieldControl;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -104,13 +103,13 @@ fn set_global<K: ValueKind>(window: &mut UiWindow, setting: &'static Setting<K>,
     edited.expect("a value it takes");
 }
 
-/// The window on a melodic pattern's rows view, with the global Recording given; what plays runs on a test's clock
-/// that stands still, so that a note heard once sounds until Stop.
-fn on_rows(recording: MidiRecording) -> (UiWindow, String) {
+/// The window on a melodic pattern's Roll, with the global Recording given; what plays runs on a test's clock that does
+/// not move, so that a note heard once sounds until Stop.
+fn on_recording_roll(recording: MidiRecording) -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     window.session.playback.use_test_clock(&TestClock::default());
-    down_into_drawing(&mut window, tabs::GRID);
+    down_into_drawing(&mut window, tabs::ROLL);
     set_global(&mut window, &MIDI_RECORDING, recording);
     (window, name)
 }
@@ -123,33 +122,28 @@ fn cursor_step(window: &UiWindow) -> usize {
 }
 
 /// What the model's operation writes for keys at a step, run on a copy of the window's set.
-fn written(
-    window: &UiWindow,
-    name: &str,
-    (step, keys): (usize, &[u8]),
-    span: PlayedSpan,
-) -> Setlist {
+fn written(window: &UiWindow, name: &str, (step, keys): (usize, &[u8])) -> Setlist {
     let document = &window.session.document;
     let scale = played_scale(document.setlist(), document.song(), name, None);
     let keys = keys.iter().map(|key| i64::from(*key)).collect();
-    let played = PlayedKeys { name: name.to_string(), step, keys, scale, span, grows: false };
+    let played = PlayedKeys { name: name.to_string(), step, keys, scale, grows: false };
     operated(window, &WRITE_PLAYED_KEYS, Target::Played(played))
 }
 
-/// Step-Recording on the rows view: a key writes the step's note through the pattern's scale once it is let go, as
-/// one undo step, and the cursor moves to the next step.
+/// Step-Recording on the piano roll: a key writes a note of the Entry size at the cursor through the pattern's scale once
+/// it is let go, as one undo step, and the cursor moves past it.
 #[test]
-fn step_recording_writes_a_key_on_the_rows_view_and_moves_to_the_next_step() {
-    let (mut window, name) = on_rows(MidiRecording::StepRecording);
+fn step_recording_writes_a_key_as_a_note_of_the_entry_size_and_moves_past_it() {
+    let (mut window, name) = on_recording_roll(MidiRecording::StepRecording);
     let step = cursor_step(&window);
     let before = set(&window);
-    let expected = written(&window, &name, (step, &[C]), PlayedSpan::Step);
+    let expected = written(&window, &name, (step, &[C]));
     window.take_key(pressed(C));
     assert_eq!(set(&window), before, "nothing is written while the key is held");
     window.take_key(released(C));
     assert_eq!(set(&window), expected);
     assert_ne!(set(&window), before);
-    assert_eq!(cursor_step(&window), step + 1);
+    assert!(cursor_step(&window) > step, "the cursor moves past the note");
     window.session.document.undo();
     assert_eq!(set(&window), before, "one undo step takes the key back");
 }
@@ -157,9 +151,9 @@ fn step_recording_writes_a_key_on_the_rows_view_and_moves_to_the_next_step() {
 /// Cursor writes at the cursor and leaves it there.
 #[test]
 fn cursor_recording_writes_without_moving() {
-    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let (mut window, name) = on_recording_roll(MidiRecording::Cursor);
     let step = cursor_step(&window);
-    let expected = written(&window, &name, (step, &[E]), PlayedSpan::Step);
+    let expected = written(&window, &name, (step, &[E]));
     play(&mut window, &[E]);
     assert_eq!(set(&window), expected);
     assert_eq!(cursor_step(&window), step);
@@ -168,7 +162,7 @@ fn cursor_recording_writes_without_moving() {
 /// Recording off, a key writes nothing.
 #[test]
 fn recording_off_writes_nothing() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (mut window, _) = on_recording_roll(MidiRecording::Off);
     let before = set(&window);
     play(&mut window, &[C]);
     assert_eq!(set(&window), before);
@@ -177,7 +171,7 @@ fn recording_off_writes_nothing() {
 /// A key on a channel the set does not hear writes nothing.
 #[test]
 fn a_key_on_another_channel_writes_nothing() {
-    let (mut window, _) = on_rows(MidiRecording::Cursor);
+    let (mut window, _) = on_recording_roll(MidiRecording::Cursor);
     set_global(&mut window, &MIDI_INPUT_CHANNEL, OTHER_CHANNEL);
     let before = set(&window);
     play(&mut window, &[C]);
@@ -188,13 +182,13 @@ fn a_key_on_another_channel_writes_nothing() {
 /// key pressed alone (3497 A).
 #[test]
 fn keys_held_together_are_written_as_a_chord_only_with_chords_enabled() {
-    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let (mut window, name) = on_recording_roll(MidiRecording::Cursor);
     let step = cursor_step(&window);
-    let first_alone = written(&window, &name, (step, &[E]), PlayedSpan::Step);
+    let first_alone = written(&window, &name, (step, &[E]));
     play(&mut window, &[E, C, G]);
     assert_eq!(set(&window), first_alone);
     set_global(&mut window, &CHORDS_ENABLED, CHORDS_ON);
-    let chord = written(&window, &name, (step, &[E, C, G]), PlayedSpan::Step);
+    let chord = written(&window, &name, (step, &[E, C, G]));
     play(&mut window, &[E, C, G]);
     assert_eq!(set(&window), chord);
 }
@@ -202,27 +196,13 @@ fn keys_held_together_are_written_as_a_chord_only_with_chords_enabled() {
 /// Keys the Chord row names no chord for are written as the lowest key, the status line saying so.
 #[test]
 fn a_chord_not_recognized_is_written_as_its_lowest_key() {
-    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let (mut window, name) = on_recording_roll(MidiRecording::Cursor);
     set_global(&mut window, &CHORDS_ENABLED, CHORDS_ON);
     let step = cursor_step(&window);
-    let expected = written(&window, &name, (step, &[C, D, E]), PlayedSpan::Step);
+    let expected = written(&window, &name, (step, &[C, D, E]));
     play(&mut window, &[C, D, E]);
     assert_eq!(set(&window), expected);
     assert_eq!(window.session.status().text, MSG_CHORD_NOT_RECOGNIZED);
-}
-
-/// Step-Recording on the piano roll writes a note of the Entry size at the cursor and moves past it.
-#[test]
-fn step_recording_on_the_roll_writes_a_note_of_the_entry_size_and_moves_past_it() {
-    let mut window = on_roll();
-    set_global(&mut window, &MIDI_RECORDING, MidiRecording::StepRecording);
-    let document = &window.session.document;
-    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
-    let step = cursor_step(&window);
-    let expected = written(&window, &shown.name, (step, &[G]), PlayedSpan::Entry);
-    play(&mut window, &[G]);
-    assert_eq!(set(&window), expected);
-    assert!(cursor_step(&window) > step);
 }
 
 /// The rows of the piano roll on screen, by their notes' names.
@@ -283,7 +263,7 @@ fn clips_playing(window: &UiWindow, name: &str) -> Vec<ClipId> {
 /// The window on a melodic pattern that a later clip plays in a scale of the clip's own, other than the first clip's,
 /// a new scale added on the Scales list for it, with Cursor recording: the window, the pattern and that later clip.
 fn played_in_two_scales() -> (UiWindow, String, ClipId) {
-    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let (mut window, name) = on_recording_roll(MidiRecording::Cursor);
     let clips = clips_playing(&window, &name);
     assert!(clips.len() > 1, "two clips play the pattern");
     let later = clips[clips.len() - 1];
@@ -317,14 +297,7 @@ fn written_through(window: &UiWindow, name: &str, key: u8, opened: Option<ClipId
     let document = &window.session.document;
     let scale = played_scale(document.setlist(), document.song(), name, opened);
     let (step, keys) = (cursor_step(window), vec![i64::from(key)]);
-    let played = PlayedKeys {
-        name: name.to_string(),
-        step,
-        keys,
-        scale,
-        span: PlayedSpan::Step,
-        grows: false,
-    };
+    let played = PlayedKeys { name: name.to_string(), step, keys, scale, grows: false };
     operated(window, &WRITE_PLAYED_KEYS, Target::Played(played))
 }
 
@@ -338,7 +311,7 @@ fn a_key_is_written_in_the_scale_of_the_clip_the_editor_was_opened_from() {
         Some(Focus::Clip { track: later.track, scene: later.scene });
     window.jump();
     assert_eq!(*window.page_address(), PageAddress::pattern(&name), "J opens the pattern");
-    down_into_drawing(&mut window, tabs::GRID);
+    down_into_drawing(&mut window, tabs::ROLL);
     let expected = written_through(&window, &name, C, Some(later));
     assert_ne!(expected, written_through(&window, &name, C, None), "the two scales differ");
     play(&mut window, &[C]);
@@ -369,7 +342,7 @@ fn struck(note: u8) -> SoundingKey {
 /// (3556 A).
 #[test]
 fn a_key_held_sounds_at_audition_velocity_where_it_is_set() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (mut window, _) = on_recording_roll(MidiRecording::Off);
     let softly = 30;
     let audition_velocity = 100;
     assert_eq!(window.session.document.global().own(&AUDITION_VELOCITY), Some(audition_velocity));
@@ -383,7 +356,7 @@ fn a_key_held_sounds_at_audition_velocity_where_it_is_set() {
 /// as it was struck, until it is let go, writing nothing (MIDI-1.10, 1.16).
 #[test]
 fn a_key_held_in_the_pattern_editor_sounds_until_it_is_let_go_at_its_velocity() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (mut window, _) = on_recording_roll(MidiRecording::Off);
     let cleared = window.session.edit(|scope, _| Ok(scope.global.set(&AUDITION_VELOCITY, None)?));
     cleared.expect("Audition velocity cleared");
     let before = set(&window);
@@ -400,7 +373,7 @@ fn a_key_held_in_the_pattern_editor_sounds_until_it_is_let_go_at_its_velocity() 
 /// (MIDI-1.11, 1.13).
 #[test]
 fn every_key_held_sounds_whatever_they_make() {
-    let (mut window, _) = on_rows(MidiRecording::Cursor);
+    let (mut window, _) = on_recording_roll(MidiRecording::Cursor);
     for note in [C, D, E] {
         window.take_key(pressed(note));
     }
@@ -413,10 +386,10 @@ fn every_key_held_sounds_whatever_they_make() {
 /// (MIDI-1.15).
 #[test]
 fn with_audition_notes_off_a_key_in_the_pattern_editor_sounds_nothing() {
-    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let (mut window, name) = on_recording_roll(MidiRecording::Cursor);
     set_global(&mut window, &AUDITION_NOTES, AUDITION_OFF);
     let step = cursor_step(&window);
-    let expected = written(&window, &name, (step, &[C]), PlayedSpan::Step);
+    let expected = written(&window, &name, (step, &[C]));
     window.take_key(pressed(C));
     assert!(sounding(&window).is_empty());
     window.take_key(released(C));
@@ -447,7 +420,7 @@ fn track_with_clip(window: &UiWindow) -> (TrackId, SceneId) {
 /// Recording off, writing nothing; on Arrange with its cursor on the song's corner it sounds nothing (3490 B, 3491 A).
 #[test]
 fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (mut window, _) = on_recording_roll(MidiRecording::Off);
     set_global(&mut window, &AUDITION_NOTES, AUDITION_OFF);
     let (track, scene) = track_with_clip(&window);
     let before = set(&window);
@@ -472,7 +445,7 @@ fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange
 /// on, as the track's page does, from its press until it is let go, writing nothing.
 #[test]
 fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor() {
-    let (mut window, _) = on_rows(MidiRecording::Cursor);
+    let (mut window, _) = on_recording_roll(MidiRecording::Cursor);
     window.show_arrange();
     let (track, scene) = track_with_clip(&window);
     let before = set(&window);
@@ -527,8 +500,8 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
 }
 
 /// On a track's Instrument page a key sounds the track's instrument however the page was reached: opened from
-/// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid, where C1 plays
-/// the kit's first voice, the kick.
+/// Arrange, after a tab is chosen, after a setting is stepped, and from a kit pattern's page by the line over it, where
+/// C1 plays the kit's first voice, the kick.
 #[test]
 fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
@@ -539,13 +512,9 @@ fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
     let mut from_kit = UiDescriptionReader::of(on_kit());
-    from_kit.press(INSTRUMENT_KEY);
-    assert!(
-        matches!(from_kit.window().page_address(), PageAddress::Track { .. }),
-        "I opens the track"
-    );
+    assert!(from_kit.click_context(PageName::INSTRUMENT), "the line over a kit pattern has it");
     let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
-    assert!(is_heard_as(&mut from_kit, C1, kick), "by I from a kit pattern");
+    assert!(is_heard_as(&mut from_kit, C1, kick), "from a kit pattern");
 }
 
 /// Open the page of its own the field with a label is edited on, by ENTER, and check that a key there sounds the
@@ -639,7 +608,7 @@ fn is_sent_into_songs_engine(reader: &mut UiDescriptionReader) -> bool {
 /// song does not play and while it plays, with no instrument of its own (3962 A).
 #[test]
 fn a_key_on_a_track_goes_into_the_songs_engine_stopped_and_playing() {
-    let (window, _) = on_rows(MidiRecording::Off);
+    let (window, _) = on_recording_roll(MidiRecording::Off);
     let (track, _) = track_with_clip(&window);
     let track = window.session.document.song().track_name(track);
     let mut reader = UiDescriptionReader::of(window);
@@ -768,7 +737,7 @@ fn with_note_trigger_on_each_key_says_the_next_word_and_starts_over() {
 /// and sounds, where it sounded nothing until another track's instrument was played.
 #[test]
 fn a_key_after_the_keys_sender_stopped_starts_it_again_and_sounds() {
-    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (mut window, _) = on_recording_roll(MidiRecording::Off);
     let (track, _) = track_with_clip(&window);
     window.show_arrange();
     assert!(
@@ -782,26 +751,10 @@ fn a_key_after_the_keys_sender_stopped_starts_it_again_and_sounds() {
     assert!(is_key_heard(&mut UiDescriptionReader::of(window)), "after the sender stopped");
 }
 
-/// `]` on a step's Degree in the rows view writes its note, which is heard once while Audition notes is on and is
-/// written silently while it is off (MIDI-1.7, 1.15).
-#[test]
-fn a_note_stepped_in_the_rows_view_is_heard_once_only_with_audition_notes_on() {
-    let is_heard = |auditions: bool| {
-        let (mut window, _) = on_rows(MidiRecording::Off);
-        set_global(&mut window, &AUDITION_NOTES, auditions);
-        let before = set(&window);
-        press(&mut window, &[Key::Character(']')]);
-        assert_ne!(set(&window), before, "the note is written");
-        window.is_playing()
-    };
-    assert!(is_heard(AUDITION_ON), "heard with Audition notes on");
-    assert!(!is_heard(AUDITION_OFF), "silent with Audition notes off");
-}
-
 /// Continuous step recording on the pattern's last step adds a step after it and moves onto it.
 #[test]
 fn continuous_step_recording_on_the_last_step_adds_a_step_and_moves_onto_it() {
-    let (mut window, name) = on_rows(MidiRecording::ContinuousStepRecording);
+    let (mut window, name) = on_recording_roll(MidiRecording::ContinuousStepRecording);
     let steps = |window: &UiWindow| {
         window.session.document.setlist().pattern(&name).expect("the pattern").step_count() as usize
     };
@@ -912,7 +865,7 @@ fn a_key_on_a_melodic_track_plays_its_own_note() {
     }
 }
 
-/// A key recorded into a drum voice pattern's rows view is written in the set's drum octave, whatever the key's own,
+/// A key recorded into a drum voice's pattern is written in the set's drum octave, whatever the key's own,
 /// so that the step plays the note the key sounded (3931 A): C two octaves above C1 writes C in the drum octave, which
 /// the pattern plays as MIDI note 36.
 #[test]
@@ -921,7 +874,7 @@ fn a_key_recorded_into_a_drum_voice_pattern_is_written_in_the_drums_own_octave()
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(PageAddress::pattern(HIT_BEAT)));
     window.session.navigation.trail_mut().top_mut().pattern.go_to_step(EMPTY_HIT_STEP);
-    down_into_drawing(&mut window, tabs::GRID);
+    down_into_drawing(&mut window, tabs::ROLL);
     set_global(&mut window, &MIDI_RECORDING, MidiRecording::Cursor);
     let step = cursor_step(&window);
     assert_eq!(step, EMPTY_HIT_STEP, "the cursor stands on the step with no note");

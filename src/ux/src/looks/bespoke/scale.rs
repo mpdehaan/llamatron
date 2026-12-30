@@ -4,7 +4,7 @@
 //! A scale's page: the scale's page as the model declares it, then its notes, what uses it, and its notes on a keyboard.
 
 use llamatron_document::Document;
-use llamatron_drawing::scale_keyboard::scale_remarks;
+use llamatron_drawing::scale_keyboard::scale_drawing;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
@@ -24,6 +24,6 @@ fn describe(
 ) -> Option<UiDetailsDescription> {
     let mut described = describe_sourced_page(page, None, document)?;
     let width = drawing_room(shown.room).width;
-    described.grid = Some(UiDrawing::from_lines(&scale_remarks(document.setlist(), name, width)));
+    described.grid = Some(UiDrawing::new(None, scale_drawing(document.setlist(), name, width)));
     Some(described)
 }

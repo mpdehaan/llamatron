@@ -6,7 +6,6 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
@@ -16,6 +15,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::can_clear;
 use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::file_dialog::FileDialog;
@@ -24,6 +24,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::open_dialog::OpenDialog;
+use llamatron_session::pattern_page::CursorGrid;
 use llamatron_session::prompts::PromptState;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
@@ -242,7 +243,7 @@ impl UiWindow {
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
-                (Fact::OnSection, self.heading_under_cursor().is_some()),
+                (Fact::OnSection, self.section_under_cursor().is_some()),
             ]
             .into_iter()
             .chain(self.playback_facts())
@@ -374,23 +375,21 @@ impl UiWindow {
     /// The facts of a page of steps, a pattern's or a setting's own editor's: which it is, what its cursor is on, and
     /// what it offers.
     fn steps_facts(&self) -> Vec<(Fact, bool)> {
-        let drawing = self.drawing_with_cursor();
+        let grid = self.cursor_grid();
         // A setting's own editor whose setting is locked, such as a factory groove's cells, offers none of its edits.
         let is_open = !self.is_own_editor_locked();
         let roll = self.shown_roll();
         vec![
             (Fact::OnPattern, self.page_address().is_pattern()),
-            (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some() && is_open),
-            (Fact::OnRoll, drawing == Some(tabs::ROLL)),
-            (Fact::OnKit, drawing == Some(tabs::KIT)),
-            (Fact::TypesNotes, drawing == Some(tabs::GRID) && self.is_on_drum_notes()),
+            (Fact::OnSteps, grid.is_some() || self.own_editor().is_some() && is_open),
+            (Fact::OnNotes, grid.is_some()),
+            (Fact::OnRoll, grid == Some(CursorGrid::Roll)),
+            (Fact::OnKit, grid == Some(CursorGrid::Kit)),
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
             (Fact::HasCellLength, is_open && self.has_cell_length()),
             (Fact::HasReadyMade, is_open && self.offers_ready_made()),
-            (Fact::HasKitInstrument, self.has_kit_instrument()),
             (Fact::OnNotePattern, self.is_on_note_pattern()),
             (Fact::RecordsKeys, self.records_keys()),
-            (Fact::HasChords, roll.as_ref().is_some_and(Roll::has_chords)),
             (Fact::HasNoteLengths, roll.as_ref().is_some_and(Roll::plays_lengths)),
         ]
     }
@@ -423,7 +422,7 @@ impl UiWindow {
     /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a step of a setting's own editor that
     /// is not locked, or a field.
     fn takes_key(&self, field: Option<&UiFieldDescription>, key: Key) -> bool {
-        if self.drawing_with_cursor().is_some() {
+        if self.cursor_grid().is_some() {
             return self.is_taken_by_cell(key);
         }
         if self.own_editor().is_some() {
@@ -449,12 +448,13 @@ impl UiWindow {
         }
     }
 
-    /// The tab of a pattern's page whose drawing the cursor is in, so that the drawing's commands take their keys
-    /// there alone and never from the pattern's fields over it, where `[` and `]` step a field; none elsewhere.
-    fn drawing_with_cursor(&self) -> Option<TabName> {
+    /// The grid of a pattern's drawing that the cursor is in, so that the drawing's commands take their keys there alone
+    /// and never from the pattern's fields over it, where `[` and `]` step a field; none elsewhere.
+    fn cursor_grid(&self) -> Option<CursorGrid> {
+        let shown = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab))?;
         let cursor = self.session.navigation.trail().top().cursor.as_ref();
-        let is_in_drawing = matches!(cursor, Some(Focus::GridCell | Focus::Section(_)));
-        self.pattern_tab().filter(|_| is_in_drawing)
+        let is_in_drawing = cursor == Some(&Focus::GridCell);
+        is_in_drawing.then(|| shown.page(&self.session.document).cursor_grid())
     }
 
     /// Whether the page shown has more than one tab.
@@ -464,25 +464,25 @@ impl UiWindow {
     }
 
     /// What PgUp and PgDn do: scroll what is shown, the dialog open or the page where the keys are on it; in a pattern's
-    /// drawing, go an octave up and down on the Roll, and to the section before and after on the Grid and the Kit.
+    /// drawing, go an octave up and down on the Roll, and to the voices and the lanes on the Kit.
     fn paging_facts(&self) -> Vec<(Fact, bool)> {
         let scope = self.key_scope();
-        let drawing = self.drawing_with_cursor().filter(|_| scope == KeyScope::Page);
-        let is_on_page = scope == KeyScope::Page && drawing.is_none();
+        let grid = self.cursor_grid().filter(|_| scope == KeyScope::Page);
+        let is_on_page = scope == KeyScope::Page && grid.is_none();
         vec![
             (Fact::Scrolls, scope == KeyScope::Dialog || is_on_page),
-            (Fact::PagesOctaves, drawing == Some(tabs::ROLL)),
-            (Fact::PagesSections, matches!(drawing, Some(tabs::GRID | tabs::KIT))),
+            (Fact::PagesOctaves, grid == Some(CursorGrid::Roll)),
+            (Fact::PagesSections, grid == Some(CursorGrid::Kit)),
         ]
     }
 
-    /// Whether headings that open and close show: the sections of the page shown, or the groups' headings of the
-    /// sidebar's list.
+    /// Whether what opens and closes shows: the buttons of the boxes under a pattern's notes, or the groups' headings of
+    /// the sidebar's list.
     fn has_sections(&self) -> bool {
-        let has_page_sections = match &*self.laid_out_page().1 {
-            UiPageDescription::Details(details) => !details.sections.is_empty(),
+        let has_boxes = match &*self.laid_out_page().1 {
+            UiPageDescription::Details(details) => !details.box_buttons.is_empty(),
             _ => false,
         };
-        has_page_sections || self.sidebar().list.rows.iter().any(|row| row.group.is_some())
+        has_boxes || self.sidebar().list.rows.iter().any(|row| row.group.is_some())
     }
 }

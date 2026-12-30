@@ -50,7 +50,7 @@ import {
   contextBar,
   status,
   pluses,
-  sectionHeadings,
+  boxButtons,
   settled,
   sidebar,
   stop,
@@ -89,7 +89,7 @@ const STEP = {
   Names: 'Names',
   Pluses: 'Pluses',
   Gaps: 'Gaps',
-  Sections: 'Sections',
+  BoxButtons: 'BoxButtons',
   TopBar: 'TopBar',
   Button: 'Button',
   PressInSidebar: 'PressInSidebar',
@@ -157,7 +157,7 @@ type DoorStep =
   | { step: typeof STEP.Names }
   | { step: typeof STEP.Pluses }
   | { step: typeof STEP.Gaps }
-  | { step: typeof STEP.Sections }
+  | { step: typeof STEP.BoxButtons }
   | { step: typeof STEP.TopBar }
   | { step: typeof STEP.Button; hint: string }
   | { step: typeof STEP.PressInSidebar; text: string }
@@ -350,8 +350,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return gaps();
     case STEP.DropFile:
       return dropFile(step.path);
-    case STEP.Sections:
-      return sectionHeadings();
+    case STEP.BoxButtons:
+      return boxButtons();
     case STEP.TopBar:
       return topBarShown();
     case STEP.Button:

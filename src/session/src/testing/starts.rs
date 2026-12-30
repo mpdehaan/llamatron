@@ -14,14 +14,12 @@ use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
 use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_TO_CLIP};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::ADD_TRACK;
-use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_strings::labels::MSG_NEW_PATTERN_SOURCE_CHOICE;
 use llamatron_strings::messages::MSG_NEW_PATTERN_CHOICE;
 
-use crate::chord_dialog::step::ChordStep;
 use crate::history::HistoryDirection;
 use crate::navigation::focus::Focus;
 use crate::navigation::page_address::PageAddress;
@@ -31,15 +29,12 @@ use crate::testing::constants::{
 };
 use crate::testing::places::{effect_owner, scene_id, track_id};
 
-/// Where a case starts: Arrange; the patterns of main1's clip on scene-1, the cursor on the first; the first step of
-/// that pattern, its Chord dialog or its Keyswitch dialog open; main1's Instrument page; or the Keyswitch Map open on that
-/// page.
+/// Where a case starts: Arrange; the patterns of main1's clip on scene-1, the cursor on the first; main1's Instrument
+/// page; or the Keyswitch Map open on that page.
 #[derive(Clone, Copy, Debug)]
 pub enum CaseStart {
     Arrange,
     ClipPatterns,
-    ChordDialog,
-    KeyswitchDialog,
     Instrument,
     KeyswitchMap,
 }
@@ -49,11 +44,6 @@ impl CaseStart {
     pub(super) fn session(self) -> Option<SetSession> {
         let mut session = self.page()?;
         match self {
-            CaseStart::ChordDialog => {
-                let step = ChordStep { pattern: TUNE.to_string(), step: 0 };
-                session.pick_chord(step, ChordList::Quality);
-            }
-            CaseStart::KeyswitchDialog => session.pick_keyswitches(TUNE, 0),
             CaseStart::KeyswitchMap => session.open_keyswitch_map(),
             CaseStart::Arrange | CaseStart::ClipPatterns | CaseStart::Instrument => {}
         }
@@ -71,14 +61,12 @@ impl CaseStart {
         session.navigation.open(match self {
             CaseStart::Arrange => return Some(session),
             CaseStart::ClipPatterns => PageAddress::Clip { track, scene },
-            CaseStart::ChordDialog | CaseStart::KeyswitchDialog => PageAddress::pattern(TUNE),
             CaseStart::Instrument | CaseStart::KeyswitchMap => {
                 PageAddress::Track { track, half: TrackHalf::Instrument }
             }
         });
         session.navigation.trail_mut().top_mut().cursor = match self {
             CaseStart::ClipPatterns => Some(Focus::Row(ListRowId::new(TUNE))),
-            CaseStart::ChordDialog | CaseStart::KeyswitchDialog => Some(Focus::GridCell),
             CaseStart::Arrange | CaseStart::Instrument | CaseStart::KeyswitchMap => None,
         };
         Some(session)
@@ -116,7 +104,7 @@ fn tests_set() -> Option<Document> {
 }
 
 /// A scene added after the last.
-pub(super) fn add_scene(session: &mut SetSession) -> Option<Outcome> {
+fn add_scene(session: &mut SetSession) -> Option<Outcome> {
     session.run(&INSERT_SCENE, Request::new(Target::NewScene { after: None }))
 }
 

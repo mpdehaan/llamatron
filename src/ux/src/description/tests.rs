@@ -45,10 +45,10 @@ use crate::description::boot::{UiBootDescription, UiBootTimes, UiShutdownTimes};
 use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{
-    UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
+    UiBoxButton, UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
-    UiGaugeTextCells, UiGroupStyle, UiPageSection, UiPanelGroup, UiPartPanel, UiPlacedButton,
-    UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings,
+    UiGaugeTextCells, UiGroupStyle, UiPanelGroup, UiPartPanel, UiPlacedButton, UiTabBoxMeasure,
+    UiTabDirection, UiTabLabel, UiTabRow, UiTileSettings,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
@@ -89,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 141] = [
+const DECLARATIONS: [fn(&Config) -> String; 142] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -168,8 +168,9 @@ const DECLARATIONS: [fn(&Config) -> String; 141] = [
     ScrolledRows::decl,
     UiLegendKey::decl,
     UiLegendDescription::decl,
-    UiPageSection::decl,
+    UiBoxButton::decl,
     UiTabRow::decl,
+    UiTabDirection::decl,
     UiTabLabel::decl,
     UiTileSettings::decl,
     UiPlacedButton::decl,
@@ -376,7 +377,7 @@ const STYLE_SHEETS: [&str; 5] = [
 /// How a rule names a role of a drawing.
 const ROLE_CLASS: &str = ".role-";
 /// The roles the style sheet gives no look, so that they are drawn as plain text.
-const PLAIN_ROLES: [Role; 15] = [
+const PLAIN_ROLES: [Role; 12] = [
     Role::Plain,
     Role::Label,
     Role::Chosen,
@@ -387,9 +388,6 @@ const PLAIN_ROLES: [Role; 15] = [
     Role::DimEdge,
     Role::ChosenEdge,
     Role::ValueError,
-    Role::ChordKey,
-    Role::ScaleKey,
-    Role::OutsideKey,
     Role::Sounding,
     Role::Stock,
 ];
@@ -444,8 +442,8 @@ fn every_role_of_a_drawing_has_a_look_or_is_named_as_plain() {
 
 #[test]
 fn a_description_refuses_a_field_it_does_not_declare() {
-    let declared = r#"{"command":"Size","keys":"S","title":"Size"}"#;
-    let undeclared = r#"{"command":"Size","keys":"S","title":"Size","color":"red"}"#;
+    let declared = r#"{"command":"Split","keys":"X","title":"Split"}"#;
+    let undeclared = r#"{"command":"Split","keys":"X","title":"Split","color":"red"}"#;
     assert!(serde_json::from_str::<UiLegendKey>(declared).is_ok());
     assert!(serde_json::from_str::<UiLegendKey>(undeclared).is_err());
 }

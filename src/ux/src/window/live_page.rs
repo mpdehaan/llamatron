@@ -2,16 +2,16 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key or a click does on a page drawn from the open set, the page's tab stored on its visit: from a field the
-//! arrows move by where the fields are, Up from one with nothing above it going to the tab shown, and from the tabs to
-//! the fields above them, where the page has any, and Down from one with nothing under it into the row edited under the
-//! fields; elsewhere Up and Down move along the page's places, and Left and Right along its row of tabs, showing each, as
-//! Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
+//! arrows move by where the fields are, the arrow toward the tabs from one with nothing that way going to the tab shown,
+//! and from the tabs to the fields above them, where the page has any, and Down from one with nothing under it into the
+//! row edited under the fields; elsewhere Up and Down move along the page's places, and the arrows along its tabs,
+//! showing each, as Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
 //! its choices are known; ENTER and a double click on a row of a clip's patterns open that pattern. On a field, `[` and
 //! `]` step it, `Bksp` clears it, digits type a number, a click with the secondary button does what `Bksp` does, ENTER,
 //! Space or a click on it (the page's Toggle) flips a switch, ENTER and a double click on a gauge open the box a
 //! value is typed in, and a drag moves a gauge (`field_edit`). The type of a part whose tile shows it, as a filter's, is
 //! a field too: a click on it shows the part's settings and opens its picker, the cursor on the tile, where the same keys
-//! change it. A click on a section's heading opens or closes it.
+//! change it. A click on the button of a box under a pattern's notes opens or closes the box.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
@@ -23,7 +23,7 @@ use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabDirection, UiTabLabel,
 };
 use crate::window::field_arrows::{field_toward, upper_left_field};
 use crate::window::field_edit::UiFieldInput;
@@ -56,8 +56,8 @@ pub fn perform_on_live(
                 UiPageMove::Nothing
             }
         }
-        // One click on a heading that opens and closes does so, as ENTER does; the second of a double click is let be.
-        UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
+        // One click on a box's button opens or closes the box, as ENTER does; the second of a double click is let be.
+        UiPageInput::Click(place @ Focus::BoxButton(_), UiClickCount::Single) => {
             UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
         UiPageInput::Click(Focus::Field(name), UiClickCount::Single) => picked(details, name)
@@ -195,12 +195,15 @@ fn press(
             Key::Up | Key::Down | Key::Left | Key::Right,
             Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
         ) => from_settings(details, place, key),
-        (Key::Up, Some(Focus::Tab(_))) => first_above_tabs(details),
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Tab(name))) => {
+            from_tab(details, visit, *name, key)
+        }
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
-        (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
-            .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
         (Key::Left | Key::Right, Some(Focus::Button(command))) => {
             button_beside(details, *command, by)
+        }
+        (Key::Left | Key::Right, Some(place @ Focus::BoxButton(_))) => {
+            box_button_beside(details, place, by)
         }
         (Key::Enter, Some(place @ Focus::Button(command))) => {
             UiPageMove::Act(place.clone(), *command)
@@ -219,12 +222,39 @@ fn press(
     }
 }
 
-/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, else past the end of
-/// the settings.
+/// Where an arrow goes from a tab: along the tabs, showing the one beside it; else into the settings of the tab, or
+/// away from them to the fields above the tabs.
+fn from_tab(
+    details: &UiDetailsDescription,
+    visit: &mut PageVisit,
+    name: TabName,
+    key: Key,
+) -> UiPageMove {
+    let (back, on, into) = match details.tabs.direction {
+        UiTabDirection::Across => (Key::Left, Key::Right, Key::Down),
+        UiTabDirection::Down => (Key::Up, Key::Down, Key::Right),
+    };
+    if key == back || key == on {
+        let by = if key == back { BACK_ONE } else { ON_ONE };
+        let shown = beside(details, visit, name, by);
+        return shown.map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name)));
+    }
+    if key == into {
+        return step_along(&details_stops(details), Some(&Focus::Tab(name)), Key::Down);
+    }
+    first_above_tabs(details)
+}
+
+/// Where an arrow goes from a field or a list's row beside or under the tabs: to the field or row that way, else past
+/// the end of the settings.
 fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
+    let toward_tabs = match details.tabs.direction {
+        UiTabDirection::Across => Key::Up,
+        UiTabDirection::Down => Key::Left,
+    };
     match field_toward(details, place, key) {
         Some(reached) => UiPageMove::Cursor(reached),
-        None if key == Key::Up => above_the_tab(details),
+        None if key == toward_tabs => above_the_tab(details),
         None if key == Key::Down => row_under(details),
         None => UiPageMove::Nothing,
     }
@@ -249,6 +279,18 @@ fn button_beside(details: &UiDetailsDescription, command: Command, by: isize) ->
     reached.map_or(UiPageMove::Nothing, |command| UiPageMove::Cursor(Focus::Button(*command)))
 }
 
+/// The button of a box beside another under the notes, by how many places on; nothing at either end.
+fn box_button_beside(details: &UiDetailsDescription, place: &Focus, by: isize) -> UiPageMove {
+    let buttons: Vec<Focus> = details
+        .box_buttons
+        .iter()
+        .filter_map(|button| button.section.map(Focus::BoxButton))
+        .collect();
+    let at = buttons.iter().position(|each| each == place);
+    let reached = at.and_then(|at| buttons.get(at.checked_add_signed(by)?));
+    reached.map_or(UiPageMove::Nothing, |place| UiPageMove::Cursor(place.clone()))
+}
+
 /// The fields above the tabs, from the left.
 fn places_above_tabs(details: &UiDetailsDescription) -> Vec<Focus> {
     let ids = details.fields_above_tabs().filter_map(UiFieldDescription::id);
@@ -261,7 +303,7 @@ fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where Up from a tab's topmost field goes: the tab shown, or the fields above on a page that shows no tabs.
+/// Where an arrow past the end of a tab's fields toward the tabs goes: the tab shown, or the fields above on a page that shows no tabs.
 fn above_the_tab(details: &UiDetailsDescription) -> UiPageMove {
     match tab_shown(details) {
         UiPageMove::Nothing => first_above_tabs(details),
@@ -326,7 +368,6 @@ fn beside(
 
 #[cfg(test)]
 mod tests {
-    use llamatron_document::testing::fixtures::wizard_song;
     use llamatron_model::commands::command::Command;
     use llamatron_model::constants::tabs;
     use llamatron_session::input::key::Key;
@@ -335,12 +376,11 @@ mod tests {
     use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
-    use crate::window::pattern_edits_tests::{
-        down_into_drawing, melodic_pattern, on_pattern, press,
-    };
-    use crate::window::pattern_keys_tests::cursor_row;
+    use crate::window::kit_keys_tests::on_kit;
+    use crate::window::pattern_edits_tests::press;
+    use crate::window::UiWindow;
 
-    /// The most presses of Up a walk from a pattern's steps to its fields takes.
+    /// The most presses of Up a walk from a kit's lanes to its fields takes.
     const MOST_UPS: usize = 64;
 
     /// A scene's page drawn from the set keeps the tab it shows itself: Tab and Shift+Tab show the tab after and before, a
@@ -366,20 +406,19 @@ mod tests {
         assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");
     }
 
-    /// On a pattern's steps PgDn goes to the next section, the Grid tab staying shown; on its fields over the steps it
-    /// scrolls the page and shows no other tab, the page's Tab showing its next tab (3660, 3678).
+    /// On a kit's grid PgDn goes to its lanes, the Kit tab staying shown; on its fields over the grid it scrolls the
+    /// page and shows no other tab, the page's Tab showing its next tab (3660, 3678).
     #[test]
-    fn pgdn_on_a_patterns_steps_goes_to_the_next_section_and_never_shows_another_tab() {
-        let name = melodic_pattern(&wizard_song());
-        let mut window = on_pattern(&name);
-        down_into_drawing(&mut window, tabs::GRID);
-        let (row, _) = cursor_row(&window);
+    fn pgdn_on_a_kits_grid_goes_to_the_lanes_and_never_shows_another_tab() {
+        let mut window = on_kit();
+        let shown_tab = |window: &UiWindow| window.session.navigation.trail().top().tab;
+        let voice = window.session.navigation.trail().top().pattern.kit();
         press(&mut window, &[Key::PageDown]);
-        let visit = window.session.navigation.trail().top();
-        assert_eq!(visit.tab, Some(tabs::GRID), "the Grid stays shown");
-        assert_ne!(cursor_row(&window).0, row, "PgDn goes to the next section");
+        let lane = window.session.navigation.trail().top().pattern.kit();
+        assert_ne!(lane, voice, "PgDn goes to the lanes");
+        assert_eq!(shown_tab(&window), Some(tabs::KIT), "the Kit tab stays shown");
         let goes_on = window.dispatcher().command_for(Key::PageDown);
-        assert_eq!(goes_on, Some(Command::Section), "PgDn is the Grid's own");
+        assert_eq!(goes_on, Some(Command::Section), "PgDn is the kit's own");
         for _ in 0..MOST_UPS {
             if matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))) {
                 break;
@@ -390,8 +429,8 @@ mod tests {
         let scrolls = window.dispatcher().command_for(Key::PageDown);
         assert_eq!(scrolls, Some(Command::Scroll), "on the fields PgDn scrolls");
         press(&mut window, &[Key::PageDown]);
-        assert_eq!(window.session.navigation.trail().top().tab, Some(tabs::GRID), "no other tab");
+        assert_eq!(shown_tab(&window), Some(tabs::KIT), "no other tab");
         press(&mut window, &[Key::Tab]);
-        assert_ne!(window.session.navigation.trail().top().tab, Some(tabs::GRID), "Tab's next tab");
+        assert_ne!(shown_tab(&window), Some(tabs::KIT), "Tab's next tab");
     }
 }

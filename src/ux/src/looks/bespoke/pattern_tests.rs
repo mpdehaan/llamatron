@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, Tab going round the tabs, and the
-//! steps' sections opened and closed, each heading standing in the box.
+//! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, the cells of the boxes under its notes
+//! that can have no value, and the lines between its steps by its time signature and its grouping.
 
 use std::collections::HashMap;
 
@@ -11,12 +11,12 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
-use llamatron_drawing::SPACE;
+use llamatron_drawing::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::{self, Pattern};
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::grouping::Grouping;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
@@ -25,9 +25,7 @@ use llamatron_strings::text::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL, MSG_NAME_LABEL,
     MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
-use llamatron_strings::text::window::{
-    MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
-};
+use llamatron_strings::text::window::{MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -54,30 +52,20 @@ fn on_pattern(name: &str) -> UiDescriptionReader {
     reader
 }
 
-/// The name of a song's first melodic pattern.
-fn melodic_pattern(document: &Document) -> String {
-    let setlist = document.setlist();
-    let is_melodic =
-        |name: &String| setlist.pattern(name).is_some_and(|pattern| !pattern.is_drum());
-    let names = setlist.names_of(SetSectionWords::PATTERNS);
-    names.into_iter().find(is_melodic).expect("a melodic pattern")
-}
-
-/// Every pattern's page, of every kind the song holds, opens on the first of the tabs it is drawn on, those tabs
-/// first, then Details last: a melodic pattern's Roll, Grid, Details.
+/// Every pattern's page, of every kind the song has, opens on its drawing, Details after it: a melodic pattern's Roll,
+/// a kit's Kit.
 #[test]
-fn a_patterns_page_opens_on_its_first_drawing_with_details_after_its_drawings() {
+fn a_patterns_page_opens_on_its_drawing_with_details_after_it() {
     let document = wizard_song();
-    let drawings = [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB];
-    for name in document.setlist().names_of(SetSectionWords::PATTERNS) {
+    let setlist = document.setlist();
+    for name in setlist.names_of(SetSectionWords::PATTERNS) {
+        let drawing = match setlist.pattern_type(&name) {
+            Some(TrackType::Kit) => MSG_WINDOW_KIT_TAB,
+            _ => MSG_WINDOW_ROLL_TAB,
+        };
         let reader = on_pattern(&name);
-        let titles = reader.tab_titles();
-        let drawn: Vec<&str> =
-            titles.iter().map(String::as_str).filter(|title| drawings.contains(title)).collect();
-        assert!(!drawn.is_empty(), "{name} is drawn on a tab");
-        let order = [drawn.as_slice(), &[MSG_DETAILS_TAB]].concat();
-        assert_eq!(titles, order, "{name}'s tabs");
-        assert_eq!(reader.chosen_tab(), Some(drawn[0]), "{name} opens on its first drawing");
+        assert_eq!(reader.tab_titles(), [drawing, MSG_DETAILS_TAB], "{name}'s tabs");
+        assert_eq!(reader.chosen_tab(), Some(drawing), "{name} opens on its drawing");
     }
 }
 
@@ -123,171 +111,31 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     reader.press(Key::Escape);
 }
 
-/// The name of a section of a pattern's steps, without its mark open or closed.
-fn section_name(section: &UiPageSection) -> &'static str {
-    section.section.expect("a section of the steps").shown_name()
-}
-
-/// A pattern's steps open with the sections the text UI opens at the start; a click on a closed one's heading opens it,
-/// ENTER closes it and opens it again, and a second click closes it, the page keeping what is open while it stays open.
+/// In every box under a pattern's notes, a cell that can have no value there, such as a rest's glide, is filled as
+/// blocked with no mark drawn in it, the drawing's mark left out; and the wizard's songs have such cells.
 #[test]
-fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
-    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
-    assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
-    let is_open = |reader: &UiDescriptionReader, title: &str| {
-        let sections = reader.details().map(|page| page.sections.clone()).unwrap_or_default();
-        sections
-            .iter()
-            .find(|section| section_name(section) == title)
-            .map(|section| section.is_open)
-    };
-    let (opened, closed) = ("Basics", "Chord");
-    assert_eq!(is_open(&reader, opened), Some(true));
-    assert_eq!(is_open(&reader, closed), Some(false));
-    assert!(reader.click(closed, UiClickCount::Single));
-    assert_eq!(is_open(&reader, closed), Some(true), "a click opens {closed}");
-    reader.press(Key::Enter);
-    assert_eq!(is_open(&reader, closed), Some(false), "ENTER closes {closed}");
-    reader.press(Key::Enter);
-    assert_eq!(is_open(&reader, closed), Some(true), "ENTER opens {closed}");
-    assert!(reader.click(closed, UiClickCount::Single));
-    assert_eq!(is_open(&reader, closed), Some(false), "a second click closes {closed}");
-}
-
-/// Every heading of every pattern's steps stands in the box: its line carries the box's side at its left and at its
-/// right end, closed and open alike (the user, 2026-12-14): as the page opens, then flipped by a click on the heading,
-/// which ENTER flips back.
-#[test]
-fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
-    let document = wizard_song();
-    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
-    let mut reader = on_patterns(document);
-    let sections = |reader: &UiDescriptionReader| {
-        reader.details().map(|page| page.sections.clone()).unwrap_or_default()
-    };
-    // The columns the frame's sides stand on in the drawing over the sections, which the style sheet draws on down
-    // each heading's first and last characters.
-    let side_columns = |reader: &UiDescriptionReader| {
-        let page = reader.details().cloned().expect("the pattern's page");
-        let drawing = page.grid.expect("the drawing over the sections").drawing;
-        let columns = step_line_columns(&drawing);
-        (columns.keys().min().copied(), columns.keys().max().copied())
-    };
-    for name in names {
-        open_pattern(&mut reader, &name);
-        if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
-            continue;
-        }
-        for section in sections(&reader) {
-            let check_heading = |reader: &UiDescriptionReader| {
-                let shown =
-                    sections(reader).into_iter().find(|each| each.section == section.section);
-                let shown = shown.expect("the section stays");
-                let at = format!("{name}: {} ({})", shown.title, shown.is_open);
-                let ends = (Some(0), shown.line.chars().count().checked_sub(1));
-                assert_eq!(
-                    side_columns(reader),
-                    ends,
-                    "{at}'s ends meet the sides: {:?}",
-                    shown.line
-                );
-                assert!(shown.line.starts_with(SPACE) && shown.line.ends_with(SPACE), "{at}");
-            };
-            check_heading(&reader);
-            assert!(reader.click(section_name(&section), UiClickCount::Single));
-            check_heading(&reader);
-            reader.press(Key::Enter);
-        }
-    }
-}
-
-/// Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame.
-fn ends_on_frame_rule(drawing: &Drawing) -> bool {
-    let frame: Vec<(u32, u32)> = drawing
-        .primitives
-        .iter()
-        .filter_map(|primitive| match primitive {
-            Primitive::Line { from, to, role: Role::GridFrame } => Some((from.y, to.y)),
-            _ => None,
-        })
-        .collect();
-    let lowest = frame.iter().map(|(_, to)| *to).max();
-    frame.iter().any(|(from, to)| from == to && Some(*to) == lowest)
-}
-
-/// Where the line of the moment playing stands in a drawing: its first step's dot and a step's width.
-fn play_head_place(drawing: &Drawing) -> Option<(u32, u32)> {
-    let step_width = |span: PlayHeadSpan| span.width / (span.last_step - span.first_step);
-    drawing.play_head.map(|span| (span.left, step_width(span)))
-}
-
-/// The line of the moment playing stands at one place across the drawing over the sections and each section's, so
-/// that it runs through every open section; and the steps' box closes under the last section, open or closed: in the
-/// section's own drawing where it is open, and in a drawing apart where it is closed.
-#[test]
-fn the_play_head_runs_through_every_section_and_the_steps_box_closes_under_the_last() {
-    let document = wizard_song();
-    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
-    let mut reader = on_patterns(document);
-    let name = names.iter().find(|name| {
-        open_pattern(&mut reader, name);
-        reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single)
-    });
-    let name = name.expect("a pattern with steps");
-    let open_and_closed = 2;
-    for _ in 0..open_and_closed {
-        let page = reader.details().cloned().expect("the pattern's page");
-        let above = play_head_place(&page.grid.expect("the drawing over the sections").drawing);
-        assert!(above.is_some(), "{name}: the play head stands over the sections");
-        for section in &page.sections {
-            assert_eq!(play_head_place(&section.grid.drawing), above, "{name}: {}", section.title);
-        }
-        let last = page.sections.last().expect("a section");
-        let closing = page.closing.as_ref().map(|closing| &closing.drawing);
-        let closes = if last.is_open { Some(&last.grid.drawing) } else { closing };
-        assert!(
-            closes.is_some_and(ends_on_frame_rule),
-            "{name}: {} ({})",
-            last.title,
-            last.is_open
-        );
-        assert_eq!(closing.is_some(), !last.is_open, "{name}: one rule closes the box");
-        assert!(reader.click(section_name(last), UiClickCount::Single));
-        reader.press(Key::Enter);
-    }
-}
-
-/// On every pattern's Grid, a cell that can hold no value there, such as a rest's octave, is filled as blocked with no
-/// mark drawn in it, the drawing's mark left out; and the wizard's songs have such cells.
-#[test]
-fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
+fn a_cell_that_can_have_no_value_is_filled_with_no_mark() {
     let document = wizard_song();
     let names = document.setlist().names_of(SetSectionWords::PATTERNS);
     let mut reader = on_patterns(document);
     let mut blocked = 0;
     for name in names {
         open_pattern(&mut reader, &name);
-        if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
-            continue;
-        }
-        let page = reader.details().cloned().expect("the pattern's page");
-        let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
-        for grid in grids {
-            for span in grid.drawing.runs_of(Role::Blocked) {
-                let line = grid
-                    .drawing
-                    .lines
-                    .get(span.line as usize)
-                    .map(String::as_str)
-                    .unwrap_or_default();
+        let buttons = reader.details().map(|page| page.box_buttons.clone()).unwrap_or_default();
+        for button in buttons {
+            assert!(reader.click(&button.label, UiClickCount::Single), "{name}: {}", button.label);
+            let drawing = reader.drawing().expect("the pattern's drawing");
+            for span in drawing.runs_of(Role::Blocked) {
+                let line = drawing.lines.get(span.line as usize).map(String::as_str);
+                let characters = line.unwrap_or_default().chars();
                 let cell: String =
-                    line.chars().skip(span.column as usize).take(span.width as usize).collect();
+                    characters.skip(span.column as usize).take(span.width as usize).collect();
                 assert!(cell.trim().is_empty(), "{name} draws {cell:?} in a blocked cell");
+                blocked += 1;
             }
-            blocked += grid.drawing.runs_of(Role::Blocked).count();
         }
     }
-    assert!(blocked > 0, "no pattern's Grid has a blocked cell");
+    assert!(blocked > 0, "no box under a pattern's notes has a blocked cell");
 }
 
 /// A song's or a pattern's own time signature, and its own grouping where it chooses one.
@@ -392,7 +240,7 @@ const EIGHTHS: Rational = Rational::from_lowest_terms(1, 8);
 fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: usize) -> usize {
     open_pattern(reader, name);
     let mut later = 0;
-    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB] {
+    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
         if !reader.click(tab, UiClickCount::Single) {
             continue;
         }
@@ -467,7 +315,7 @@ impl UiMeterCase {
 /// gives them, the line at the right of its last step a bar's; how many views were held.
 fn views_held_to(reader: &mut UiDescriptionReader, case: &UiMeterCase) -> usize {
     let mut held = 0;
-    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB] {
+    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
         if !reader.click(tab, UiClickCount::Single) {
             continue;
         }
@@ -503,7 +351,7 @@ fn on_one_bar_patterns(
     reader
 }
 
-/// The Roll, the Grid and the Kit draw four weights of line from a pattern's time signature and grouping: a bar's line
+/// The Roll and the Kit draw four weights of line from a pattern's time signature and grouping: a bar's line
 /// at its start and its end, a group's at each group of beats, a beat's at each beat and a step's between: 3/4 a bar at
 /// steps 1 and 13 and groups at 5 and 9; 6/8 a group at 7 and beats at 3, 5, 9 and 11; 7/8, counted 2+2+3, a bar at 1
 /// and 15, groups at 5 and 9; 11/8 counted 3+3+3+2.
@@ -607,7 +455,7 @@ const FIVE_EIGHT: UiMeterCase = UiMeterCase {
 const FIVE_EIGHT_TWO_THREE: UiMeterCase =
     UiMeterCase { groups: &[5], beats: &[3, 7, 9], ..FIVE_EIGHT };
 
-/// The Roll, the Grid and the Kit draw a bar line at the left of each step that starts a bar of the pattern's time
+/// The Roll and the Kit draw a bar line at the left of each step that starts a bar of the pattern's time
 /// signature at its step size, and at no other step: every 8 steps at 4/4 in eighths, every 12 at 3/4 in sixteenths,
 /// every 6 at 3/4 in eighths.
 #[test]

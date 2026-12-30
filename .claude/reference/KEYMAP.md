@@ -10,7 +10,7 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
-  of settings (Chord, Keyswitches, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
+  of settings (Edit note, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the window Songs, Arrange); `Cmd+N` is New set
@@ -179,12 +179,14 @@ Slots and a click on a slot go.
 
 ## Pattern Page
 
-Tabs: Roll and Grid (melodic and drum voice) or Kit (drum kit), then Details. `Tab` and `Shift+Tab` Next tab, as on
+Tabs: Roll (melodic and drum voice) or Kit (drum kit), then Details. `Tab` and `Shift+Tab` Next tab, as on
 every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Step order over
 Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
-from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;
-Left from the drawing's first step to the sidebar. `Home`, `End` the first and last step; in the Grid `PgUp`, `PgDn` the
-section before and after, the page scrolled to its heading;
+from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab, and
+from there to the line over the page; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
+goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, then Copy
+and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
+time. `Home`, `End` the first and last step; `PgUp`, `PgDn`
 in the Roll an octave up and down, the rows on screen moving with the cursor; in the Kit the first voice from the top and
 the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
 wheel, and the bar at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
@@ -193,35 +195,31 @@ a drag on it scrolls them; the cursor stays, and the next key that moves it show
 Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` gives the one it starts on; a pattern
 dragged from the sidebar onto Compare with is chosen.
 
-- Every drawing: `S` Size · `M` Manipulate · `O` Load over · `L` Listen
+- Every drawing: `M` Manipulate · `O` Load over · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step
+  (never the last step) · `E` Edit note (the window of the note or of the hit under the cursor, one put there first where
+  there is none, which stays as the window closes)
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
   it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
   following the play head again while Listen plays
 - **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step, or one
   inside a step to a half and a quarter of it, not under 1/64, the steps one undo step until the cursor leaves the
-  note or something else changes · `X` Split · `.` sharp/flat · `G` Grab · `E` Entry size · `H` Chord dialog (a note put
-  first where there is none) · `K` Keyswitch dialog. Mouse: a click on an empty cell puts a note, a drag from it draws
-  one as long as the drag; a double click on a note opens its Chord dialog; a right click erases; a note dragged moves
-  or stretches. On a drum voice pattern no `H`; where its drum's hit rings out on its own, no `[`, `]`, `X`, `E`,
+  note or something else changes · `X` Split · `.` sharp/flat. Mouse: a click on an empty cell puts a note, a drag from it
+  draws one as long as the drag; a double click on a note does what `E` does; a right click erases; a note dragged moves
+  or stretches. Where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,
   drawing by a drag or stretching, each note one step long.
-- **Grid**: `I` Insert step · `D` Remove step (never the last step; on a drum's Note row `D` types its note, and Remove
-  step is the button's alone) ·
-  on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
-  `Space` puts or takes a note, `ENTER` asks the number, and the steps of `[` and `]` are one undo step until the
-  cursor leaves the cell or something else changes; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
-  an empty step a C; Octave: `ENTER` asks; a toggle or a
-  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord:
-  `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
-  cursor, and on the cell the cursor is on flips a toggle or steps a row of choices; a double click does what `ENTER`
-  does, a row of choices opening a picker; a right click does what `Bksp` does; a click at a height of the Degree
-  gauge puts the step's note at that degree, a drag up and down from it following the pointer.
+- **A box under the Roll's notes**, by row: digits type a number; `[`, `]` step, the steps one undo step until the cursor
+  leaves the cell or something else changes; `Bksp` clears; a toggle or a keyswitch slot: `Space` or `ENTER` flips; a row
+  of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks. Mouse: a click moves the cursor there, flips a toggle
+  and opens a row of choices' picker under the cell; a double click on a number does what `ENTER` does; a right click does
+  what `Bksp` does.
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
   Default velocity from the velocity last stepped to), the steps one undo step until the cursor leaves the hit or
   something else changes · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
-  putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
-  asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument page). Mouse: a click does what `Space`
-  does, a double click what `ENTER` does, a right click what `Bksp` does.
+  putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with none, `ENTER`
+  asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too); Probability `Bksp`
+  clears · `H` Hear voice. Mouse: a click does what `Space`
+  does, a double click on a voice what `E` does and on a lane what `ENTER` does, a right click what `Bksp` does.
 - A click on an entry of the legend at the foot gives its command, one of two keys the second's: Adjust steps up, Next
   tab goes on, Scroll goes down.
 
@@ -252,13 +250,12 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- A window of settings (Chord and Keyswitches of a step, the Keyswitch Map): each change is applied at once · `ESC`, its
-  X or a click outside it closes it and cancels nothing, and what is clicked does its own work · Play and Stop leave it
-  open
-- Chord: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
-  opens a Borrow scale row · `ENTER` opens a Borrow scale row, else closes the window · in the fly-out, arrows move,
-  Left or `ESC` close it, `ENTER` borrows · its changes until it closes are one undo step
-- Keyswitches: Up and Down move · `Space` or a digit flips a slot · `ENTER` closes the window
+- A window of settings (Edit note, Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
+  click outside it closes it and cancels nothing, and what is clicked does its own work · Play and Stop leave it open
+- Edit note: its parts are a list down its left side, on which Up and Down show the part above and below and Right goes
+  into its settings · Left from the leftmost setting goes back to the list · `Tab` and `Shift+Tab` the part after and
+  before · the settings take a settings page's keys and clicks · each change is an undo step of its own · an undo that
+  takes its note away closes it
 - Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
 - An export's progress: `ESC` or Cancel cancels the export, leaves no file and silences stuck notes as `Ctrl+T` does ·
   no other key acts on it, and a click outside it does nothing

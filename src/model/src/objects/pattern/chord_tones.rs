@@ -83,7 +83,7 @@ pub fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
 
 /// A chord's symbol as a step stores it: a whole number where the symbol is one, such as the 7 of a scale's seventh
 /// chord, else its text.
-pub fn chord_symbol_data(symbol: &str) -> Data {
+pub(crate) fn chord_symbol_data(symbol: &str) -> Data {
     Rational::parse_whole(symbol).map_or_else(|_| Data::text(symbol), Data::Whole)
 }
 

@@ -38,7 +38,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 83] = [
+static KEY_TABLE: [(Command, CommandKeys); 78] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -84,7 +84,6 @@ static KEY_TABLE: [(Command, CommandKeys); 83] = [
     (Command::InsertScene, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertTrack, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertStep, CommandKeys::new(&[Key::Character('i')])),
-    (Command::OpenInstrument, CommandKeys::new(&[Key::Character('i')])),
     (Command::Fracture, CommandKeys::new(&[Key::Character('f')])),
     (Command::SceneView, CommandKeys::new(&[Key::Character('w')])),
     (Command::AddClip, CommandKeys::new(&[Key::Enter])),
@@ -93,7 +92,6 @@ static KEY_TABLE: [(Command, CommandKeys); 83] = [
     (Command::Mute, CommandKeys::new(&[Key::Character('m')])),
     (Command::Manipulate, CommandKeys::new(&[Key::Character('m')])),
     (Command::Solo, CommandKeys::new(&[Key::Character('s')])),
-    (Command::Size, CommandKeys::new(&[Key::Character('s')])),
     (Command::CellLength, CommandKeys::new(&[Key::Character('s')])),
     (Command::ReadyMade, CommandKeys::new(&[Key::Character('r')])),
     (Command::RenameTrack, CommandKeys::new(&[Key::Character('n')])),
@@ -102,7 +100,6 @@ static KEY_TABLE: [(Command, CommandKeys); 83] = [
     (Command::RenameGroup, CommandKeys::new(&[Key::Character('n')])),
     (Command::DeleteGroup, CommandKeys::new(&[Key::Backspace])),
     (Command::KeyswitchMap, CommandKeys::new(&[Key::Character('k')])),
-    (Command::Keyswitch, CommandKeys::new(&[Key::Character('k')])),
     (Command::ResetPart, CommandKeys::new(&[Key::Character('r')])),
     (Command::SwitchTab, CommandKeys::new(&[Key::Tab, Key::ShiftTab])),
     (Command::Scroll, CommandKeys::new(&[Key::PageUp, Key::PageDown])),
@@ -110,13 +107,11 @@ static KEY_TABLE: [(Command, CommandKeys); 83] = [
     (Command::Section, CommandKeys::new(&[Key::PageUp, Key::PageDown])),
     (Command::RemoveStep, CommandKeys::new(&[Key::Character('d')])),
     (Command::LoadOver, CommandKeys::new(&[Key::Character('o')])),
-    (Command::Chord, CommandKeys::new(&[Key::Character('h')])),
     (Command::HearVoice, CommandKeys::new(&[Key::Character('h')])),
-    (Command::Grab, CommandKeys::new(&[Key::Character('g')])),
     (Command::AddGroup, CommandKeys::new(&[Key::Control('j')])),
     (Command::Split, CommandKeys::new(&[Key::Character('x')])),
     (Command::SharpOrFlat, CommandKeys::new(&[Key::Character('.')])),
-    (Command::EntrySize, CommandKeys::new(&[Key::Character('e')])),
+    (Command::EditNote, CommandKeys::new(&[Key::Character('e')])),
     (Command::Adjust, CommandKeys::new(&[Key::Character('['), Key::Character(']')])),
     (Command::Clear, CommandKeys::new(&[Key::Backspace])),
     (Command::EditCell, CommandKeys::new(&[Key::Space, Key::Enter])),

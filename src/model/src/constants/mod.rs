@@ -5,5 +5,4 @@
 
 pub mod characters;
 pub mod problem_keys;
-pub mod row_sections;
 pub mod tabs;

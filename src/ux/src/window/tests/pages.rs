@@ -265,7 +265,8 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         | PageAddress::Global
         | PageAddress::OwnEditor(_)
         | PageAddress::StressTable
-        | PageAddress::Window { .. } => Vec::new(),
+        | PageAddress::Window { .. }
+        | PageAddress::Note { .. } => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }

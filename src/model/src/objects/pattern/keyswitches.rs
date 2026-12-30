@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
-use llamatron_strings::{marks, messages, named};
+use llamatron_strings::{marks, named};
 
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format;
@@ -17,7 +17,6 @@ use crate::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT}
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::listened_instrument::instrument_key;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
-use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::Instrument;
 use crate::objects::setlist::shown::{shown_note_name, shown_octave};
 use crate::objects::setlist::uses::clip_slots_naming;
@@ -60,6 +59,16 @@ pub fn slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
         Some(name) => name,
         None => named(marks::MSG_KEYSWITCH_SLOT_NAMED, &[(fill::SLOT, slot.into())]),
     }
+}
+
+/// A slot by its number and its keyswitch's name, or by its number alone where it has none.
+pub(crate) fn numbered_slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
+    let name = slot_name(keyswitches, slot);
+    if keyswitches.get(slot).is_none_or(|keyswitch| keyswitch.own(&NAME).is_none()) {
+        return name;
+    }
+    let words = [(fill::SLOT, slot.into()), (fill::NAME, name.as_str().into())];
+    named(marks::MSG_KEYSWITCH_SLOT_AND_NAME, &words)
 }
 
 pub fn note_text(note: i64) -> String {
@@ -113,14 +122,13 @@ pub fn next_keyswitch_note(keyswitches: &[NamedKeyswitch]) -> i64 {
     highest.map_or(MIN_MIDI_NUMBER, |highest| (highest + 1).min(MAX_MIDI_NUMBER))
 }
 
-/// Returns the instrument's key, if it is certain, and the text to show above the slots. It is
-/// certain if the editor was opened from a clip, or if every track that plays the pattern has the
-/// same instrument.
+/// The key of the instrument that plays a pattern, where it is certain: where the pattern's page was opened from a clip,
+/// or where every track that plays the pattern has the same instrument.
 pub fn keyswitch_instrument(
     scope: ReadScope<'_>,
     pattern: &str,
     opened_track: Option<TrackId>,
-) -> (Option<String>, String) {
+) -> Option<String> {
     let setlist = scope.setlist();
     let current = scope.song_name();
     let opened = opened_track.filter(|track| scope.song().track(*track).is_some());
@@ -135,13 +143,10 @@ pub fn keyswitch_instrument(
             }
         }
     }
-    if let [Some(only)] = names.as_slice() {
-        return (Some(only.clone()), instrument_label(setlist, only));
+    match names.as_slice() {
+        [only] => only.clone(),
+        _ => None,
     }
-    if names.len() > 1 {
-        return (None, messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string());
-    }
-    (None, messages::MSG_KEYSWITCH_NO_INSTRUMENT.to_string())
 }
 
 fn used_slots(scope: ReadScope<'_>, pattern: &str) -> Vec<usize> {

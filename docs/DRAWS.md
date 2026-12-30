@@ -57,19 +57,21 @@ Empty slots are skipped. A draw of 0, empty and 5 gives 0, 5, 0, 5.
 Every track that uses a draw takes numbers from the same list. A draw continues
 from scene to scene.
 
-## The Draws Section
+## A Draw on a Step
 
-Once a draw has a number in it, the Draws section of a pattern's Grid shows
-three rows for it.
+Once a draw has a number in it, a pattern's notes have three settings for it, in
+the part Draws of [Edit note](PATTERNS.md#edit-note) and in the box Draws
+[under the notes](PATTERNS.md#boxes-under-the-notes).
 
-| Row | What a step does |
+| Setting | What a step does |
 | --- | --- |
 | Note+=AD | Adds the next number to the note, along the scale, or subtracts it. Only for melodic patterns. |
 | Vel+=AD | Adds the next number to the velocity, or subtracts it |
 | Reset AD | Goes back to the first slot before this step |
 
-Press `Space` or `ENTER` to change a Note+= or Vel+= step between `+`, `-` and
-blank.
+In the box, press `Space` or `ENTER` to change a Note+= or Vel+= step between
+`+`, `-` and blank. In Edit note the same choices are add, subtract and
+`(none)`.
 
 A step that uses one draw for both its note and its velocity takes one number
 for both. A step that is silenced by probability still takes its number.

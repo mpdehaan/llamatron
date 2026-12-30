@@ -163,11 +163,6 @@ pub fn repeat_mark(repeat: i64) -> String {
     named(marks::MSG_REPEAT_MARK, &[(fill::REPEAT, repeat.into())])
 }
 
-/// A flyout's row holding the choice made inside it: "[ Common ▸ Major ]".
-pub fn flyout_chosen(name: &str, chosen: &str) -> String {
-    named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())])
-}
-
 /// Whether a part that opens and closes shows what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SectionState {
@@ -198,11 +193,6 @@ pub fn section_mark(state: SectionState) -> &'static str {
         SectionState::Open => marks::MSG_SECTION_OPEN_MARK,
         SectionState::Closed => marks::MSG_SECTION_CLOSED_MARK,
     }
-}
-
-/// A flyout's row with no choice made inside it: "[ Common ]".
-pub fn flyout_closed(name: &str) -> String {
-    named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
 }
 
 /// A scale's notes said as its root and its kind in words: "C harmonic minor".

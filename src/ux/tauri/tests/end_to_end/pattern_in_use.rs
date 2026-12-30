@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's Roll and Grid used by the keys and the pointer as a person uses them, on the real page: PgUp and PgDn
-//! move the Roll's cursor and its rows by an octave, and the Grid and the Kit to the section before and after; the
-//! wheel and the bar of the Roll and of the Kit scroll their rows, the cursor staying until a key moves it.
+//! A pattern's Roll and Kit used by the keys and the pointer as a person uses them, on the real page: PgUp and PgDn
+//! move the Roll's cursor and its rows by an octave, and the Kit's between its voices and its lanes; the wheel and the
+//! bar of the Roll and of the Kit scroll their rows, the cursor staying until a key moves it.
 
 use std::collections::BTreeMap;
 
@@ -11,20 +11,16 @@ use llamatron_math::Rational;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use serde::Deserialize;
 
-use crate::constants::{
-    ARRANGE_KEY, ENTER, ESCAPE, JUMP, LARGER_TYPE, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
-    SMALLER_TYPE,
-};
+use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK};
 use crate::details::UiFieldBoxes;
 use crate::lists::{choose_mode, PATTERNS};
-use crate::tour::{UiTour, STEPS_TAB};
+use crate::tour::UiTour;
 use crate::UiDoorStep;
 
 /// The scene of the tests' set whose chords are all of the scale, by its place among the scenes from 0.
 const SCENE_IN_SCALE: usize = 2;
 const PAGE_DOWN: &str = "PageDown";
 const PAGE_UP: &str = "PageUp";
-const SPACE: &str = " ";
 const STEP_UP: &str = "]";
 /// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
 /// it steps each through.
@@ -44,8 +40,6 @@ const NAME_GAP: &str = "  ";
 const KIT_PATTERN: &str = "busy beat";
 const KIT_TAB: &str = "Kit";
 const FIRST_LANE: &str = "Velocity";
-/// How many times the type is made larger at the least size for a kit's voices to need scrolling.
-const STEPS_TO_SCROLL_A_KIT: usize = 3;
 /// The word after the number of bars on the whole pattern drawn small over the Roll.
 const OVERVIEW_BARS: &str = " bars ";
 /// The tab of a pattern's page that draws the piano roll.
@@ -63,24 +57,6 @@ const PAST_THE_END: f64 = 200.0;
 const TRACK_START: f64 = 0.0;
 const TRACK_END: f64 = 1.0;
 const ALMOST_A_ROW: f64 = 0.01;
-/// Less than half a line of text, for the fractions of a pixel in a measure in lines.
-const ALMOST_A_LINE: f64 = 0.4;
-
-/// A section's heading of the Grid: its marked title, how many lines it is under the tab box's top, and whether the
-/// cursor is on it.
-#[derive(Deserialize, Debug, Clone, PartialEq)]
-struct UiHeadingShown {
-    title: String,
-    lines_under_top: f64,
-    has_cursor: bool,
-}
-
-impl UiHeadingShown {
-    /// The section's name, without the mark of whether it is open.
-    fn name(&self) -> &str {
-        self.title.split_once(' ').map_or(&self.title, |(_, name)| name)
-    }
-}
 
 /// The bar of the Roll's rows or of a kit's voices: where its block starts and ends, as shares of its track, and whether
 /// the bar is whole in the glass, right beside the grid's right side and level with the rows.
@@ -91,18 +67,14 @@ pub(crate) struct UiBarShown {
     pub(crate) is_beside_rows: bool,
 }
 
-/// A pattern's tab as the page shows it: its first drawing's lines and the line its cursor is on, how far down the tab
-/// box is scrolled and could be, whether the cursor is in view, its sections' headings, the bar of the rows, the
-/// colors the cells of its chords' rows are painted in, each once, whether the cursor is on such a cell, and the notes
-/// whose rows have an octave's line under them, over every shade.
+/// A pattern's tab as the page shows it: its drawing's lines and the line its cursor is on, whether the cursor is in
+/// view, the bar of the rows, the colors the cells of its chords' rows are painted in, each once, whether the cursor is
+/// on such a cell, and the notes whose rows have an octave's line under them, over every shade.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiPatternOnPage {
     lines: Vec<String>,
     cursor_line: Option<usize>,
-    scrolled: f64,
-    most_scrolled: f64,
     pub(crate) is_cursor_in_view: bool,
-    headings: Vec<UiHeadingShown>,
     pub(crate) bar: Option<UiBarShown>,
     pub(crate) chord_shades: Vec<String>,
     pub(crate) is_cursor_on_chord: bool,
@@ -153,16 +125,6 @@ impl UiPatternOnPage {
     /// The note's name the cursor's row is labelled with.
     fn cursor_note(&self) -> Option<String> {
         self.lines.get(self.cursor_line?)?.split_whitespace().next().map(str::to_string)
-    }
-
-    /// The heading the cursor is on.
-    fn cursor_heading(&self) -> Option<&UiHeadingShown> {
-        self.headings.iter().find(|heading| heading.has_cursor)
-    }
-
-    /// Whether the tab box is scrolled as far as it goes.
-    fn is_at_end(&self) -> bool {
-        self.scrolled + 1.0 >= self.most_scrolled
     }
 }
 
@@ -217,15 +179,12 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     page_keys_move_the_roll_by_an_octave(tour, size);
     the_wheel_scrolls_the_rows(tour, &format!("roll scrolled by the wheel{size}"));
     the_bar_scrolls_the_rows(tour, &format!("roll scrolled by its bar{size}"));
-    tour.click(STEPS_TAB);
-    page_keys_move_the_grid_by_a_section(tour, size);
-    tour.click(ROLL_TAB);
     the_fields_over_the_drawing_are_in_columns(tour, size);
     a_kits_voices_scroll_as_the_rolls_rows_do(tour, size);
 }
 
-/// A kit's bar is beside its voices at either size, as long as all of them, for which the window has the room; in a
-/// larger type at the least size it has not, and the wheel and the bar scroll them. PgDn goes to the first lane, and
+/// A kit's bar is beside its voices at either size: at the pictures' size as long as all of them, for which the window
+/// has the room; at the least size it has not, and the wheel and the bar scroll them. PgDn goes to the first lane, and
 /// PgUp back to the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     choose_mode(tour, PATTERNS);
@@ -235,14 +194,13 @@ fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     let is_beside = opened.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
     tour.expect(is_beside, format!("the Kit's bar is not beside its voices: {:?}", opened.bar));
     tour.picture_named(&format!("kit with its bar{size}"));
-    let (from, to) = opened.block();
-    let is_whole = from.abs() < ALMOST_A_ROW && (TRACK_END - to).abs() < ALMOST_A_ROW;
-    tour.expect(is_whole, format!("the block of all voices is {from} to {to}"));
     if size == LEAST_SIZE {
-        tour.press(&[LARGER_TYPE; STEPS_TO_SCROLL_A_KIT]);
-        the_wheel_scrolls_the_rows(tour, "kit scrolled by the wheel larger type");
-        the_bar_scrolls_the_rows(tour, "kit scrolled by its bar larger type");
-        tour.press(&[SMALLER_TYPE; STEPS_TO_SCROLL_A_KIT]);
+        the_wheel_scrolls_the_rows(tour, &format!("kit scrolled by the wheel{size}"));
+        the_bar_scrolls_the_rows(tour, &format!("kit scrolled by its bar{size}"));
+    } else {
+        let (from, to) = opened.block();
+        let is_whole = from.abs() < ALMOST_A_ROW && (TRACK_END - to).abs() < ALMOST_A_ROW;
+        tour.expect(is_whole, format!("the block of all voices is {from} to {to}"));
     }
     let lanes = pressed(tour, PAGE_DOWN).cursor_row();
     tour.expect(lanes.as_deref() == Some(FIRST_LANE), format!("PgDn goes to {lanes:?}"));
@@ -371,35 +329,4 @@ fn the_bar_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
     tour.picture_named(picture);
     let back = pressed(tour, RIGHT).cursor_row();
     tour.expect(cursor == back, format!("the bar moved the cursor from {cursor:?} to {back:?}"));
-}
-
-/// Each PgDn puts the cursor on the next section's heading and scrolls the page until that heading is at its top, or
-/// the page is at its end, and one more goes to the last row, once the last section is open; each PgUp goes back so, and
-/// at last the page is at its top again.
-fn page_keys_move_the_grid_by_a_section(tour: &mut UiTour, size: &str) {
-    let titles: Vec<String> = shown(tour).headings.iter().map(|it| it.name().to_string()).collect();
-    for title in &titles {
-        let moved = pressed(tour, PAGE_DOWN);
-        let on = moved.cursor_heading();
-        let is_there = on.is_some_and(|heading| heading.name() == title);
-        tour.expect(is_there, format!("PgDn goes to {on:?}, not {title}"));
-        let is_on_top = on.is_some_and(|heading| heading.lines_under_top.abs() < ALMOST_A_LINE);
-        let is_scrolled = is_on_top || moved.is_at_end();
-        tour.expect(is_scrolled, format!("PgDn leaves {title} down the page: {moved:?}"));
-        if titles.first() == Some(title) {
-            tour.picture_named(&format!("grid at its first section{size}"));
-        }
-    }
-    tour.press(&[SPACE]);
-    let last = pressed(tour, PAGE_DOWN);
-    tour.expect(last.cursor_heading().is_none(), format!("PgDn past the last section: {last:?}"));
-    for title in titles.iter().rev() {
-        let moved = pressed(tour, PAGE_UP);
-        let on = moved.cursor_heading();
-        let is_there = on.is_some_and(|heading| heading.name() == title);
-        tour.expect(is_there, format!("PgUp goes to {on:?}, not {title}"));
-    }
-    let first = pressed(tour, PAGE_UP);
-    let is_at_top = first.scrolled == 0.0 && first.cursor_heading().is_none();
-    tour.expect(is_at_top, format!("PgUp from the first section stops at {first:?}"));
 }

@@ -204,15 +204,11 @@ fn open_pattern(reader: &mut UiDescriptionReader) {
     reader.press(JUMP_KEY);
 }
 
-/// Every window of settings: a step's Chord and Keyswitches, and an instrument's Keyswitch Map.
-const SETTINGS_WINDOWS: [UiDialogOpening; 3] = [
-    ("the Chord window", |reader| {
+/// The windows of settings that a page's keys and buttons open: a note's, and an instrument's Keyswitch Map.
+const SETTINGS_WINDOWS: [UiDialogOpening; 2] = [
+    ("a note's window", |reader| {
         open_pattern(reader);
-        reader.press(Key::Character('h'));
-    }),
-    ("the Keyswitch window", |reader| {
-        open_pattern(reader);
-        reader.press(Key::Character('k'));
+        reader.press(Key::Character('e'));
     }),
     ("a Keyswitch Map", |reader| {
         assert!(reader.open_instrument(TEST_TRACK));

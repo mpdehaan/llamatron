@@ -10,13 +10,12 @@ pub mod reads;
 pub mod starts;
 
 use crate::dragging::{DragPlace, LandingKind};
-use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::open_dialog::DialogSpot;
 use crate::set_session::SetSession;
 use crate::testing::places::Place;
 use crate::testing::reads::{Found, Read};
-use crate::testing::starts::{add_scene, CaseStart};
+use crate::testing::starts::CaseStart;
 
 /// The key that picks up a row of a list.
 const MOVE_KEY: Key = Key::Character('m');
@@ -40,21 +39,16 @@ impl DropResult {
     }
 }
 
-/// One thing a person does: what the page shows listened to, a thing dragged from its place over another, let go there,
-/// a key pressed, a text typed in the open box, a place of the open dialog clicked, the dialog left by a click beside it,
-/// or an edit undone made again; and an edit of the set that an open dialog does not make, as a plugin's load does: a
-/// scene added.
+/// One thing a person does: a thing dragged from its place over another, let go there, a key pressed, a text typed in the
+/// open box, a place of the open dialog clicked, or the dialog left by a click beside it.
 #[derive(Clone, Copy, Debug)]
 pub enum Act {
-    Listen,
     Drag(Place, Place),
     LetGo,
     Press(Key),
     Type(&'static str),
     Click(DialogSpot),
     Leave,
-    Redo,
-    AddScene,
 }
 
 /// One case of a rule: what a person does, and what the person then reads.
@@ -71,7 +65,6 @@ impl CaseRun {
     fn act(&mut self, act: Act) {
         let session = &mut self.session;
         match act {
-            Act::Listen => drop(session.listen()),
             Act::Drag(from, onto) => {
                 if let Some(carried) = from.carried(session) {
                     session.start_drag(carried);
@@ -86,8 +79,6 @@ impl CaseRun {
             Act::Type(text) => session.type_in_dialog(text),
             Act::Click(spot) => drop(session.click_in_dialog(Some(spot))),
             Act::Leave => drop(session.leave_dialog()),
-            Act::Redo => session.step_history(HistoryDirection::Redo),
-            Act::AddScene => drop(add_scene(session)),
         }
     }
 

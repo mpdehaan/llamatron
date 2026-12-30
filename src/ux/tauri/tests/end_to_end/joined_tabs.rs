@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row of tabs as cards one behind another, on a pattern's page in the pictures' window and in the least: with its
-//! first, a middle and its last tab chosen each tab continues into the corner cut from the next (layout rule 48, checked
-//! at every picture), and a click there chooses the tab whose fill it is.
+//! first and its last tab chosen each tab continues into the corner cut from the next (layout rule 48, checked at every
+//! picture), and a click there chooses the tab whose fill it is.
 
 use std::path::Path;
 
@@ -23,14 +23,14 @@ struct UiChosenTab {
 }
 
 fn show_the_tabs(tour: &mut UiTour, size: &str) {
-    for tab in [tabs::ROLL, tabs::GRID, tabs::DETAILS] {
+    for tab in [tabs::ROLL, tabs::DETAILS] {
         let name = tab.label();
         tour.click(&name);
         tour.picture_named(&format!("Joined tabs {name}{size}"));
     }
     let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::DETAILS.label() });
     tour.expect(
-        after.chosen.as_deref() == Some(tabs::GRID.label().as_ref()),
+        after.chosen.as_deref() == Some(tabs::ROLL.label().as_ref()),
         format!(
             "a click in the corner cut from Details chooses the tab before it{size}: {after:?}"
         ),

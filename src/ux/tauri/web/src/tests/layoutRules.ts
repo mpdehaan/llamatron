@@ -109,7 +109,6 @@ const RULE = {
   CursorValueReads: 18,
   RollFillsItsBox: 19,
   ButtonsClearOfLegend: 20,
-  StepsBoxCloses: 21,
   CharactersFitOneCell: 22,
   ScrollMarksClear: 23,
   TabRowsShowTheirEnds: 24,
@@ -762,8 +761,8 @@ export function dialogTabsWhole(): string[] {
 
 /** Rule 38: an area of text that scrolls inside its own box beside its scroll mark and holds more than it
  * shows ends on a whole line of its text, so that no row shows cut in half (the user, 2026-12-14). */
-function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
-  const areas = all(glass, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`);
+function scrollBoxesEndOnWholeLines(): string[] {
+  const areas = all(document.body, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`);
   const holdingMore = areas.filter((area) => lineOf(area) > 0 && holdsMoreDown(area));
   return lookedAt(RULE.ScrollBoxesEndOnWholeLines, holdingMore).flatMap((area) => {
     const line = lineOf(area);
@@ -934,27 +933,6 @@ export function gridPlace(drawing: Element): DOMRect {
   const right = Math.max(...sides.map((side) => side.right));
   const bottom = Math.max(...sides.map((side) => side.bottom));
   return new DOMRect(left, top, right - left, bottom - top);
-}
-
-/** Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame. */
-function endsOnFrameRule(drawing: Element | null | undefined): boolean {
-  const frame = frameLines(drawing);
-  const dots = (line: Element) => [Number(line.getAttribute('y1')), Number(line.getAttribute('y2'))];
-  const lowest = Math.max(...frame.map((line) => Math.max(...dots(line))));
-  return frame.some((line) => dots(line).every((y) => y === lowest));
-}
-
-/** Rule 21: a pattern's steps, in sections, close their box under the last section, open or closed: the drawing after
- * the sections, or else the last section's own, ends on the frame's rule. */
-function stepsBoxCloses(glass: HTMLElement): string[] {
-  const sections = glass.querySelector('.tab-box > .sections');
-  if (!sections) {
-    return [];
-  }
-  lookedAt(RULE.StepsBoxCloses, [sections]);
-  const after = sections.nextElementSibling;
-  const last = after?.classList.contains(CHARACTER_GRID) ? after : sections.lastElementChild;
-  return endsOnFrameRule(last) ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
 /** A text of the printable characters of the first 128, which every type of the glass draws one cell wide. */
@@ -1522,7 +1500,6 @@ export function brokenRules(): string[] {
     ...drawingFillsItsBox(glass),
     ...buttonsClearOfLegend(glass),
     ...legendKeysWhole(glass),
-    ...stepsBoxCloses(glass),
     ...cursorValueReads(glass),
     ...onGlass,
     ...drawn,
@@ -1536,7 +1513,7 @@ export function brokenRules(): string[] {
     ...chevronArrowsInView(),
     ...tablePartsRowsLevel(),
     ...marksShowOnlyForWhatIsHeld(),
-    ...scrollBoxesEndOnWholeLines(glass),
+    ...scrollBoxesEndOnWholeLines(),
     ...cursorsRowWhole(),
     ...valuesWholeAcross(glass),
     ...shapesInsideTheirDrawing(glass),

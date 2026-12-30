@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page, a tab a thing it shows: where each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the
-//! steps, every section under its heading), each under the lines of the pattern's fields, its size first and on the Roll
-//! what is behind its notes last; then Details, its name, its size and its settings as fields.
+//! A pattern's page: on its first tab its drawing, a kit's grid or the piano roll, under the lines of the pattern's
+//! fields, its size first and on the piano roll what is behind its notes last, and over the buttons that open the boxes
+//! of the notes' settings; then Details, its name, its size and its settings as fields.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
@@ -18,13 +18,12 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
+use llamatron_session::pattern_page::{CursorGrid, PatternPage, PatternView};
 use llamatron_strings::labels;
-use llamatron_strings::shown::{section_heading, section_mark, SectionState};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiPageSection,
+    UiBoxButton, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
 };
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
 use crate::looks::bespoke::roll_sources::source_fields;
@@ -49,13 +48,6 @@ pub(crate) fn drawing_room(room: Option<UiGlassRoom>) -> Size {
     })
 }
 
-/// The view of the pattern a tab of its page draws: the piano roll on Roll, else its steps' view, which Details draws
-/// none of.
-pub(crate) fn view_on(tab: TabName, visit: &PageVisit) -> PatternView {
-    let melodic = if tab == tabs::ROLL { MelodicView::PianoRoll } else { MelodicView::Steps };
-    visit.pattern.showing(melodic)
-}
-
 /// The name of the pattern a visit shows, where the set has it; none for a visit of another page.
 fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str> {
     match &visit.address {
@@ -66,8 +58,8 @@ fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str
     }
 }
 
-/// A pattern's page as a visit shows it: the pattern's name, the tab shown, the view of the pattern that tab draws, and
-/// the clip that opened the page, where one did.
+/// A pattern's page as a visit shows it: the pattern's name, the tab shown, the page's view of the pattern, and the clip
+/// that opened the page, where one did.
 pub(crate) struct UiShownPattern {
     pub(crate) name: String,
     pub(crate) tab: TabName,
@@ -89,24 +81,22 @@ impl UiShownPattern {
         document: &'a Document,
         scroll: PatternScroll,
     ) -> PatternDrawing<'a> {
-        drawing_of(document, &self.name, &self.view, scroll)
+        drawing_of(&self.page(document), scroll)
     }
 }
 
-/// The drawing of a pattern of a name, with the cursor of a view of its page, scrolled as given.
-fn drawing_of<'a>(
-    document: &'a Document,
-    name: &'a str,
-    view: &'a PatternView,
-    scroll: PatternScroll,
-) -> PatternDrawing<'a> {
+/// The drawing of a pattern's page, scrolled as given.
+fn drawing_of<'a>(page: &PatternPage<'a>, scroll: PatternScroll) -> PatternDrawing<'a> {
+    let PatternPage { document, name, view, opened_track } = *page;
     PatternDrawing {
         scope: document.scope(),
         name,
+        opened_track,
         cursor: view.cursor(),
         moved: view.moved(),
         lanes_voice: view.lanes_voice(),
-        open: view.open_sections(),
+        open_box: page.open_box(),
+        is_in_box: matches!(page.cursor_grid(), CursorGrid::Box(_)),
         fixed_rows: view.fixed_rows(),
         backdrop: view.behind().backdrop(),
         scroll,
@@ -129,12 +119,12 @@ pub(crate) fn lay_out_roll(
     Some(laid.scroll)
 }
 
-/// The pattern a visit's page shows, the tab shown and the view it draws; none for another page.
+/// The pattern a visit's page shows, the tab shown and its view; none for another page.
 pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();
     let tab = shown_tab(document, visit)?;
     let opened_clip = visit.context.clip();
-    Some(UiShownPattern { name, tab, view: view_on(tab, visit), opened_clip })
+    Some(UiShownPattern { name, tab, view: visit.pattern.clone(), opened_clip })
 }
 
 /// The tab of a pattern's page a visit shows; none for another page.
@@ -152,8 +142,8 @@ fn describe(
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
     let tab = shown_tab(document, visit)?;
-    let view = view_on(tab, visit);
-    let page = PatternPage { document, name, view: &view, opened_track: visit.opened_track() };
+    let view = &visit.pattern;
+    let page = PatternPage { document, name, view, opened_track: visit.opened_track() };
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
     let size_target = described.next_target();
     let size = size_field(&page, tab, size_target);
@@ -180,8 +170,11 @@ fn describe(
         }
         *group = header_group(&lines);
     }
-    let drawing = drawing_of(document, name, &view, shown.scroll);
-    draw(&mut described, (&page, &drawing), last_target, drawing_room(shown.room));
+    let mut targets = (last_target.0 + 1..).map(UiTargetId);
+    let target = targets.next()?;
+    described.grid = drawn_in(&page, shown.scroll, drawing_room(shown.room))
+        .map(|drawing| UiDrawing { target: Some(target), ..drawing });
+    described.box_buttons = box_buttons(&page, targets);
     Some(described)
 }
 
@@ -195,64 +188,40 @@ fn size_field(page: &PatternPage<'_>, tab: TabName, target: UiTargetId) -> UiFie
         .with_value(page.step_count().to_string())
 }
 
-/// The pattern's drawing in the view the tab shows, in the room the glass has for it:
-/// the steps with every section under its heading, or the piano roll or a kit's grid, laid out to keep the cursor in
-/// sight; each heading and each drawing numbered after the last target, a drawing's number standing for the cursor in
-/// it.
-fn draw(
-    described: &mut UiDetailsDescription,
-    (page, pattern): (&PatternPage<'_>, &PatternDrawing<'_>),
-    last: UiTargetId,
-    body: Size,
-) {
-    let mut targets = (last.0 + 1..).map(UiTargetId);
-    let drawn = match page.shown() {
-        PatternShown::KitGrid => {
-            page.pattern().map(|held| pattern.kit_laid_out(body, held).kit_body(held, body))
-        }
-        PatternShown::PianoRoll => Some(pattern.roll_body(body)),
-        PatternShown::Steps => None,
+/// The pattern's drawing in the room the glass has for it, laid out so that the cursor is in view: a kit's grid, or the
+/// piano roll with the box open under it.
+fn drawn_in(page: &PatternPage<'_>, scroll: PatternScroll, body: Size) -> Option<UiDrawing> {
+    let drawing = drawing_of(page, scroll);
+    let pattern = page.pattern()?;
+    let drawn = match page.is_kit() {
+        true => drawing.kit_laid_out(body, pattern).kit_body(pattern, body),
+        false => drawing.roll_body(body),
     };
-    if let Some(drawn) = drawn {
-        let drawing = UiDrawing::new(targets.next(), drawn.drawing);
-        described.grid = Some(UiDrawing { height: UiDrawingHeight::Room, ..drawing });
-        return;
-    }
-    let steps = pattern.steps_sections(body.width);
-    described.grid = Some(UiDrawing::new(targets.next(), steps.above));
-    let grids: Vec<UiDrawing> = (steps.sections.iter())
-        .map(|section| UiDrawing::new(targets.next(), section.drawing.clone()))
-        .collect();
-    described.closing = steps.closing.map(|drawing| UiDrawing::new(None, drawing));
-    described.sections = steps
-        .sections
-        .into_iter()
-        .zip(grids)
-        .zip(&mut targets)
-        .map(|((section, grid), target)| {
-            let state = SectionState::from_is_open(section.is_open);
-            UiPageSection {
-                target,
-                section: Some(section.section),
-                title: section_heading(section.section.shown_name(), state),
-                mark: section_mark(state).to_string(),
-                line: section.heading.text(),
-                is_open: section.is_open,
-                grid,
-            }
-        })
-        .collect();
+    let shown = UiDrawing::new(None, drawn.drawing);
+    Some(UiDrawing { height: UiDrawingHeight::Room, ..shown })
 }
 
-/// Open or close a section of a pattern's steps, the cursor going to its heading; false for another page.
-pub fn open_or_close_section(
-    document: &Document,
-    visit: &mut PageVisit,
-    section: RowSection,
-) -> bool {
-    let Some(shown) = shown_pattern(document, visit) else { return false };
-    visit.pattern = shown.page(document).with_section_switched(section);
-    true
+/// The buttons under the piano roll, one a box of the settings that the pattern's steps have; none under a kit's grid,
+/// which shows its settings always.
+fn box_buttons(
+    page: &PatternPage<'_>,
+    targets: impl Iterator<Item = UiTargetId>,
+) -> Vec<UiBoxButton> {
+    if page.is_kit() {
+        return Vec::new();
+    }
+    let open = page.open_box();
+    let button = |(section, target): (RowSection, UiTargetId)| {
+        let tab = section.tab();
+        UiBoxButton {
+            target,
+            section: Some(section),
+            icon: tab.icon(),
+            label: tab.label(),
+            is_open: open == Some(section),
+        }
+    };
+    page.rows().boxed_sections().into_iter().zip(targets).map(button).collect()
 }
 
 #[cfg(test)]

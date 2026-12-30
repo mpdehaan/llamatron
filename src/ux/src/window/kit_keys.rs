@@ -2,19 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit's grid's commands, on a kit pattern's Kit tab (what a key does on a
-//! cell is the session's): a lane's number asked in a box and typed into its hit. H plays the cursor's voice and I opens
-//! the instrument that plays the pattern on its Instrument side, both the pattern page's actions. Each change is the
-//! model's operation, one step of the set's history; a refusal is shown as every refusal is.
+//! cell is the session's): a lane's number asked in a box and typed into its hit, and H plays the cursor's voice. Each
+//! change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::constants::tabs;
-use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
-use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
-use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::page_opening::{PageOpener, PageOpening};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;
@@ -56,26 +49,5 @@ impl UiWindow {
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));
         let heard = heard.map(|()| String::new());
         self.session.say_started(Some(heard));
-    }
-
-    /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens; never on an instrument's
-    /// preview pattern, which its instrument's page opened, as the text UI had it.
-    pub(crate) fn has_kit_instrument(&self) -> bool {
-        let shown = self.shown_pattern();
-        shown.is_some_and(|shown| {
-            let page = shown.page(&self.session.document);
-            shown.tab == tabs::KIT && !is_preview(page.name) && page.kit_track().is_some()
-        })
-    }
-
-    /// I: the track whose instrument plays the pattern opened on its Instrument page, on the tab of the drum under the
-    /// cursor.
-    pub(crate) fn open_kit_instrument(&mut self) {
-        let Some(shown) = self.shown_pattern() else { return };
-        let page = shown.page(&self.session.document);
-        let Some(track) = page.kit_track() else { return };
-        let tab = Some(DRUMS.at(page.kit_voice_place()));
-        let address = PageAddress::Track { track, half: TrackHalf::Instrument };
-        self.open_as(PageOpening { address, tab, by: PageOpener::Link });
     }
 }

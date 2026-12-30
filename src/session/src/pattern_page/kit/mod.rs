@@ -26,18 +26,8 @@ impl PatternPage<'_> {
     /// The voice under the cursor.
     pub fn kit_row(&self) -> KitRow {
         let mut rows = self.kit_rows();
-        let place = self.voice_place(rows.len());
-        rows.swap_remove(place)
-    }
-
-    /// The place of the voice under the cursor among the kit's.
-    pub fn kit_voice_place(&self) -> usize {
-        self.voice_place(self.voice_count())
-    }
-
-    /// The voice under the cursor by its place from 0 among a count of voices, the last where the cursor is past it.
-    fn voice_place(&self, count: usize) -> usize {
-        self.view.kit().voice().min(count.saturating_sub(1))
+        let last = rows.len().saturating_sub(1);
+        rows.swap_remove(self.view.kit().voice().min(last))
     }
 
     /// The hit of the voice and the step under the cursor.

@@ -1,39 +1,35 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from the lowest of the pattern's fields over the
-//! drawing puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Left
-//! from its first step on to the sidebar; Left and Right where following the play head left the cursor off screen as
-//! `play_head` says), Home and End go to the first and last step, and PgUp and PgDn go to the section before and after
-//! on the steps and an octave up and down on the roll, the view moving with the cursor. On a row of the steps each key does what the row's kind does with it: `[` and
-//! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
-//! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box, and a drum's letters put its
-//! note. Each change is one step of the set's history, but `[` and `]` on the
-//! Degree gauge, on a kit's hit and on a note of the roll, which are one step until the cursor leaves the cell or the
-//! note; a refusal is lit in the status.
+//! A pattern's drawing by keys, on its Roll and Kit tabs. Down from the lowest of the pattern's fields over the drawing
+//! puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Down from its
+//! lowest row to the buttons of the boxes under the notes, Left from its first step on to the sidebar; Left and Right
+//! where following the play head left the cursor off screen as `play_head` says), Home and End go to the first and last
+//! step, and PgUp and PgDn go to a kit's voices and lanes and an octave up and down on the roll, the view moving with the
+//! cursor. On a row of a box each key does what the row's kind does with it: `[` and `]` step its value, `Bksp` clears
+//! it, digits type a number (all of a number's digits one undo step), Space and ENTER flip a switch or step a choice, and
+//! ENTER asks a number in a box. Each change is one step of the set's history, but `[` and `]` on a kit's hit and on a
+//! note of the roll, which are one step until the cursor leaves the cell or the note.
 
 use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_model::pages::undo_grouping::UndoGrouping;
-use llamatron_session::chord_dialog::step::ChordStep;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
-use llamatron_session::pattern_page::{PatternPage, PatternShown};
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::description::page::UiPageDescription;
-use crate::description::window::UiScroll;
 use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
 use crate::window::UiWindow;
@@ -85,29 +81,27 @@ impl UiWindow {
         self.roll_laid_from = Some((revision, self.shown_visit()));
     }
 
-    /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
-    /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
-    /// its scale's root in the default octave on the first step, the roll scrolled to where it opens; on the Grid and
-    /// the Kit onto the first step. Nothing on a tab of the pattern's settings or another page.
+    /// The cursor put into a pattern's drawing as the page opens on its Roll or Kit tab or the tab is clicked, so that the
+    /// keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto its
+    /// scale's root in the default octave on the first step, the roll scrolled to where it opens; on the Kit onto the
+    /// first step. Nothing on a tab of the pattern's settings or another page.
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
         let shown = shown_pattern(document, self.session.navigation.trail().top());
         let Some(shown) = shown.filter(|shown| is_pattern_drawing(shown.tab)) else {
             return;
         };
-        let page = shown.page(document);
-        let view = page.landed();
-        let place = PatternPage { view: &view, ..page }.focus();
+        let view = shown.page(document).landed();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
-        visit.cursor = Some(place);
+        visit.cursor = Some(Focus::GridCell);
         let scroll = PatternScroll { roll_top: RollTop::Opening, ..self.pattern_scroll() };
         self.store_pattern_scroll(scroll);
     }
 
-    /// The cursor put on the first step of the pattern's drawing shown, wherever on the page it stood, the keys going to
+    /// The cursor put on the first step of the pattern's drawing shown, wherever on the page it was, the keys going to
     /// the page, as a double click on Stop puts it (3549 A): on the Roll on the note there, the roll scrolled to center
-    /// its row, where the first step holds one. Nothing on a tab of the pattern's settings or another page (7301).
+    /// its row, where the first step has one. Nothing on a tab of the pattern's settings or another page (7301).
     pub(crate) fn go_to_first_step(&mut self) {
         let document = &self.session.document;
         let shown = shown_pattern(document, self.session.navigation.trail().top());
@@ -117,10 +111,9 @@ impl UiWindow {
         let page = shown.page(document);
         let view = page.first_step();
         let is_centered = page.first_step_pitch().is_some();
-        let place = PatternPage { view: &view, ..page }.focus();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
-        visit.cursor = Some(place);
+        visit.cursor = Some(Focus::GridCell);
         self.session.navigation.give_keys(KeyRegion::Page);
         if is_centered {
             let scroll = PatternScroll { roll_top: RollTop::Centered, ..self.pattern_scroll() };
@@ -139,11 +132,17 @@ impl UiWindow {
         }
         match self.session.navigation.trail().top().cursor.clone() {
             Some(Focus::Field(field)) if key == Key::Down && self.is_lowest(&field) => {
-                let place = shown.page(&self.session.document).focus();
-                self.session.navigation.trail_mut().top_mut().cursor = Some(place);
+                self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::GridCell);
                 true
             }
-            Some(Focus::GridCell | Focus::Section(_)) => match move_of(key) {
+            Some(Focus::BoxButton(_)) if key == Key::Up => {
+                let lowest = shown.page(&self.session.document).at_lowest_row();
+                let visit = self.session.navigation.trail_mut().top_mut();
+                visit.pattern = lowest;
+                visit.cursor = Some(Focus::GridCell);
+                true
+            }
+            Some(Focus::GridCell) => match move_of(key) {
                 Some(way) => self.press_off_screen(way) || self.move_on_pattern(&shown, way),
                 None => self.press_on_cell(&shown, key),
             },
@@ -164,42 +163,44 @@ impl UiWindow {
         lowest_field(details)
     }
 
+    /// The first of the buttons that open the boxes under the notes, where Down from the drawing's lowest row goes; none
+    /// on a page of none.
+    fn first_box_button(&self) -> Option<Focus> {
+        let UiPageDescription::Details(details) = &*self.describe_page() else { return None };
+        details.box_buttons.iter().find_map(|button| button.section).map(Focus::BoxButton)
+    }
+
     /// Move the drawing's cursor; Up from its top puts the cursor on the lowest field over it, else on the tab shown,
-    /// and Left from its first step goes on to the sidebar.
+    /// Down from its lowest row on the first button under it, and Left from its first step goes on to the sidebar.
     fn move_on_pattern(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
-        let page = shown.page(&self.session.document);
-        let moved = page.moved(way);
-        let place = moved.as_ref().map(|view| PatternPage { view, ..page }.focus());
-        let above = self.lowest_field().map_or(Focus::Tab(shown.tab), Focus::Field);
-        let visit = self.session.navigation.trail_mut().top_mut();
-        visit.typed = None;
-        let (Some(moved), Some(place)) = (moved, place) else {
-            return match way {
-                GridMove::Up => {
-                    visit.cursor = Some(above);
-                    true
-                }
-                GridMove::Left => false,
-                _ => true,
-            };
+        self.session.navigation.trail_mut().top_mut().typed = None;
+        let Some(moved) = shown.page(&self.session.document).moved(way) else {
+            return self.leave_drawing(shown, way);
         };
         let climbed = moved.pitch().zip(shown.view.pitch()).map(|(to, from)| to - from);
-        visit.cursor = Some(place);
-        visit.pattern = moved;
+        self.session.navigation.trail_mut().top_mut().pattern = moved;
         if matches!(way, GridMove::SectionBefore | GridMove::SectionAfter) {
-            self.scroll_with_cursor(shown, climbed.unwrap_or_default());
+            self.scroll_with_cursor(climbed.unwrap_or_default());
         }
         true
     }
 
-    /// The view of the pattern's drawing moved with a cursor that PgUp or PgDn moved: on the Grid to the section the
-    /// cursor is now in; on the Roll by as many pitches as the cursor climbed, so that the cursor's row stays where it
-    /// was on screen.
-    fn scroll_with_cursor(&mut self, shown: &UiShownPattern, climbed: i64) {
-        if shown.page(&self.session.document).shown() == PatternShown::Steps {
-            self.scroll = Some(UiScroll::ToSection);
-            return;
+    /// Move the cursor past the edge of the drawing that a move is toward; false where the move goes on to the sidebar.
+    fn leave_drawing(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
+        let reached = match way {
+            GridMove::Up => Some(self.lowest_field().map_or(Focus::Tab(shown.tab), Focus::Field)),
+            GridMove::Down => self.first_box_button(),
+            _ => None,
+        };
+        if reached.is_some() {
+            self.session.navigation.trail_mut().top_mut().cursor = reached;
         }
+        way != GridMove::Left
+    }
+
+    /// The roll scrolled with a cursor that PgUp or PgDn moved, by as many pitches as the cursor climbed, so that the
+    /// cursor's row stays where it was on screen.
+    fn scroll_with_cursor(&mut self, climbed: i64) {
         let scroll = self.pattern_scroll();
         let roll_top = scroll.roll_top.moved_by(climbed);
         self.store_pattern_scroll(PatternScroll { roll_top, ..scroll });
@@ -229,7 +230,11 @@ impl UiWindow {
         match act {
             CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
             CellAct::PlaceNote => self.place_note(),
-            CellAct::PickChord => self.pick_chord_on_roll(),
+            CellAct::EditNote => self.edit_note(),
+            CellAct::EditTakenHit => {
+                self.session.step_history(HistoryDirection::Undo);
+                self.edit_note();
+            }
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
             }
@@ -249,10 +254,9 @@ impl UiWindow {
         }
     }
 
-    /// Make a row's edit of a step: a question asked first, else the change made, in the undo step it belongs to, and then
-    /// a refusal lit in the status.
+    /// Make a row's edit of a step: a question asked first, else the change made, in the undo step it belongs to.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
-        let RowEdit { rows, grouping, refusal, question } = edit;
+        let RowEdit { rows, grouping, question } = edit;
         self.change_cell(grouping, |window| {
             if let Some(question) = question {
                 window.ask_on_row(at, question);
@@ -261,39 +265,21 @@ impl UiWindow {
                 window.run_on_cell(&WRITE_STEP, Target::Step(write));
             }
         });
-        if let Some(refusal) = refusal {
-            self.session.show_refusal(refusal);
-        }
     }
 
-    /// Ask what a row asks before it changes, by the prompt it asks; a chord in the Chord dialog.
+    /// Ask what a row asks before it changes, by the prompt it asks.
     fn ask_on_row(&mut self, at: &StepRowPlace, question: RowQuestion) {
-        if let RowQuestion::Chord { opens_on } = question {
-            let step = ChordStep { pattern: at.name.clone(), step: at.step };
-            return self.session.pick_chord(step, opens_on);
-        }
-        if let Some(prompt) = question.prompt() {
-            self.session.ask_on_page(
-                PageQuestion::Row { at: at.clone(), question: Box::new(question) },
-                prompt,
-            );
-        }
+        let prompt = question.prompt();
+        let asked = PageQuestion::Row { at: at.clone(), question: Box::new(question) };
+        self.session.ask_on_page(asked, prompt);
     }
 
-    /// Whether Remove step acts: on a setting's own editor, where its row has more than its fewest steps; on the Grid
-    /// tab, where the pattern has more than one step.
+    /// Whether Remove step acts: on a setting's own editor, where its row has more than its fewest steps; on a
+    /// pattern's drawing, where the pattern has more than one step.
     pub(crate) fn can_remove_step(&self) -> bool {
-        let shown = self.shown_pattern();
+        let shown = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab));
         self.can_remove_own_step()
-            || shown.is_some_and(|shown| {
-                shown.tab == tabs::GRID && shown.page(&self.session.document).can_remove_step()
-            })
-    }
-
-    /// Whether the steps' cursor is on a drum's notes, where every note's letter writes its note.
-    pub(crate) fn is_on_drum_notes(&self) -> bool {
-        self.shown_pattern()
-            .is_some_and(|shown| shown.page(&self.session.document).is_on_drum_notes())
+            || shown.is_some_and(|shown| shown.page(&self.session.document).can_remove_step())
     }
 
     /// I or D: the model's Insert step or Remove step run on the cursor's step.

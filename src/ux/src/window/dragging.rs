@@ -28,7 +28,7 @@ pub struct UiPress {
 
 /// What a press was on: a place of the page, the FX field or the tile of an effect block, a row of the sidebar's list by
 /// its mode and name, a note of the piano roll, the whole pattern drawn small over the roll, by how many steps after the
-/// first on screen, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge.
+/// first on screen, or a step of the gauge of a setting's own editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
@@ -155,7 +155,7 @@ impl UiWindow {
         let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;
         match (&origin, carried) {
             (UiPressOrigin::RollNote(press), _) if is_dragged => self.drag_roll_note(press, step),
-            (UiPressOrigin::GaugeStep, _) if is_dragged => self.drag_on_gauge(step),
+            (UiPressOrigin::GaugeStep, _) if is_dragged => self.drag_on_own_editor(step),
             (UiPressOrigin::Overview { offset }, _) if is_dragged => {
                 self.drag_on_overview(*offset, step);
             }
@@ -204,15 +204,6 @@ impl UiWindow {
         if let Some(place) = self.page_place(step.target) {
             self.session.navigation.give_keys(KeyRegion::Page);
             self.perform_on_page(&UiPageInput::Drag(place, *step));
-        }
-    }
-
-    /// A step of a drag begun on a gauge's step: along a setting's own editor's gauge where one is on top, else along a
-    /// pattern's Degree gauge.
-    fn drag_on_gauge(&mut self, step: &UiDragStep) {
-        match self.own_editor() {
-            Some(_) => self.drag_on_own_editor(step),
-            None => self.drag_on_degree_gauge(step),
         }
     }
 

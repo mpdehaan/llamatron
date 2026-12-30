@@ -16,7 +16,7 @@ use llamatron_model::objects::pattern::keyswitches::{
 use llamatron_strings::text::legends::{self, KeyName, LegendWord};
 
 use crate::input::key::Key;
-use crate::keyswitch_dialog::KeyswitchSlots;
+use crate::keyswitch_slots::KeyswitchSlots;
 use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 

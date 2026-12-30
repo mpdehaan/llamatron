@@ -33,18 +33,17 @@ pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 /// One object's page: the fields above its tabs, each in a box of its own; its tabs; the top line of the panel under
 /// them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks
 /// above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such
-/// as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with
-/// more than one view, the switch between them; and the page's own buttons under its tab box, such as the song page's
-/// Save, with the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot;
-/// the marks at a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture
-/// printed under the glass with the page's kind in words, where the page has one.
+/// as a clip's patterns; a drawing in character cells, and the buttons under it that open the boxes of a pattern's
+/// settings step by step; and the page's own buttons under its tab box, such as the song page's Save, with the one the
+/// keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at a pattern
+/// editor's upper right, each a button showing a setting of the set by its face; and the picture printed under the glass
+/// with the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
     pub opening: Option<UiDrawing>,
     pub grid: Option<UiDrawing>,
-    pub sections: Vec<UiPageSection>,
-    pub closing: Option<UiDrawing>,
+    pub box_buttons: Vec<UiBoxButton>,
     pub above_tabs: Vec<UiColumnDescription>,
     pub tabs: UiTabRow,
     pub panel: Option<UiPartPanel>,
@@ -64,20 +63,17 @@ pub struct UiDetailsDescription {
     pub artwork: Option<PageArtwork>,
 }
 
-/// A section of a page that opens and closes, as a pattern's steps' do: its title with the mark that it is open or
-/// closed, that mark, its heading's line as the terminal draws it, that title in it and the box's sides at either end,
-/// whether it is open, and its lines as the terminal draws them while it is open.
+/// A button under a pattern's notes that opens or closes the box of some of its settings step by step: the settings, its
+/// icon and its label, and whether their box is open.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct UiPageSection {
+pub struct UiBoxButton {
     pub target: UiTargetId,
     #[serde(skip)]
     pub section: Option<RowSection>,
-    pub title: String,
-    pub mark: String,
-    pub line: String,
+    pub icon: Option<Icon>,
+    pub label: String,
     pub is_open: bool,
-    pub grid: UiDrawing,
 }
 
 /// A page with nothing on it, its buttons every page's.
@@ -86,8 +82,7 @@ impl Default for UiDetailsDescription {
         UiDetailsDescription {
             opening: None,
             grid: None,
-            sections: Vec::new(),
-            closing: None,
+            box_buttons: Vec::new(),
             above_tabs: Vec::new(),
             tabs: UiTabRow::new(Vec::new()),
             panel: None,
@@ -109,7 +104,8 @@ impl Default for UiDetailsDescription {
 impl UiDetailsDescription {
     /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; the types of the parts on
     /// their tiles; group by group, the rows of the group's list, then its fields column by column; the buttons at the
-    /// foot of the tab's settings; the table's fields; then the sections, and last the drawing that has its own cursor.
+    /// foot of the tab's settings; the table's fields; then the drawing that has its own cursor, and last the buttons
+    /// under it.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let mut places: Vec<_> =
             self.fields_above_tabs().filter_map(UiFieldDescription::place).collect();
@@ -126,19 +122,10 @@ impl UiDetailsDescription {
         );
         let cells = self.table.iter().flat_map(UiFieldTable::cells);
         places.extend(cells.filter_map(UiFieldDescription::place));
-        places.extend(
-            self.sections
-                .iter()
-                .filter_map(|section| Some((section.target, Focus::Section(section.section?)))),
-        );
-        // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
-        // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
-        let is_only = self.sections.is_empty();
-        places.extend(
-            self.grids()
-                .filter(|grid| is_only || grid.drawing.has_cursor())
-                .filter_map(|grid| Some((grid.target?, Focus::GridCell))),
-        );
+        places.extend(self.grid.iter().filter_map(|grid| Some((grid.target?, Focus::GridCell))));
+        let button =
+            |button: &UiBoxButton| Some((button.target, Focus::BoxButton(button.section?)));
+        places.extend(self.box_buttons.iter().filter_map(button));
         places
     }
 
@@ -180,15 +167,10 @@ impl UiDetailsDescription {
         UiTargetId(last.map_or(UiTargetRange::Page.first(), |last| last + 1))
     }
 
-    /// The page's drawings of steps: its own, then its sections'.
-    fn grids(&self) -> impl Iterator<Item = &UiDrawing> {
-        self.grid.iter().chain(self.sections.iter().map(|section| &section.grid))
-    }
-
-    /// The steps a pattern's drawing has on screen, from the first to before the last, as the first of its grids where
-    /// the play head can stand says; none on a page with no drawing of steps.
+    /// The steps a pattern's drawing has on screen, from the first to before the last; none on a page with no drawing of
+    /// steps.
     pub fn steps_on_screen(&self) -> Option<Range<usize>> {
-        let span = self.grids().find_map(|grid| grid.drawing.play_head)?;
+        let span = self.grid.as_ref()?.drawing.play_head?;
         Some(span.first_step as usize..span.last_step as usize)
     }
 
@@ -332,18 +314,29 @@ impl UiColumnDescription {
     }
 }
 
-/// A row of tabs as the page draws it: its labels; none of a page or a dialog of one tab, where there is no other to
-/// choose, but where that tab is a tile, which shows its settings.
+/// The tabs as the page draws them: the way they are placed, and their labels; none of a page or a dialog of one tab,
+/// where there is no other to choose, but where that tab is a tile, which shows its settings.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
+    pub direction: UiTabDirection,
     pub labels: Vec<UiTabLabel>,
 }
 
+/// The way a page's tabs are placed: across the top of what they show, or down its left side, as in a window of
+/// settings.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiTabDirection {
+    Across,
+    Down,
+}
+
 impl UiTabRow {
+    /// Tabs across the top of what they show.
     pub fn new(tabs: Vec<UiTabLabel>) -> UiTabRow {
         let is_shown = tabs.len() > 1 || tabs.iter().any(|tab| tab.tile.is_some());
-        UiTabRow { labels: if is_shown { tabs } else { Vec::new() } }
+        let labels = if is_shown { tabs } else { Vec::new() };
+        UiTabRow { direction: UiTabDirection::Across, labels }
     }
 }
 

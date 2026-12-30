@@ -62,6 +62,8 @@ pub struct EditScope<'a> {
     pub global: &'a mut GlobalSettings,
     pub song: String,
     pub pending: Option<SharedPending>,
+    /// The step of the note the change wrote another pitch to, to be heard once; none where it wrote none.
+    pub heard_note: Option<usize>,
     saved_device: Option<SavedDevice>,
 }
 
@@ -72,7 +74,7 @@ impl<'a> EditScope<'a> {
         global: &'a mut GlobalSettings,
         song: String,
     ) -> EditScope<'a> {
-        EditScope { setlist, global, song, pending: None, saved_device: None }
+        EditScope { setlist, global, song, pending: None, heard_note: None, saved_device: None }
     }
 
     /// Every track of the set that names a MIDI device follows it as it was saved, in the steps of the set's undo

@@ -94,7 +94,7 @@ fn note_name(row: &str) -> &str {
 
 /// The piano roll the page shows.
 fn roll(reader: &UiDescriptionReader) -> UiRollShown<'_> {
-    let drawing = reader.drawings().into_iter().next().expect("the Roll's drawing");
+    let drawing = reader.drawing().expect("the Roll's drawing");
     UiRollShown::new(drawing).unwrap_or_else(|| panic!("no steps' numbers: {:#?}", drawing.lines))
 }
 

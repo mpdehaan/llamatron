@@ -2,11 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
-//! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, grabbed, or dragged by the pointer.
+//! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, or dragged by the pointer.
 
 use std::ops::Range;
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -17,8 +16,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
-use crate::file::constants::file_format::PatternRowWords;
-use crate::objects::pattern::notes::{self, value, NoteEnd, NoteMove, NoteSpan, StepNote};
+use crate::objects::pattern::notes::{self, NoteEnd, NoteMove, NoteSpan, StepNote};
 use crate::objects::pattern::roll::{self, Roll};
 use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
 
@@ -120,19 +118,6 @@ pub static SHARP_OR_FLAT: Operation = Operation::immediate(
     Change::Edit(|scope, request, _| {
         on_note(scope, request, |pattern, place, _| {
             notes::cycle_accidental(pattern, note_start(place)?)
-        })
-    }),
-);
-
-/// Grab: the note the cursor is on grabbed, or let go where it is grabbed.
-pub static GRAB_NOTE: Operation = Operation::immediate(
-    ActionTitle::GRAB,
-    Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, _| {
-            let start = note_start(place)?;
-            let grabs = value(pattern, PatternRowWords::GRAB, start).is_some_and(Data::is_true);
-            let grabbed = Some(Data::Bool(!grabs));
-            Ok(pattern.set_value(PatternRowWords::GRAB, start, grabbed)?)
         })
     }),
 );

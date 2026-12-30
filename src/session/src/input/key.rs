@@ -4,7 +4,6 @@
 //! The keys a person presses, each with the name a person reads for it (1602 A); how a display engine names them is
 //! its own front end's.
 
-use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -66,12 +65,6 @@ impl Key {
             }
             named => lookup(&KEY_NAMES, &named).map(|name| name.to_string()),
         }
-    }
-
-    /// Whether the key types a note's letter, A to G.
-    pub fn is_note_letter(self) -> bool {
-        self.character()
-            .is_some_and(|character| NOTE_LETTERS.contains(character.to_ascii_uppercase()))
     }
 
     /// The letter, digit or mark the key types; none for any other key.

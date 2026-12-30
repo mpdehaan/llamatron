@@ -17,7 +17,6 @@ use crate::drawn::{
 };
 use crate::text::Text;
 use crate::theme::style_of;
-use crate::vertical_gauge::GaugeFill;
 use crate::{fit, Styles, SPACE};
 
 pub const CELL_WIDTH: usize = 5;
@@ -95,7 +94,6 @@ impl RuledLineKind {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LabelKind {
     Plain,
-    Reversed,
     Dim,
     /// The row of the cursor, marked with it.
     Cursor,
@@ -108,7 +106,6 @@ impl LabelKind {
         match self {
             LabelKind::Plain => style_of(Role::Label),
             LabelKind::Cursor | LabelKind::Chosen => style_of(Role::Cursor),
-            LabelKind::Reversed => Styles::REVERSE,
             LabelKind::Dim => Styles::DIM,
         }
     }
@@ -117,7 +114,7 @@ impl LabelKind {
         match self {
             LabelKind::Cursor => marks::MSG_ROW_CURSOR_MARK,
             LabelKind::Chosen => marks::MSG_CHOSEN_ROW_MARK,
-            LabelKind::Plain | LabelKind::Reversed | LabelKind::Dim => SPACE,
+            LabelKind::Plain | LabelKind::Dim => SPACE,
         }
     }
 
@@ -496,60 +493,38 @@ pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text 
     line
 }
 
-pub struct RowLines {
-    pub labels: Vec<String>,
-    pub label_kinds: Vec<LabelKind>,
-    pub heading: bool,
-    pub cells: Vec<Vec<String>>,
+/// A row of a grid of steps: its label, the text of its cell on each step on screen from the first, and whether the
+/// cursor is in it.
+pub struct StepGridRow {
+    pub label: String,
+    pub label_kind: LabelKind,
+    pub cells: Vec<String>,
     pub first: usize,
-    pub last: usize,
-    pub selected: Option<usize>,
+    pub selected: bool,
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
-    /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge. The
-    /// rule under the gauge is where its last line ends.
-    pub gauge: Vec<Vec<GaugeFill>>,
-    /// The steps whose cells on the row's first line a kit's hit fills with its bar, each with what the bar tells.
+    /// The steps whose cells a kit's hit fills with its bar, each with what the bar tells.
     pub hits: Vec<(usize, NoteSettings)>,
 }
 
-impl RowLines {
-    /// The dot down of the rule under the row's gauge, the row drawn from a line; none on a row with no gauge.
-    pub fn gauge_rule(&self, top: u32) -> Option<u32> {
-        self.gauge.first().map(|fills| (top + fills.len() as u32) * DOTS_DOWN)
-    }
-}
-
-/// A row's lines of labels and cells, the lines at its ends and between its steps left blank for their shapes; a
-/// heading's line its label alone.
-pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
-    let mut lines = Vec::new();
-    for (line_index, label) in row.labels.iter().enumerate() {
-        let mut line = Text::plain(SPACE);
-        row.label_kinds[line_index].append_label(&mut line, label, widths.label);
-        if row.heading {
-            line.append(&SPACE.repeat((row.last - row.first) * (widths.cell + 1)), Styles::PLAIN);
-            line.append(SPACE, Styles::PLAIN);
-            lines.push(line);
-            continue;
-        }
-        for step in row.first..row.last {
-            line.append(SPACE, Styles::PLAIN);
-            let text = &row.cells[step - row.first][line_index];
-            let style = if row.blocked.contains(&step) {
-                Styles::DIM
-            } else if row.inherited.contains(&step) {
-                style_of(Role::Inherited)
-            } else {
-                Styles::PLAIN
-            };
-            line.append_cell(text, widths.cell, style);
-        }
+/// A row's line of its label and cells, the lines at its ends and between its steps left blank for their shapes.
+pub fn row_line(row: &StepGridRow, widths: PatternGridWidths) -> Text {
+    let mut line = Text::plain(SPACE);
+    row.label_kind.append_label(&mut line, &row.label, widths.label);
+    for (step, text) in (row.first..).zip(&row.cells) {
         line.append(SPACE, Styles::PLAIN);
-        lines.push(line);
+        let style = if row.blocked.contains(&step) {
+            Styles::DIM
+        } else if row.inherited.contains(&step) {
+            style_of(Role::Inherited)
+        } else {
+            Styles::PLAIN
+        };
+        line.append_cell(text, widths.cell, style);
     }
-    lines
+    line.append(SPACE, Styles::PLAIN);
+    line
 }
 
 /// What stands before a cell of the piano roll: the line at the left of its step, or a note that covers it, drawn as

@@ -42,7 +42,7 @@ pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 /// Whether a page is on the glass, with the legend under it and its picture in the corner, and not in a window of
 /// settings over another page.
 pub fn is_on_glass(address: &PageAddress) -> bool {
-    address.on_glass() == address
+    address.on_glass() == *address
 }
 
 /// The windows of settings that a page opens over itself.
@@ -155,8 +155,8 @@ pub fn shown_editor(window: &UiWindow) -> Option<&'static OwnEditor> {
 /// Open Arrange, or a page of the window's set over it, a window of settings over the page it belongs to, the keys on it.
 pub fn open_page(window: &mut UiWindow, address: &PageAddress) {
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::BackToArrange }));
-    for page in [address.on_glass(), address] {
-        let is_shown = window.page_address() == page || window.open(page.clone());
+    for page in [address.on_glass(), address.clone()] {
+        let is_shown = *window.page_address() == page || window.open(page.clone());
         assert!(is_shown, "{page:?} opens");
     }
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));

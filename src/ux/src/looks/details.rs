@@ -697,15 +697,22 @@ fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32
     }
 }
 
+/// Whether fields are switches alone, whose values are all one width.
+fn are_switches(fields: &[UiFieldDescription]) -> bool {
+    fields.iter().all(|field| matches!(field.control, UiFieldControl::Toggle { .. }))
+}
+
 /// A column's widths by its fields: its longest label, and the widest value any of them can show, with the marks after
-/// it; a column in a box of its own no narrower than a box's least.
+/// it; a column in a box of its own no narrower than a box's least, but for a column of switches alone.
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
     let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
     let gauge_text = widest_gauge_text(fields);
     let widest = |field| widest_value(field, gauge_text);
     let least = match frame {
-        UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
-        UiColumnFrame::Boxed => 0,
+        UiColumnFrame::Unboxed if !are_switches(fields) => {
+            LEAST_BOX_CELLS.saturating_sub(label_cells)
+        }
+        _ => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
     UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text }

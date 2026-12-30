@@ -61,7 +61,7 @@ impl UiWalkedKind {
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
             PageAddress::Window { over, .. } => UiWalkedKind::of(over, song),
-            PageAddress::OwnEditor(_) | PageAddress::StressTable => None,
+            PageAddress::OwnEditor(_) | PageAddress::StressTable | PageAddress::Note { .. } => None,
         }
     }
 
@@ -94,7 +94,7 @@ fn signature(reader: &UiDescriptionReader) -> String {
     });
     let fields: Vec<String> = fields.collect();
     let drawn =
-        (page.list().is_some(), page.grid.is_some(), page.table.is_some(), page.sections.len());
+        (page.list().is_some(), page.grid.is_some(), page.table.is_some(), page.box_buttons.len());
     format!("{:?} {:?} {fields:?} {drawn:?}", reader.tab_titles(), reader.chosen_tab())
 }
 
@@ -155,7 +155,7 @@ fn next_tab_fault(reader: &mut UiDescriptionReader, name: TabName) -> Option<Str
     let title = name.label();
     let is_drawing = is_pattern_drawing(name);
     let page = reader.details()?;
-    let is_drawn = page.grid.is_some() || !page.sections.is_empty();
+    let is_drawn = page.grid.is_some();
     let is_shown = if is_drawing { is_drawn } else { !page.groups.is_empty() };
     if reader.chosen_tab() != Some(&title) || !is_shown {
         return Some(format!("Tab shows {:?}, drawn {is_drawn}, not {title}", reader.chosen_tab()));

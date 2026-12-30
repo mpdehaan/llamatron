@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern page's three grids, each declaring its lines and what a key does on its cells: the steps' rows reachable
-//! with their sections, each row's kind taking its keys; the roll's pitches, a cell holding a note; and a kit's voices
-//! from the top over the lanes of the voice a hit was last put on, a cell holding a hit or a lane's number.
+//! A pattern page's three grids, each declaring its lines and what a key does on its cells: the roll's pitches, whose
+//! cells contain notes; the rows of the box open under the roll, each row's kind taking its keys; and a kit's voices from
+//! the top over the lanes of the voice a hit was last put on, whose cells contain hits and the lanes' numbers.
 
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{
@@ -17,24 +17,23 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
-use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
 use crate::input::key::Key;
-use crate::navigation::focus::Focus;
 use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress};
 use crate::pattern_page::questions::StepRowPlace;
-use crate::pattern_page::{PatternPage, PatternShown, PatternView};
+use crate::pattern_page::{CellPlace, CursorGrid, PatternPage, PatternView};
 
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
-/// size and heard once, or the note there taken away; the Chord dialog on the note under the cursor; an edit of the
-/// note or the hit under the cursor; the note's length stepped; a hit put on a kit's voice, whose hits the lanes then
-/// show, or the hit there taken away; a hit's number in a lane stepped, up as a positive number; or the number in the
-/// lane under the cursor asked.
+/// size and heard once, or the note there taken away; the window of the note or the hit under the cursor opened; the
+/// hit that the click before took away put back and its window opened; an edit of the note or the hit under the cursor;
+/// the note's length stepped; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken away; a
+/// hit's number in a lane stepped, up as a positive number; or the number in the lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     PlaceNote,
-    PickChord,
+    EditNote,
+    EditTakenHit,
     Edit(&'static Operation, Target),
     StepNoteLength(&'static Operation, Target),
     PutOrTakeHit(Target),
@@ -52,8 +51,11 @@ pub struct CellPress {
 /// One of a pattern page's grids, its cursor the page's.
 type PatternGrid<'a> = Box<dyn Grid<Cursor = PatternCursor, Act = CellAct> + 'a>;
 
-/// The steps, a line a row reachable, a section's heading among them.
-struct StepCells<'a>(PatternPage<'a>);
+/// The box of a section's settings open under the notes, a line a row.
+struct BoxCells<'a> {
+    page: PatternPage<'a>,
+    section: RowSection,
+}
 
 /// The piano roll, a line a pitch.
 struct RollCells<'a>(PatternPage<'a>);
@@ -63,129 +65,86 @@ struct RollCells<'a>(PatternPage<'a>);
 struct KitCells<'a>(PatternPage<'a>);
 
 /// The act a key makes on a row of a kind, the same on every row of that kind.
-pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
+pub(crate) fn row_act(kind: RowKind, key: Key) -> Option<RowAct> {
     let typed = key.character();
     let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
     Some(match (kind, key) {
         (_, Key::Character('[')) => RowAct::Less,
         (_, Key::Character(']')) => RowAct::More,
         (_, Key::Backspace) => RowAct::Clear,
-        (RowKind::Degree | RowKind::Octave | RowKind::Number | RowKind::NumberedCycle, _)
-            if is_digit =>
-        {
-            RowAct::Digit
-        }
-        (RowKind::Degree, _) if key.is_note_letter() => RowAct::Note,
-        (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
-        (RowKind::Degree | RowKind::Octave, Key::Enter) => RowAct::Ask,
-        (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
+        (RowKind::Number | RowKind::NumberedCycle, _) if is_digit => RowAct::Digit,
         (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
-        (RowKind::Cycle | RowKind::NumberedCycle, Key::Space | Key::Enter)
-        | (RowKind::Chord(_), Key::Space) => RowAct::More,
-        (RowKind::Chord(_), Key::Enter) => RowAct::Choose,
-        (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
+        (RowKind::Cycle | RowKind::NumberedCycle, Key::Space | Key::Enter) => RowAct::More,
+        (RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })
 }
 
-/// The act a click makes on a row of a kind, the click having put the cursor on the cell, wherever the cursor stood
+/// The act a click makes on a row of a kind, the click having put the cursor on the cell, wherever the cursor was
 /// before: one click flips a toggle as Space does (3374 A) and opens a row of choices' picker under the cell (3373 B);
 /// any other single click only moves the cursor. Two clicks do what ENTER does (2480, 2553), and nothing more where the
 /// first click acted, so that a toggle flips once and a picker opened stays open.
-pub(crate) fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
+pub(crate) fn row_click_act(kind: RowKind, click: CellClick) -> Option<RowAct> {
     let first = match kind {
         RowKind::Cycle | RowKind::NumberedCycle => Some(RowAct::Choose),
-        RowKind::Toggle | RowKind::KeyswitchSlot => row_act(kind, is_drum, Key::Space),
-        _ => None,
+        RowKind::Toggle | RowKind::KeyswitchSlot => row_act(kind, Key::Space),
+        RowKind::Number => None,
     };
     match click {
         CellClick::Single => first,
         CellClick::Double if first.is_some() => None,
-        CellClick::Double => row_act(kind, is_drum, Key::Enter),
+        CellClick::Double => row_act(kind, Key::Enter),
     }
 }
 
-impl StepCells<'_> {
-    /// A row's edit of the cursor's step, by the act its kind makes and the character a key types; none on a section's
-    /// heading, which the page's own command opens or closes.
+impl BoxCells<'_> {
+    /// The edit of the cursor's step that the act its row's kind makes does, with the character a key types.
     fn row_edit(
         &self,
-        act_of: impl FnOnce(RowKind, bool) -> Option<RowAct>,
+        act_of: impl FnOnce(RowKind) -> Option<RowAct>,
         character: Option<char>,
         typed: &str,
     ) -> Option<CellAct> {
-        self.on_row(|rows, place| {
-            let act = act_of(RowKind::of(place.row), rows.is_drum())?;
-            Some(rows.edit(place, &RowInput { act, character, typed }))
-        })
-    }
-
-    /// The edit of the cursor's step an edit makes from the rows and the cursor's cell; none on a section's heading,
-    /// or where the edit makes none.
-    fn on_row(
-        &self,
-        edit_of: impl FnOnce(&PatternRows<'_>, RowCell<'_>) -> Option<RowEdit>,
-    ) -> Option<CellAct> {
-        let rows = self.0.rows();
-        let (_, RowName::Row(row)) = rows.reachable_row(self.0.view.row()) else {
-            return None;
-        };
-        let place = RowCell { row, step: self.0.cursor_step() };
-        let edit = edit_of(&rows, place)?;
-        let at =
-            StepRowPlace { name: self.0.name.to_string(), step: place.step, row: row.to_string() };
+        let rows = self.page.rows();
+        let (_, row) = rows.row_at(self.section, self.page.view.row())?;
+        let act = act_of(RowKind::of(row))?;
+        let cell = RowCell { row, step: self.page.cursor_step() };
+        let edit = rows.edit(cell, &RowInput { act, character, typed });
+        let name = self.page.name.to_string();
+        let at = StepRowPlace { name, step: cell.step, row: row.to_string() };
         Some(CellAct::Row(at, Box::new(edit)))
     }
 }
 
-impl Grid for StepCells<'_> {
+impl Grid for BoxCells<'_> {
     type Cursor = PatternCursor;
     type Act = CellAct;
 
     fn step_count(&self) -> usize {
-        self.0.step_count()
+        self.page.step_count()
     }
 
     fn line_count(&self) -> usize {
-        self.0.rows().reachable_rows().len()
+        self.page.rows().section_rows(self.section).len()
     }
 
     fn place(&self) -> GridPlace {
-        let line = self.0.view.row().min(self.line_count().saturating_sub(1));
-        GridPlace { line, step: self.0.cursor_step() }
+        let line = self.page.view.row().min(self.line_count().saturating_sub(1));
+        GridPlace { line, step: self.page.cursor_step() }
     }
 
     fn cursor_at(&self, place: GridPlace) -> PatternCursor {
-        PatternCursor { step: place.step, row: place.line, ..self.0.view.cursor() }
-    }
-
-    /// The heading of the section before or after the cursor's row; the first row before the first heading, and the
-    /// last row after the last.
-    fn section_line(&self, by: isize) -> Option<usize> {
-        let row = self.0.view.row();
-        let rows = self.0.rows().reachable_rows();
-        let is_heading = |place: &usize| matches!(rows[*place], RowName::Section(_));
-        if by < 0 {
-            (0..row.min(rows.len())).rev().find(is_heading).or(Some(0))
-        } else {
-            (row + 1..rows.len()).find(is_heading).or(rows.len().checked_sub(1))
-        }
+        PatternCursor { step: place.step, row: place.line, ..self.page.view.cursor() }
     }
 
     /// What the cursor's row's kind does with the key, on the cursor's step.
     fn act(&self, key: Key, typed: &str) -> Option<CellAct> {
-        self.row_edit(|kind, is_drum| row_act(kind, is_drum, key), key.character(), typed)
+        self.row_edit(|kind| row_act(kind, key), key.character(), typed)
     }
 
     /// What the clicked row's kind does with the click, on the step clicked.
     fn click(&self, click: CellClick) -> Option<CellAct> {
-        self.row_edit(|kind, is_drum| row_click_act(kind, is_drum, click), None, "")
-    }
-
-    /// A press or a drag at a level of the Degree gauge puts the step's note at that degree, as its digit typed does
-    /// (2571 A).
-    fn level_act(&self, level: i64) -> Option<CellAct> {
-        self.on_row(|rows, place| rows.gauge_degree(place, level))
+        self.row_edit(|kind| row_click_act(kind, click), None, "")
     }
 }
 
@@ -255,13 +214,13 @@ impl Grid for RollCells<'_> {
         }
     }
 
-    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its Chord dialog where the
-    /// pattern plays chords; one click on a note only moves the cursor, where a drag of the note may begin.
+    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its window; one click on a note
+    /// only moves the cursor, where a drag of the note may begin.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let has_note = self.0.note_place().note_under_cursor.is_some();
         match (click, has_note) {
             (_, false) => self.act(Key::Space, ""),
-            (CellClick::Double, true) => self.roll().has_chords().then_some(CellAct::PickChord),
+            (CellClick::Double, true) => Some(CellAct::EditNote),
             (CellClick::Single, true) => None,
         }
     }
@@ -312,8 +271,8 @@ impl Grid for KitCells<'_> {
     }
 
     /// `[` and `]` step the hit's velocity or the lane's number; on a voice Space and ENTER put a hit or take it away
-    /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Velocity's and Chance's Space put a hit on a
-    /// step with none, Chance's `Bksp` clears it, and ENTER asks Velocity's and Chance's number.
+    /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Velocity's and Probability's Space put a hit on
+    /// a step with none, Probability's `Bksp` clears it, and ENTER asks Velocity's and Probability's number.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
         let hit = || Target::Hit(self.0.kit_place());
         let is_empty = self.0.hit().is_none();
@@ -332,12 +291,17 @@ impl Grid for KitCells<'_> {
         })
     }
 
-    /// A click on a cell does what Space does there, on a voice putting a hit (1545 A); two clicks do what ENTER does,
-    /// asking a lane's number, and nothing more where Space and ENTER do the same, so that a hit put stays (2553).
+    /// A click on a cell does what Space does there, on a voice putting a hit or taking it away (1545 A). Two clicks on
+    /// a voice open the window of the hit, one that the first of them took away put back; on a lane they ask its number,
+    /// and do nothing more where the first click acted.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let first = self.act(Key::Space, "");
         match (click, first) {
             (CellClick::Single, first) => first,
+            (CellClick::Double, Some(CellAct::PutOrTakeHit(_))) => Some(match self.0.hit() {
+                Some(_) => CellAct::EditNote,
+                None => CellAct::EditTakenHit,
+            }),
             (CellClick::Double, Some(_)) => None,
             (CellClick::Double, None) => self.act(Key::Enter, ""),
         }
@@ -350,98 +314,106 @@ impl<'a> PatternPage<'a> {
         Roll::of(self.document.scope(), self.name).over(self.view.behind().backdrop())
     }
 
-    /// The grid the page shows.
+    /// The grid the cursor is in.
     fn grid(self) -> PatternGrid<'a> {
-        match self.shown() {
-            PatternShown::Steps => Box::new(StepCells(self)),
-            PatternShown::PianoRoll => Box::new(RollCells(self)),
-            PatternShown::KitGrid => Box::new(KitCells(self)),
+        match self.cursor_grid() {
+            CursorGrid::Roll => Box::new(RollCells(self)),
+            CursorGrid::Box(section) => Box::new(BoxCells { page: self, section }),
+            CursorGrid::Kit => Box::new(KitCells(self)),
         }
     }
 
-    /// The view with its cursor moved over the grid the page shows; none where the cursor stands at its edge that way.
+    /// The view with its cursor moved over the grid it is in, or from the lowest row of the roll into the box open under
+    /// it and back; none where the cursor is at the edge that way.
     pub fn moved(&self, way: GridMove) -> Option<PatternView> {
-        let cursor = self.grid().moved(way)?;
         let mut view = self.view.clone();
-        view.go_to(cursor);
+        match (self.grid().moved(way), self.cursor_grid(), way) {
+            (Some(cursor), ..) => view.go_to(cursor),
+            (None, CursorGrid::Roll, GridMove::Down) if self.open_box().is_some() => {
+                view.go_to_box();
+            }
+            (None, CursorGrid::Box(_), GridMove::Up) => {
+                view.go_to_roll();
+                view.show_cursor();
+            }
+            _ => return None,
+        }
         Some(view)
     }
 
-    /// The view with the rows of the drawing the page shows scrolled so that one, counted from the first, is the highest
-    /// on screen, the last where there are fewer, the cursor staying; none on the steps, which scroll with their page.
+    /// The view with the cursor on the lowest row of the page's grids, where Up from the buttons under them goes: in the
+    /// box open under the roll, else in the roll.
+    pub fn at_lowest_row(&self) -> PatternView {
+        let mut view = self.view.clone();
+        match self.open_box() {
+            Some(_) => view.go_to_box(),
+            None => view.go_to_roll(),
+        }
+        let cursor = {
+            let grid = PatternPage { view: &view, ..*self }.grid();
+            let line = grid.line_count().saturating_sub(1);
+            grid.cursor_at(GridPlace { line, step: self.cursor_step() })
+        };
+        view.go_to(cursor);
+        view
+    }
+
+    /// The view with the rows of the roll or of the kit scrolled so that one, counted from the first, is the highest on
+    /// screen, the last where there are fewer, the cursor staying.
     pub fn scrolled_to(&self, row: usize) -> Option<PatternView> {
         let mut view = self.view.clone();
-        match self.shown() {
-            PatternShown::PianoRoll => {
-                let pitches = RollCells(*self).pitches();
-                view.show_from_pitch(*pitches.get(row).or(pitches.last())?);
-            }
-            PatternShown::KitGrid => {
-                view.show_from_voice_line(row.min(self.voice_count().saturating_sub(1)));
-            }
-            PatternShown::Steps => return None,
+        if self.is_kit() {
+            view.show_from_voice_line(row.min(self.voice_count().saturating_sub(1)));
+        } else {
+            let pitches = RollCells(*self).pitches();
+            view.show_from_pitch(*pitches.get(row).or(pitches.last())?);
         }
         Some(view)
     }
 
-    /// What a key does on the cell under the cursor of the grid the page shows, with the digits typed on it so far;
-    /// none for a key the cell takes nothing from.
+    /// What a key does on the cell under the cursor, with the digits typed on it so far; none for a key the cell takes
+    /// nothing from.
     pub fn cell_act(&self, key: Key, typed: &str) -> Option<CellAct> {
         self.grid().act(key, typed)
     }
 
-    /// A press of the pointer on a cell of the grid the page shows, at the cursor's place a front end found under the
-    /// pointer, with the level of the gauge it stands at where it found one: the cursor put there, and what the press
-    /// does there, wherever the cursor stood before (3374 A). A click on the piano roll, from which a drag may go on,
-    /// fixes its rows as they stand before the click does anything.
-    pub fn press(&self, at: PatternCursor, press: PointerPress, level: Option<i64>) -> CellPress {
+    /// A press of the pointer on a cell of the page that a front end found under the pointer: the cursor put there, and
+    /// what the press does there, wherever the cursor was before (3374 A). A click on the piano roll, from which a drag
+    /// may go on, fixes its rows as they are before the click does anything.
+    pub fn press(&self, at: CellPlace, press: PointerPress) -> CellPress {
         let mut view = self.view.clone();
-        view.go_to(at);
-        if press == PointerPress::Click && self.shown() == PatternShown::PianoRoll {
+        view.go_to_cell(at);
+        let is_on_roll = PatternPage { view: &view, ..*self }.cursor_grid() == CursorGrid::Roll;
+        if press == PointerPress::Click && is_on_roll {
             view.fix_rows(RollCells(*self).roll().rows(None));
         }
-        let act = PatternPage { view: &view, ..*self }.grid().press(press, level);
+        let act = PatternPage { view: &view, ..*self }.grid().press(press, None);
         CellPress { view, act }
     }
 
-    /// A drag along a gauge on the cursor's cell: what setting the level the pointer stands at does there; none where
-    /// the cell has no gauge.
-    pub fn drag_to(&self, level: i64) -> Option<CellAct> {
-        self.grid().level_act(level)
-    }
-
-    /// What the cursor is on in the page's grid: the steps' section heading its row is, else a cell of the grid.
-    pub fn focus(&self) -> Focus {
-        match self.rows().reachable_row(self.view.row()) {
-            (_, RowName::Section(word)) if self.shown() == PatternShown::Steps => {
-                RowSection::named(word).map_or(Focus::GridCell, Focus::Section)
-            }
-            _ => Focus::GridCell,
-        }
-    }
-
-    /// The view as the cursor lands in the grid the page shows: on the piano roll on the pattern's first note, else on
-    /// the first step.
+    /// The view as the cursor lands in the page's drawing: on the piano roll on the pattern's first note, on a kit's grid
+    /// on the first step.
     pub fn landed(&self) -> PatternView {
         let first_note = self.pattern().and_then(|pattern| note_steps(pattern).first().copied());
-        let step = first_note.filter(|_| self.shown() == PatternShown::PianoRoll);
+        let step = first_note.filter(|_| !self.is_kit());
         let mut view = self.view.clone();
+        view.go_to_roll();
         view.go_to_step(step.unwrap_or_default());
         view.go_to_pitch(None);
         view
     }
 
-    /// The pitch of the note the piano roll shows on the pattern's first step; none on another drawing, or where the
-    /// first step holds no note.
+    /// The pitch of the note the piano roll shows on the pattern's first step; none on a kit's grid, or where the first
+    /// step has no note.
     pub fn first_step_pitch(&self) -> Option<i64> {
-        if self.shown() != PatternShown::PianoRoll {
+        if self.is_kit() {
             return None;
         }
         Roll::of(self.document.scope(), self.name).pitch_of(0)
     }
 
     /// The view with the cursor on the pattern's first step (3549 A): on the piano roll on the note there, where there
-    /// is one, else on the pitch it stood on; on any other drawing on the line it stood on.
+    /// is one, else on the pitch it was on; on a kit's grid or in a box on the line it was on.
     pub fn first_step(&self) -> PatternView {
         let mut view = self.view.clone();
         view.show_cursor();

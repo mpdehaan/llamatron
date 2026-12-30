@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's whole-pattern edits by keys on the wizard's song: every manipulation, compared with the
-//! session's own, and Size and Load over, each read back from the set and undone as one step.
+//! session's own, and Steps and Load over, each read back from the set and undone as one step.
 
 use std::slice::from_ref;
 
@@ -21,6 +21,7 @@ use llamatron_model::objects::setlist::uses::clips_playing;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel};
 use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
@@ -36,7 +37,6 @@ use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
-const SIZE_KEY: Key = Key::Character('s');
 
 /// A melodic pattern of the wizard's song that more than one clip plays, that has a note on the step the tests'
 /// cursor goes to and more steps than that, and another of its kind.
@@ -312,13 +312,15 @@ fn manipulates_clear_all_clicked_on_the_roll_takes_away_every_note_and_leaves_th
     assert_eq!(pattern(&reader), before, "one undo step brings the notes back");
 }
 
-/// S sizes the pattern to the steps typed, asking first where steps that hold anything would go; one undo step.
+/// ENTER on the field Steps sizes the pattern to the steps typed, asking first where steps that contain anything would
+/// go; one undo step.
 #[test]
-fn s_sizes_a_pattern_asking_before_cutting_steps_that_hold_anything() {
+fn enter_on_steps_sizes_a_pattern_asking_before_cutting_steps_that_contain_anything() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let before = set(&window);
-    press(&mut window, &[SIZE_KEY]);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(FieldId::Size));
+    press(&mut window, &[Key::Enter]);
     type_and_answer(&mut window, &SIZED_STEPS.to_string());
     if window.has_answer() {
         press(&mut window, &[Key::Enter]);

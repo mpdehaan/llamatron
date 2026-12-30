@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll by keys on a melodic pattern's Roll tab, on the wizard's song: each act's key leaves the set as the
-//! session's own act there does, as one undo step, the period's sharp or flat heard once with Audition notes on, and E
-//! asks the entry size.
+//! session's own act there does, as one undo step, and the period's sharp or flat heard once with Audition notes on.
 
 use core::time::Duration;
 
@@ -18,18 +17,17 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::note_edits::{
-    ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
+    ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
 };
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::labels::ManipulationLabel;
+use llamatron_strings::labels::{ManipulationLabel, PageName};
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
@@ -43,7 +41,6 @@ use crate::window::input::{UiGlassRoom, UiRowsScroll};
 use crate::window::tests::{choose, type_and_answer};
 
 /// The keys this file presses, each by what it does here.
-const ENTRY_SIZE_KEY: Key = Key::Character('e');
 const MANIPULATE_KEY: Key = Key::Character('m');
 
 /// The web engine's names of the keys the tests press.
@@ -54,19 +51,18 @@ const BACKSPACE_KEY: Key = Key::Backspace;
 const SPLIT_KEY: Key = Key::Character('x');
 const SHARP_OR_FLAT_KEY: Key = Key::Character('.');
 /// Audition notes on and off, as the Set page's toggle and the headphones turn it.
-pub(super) const AUDITION_ON: bool = true;
+const AUDITION_ON: bool = true;
 pub(super) const AUDITION_OFF: bool = false;
 /// The step of the new set's second note, a beat on from its first.
 const STEPS_A_BEAT: usize = 4;
 
 /// Each act of the piano roll, by the key that makes it, in an order that leaves a note to act on: put, lengthened,
-/// split inside it, shortened, made sharp or flat, grabbed, taken away.
-const ROLL_KEYS: [(Key, &Operation); 7] = [
+/// shortened, made sharp or flat, split inside it, taken away.
+const ROLL_KEYS: [(Key, &Operation); 6] = [
     (SPACE_KEY, &PLACE_NOTE),
     (Key::Character(']'), &LENGTHEN_NOTE),
     (Key::Character('['), &SHORTEN_NOTE),
     (SHARP_OR_FLAT_KEY, &SHARP_OR_FLAT),
-    (Key::Character('g'), &GRAB_NOTE),
     (SPLIT_KEY, &SPLIT_NOTE),
     (BACKSPACE_KEY, &ERASE_NOTE),
 ];
@@ -233,30 +229,14 @@ fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
     }
 }
 
-#[test]
-fn e_asks_the_entry_size_and_the_size_chosen_is_the_patterns() {
-    let mut window = on_roll();
-    let name = melodic_pattern(&wizard_song());
-    let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
-    press(&mut window, &[ENTRY_SIZE_KEY]);
-    assert!(pick(&mut window, &size.to_string()), "Entry size lists {size}");
-    let own = window
-        .session
-        .document
-        .setlist()
-        .pattern(&name)
-        .and_then(|pattern| pattern.own(&ENTRY_SIZE));
-    assert_eq!(own, Some(size));
-}
-
-/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Entry size, and
-/// never the window's own keys, which the keys list holds (LOOP-1.2).
+/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Edit note, and
+/// never the window's own keys, which are in the keys list (LOOP-1.2).
 #[test]
 fn the_roll_shows_a_short_legend_of_its_own_keys_and_none_of_the_windows() {
     let mut window = on_roll();
     let legend = window.description().legend.expect("the legend is described");
     let shown: Vec<String> = legend.keys.into_iter().map(|key| key.title).collect();
-    for title in [ActionTitle::SPLIT, ActionTitle::ENTRY_SIZE, ActionTitle::SIZE] {
+    for title in [ActionTitle::SPLIT, PageName::NOTE, ActionTitle::MANIPULATE] {
         assert!(shown.contains(&title.to_string()), "the Roll's legend shows {title}: {shown:?}");
     }
     assert!(
@@ -295,9 +275,7 @@ fn the_roll_fills_the_lines_the_glass_has() {
 }
 
 /// The starting set's pattern, its Roll tab clicked, has the cursor in the roll on the pattern's first note, the page's
-/// cursor on the drawing though the note under it is drawn shaded rather than marked, where Space takes the note away;
-/// Tab on to the Grid and back round to the Roll lands in the drawing again (the user, 2026-12-14, where the cursor stood
-/// on the tab's word).
+/// cursor on the drawing though the note under it is drawn shaded rather than marked, where Space takes the note away.
 #[test]
 fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     let document = Document::new_set().expect("a new set");
@@ -344,7 +322,7 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
 }
 
 /// The Roll opens with its cursor's row in the middle of the rows shown: on the pattern's first note, and again after
-/// the roll was scrolled away from it and the Roll chosen anew from the Grid (the user, 2026-12-17).
+/// the roll was scrolled away from it and the Roll chosen anew.
 #[test]
 fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away() {
     let mut window = on_roll();

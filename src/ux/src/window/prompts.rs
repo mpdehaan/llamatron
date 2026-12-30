@@ -76,8 +76,8 @@ impl UiWindow {
         }
     }
 
-    /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
-    /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
+    /// The cursor put where an operation's outcome puts it: on a step of the pattern shown, a header, a cell or the
+    /// song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
     /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, or a row of the page's
     /// list. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it, so
     /// that an item renamed on its own page leaves the cursor where it is.
@@ -85,9 +85,6 @@ impl UiWindow {
         let page_cursor = match focus_after {
             FocusAfter::Step(step) => {
                 return self.session.navigation.trail_mut().top_mut().pattern.go_to_step(step)
-            }
-            FocusAfter::Top => {
-                return self.session.navigation.trail_mut().top_mut().pattern.go_to_top()
             }
             FocusAfter::Scene(scene) => Focus::SceneHeader(scene),
             FocusAfter::Track(track) => Focus::TrackHeader(track),

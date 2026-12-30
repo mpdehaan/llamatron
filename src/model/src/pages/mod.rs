@@ -7,7 +7,6 @@
 
 pub mod about;
 pub mod artwork;
-pub mod chord_lists;
 pub mod lists;
 pub mod matrix_table;
 pub mod own_editors;
@@ -172,6 +171,14 @@ pub static GLOBAL_PAGE: Page = Page::new(
     None,
 );
 
+/// A note's of a pattern, or a hit's of a kit's, in a window of settings over the pattern's page.
+pub static NOTE_PAGE: Page = Page::new(
+    None,
+    PageHead::WindowTitle(PageName::NOTE),
+    PageTabs::new(&[TabSource::Note]).with_buttons(&[]),
+    None,
+);
+
 /// One of an object's own tabs, in a window of settings over the object's page, with the tab's name as its title.
 pub static TAB_WINDOW: Page = Page::new(
     None,
@@ -187,18 +194,18 @@ pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName:
 const CLIP_PATTERNS: TabList =
     TabList { name: tabs::SETTINGS, heading: labels::MSG_PATTERNS_LABEL, rows: clip_patterns };
 
-/// The tabs a pattern is drawn on, before its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
-/// melodic one and a drum voice's (3895 A); none for another object.
+/// The tab a pattern is drawn on, before its Details: the grid of its voices for a kit's, the piano roll for a melodic
+/// one and a drum voice's; none for another object.
 fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabName] {
     match pattern_kind(object, scope) {
         Some(TrackType::Kit) => &[tabs::KIT],
-        Some(TrackType::Normal | TrackType::Drum) => &[tabs::ROLL, tabs::GRID],
+        Some(TrackType::Normal | TrackType::Drum) => &[tabs::ROLL],
         None => &[],
     }
 }
 
 /// The tabs of a pattern's page it is drawn on, rather than its settings.
-pub const PATTERN_DRAWINGS: [TabName; 3] = [tabs::KIT, tabs::ROLL, tabs::GRID];
+pub const PATTERN_DRAWINGS: [TabName; 2] = [tabs::KIT, tabs::ROLL];
 
 /// Whether a tab of a pattern's page is one the pattern is drawn on, rather than one of its settings.
 pub fn is_pattern_drawing(tab: TabName) -> bool {

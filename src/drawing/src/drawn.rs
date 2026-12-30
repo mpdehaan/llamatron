@@ -39,9 +39,11 @@ pub enum Role {
     CursorLine,
     /// The name of the cursor's row and the number of its step, lit in a grid whose rows have shades of their own.
     CursorLabel,
-    ChordKey,
-    ScaleKey,
-    OutsideKey,
+    /// A key of a keyboard, and one of those chosen on it.
+    PianoKey,
+    ChosenPianoKey,
+    /// The name of a scale's root under a keyboard.
+    RootName,
     Sounding,
     Stock,
     GridFrame,
@@ -76,7 +78,7 @@ pub enum Role {
     OutsideRow,
     /// A step's cell on a row whose pitch is a note of the chord that sounds under the pattern there.
     ChordCell,
-    /// The name of a chord in the row over a roll's steps.
+    /// The name of a chord in the row over a roll's steps, or over a keyboard with its notes.
     ChordName,
     /// The number of a step that starts a beat, over a grid's steps.
     BeatNumber,
@@ -405,8 +407,14 @@ fn is_blocked_mark(style: &Style, text: &str) -> bool {
 }
 
 /// The roles whose text is drawn in a style of their own.
-const STYLED_ROLES: [Role; 5] =
-    [Role::Inherited, Role::ChordName, Role::BeatNumber, Role::OverSteps, Role::Label];
+const STYLED_ROLES: [Role; 6] = [
+    Role::Inherited,
+    Role::ChordName,
+    Role::RootName,
+    Role::BeatNumber,
+    Role::OverSteps,
+    Role::Label,
+];
 
 /// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked;
 /// in a style of one role's own, that role; dim and not blank, a remark; else none.

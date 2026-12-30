@@ -3,17 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The subwindows: frames over the page, one at a time, each holding one of the looks.
 
-pub mod chord;
 pub mod confirmation;
+pub mod drawn_window;
 pub mod files;
 pub mod help;
 pub mod keys_list;
-pub mod keyswitch;
 pub mod keyswitch_map;
 pub mod progress;
 pub mod settings_dialog;
 pub mod songs;
-pub mod step_dialog;
 
 use crate::description::details::UiTabLabel;
 use crate::window::targets::{UiTargetId, UiTargetRange};

@@ -46,12 +46,11 @@ nothing into it.
 
 ## Step Recording
 
-In the pattern editor, a key writes a note where the cursor stands once every
-key is let go. In the Grid it writes the step's Degree, `#/b` and Octave. On
-the [piano roll](PATTERNS.md#piano-roll) it writes a note of the Entry size.
-On a drum voice pattern it writes the step's Note in the set's Drum octave,
-whatever octave the key is in, so that any C writes the C the drum plays as
-C1 ([Octave Numbering](MODEL.md#octave-numbering)). Each entry is one
+On the [piano roll](PATTERNS.md#piano-roll), a key writes a note of the Entry size
+on the cursor's step once every key is let go. On a drum voice pattern it writes
+the note in the set's Drum octave, whatever octave the key is in, so that any C
+writes the C the drum plays as C1
+([Octave Numbering](MODEL.md#octave-numbering)). Each entry is one
 undo step. How hard a key is struck is not written.
 
 On the piano roll, a key whose row is off screen scrolls the rows until it is on
@@ -60,8 +59,8 @@ screen, whatever Recording is.
 | Recording | What happens after an entry |
 | --- | --- |
 | Off | Nothing is written. The keys still play. |
-| Step-Recording | The cursor moves on, one step in the Grid and past the note on the piano roll. |
-| Step recording (continuous) | As Step-Recording, but an entry on the pattern's last step adds a step after it and moves onto it, so the pattern grows as it is played. On the piano roll, a note running past the end adds the steps it needs. At 4,096 steps the pattern grows no more. |
+| Step-Recording | The cursor moves on past the note. |
+| Step recording (continuous) | As Step-Recording, but an entry on the pattern's last step adds a step after it and moves onto it, so the pattern grows as it is played. A note running past the end adds the steps it needs. At 4,096 steps the pattern grows no more. |
 | Cursor | The cursor stays where it is. |
 
 A key is written in the scale of the clip the pattern editor was opened from.
@@ -73,19 +72,20 @@ outside the scale is written with a sharp or a flat.
 
 With Chords enabled on, every key pressed from the first until all are let
 go is one chord, so C, then E, then G held together write a C major triad.
-The chord is written as the step's Degree, Chord and Inversion. A chord the
-Chord row cannot name is written as its lowest key, and a message over the page
+The step gets the chord's root, its Chord and its Inversion, as
+[Edit note](PATTERNS.md#chords) shows them. A chord that has no name in the list
+of chords is written as its lowest key, and a message over the page
 says `chord not recognized`. With Chords enabled off, only the first key pressed
 is written. Every key held still sounds.
 
 ## Audition Notes
 
 With Audition notes on, every key held sounds on the track's instrument from
-press to release, whatever Recording is, at Audition velocity. A
-note written or changed in pitch by a click, by typing, by `[` and `]`, by
-`Space` or the period's sharp or flat on the piano roll, or by a chord chosen
-in the Chord dialog also sounds once. A note dragged up or down on the piano
-roll sounds at each new pitch it reaches, and a note dragged sideways stays
+press to release, whatever Recording is, at Audition velocity. A note written or
+changed in pitch on the piano roll, by a click, by `Space` or by the period's
+sharp or flat, or by a chord chosen in [Edit note](PATTERNS.md#edit-note) also
+sounds once. A note dragged up or down on the piano roll
+sounds at each new pitch it reaches, and a note dragged sideways stays
 silent. With Audition notes off, the pattern editor writes notes silently.
 
 ## Trying Instruments

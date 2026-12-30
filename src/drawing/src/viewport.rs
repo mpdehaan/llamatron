@@ -5,13 +5,6 @@
 
 use std::ops::Range;
 
-/// The visible items, with one item in the middle unless it is near an end of the list.
-pub fn center_item(item_count: usize, item: usize, visible_count: usize) -> Range<usize> {
-    let last_first = item_count.saturating_sub(visible_count);
-    let first = item.saturating_sub(visible_count / 2).min(last_first);
-    first..(first + visible_count).min(item_count)
-}
-
 /// A list that scrolls only to keep the cursor visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScrollingList {
@@ -68,14 +61,12 @@ mod tests {
     }
 
     #[test]
-    fn both_ways_show_the_cursor_and_leave_no_empty_space() {
+    fn a_list_shows_the_cursor_and_leaves_no_empty_space() {
         for list in every_small_list() {
-            let centered = center_item(list.item_count, list.cursor, list.visible_count);
-            for visible in [list.visible_items(), centered] {
-                assert!(visible.contains(&list.cursor), "{list:?}");
-                let expected_count = list.visible_count.min(list.item_count);
-                assert_eq!(visible.len(), expected_count, "{list:?}");
-            }
+            let visible = list.visible_items();
+            assert!(visible.contains(&list.cursor), "{list:?}");
+            let expected_count = list.visible_count.min(list.item_count);
+            assert_eq!(visible.len(), expected_count, "{list:?}");
         }
     }
 
@@ -90,16 +81,6 @@ mod tests {
             } else {
                 assert!(first == list.cursor || first + list.visible_count == list.cursor + 1);
             }
-        }
-    }
-
-    #[test]
-    fn centering_puts_the_cursor_in_the_middle_away_from_the_ends() {
-        for list in every_small_list() {
-            let visible = center_item(list.item_count, list.cursor, list.visible_count);
-            let last_first = list.item_count.saturating_sub(list.visible_count);
-            let wanted = list.cursor.saturating_sub(list.visible_count / 2);
-            assert_eq!(visible.start, wanted.min(last_first), "{list:?}");
         }
     }
 }

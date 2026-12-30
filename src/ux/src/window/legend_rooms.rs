@@ -97,19 +97,30 @@ const WORDS_SETTING: UiPlaceFacts = &[
     Fact::HasOtherTabs,
 ];
 
-/// The places of a pattern's drawings: a step's cell and a section's heading on the Grid, a cell of the Roll, and a
-/// cell of the Kit.
-const STEP: UiPlaceFacts =
-    &[Fact::OnGrid, Fact::CanRemoveStep, Fact::CanAdjust, Fact::CanClear, Fact::CanEditCell];
-const STEPS_HEADING: UiPlaceFacts =
-    &[Fact::OnGrid, Fact::CanRemoveStep, Fact::HasSections, Fact::OnSection];
-const ROLL_CELL: UiPlaceFacts = &[Fact::OnRoll, Fact::CanAdjust, Fact::CanClear, Fact::CanEditCell];
-const KIT_CELL: UiPlaceFacts =
-    &[Fact::OnKit, Fact::HasKitInstrument, Fact::CanAdjust, Fact::CanClear, Fact::CanEditCell];
+/// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, and a cell of the Kit.
+const ROLL_CELL: UiPlaceFacts = &[
+    Fact::OnSteps,
+    Fact::OnNotes,
+    Fact::OnRoll,
+    Fact::CanRemoveStep,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::CanEditCell,
+];
+const BOX_BUTTON: UiPlaceFacts = &[Fact::HasSections, Fact::OnSection];
+const KIT_CELL: UiPlaceFacts = &[
+    Fact::OnSteps,
+    Fact::OnNotes,
+    Fact::OnKit,
+    Fact::CanRemoveStep,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::CanEditCell,
+];
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 34] = [
+const OF_PLACES: [Fact; 33] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -130,14 +141,13 @@ const OF_PLACES: [Fact; 34] = [
     Fact::SaysWords,
     Fact::OnSection,
     Fact::HasSections,
-    Fact::OnGrid,
+    Fact::OnSteps,
+    Fact::OnNotes,
     Fact::OnRoll,
     Fact::OnKit,
-    Fact::TypesNotes,
     Fact::CanRemoveStep,
     Fact::HasCellLength,
     Fact::HasReadyMade,
-    Fact::HasKitInstrument,
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::CanEditCell,
@@ -189,6 +199,7 @@ impl UiWindow {
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
             PageAddress::Global
             | PageAddress::Window { .. }
+            | PageAddress::Note { .. }
             | PageAddress::OwnEditor(_)
             | PageAddress::StressTable => Vec::new(),
         };
@@ -207,7 +218,7 @@ impl UiWindow {
         let row = EditorPage { document: &self.session.document, edited, step: 0 };
         let (Some(editor), None) = (edited.editor(), row.lock()) else { return Vec::new() };
         let of_row = [
-            (Fact::OnGrid, true),
+            (Fact::OnSteps, true),
             (Fact::CanRemoveStep, true),
             (Fact::HasCellLength, editor.cell.is_some()),
             (Fact::HasReadyMade, editor.ready_made.is_some()),
@@ -234,8 +245,7 @@ fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
 /// The places of a pattern's drawing on a tab; none on a tab of its settings.
 fn drawing_places(tab: TabName) -> &'static [UiPlaceFacts] {
     match tab {
-        tabs::GRID => &[STEP, STEPS_HEADING],
-        tabs::ROLL => &[ROLL_CELL],
+        tabs::ROLL => &[ROLL_CELL, BOX_BUTTON],
         tabs::KIT => &[KIT_CELL],
         _ => &[],
     }

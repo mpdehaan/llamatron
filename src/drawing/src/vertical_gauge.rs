@@ -36,26 +36,9 @@ pub fn bar_box(fill: GaugeFill, line: u32, (column, width): (usize, usize)) -> O
     Some(Primitive::Box { area, role: Role::Gauge })
 }
 
-/// How much of each line of a gauge a value's bar fills, from the top line down to the line of 1.
-pub fn rising_fills(value: i64, line_count: usize) -> Vec<GaugeFill> {
-    (1..=line_count as i64).rev().map(|level| gauge_fill(value, level)).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_rising_gauge_fills_from_the_bottom_up_to_its_value() {
-        let rows = 7;
-        let degree = 3;
-        let fills = rising_fills(degree, rows);
-        let full: Vec<bool> = fills.iter().map(|fill| *fill == GaugeFill::Full).collect();
-        let empty_above = rows - degree as usize;
-        assert_eq!(fills.len(), rows);
-        assert!(full[..empty_above].iter().all(|on| !on));
-        assert!(full[empty_above..].iter().all(|on| *on));
-    }
 
     #[test]
     fn a_gauge_below_zero_fills_downward() {

@@ -53,6 +53,7 @@ impl PageContext {
             | PageAddress::Track { .. }
             | PageAddress::Item { .. }
             | PageAddress::OwnEditor(_)
+            | PageAddress::Note { .. }
             | PageAddress::Window { .. } => self.clone(),
             PageAddress::Arrange
             | PageAddress::SetFile

@@ -154,9 +154,11 @@ fn switched(row: &ResolvedRow, name: &str) -> Edited {
         PlainValue::List(names) => names.iter().filter_map(PlainValue::choice_text).collect(),
         _ => Vec::new(),
     };
-    let offered = row.choices.iter().flatten().filter_map(|choice| choice.value.choice_text());
-    let is_on_after = |each: &String| (each == name) != on.contains(each);
-    let after: Vec<Data> = offered.filter(is_on_after).map(|each| Data::text(&each)).collect();
+    let is_on_after = |value: &PlainValue| {
+        value.choice_text().is_some_and(|each| (each == name) != on.contains(&each))
+    };
+    let offered = row.choices.iter().flatten().map(|choice| choice.value.clone());
+    let after: Vec<Data> = offered.filter(is_on_after).filter_map(PlainValue::into_data).collect();
     Edited::Stores((!after.is_empty()).then_some(Data::List(after)))
 }
 

@@ -13,9 +13,8 @@ pub(crate) const BROWSERS: &str = "../../../scratch/playwright-browsers";
 pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
 /// How the file of a picture ends that shows nothing moving.
 pub(crate) const PICTURE_END: &str = ".png";
-/// The names the Roll's, the Grid's and the Kit's pictures on every glass color start with.
+/// The names the Roll's and the Kit's pictures on every glass color start with.
 pub(crate) const ROLL_PICTURES: &str = "roll";
-pub(crate) const GRID_PICTURES: &str = "grid";
 pub(crate) const KIT_PICTURES: &str = "kit";
 /// The end of a picture's name in the window's least size.
 pub(crate) const LEAST_SIZE: &str = " least size";
@@ -76,11 +75,13 @@ pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 pub(crate) const TRACK_TABS: usize = 7;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
-/// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
-pub(crate) const CHORD_KEY: &str = "h";
+/// The key that opens the Keyswitch Map on an Instrument page.
 pub(crate) const KEYSWITCH_KEY: &str = "k";
-/// The key that opens Manipulate on a pattern's page.
+/// The keys that open Manipulate and the window of the note under the cursor on a pattern's page.
 pub(crate) const MANIPULATE_KEY: &str = "m";
+pub(crate) const EDIT_NOTE_KEY: &str = "e";
+/// The key that removes the step under the cursor on a pattern's page.
+pub(crate) const REMOVE_STEP_KEY: &str = "d";
 /// The key that offers the ready-made bars on an Accompaniment's Bar.
 pub(crate) const READY_MADE_KEY: &str = "r";
 /// The keys of Jump and of Insert, by the web engine's names.

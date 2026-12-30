@@ -117,15 +117,11 @@ pub enum Command {
     RemoveStep,
     CellLength,
     ReadyMade,
-    Size,
     Manipulate,
     LoadOver,
-    Chord,
-    Keyswitch,
-    Grab,
+    EditNote,
     Split,
     SharpOrFlat,
-    EntrySize,
     Adjust,
     Clear,
     EditCell,
@@ -168,7 +164,6 @@ pub enum Command {
     SmallerType,
     Legend,
     HearVoice,
-    OpenInstrument,
     MidiRecording,
     AuditionNotes,
 }
@@ -266,12 +261,6 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
         .keyed_when(Fact::OnRoll)
 }
 
-/// A command of the piano roll that only some patterns offer: hidden where a fact of the pattern shown does not hold,
-/// else as every command of the roll alone is.
-const fn on_roll_offering(text: &'static str, icon: Option<Icon>, fact: Fact) -> CommandDefinition {
-    on_roll(text, icon).when(OfferedWhen { shown: fact, enabled: Fact::OnRoll })
-}
-
 /// A command of a page of values, in a window of settings too, whose key what the cursor is on takes, enabled where it
 /// takes it.
 const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
@@ -282,7 +271,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 105] = [
+static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -728,14 +717,14 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::InsertStep,
         CommandDefinition::new(ActionTitle::INSERT_STEP, Some(Icon::SquarePlus), Steps, &NotBuilt)
-            .when(EnabledWhen(Fact::OnGrid))
-            .keyed_when(Fact::OnGrid),
+            .when(EnabledWhen(Fact::OnSteps))
+            .keyed_when(Fact::OnSteps),
     ),
     (
         Command::RemoveStep,
         CommandDefinition::new(ActionTitle::REMOVE_STEP, Some(Icon::SquareMinus), Steps, &NotBuilt)
             .when(EnabledWhen(Fact::CanRemoveStep))
-            .keyed_when(Fact::OnGrid),
+            .keyed_when(Fact::OnSteps),
     ),
     (
         Command::CellLength,
@@ -750,10 +739,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
             .keyed_when(Fact::HasReadyMade),
     ),
     (
-        Command::Size,
-        CommandDefinition::new(ActionTitle::SIZE, Some(Icon::Expand), Pattern, &NotBuilt),
-    ),
-    (
         Command::Manipulate,
         CommandDefinition::new(ActionTitle::MANIPULATE, Some(Icon::Shuffle), Pattern, &NotBuilt),
     ),
@@ -761,28 +746,22 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         Command::LoadOver,
         CommandDefinition::new(ActionTitle::LOAD_OVER, Some(Icon::FileImport), Pattern, &NotBuilt),
     ),
-    (Command::Chord, on_roll_offering(ActionTitle::CHORD, Some(Icon::Layers), Fact::HasChords)),
-    (Command::Keyswitch, on_roll(ActionTitle::KEYSWITCH, Some(Icon::Key))),
-    (Command::Grab, on_roll(ActionTitle::GRAB, Some(Icon::Hand))),
+    (
+        Command::EditNote,
+        CommandDefinition::new(PageName::NOTE, None, Pattern, &NotBuilt)
+            .when(EnabledWhen(Fact::OnNotes))
+            .keyed_when(Fact::OnNotes),
+    ),
     (
         Command::Split,
-        on_roll_offering(ActionTitle::SPLIT, Some(Icon::Divide), Fact::HasNoteLengths),
+        on_roll(ActionTitle::SPLIT, Some(Icon::Divide))
+            .when(OfferedWhen { shown: Fact::HasNoteLengths, enabled: Fact::OnRoll }),
     ),
     (Command::SharpOrFlat, on_roll(ActionTitle::SHARP_OR_FLAT, None)),
-    (
-        Command::EntrySize,
-        on_roll_offering(ActionTitle::ENTRY_SIZE, Some(Icon::Ruler), Fact::HasNoteLengths),
-    ),
     (
         Command::HearVoice,
         CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern, &NotBuilt)
             .when(EnabledWhen(Fact::OnKit))
-            .keyed_when(Fact::OnKit),
-    ),
-    (
-        Command::OpenInstrument,
-        CommandDefinition::new(ActionTitle::INSTRUMENT, None, Pattern, &NotBuilt)
-            .when(EnabledWhen(Fact::HasKitInstrument))
             .keyed_when(Fact::OnKit),
     ),
     (

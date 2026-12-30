@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::fundamentals::chord_text::ChordScale;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::uses_counted;
 use llamatron_model::objects::setlist::Setlist;
@@ -13,12 +14,14 @@ use llamatron_model::values::scale::{scale_notes, ScaleType};
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named};
 
-use crate::keyboard::{Keyboard, KeyboardView};
-use crate::text::Text;
+use crate::drawn::Drawing;
+use crate::keyboard::Keyboard;
+use crate::text::{cell_width, Text};
 use crate::{Styles, INDENT};
 
-/// The lines under a scale's settings: its root, kind and notes, what uses it, a blank, and its keyboard across a width.
-pub fn scale_remarks(setlist: &Setlist, name: &str, width: usize) -> Vec<Text> {
+/// The drawing under a scale's settings: its root, kind and notes, what uses it, a blank line, and its notes on a
+/// keyboard across a width.
+pub fn scale_drawing(setlist: &Setlist, name: &str, width: usize) -> Drawing {
     let (root, kind) = match setlist.named_scale(name) {
         Some(found) => (found.get(&ROOT), found.get(&KIND)),
         None => (String::new(), String::new()),
@@ -31,15 +34,24 @@ pub fn scale_remarks(setlist: &Setlist, name: &str, width: usize) -> Vec<Text> {
             (fill::NOTES, scale_notes(&root, &kind).as_str().into()),
         ],
     );
-    let half_steps = ScaleType::named(&kind).map_or(Vec::new(), |kind| kind.shape().to_vec());
     let mut lines = vec![
         Text::styled(&format!("{INDENT}{notes}"), Styles::DIM),
         Text::styled(&uses_line(setlist, name), Styles::DIM),
         Text::default(),
     ];
-    let keyboard = Keyboard { root, half_steps, chord: Vec::new() };
-    lines.extend(KeyboardView { rows: keyboard.plain_rows(width) }.lines());
-    lines
+    let names = ChordScale::new(&root, &kind).map_or_else(Vec::new, |scale| scale.note_names());
+    let indent = cell_width(INDENT);
+    let keyboard = Keyboard::from_scale(&names, width.saturating_sub(indent));
+    let top = lines.len();
+    lines.extend(keyboard.lines().into_iter().map(|line| {
+        let mut indented = Text::plain(INDENT);
+        indented.append_text(&line);
+        indented
+    }));
+    let mut drawing = Drawing::from_lines(&lines);
+    keyboard.add_shapes(&mut drawing, (top, indent));
+    drawing.widen_to_shapes();
+    drawing
 }
 
 /// What uses a scale, counted by songs, scenes and clips; a note that nothing does.

@@ -81,7 +81,8 @@ keyboard sound as you play them, whatever the style is.
 
 ## Techniques
 
-A step's Keyswitch row chooses how the Guitar plays its note. The Guitar's
+A note's [Keyswitch](../../PATTERNS.md#keyswitches) settings choose how the Guitar
+plays it. The Guitar's
 [Keyswitch Map](../../INSTRUMENTS.md#keyswitch-map) names its ten slots, on
 MIDI notes 0 to 9: Palm mute, Legato, Bend, Vibrato, Dead note, Harmonic,
 Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.

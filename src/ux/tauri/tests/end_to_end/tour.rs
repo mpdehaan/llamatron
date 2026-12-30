@@ -38,10 +38,6 @@ use crate::{
 
 /// The place the tour starts at, named as a stop.
 const ARRANGE: &str = "Arrange";
-/// The tab of a pattern's page that shows its steps, and the marks of an open and a closed section before its title.
-pub(crate) const STEPS_TAB: &str = "Grid";
-const OPEN_MARK: &str = "▾";
-const CLOSED_MARK: &str = "▸";
 
 /// A key's or a click's answer: what went wrong where nothing has the words clicked, and what then holds the web
 /// engine's focus, where anything but the page or a text box typed into does.
@@ -364,13 +360,10 @@ impl UiTour {
         self.kinds.insert(kind)
     }
 
-    /// The page walked whole: each tab shown; a pattern's steps' sections each opened and closed.
+    /// The page walked whole: each box under a pattern's notes opened, then each tab shown.
     fn walk_whole(&mut self, opened: &UiStopReport) {
+        self.open_and_close_each_box();
         self.walk_tabs(opened);
-        if opened.tabs.iter().any(|tab| tab == STEPS_TAB) {
-            self.click(STEPS_TAB);
-            self.open_and_close_each_section();
-        }
     }
 
     /// Each tab of the page shown, each but the one chosen clicked and shown chosen.
@@ -385,19 +378,15 @@ impl UiTour {
         }
     }
 
-    /// Each section of a pattern's steps, every one the page lists, shown with its mark, closed or opened by a click
-    /// and by ENTER, and left as it was.
-    fn open_and_close_each_section(&mut self) {
-        let sections: Vec<String> = self.ask(&UiDoorStep::Sections);
-        self.expect(!sections.is_empty(), format!("the steps show the sections {sections:?}"));
-        for shown in &sections {
-            let (mark, title) = shown.split_at(shown.find(' ').unwrap_or_default());
-            let flipped = if mark == OPEN_MARK { CLOSED_MARK } else { OPEN_MARK };
-            let other = format!("{flipped}{title}");
-            self.click(shown);
-            self.press(&["Enter"]);
-            self.click(shown);
-            self.click(&other);
+    /// Each box that a button under the notes of the pattern shown opens, opened by a click, pictured at a stop, and
+    /// closed by ENTER.
+    fn open_and_close_each_box(&mut self) {
+        let buttons: Vec<String> = self.ask(&UiDoorStep::BoxButtons);
+        for button in &buttons {
+            self.click(button);
+            self.stop();
+            self.picture_named(&format!("a pattern's box {button}"));
+            self.press(&[ENTER]);
         }
     }
 
@@ -535,7 +524,7 @@ fn arrange_shows_what_plays_and_changes_only_the_boxes_it_must() {
 }
 
 #[test]
-fn a_patterns_roll_and_grid_are_used_as_a_person_uses_them() {
+fn a_patterns_roll_and_kit_are_used_as_a_person_uses_them() {
     let mut tour = UiTour::start();
     pattern_in_use::a_patterns_page_is_used_at_both_sizes(&mut tour);
     tour.finish();
@@ -565,7 +554,7 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
         &mut tour,
     );
     details::every_engine_shows_each_of_its_instrument_tabs(&mut tour);
-    crate::step_dialogs::the_instrument_pages_keyswitch_map_opens_with_its_note_picker(&mut tour);
+    crate::keyswitch_map::the_instrument_pages_keyswitch_map_opens_with_its_note_picker(&mut tour);
     tour.finish();
 }
 
@@ -629,9 +618,9 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
 }
 
 #[test]
-fn a_tour_of_a_patterns_roll_and_grid_in_each_meter_keeps_every_rule_of_the_window_at_every_stop() {
+fn a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
-    main_paths::a_patterns_roll_and_grid_are_pictured_in_each_meter(&mut tour);
+    main_paths::a_patterns_roll_is_pictured_in_each_meter(&mut tour);
     roll::a_drum_voices_roll_is_pictured_as_it_opens(&mut tour);
     tour.finish();
 }
@@ -728,10 +717,9 @@ fn every_kind_of_field_takes_a_value_by_the_pointer() {
 }
 
 #[test]
-fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_the_pointer() {
+fn a_step_of_a_pattern_and_a_cell_of_a_table_take_the_pointer() {
     let mut tour = UiTour::start();
     edits::a_step_is_changed_by_the_pointer(&mut tour);
-    edits::a_sections_heading_clicked_takes_the_next_key(&mut tour);
     edits::a_tables_cell_is_changed_by_the_pointer(&mut tour);
     tour.finish();
 }
