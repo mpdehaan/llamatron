@@ -389,10 +389,13 @@ impl UiWindow {
     /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
-        let mut description = self.on_glass(UiWindow::describe_glass);
+        let (mut description, legend_rooms) =
+            self.on_glass(|window| (window.describe_glass(), window.legend_rooms()));
         if self.has_page_window() {
             self.store_context();
         }
+        let legend = self.legend(legend_rooms);
+        description.legend = changed(&mut self.described.legend, legend);
         let subwindow = self.subwindow();
         description.subwindow = changed(&mut self.described.subwindow, subwindow);
         description.system_items_taken = system_items_taken(&self.dispatcher());
@@ -405,7 +408,8 @@ impl UiWindow {
         description
     }
 
-    /// Every region but the dialog open over the page, and the system's items taken, as the person is on the page.
+    /// Every region but the dialog open over the page, the legend, which names the keys of either, and the system's items
+    /// taken, as the person is on the page.
     fn describe_glass(&mut self) -> UiWindowDescription {
         self.lay_out_roll();
         self.store_context();
@@ -417,7 +421,6 @@ impl UiWindow {
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
         let context_bar = self.context_bar();
-        let legend = self.legend();
         let status = self.session.status().clone();
         let described = &mut self.described;
         described.set_revision = self.session.document.revision();
@@ -437,7 +440,7 @@ impl UiWindow {
             clip_pictures,
             part_pictures,
             page_cursor,
-            legend: changed(&mut described.legend, legend),
+            legend: None,
             subwindow: None,
             status: changed(&mut described.status, status),
             system_items_taken: Vec::new(),
@@ -995,11 +998,7 @@ impl UiWindow {
             return perform(self, command, Some(key));
         }
         match self.key_scope() {
-            KeyScope::Dialog => {
-                if let Some(reply) = self.session.press_in_dialog(key) {
-                    self.answer_prompt(reply);
-                }
-            }
+            KeyScope::Dialog => self.press_in_dialog(key),
             // A row picked up takes no key but its commands'.
             KeyScope::CarriedRow => {}
             KeyScope::Bar if self.session.navigation.region() == KeyRegion::ContextBar => {

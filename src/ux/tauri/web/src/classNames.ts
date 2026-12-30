@@ -17,6 +17,7 @@ export const FILTER = 'filter';
 export const STATUS = 'status';
 export const CUT_TEXT = 'cut-text';
 export const CUT_PATH = 'cut-path';
+export const LEGEND_KEY = 'page-legend-key';
 export const LEGEND_SQUARE = 'legend-square';
 export const GLASS_STACK = 'glass-stack';
 export const GLASS_PAGE = 'glass-page';

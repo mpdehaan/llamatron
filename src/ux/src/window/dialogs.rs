@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 use llamatron_session::prompts::{Dropdown, PromptState};
@@ -146,6 +147,12 @@ impl UiWindow {
     /// ESC as the session takes it, closing the topmost thing; a box it leaves keeping what it holds answered so.
     pub(crate) fn go_back(&mut self) {
         if let Some(reply) = self.session.go_back() {
+            self.answer_prompt(reply);
+        }
+    }
+
+    pub(crate) fn press_in_dialog(&mut self, key: Key) {
+        if let Some(reply) = self.session.press_in_dialog(key) {
             self.answer_prompt(reply);
         }
     }

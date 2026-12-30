@@ -16,7 +16,7 @@
 // Rust as llamatron's action of the same name, not greyed only where Rust says that action applies. The system's Delete
 // raises no event outside a text box. The pointer's place during a press is where a drag's block is drawn.
 import { lastAnswer, send } from './bridge';
-import { NAME_BOX } from './classNames';
+import { DROPDOWN, LEGEND_KEY, NAME_BOX, SUBWINDOW } from './classNames';
 import {
   type Command,
   CommandValues,
@@ -226,6 +226,24 @@ function pressedButton(element: Element): HTMLElement | null {
   return element.closest<HTMLElement>('[data-action]');
 }
 
+/** What a press is on. The glass around a dialog is over the legend, whose keys take a press all the same, since they
+ * are the dialog's. */
+function pressedElement(event: PointerEvent): EventTarget | null {
+  const { target, clientX, clientY } = event;
+  if (!(target instanceof Element) || !target.matches(`.${SHADE}`)) {
+    return target;
+  }
+  const under = document.elementsFromPoint(clientX, clientY);
+  return under.find((element) => element.closest(`.${LEGEND_KEY}`)) ?? target;
+}
+
+/** Whether a press is on a key of the legend that the window, the dialog or the dropdown open has, which is still open
+ * as the key does its work. */
+function isKeyOfWindow(target: Element): boolean {
+  const isWindowOpen = document.querySelector(`.${SUBWINDOW}, .${DROPDOWN}`) !== null;
+  return isWindowOpen && target.closest(`.${LEGEND_KEY}`) !== null;
+}
+
 function isSecondClick(event: PointerEvent): boolean {
   return event.detail >= DOUBLE_CLICK;
 }
@@ -257,11 +275,11 @@ function leaveTextBox(target: Element): void {
 }
 
 /** Whether a press sends the region it is in before itself: anywhere but on a target, which Rust gives the keys to the
- * region of, and on or round a dialog, which a region's click would close before its own button, such as OK, is
- * pressed. */
+ * region of, and on or round a dialog or on one of its keys in the legend, which a region's click would close before its
+ * own button, such as OK, is pressed. */
 function isRegionSentFirst(target: Element): boolean {
   const isOnTarget = targetElement(target) !== null && !isTextBox(target);
-  return !isOnTarget && target.closest(`.${SHADE}`) === null;
+  return !isOnTarget && target.closest(`.${SHADE}`) === null && !isKeyOfWindow(target);
 }
 
 /** The region a click with the main button gives the keys, where it is in one that is sent first. */
@@ -272,11 +290,11 @@ function sendRegion(event: PointerEvent, target: Element): void {
   }
 }
 
-/** A press outside the window of settings that is open, sent before the press does its own work. The second click of a
- * double click sends none, since its first click may have opened the window. */
+/** A press outside the window of settings that is open and off its keys in the legend, sent before the press does its own
+ * work. The second click of a double click sends none, since its first click may have opened the window. */
 function sendPressOutside(event: PointerEvent, target: Element): void {
   const open = document.querySelector(`.${SETTINGS_WINDOW}`);
-  if (open && !open.contains(target) && !isSecondClick(event)) {
+  if (open && !open.contains(target) && !isKeyOfWindow(target) && !isSecondClick(event)) {
     const action = pressedButton(target)?.dataset.action;
     send({ kind: UiUserInputKinds.Outside, button_action: isNameOf(CommandValues, action) ? action : null });
   }
@@ -312,7 +330,7 @@ function startDrag(element: HTMLElement, event: PointerEvent): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-  const target = event.target;
+  const target = pressedElement(event);
   if (!(target instanceof Element)) {
     return;
   }

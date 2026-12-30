@@ -80,6 +80,7 @@ pub enum Command {
     ChooseInDialog,
     Cancel,
     CloseNotice,
+    NextPart,
     Back,
     Jump,
     Home,
@@ -178,10 +179,11 @@ enum SecondClick {
 
 /// `keys_reach` is the fact without which the command's keys do not reach it, `in_dialog` the fact that lets it act while
 /// a dialog is open over the page or a row is picked up on it, and `clicked` the fact that says that a click on the page
-/// does the same.
+/// does the same. `text_in_dialog` replaces `text` while a dialog or a window of settings is open.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
+    text_in_dialog: Option<&'static str>,
     pub icon: Option<Icon>,
     pub scope: CommandScope,
     availability: AvailabilityRule,
@@ -202,6 +204,7 @@ impl CommandDefinition {
     ) -> CommandDefinition {
         CommandDefinition {
             text,
+            text_in_dialog: None,
             icon,
             scope,
             availability: AvailabilityRule::Always,
@@ -231,6 +234,10 @@ impl CommandDefinition {
     /// The command, acting while a dialog is open too, wherever a fact holds: any dialog, or one whose own it is.
     const fn in_dialog_when(self, fact: Fact) -> CommandDefinition {
         CommandDefinition { in_dialog: Some(fact), ..self }
+    }
+
+    const fn titled_in_dialog(self, text: &'static str) -> CommandDefinition {
+        CommandDefinition { text_in_dialog: Some(text), ..self }
     }
 
     const fn on_second_click(self, action: &'static CommandAction) -> CommandDefinition {
@@ -269,17 +276,16 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
         .keyed_when(Fact::OnRoll)
 }
 
-/// A command of a page of values, in a window of settings too, whose key what the cursor is on takes, enabled where it
-/// takes it.
+/// A command of a page or a dialog of values, whose key what the cursor is on takes, enabled where it takes it.
 const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
     CommandDefinition::new(text, None, Values, &PressHere)
         .when(EnabledWhen(takes))
-        .in_dialog_when(Fact::OnPageInWindow)
+        .in_dialog_when(Fact::HasValues)
 }
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 99] = [
+static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -370,6 +376,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 99] = [
             .in_dialog_when(Fact::NoticeOpen),
     ),
     (
+        Command::NextPart,
+        everywhere(ActionTitle::NEXT_PART, None, &PressHere)
+            .when(ShownWhen(Fact::HasNextPart))
+            .in_dialog_when(Fact::HasNextPart),
+    ),
+    (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),
     ),
@@ -398,7 +410,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 99] = [
         Command::Back,
         everywhere(ActionTitle::BACK, None, &Navigate(Back))
             .when(EnabledWhen(Fact::CanGoBack))
-            .in_dialog_when(Fact::KeysTaken),
+            .in_dialog_when(Fact::KeysTaken)
+            .titled_in_dialog(ActionTitle::CLOSE),
     ),
     (
         Command::Jump,
@@ -811,7 +824,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 99] = [
         Command::SwitchTab,
         CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))
             .clicked_when(Fact::UnderTabs)
-            .in_dialog_when(Fact::OnPageInWindow),
+            .in_dialog_when(Fact::HasOtherTabs),
     ),
     // The common editing keys, which what the cursor is on takes: a field, a cell of a drawing or a step of a row.
     (
@@ -921,6 +934,14 @@ impl Command {
         lookup(&DEFINITIONS, &self)
     }
 
+    /// The command's text where the person is.
+    pub fn text(self, context: &CommandContext) -> &'static str {
+        let is_in_dialog = context.has(Fact::KeysTaken) && !context.has(Fact::CarryingRow);
+        self.definition().map_or("", |definition| {
+            definition.text_in_dialog.filter(|_| is_in_dialog).unwrap_or(definition.text)
+        })
+    }
+
     /// What the command does.
     pub fn action(self) -> Option<&'static CommandAction> {
         self.definition().map(|definition| definition.action)
@@ -977,6 +998,14 @@ impl Command {
     pub fn is_behind_dialog(self, context: &CommandContext) -> bool {
         let is_offered = self.in_dialog_fact().is_some_and(|fact| context.has(fact));
         context.has(Fact::KeysTaken) && !is_offered
+    }
+
+    /// Whether the command is one of the dialog open's own.
+    pub fn is_of_dialog(self, context: &CommandContext) -> bool {
+        context.has(Fact::KeysTaken)
+            && self
+                .in_dialog_fact()
+                .is_some_and(|fact| fact.is_of_one_dialog() && context.has(fact))
     }
 
     /// Whether a window of settings closes as the command's button, outside it, is pressed, before the command acts: not

@@ -155,8 +155,11 @@ const OF_PLACES: [Fact; 32] = [
 
 impl UiWindow {
     /// The legends the places of the page shown can have, on any of its tabs: each once, and none whose keys another
-    /// has too, so that the room of the longest is the room of these.
+    /// has too, so that the room of the longest is the room of these; none while the legend is hidden.
     pub(super) fn legend_rooms(&self) -> Vec<Vec<UiLegendKey>> {
+        if !self.is_legend_shown() {
+            return Vec::new();
+        }
         let page = self.page_context();
         let mut legends: Vec<Vec<UiLegendKey>> = Vec::new();
         for facts in self.page_places() {

@@ -13,6 +13,7 @@ use crate::description::legend::UiLegendKey;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::live_pages::{details, every_tab, is_on_glass, live_addresses, open_page};
 use crate::testing::{press_keys, test_window};
+use crate::window::legend::legend_of;
 
 /// The keys of a legend, each once, whatever its order.
 type UiLegendKeySet = BTreeSet<String>;
@@ -34,14 +35,14 @@ fn legends_on_tab(window: &mut UiWindow) -> BTreeSet<UiLegendKeySet> {
     // The first place last, for Down to start from.
     for place in places.into_iter().rev() {
         window.session.navigation.trail_mut().top_mut().cursor = Some(place);
-        legends.insert(keys_of(&window.legend().keys));
+        legends.insert(keys_of(&legend_of(&window.dispatcher())));
     }
     let is_drawn = details(window).is_some_and(|page| page.grid.is_some());
     let mut was_shown = None;
     while is_drawn && was_shown.as_ref() != Some(&window.shown_visit()) {
         was_shown = Some(window.shown_visit());
         press_keys(window, &[Key::Down]);
-        legends.insert(keys_of(&window.legend().keys));
+        legends.insert(keys_of(&legend_of(&window.dispatcher())));
     }
     legends
 }

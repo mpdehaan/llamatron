@@ -34,7 +34,8 @@ impl Availability {
 /// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
 /// dialog open over the page or a row picked up on it, and which; what the page shown is, and whether it is in a window
 /// of settings; whether the page on the glass has a window of fades; what its cursor is on; what the sidebar shows; what
-/// plays; and whether what is shown takes an undo and a redo.
+/// plays; and whether what is shown takes an undo and a redo. The facts of tabs and of values are those of the dialog
+/// while one is open, else those of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
     CanUndo,
@@ -51,6 +52,7 @@ pub enum Fact {
     OnDialogSettings,
     SettingsWindowOpen,
     OnPageInWindow,
+    HasNextPart,
     HasFades,
     CanGoBack,
     LegendShown,
@@ -171,6 +173,18 @@ impl CommandContext {
 }
 
 impl Fact {
+    /// Whether it is true of one kind of dialog alone, whose own commands it lets act there.
+    pub(crate) fn is_of_one_dialog(self) -> bool {
+        matches!(
+            self,
+            Fact::SongsOpen
+                | Fact::OnPickedSound
+                | Fact::PickerOpen
+                | Fact::NoticeOpen
+                | Fact::HasNextPart
+        )
+    }
+
     /// The fact's bit among a context's facts.
     fn bit(self) -> u128 {
         1 << self as u32

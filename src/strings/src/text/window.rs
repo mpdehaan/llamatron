@@ -74,6 +74,7 @@ impl ActionTitle {
     pub const PASTE: &'static str = "Paste";
     pub const DELETE: &'static str = "Delete";
     pub const BACK: &'static str = "Back";
+    pub const CLOSE: &'static str = "Close";
     pub const PREVIOUS_MODE: &'static str = "Previous mode";
     pub const NEXT_MODE: &'static str = "Next mode";
     pub const JUMP: &'static str = "Jump";
@@ -97,6 +98,7 @@ impl ActionTitle {
     pub const SAVE: &'static str = "Save";
     pub const RESET_PART: &'static str = "Reset part";
     pub const NEXT_TAB: &'static str = "Next tab";
+    pub const NEXT_PART: &'static str = "Next part";
     pub const SCROLL: &'static str = "Scroll";
     pub const OCTAVE: &'static str = "Octave";
     pub const SECTION: &'static str = "Section";

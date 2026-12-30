@@ -48,9 +48,10 @@
   margin-left: auto;
 }
 
-/* The page's room is blank but for a message round the dialog that asks for a file, and the window's whole glass round
-   one that is alone: what is under it takes no press. */
-.glass-stack:has(> .subwindow-shade > .folder-dialog) > :not(.subwindow-shade, .status),
+/* The page's room is blank round the dialog that asks for a file, but for a message and the legend, which names the
+   dialog's keys, and the window's whole glass round one that is alone: what is under it takes no press. */
+.glass-stack:has(> .subwindow-shade > .folder-dialog) > .legend-squares,
+.glass-stack:has(> .subwindow-shade > .folder-dialog) > .glass > .glass-page,
 .window-glass:has(.subwindow-shade.alone) > :not(.middle),
 .window-glass:has(.subwindow-shade.alone) > .middle > :not(.glass-stack),
 .glass-stack:has(> .subwindow-shade.alone) > :not(.subwindow-shade, .status) {

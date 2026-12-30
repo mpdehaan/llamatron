@@ -5,12 +5,15 @@
 //! remarks above its fields, its fields in one column as a settings page's, the cursor on the one it is on, its remarks
 //! below them, the box a text field is typed in while open, and its two answer buttons; and the field a click lands on.
 
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_session::settings_dialog::{DialogField, DialogPlace, SettingsDialog};
 
-use crate::description::details::{UiColumnFrame, UiColumnGroupDescription, UiDetailsDescription};
+use crate::description::details::{
+    UiColumnFrame, UiColumnGroupDescription, UiDetailsDescription, UiFieldDescription,
+};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::looks::details::{column_of, field_of};
@@ -31,13 +34,28 @@ pub fn cursor_target(dialog: &SettingsDialog, document: &Document) -> Option<UiT
     fields.iter().position(|field| field.setting == setting).map(field_target)
 }
 
+fn described_field(row: &ResolvedRow, target: UiTargetId) -> UiFieldDescription {
+    field_of(row, row.label.to_string(), target)
+}
+
+/// The field under the dialog's cursor, by its row and as it is described; none on an answer button, nor while its box
+/// is open.
+pub fn field_under_cursor(
+    dialog: &SettingsDialog,
+    document: &Document,
+) -> Option<(ResolvedRow, UiFieldDescription)> {
+    let field = dialog.field(document.scope()).filter(|_| dialog.typed().is_none())?;
+    let described = described_field(&field.row, cursor_target(dialog, document)?);
+    Some((field.row, described))
+}
+
 /// The dialog's look: its remarks above, its fields in one column, the cursor on the field it stands on while no box is
 /// open, and its remarks below, each remarks a drawing.
 fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescription {
     let object = dialog.object();
     let remarks = object.remarks();
     let described = |(at, DialogField { row, .. }): (usize, &DialogField)| {
-        field_of(row, row.label.to_string(), field_target(at))
+        described_field(row, field_target(at))
     };
     let fields = dialog.fields(document.scope()).iter().enumerate().map(described).collect();
     let cursor = cursor_target(dialog, document).filter(|_| dialog.typed().is_none());

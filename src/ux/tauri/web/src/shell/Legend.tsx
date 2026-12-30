@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The legend at the foot of the page, and the squares at the page's lower right corner, the last of which shows and
-// hides it: the page's own keys that act where its cursor is, each its keys in reverse video beside its title, a click
-// on it giving its command as its keys do (2474, LOOP-1.2). While it is hidden it takes no room.
-import { LEGEND_SQUARE } from '../classNames';
+// hides it: the keys of the page, or of the window or dialog open over it, that act where its cursor is, each its keys in
+// reverse video beside its title, a click on it giving its command as its keys do (2474, LOOP-1.2). While it is hidden
+// it takes no room.
+import { LEGEND_KEY, LEGEND_SQUARE } from '../classNames';
 import {
   AvailabilityValues,
   type UiBarButton,
@@ -46,7 +47,7 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
       ))}
       <div class="page-legend-line" key="shown">
         {legend.keys.map((key) => (
-          <span class="page-legend-key" data-action={key.command} key={key.command}>
+          <span class={LEGEND_KEY} data-action={key.command} key={key.command}>
             <span class="page-legend-keys">{key.keys}</span>
             <span class="page-legend-title">{key.title}</span>
           </span>

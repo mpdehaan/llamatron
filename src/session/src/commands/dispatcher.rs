@@ -20,9 +20,10 @@ use crate::navigation::KeyRegion;
 pub const BACK_ONE: isize = -1;
 pub const ON_ONE: isize = 1;
 
-/// Where the keys go: to a dialog open over the page, where only the program's own commands and the lists' take them;
-/// to a row picked up on the page, which only its own commands and the program's own reach; to the page; to the
-/// sidebar's list; to its filter box; or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
+/// Where the keys go: to a dialog open over the page, where only the program's own commands, the lists' and those of its
+/// tabs and its values take them; to a row picked up on the page, which only its own commands and the program's own
+/// reach; to the page; to the sidebar's list; to its filter box; or to a bar of buttons: the top bar's, the page's or
+/// the sidebar's foot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyScope {
     Dialog,
@@ -56,9 +57,10 @@ impl KeyScope {
             | CommandScope::InstrumentPage
             | CommandScope::Plugin
             | CommandScope::Pattern
-            | CommandScope::Steps
-            | CommandScope::Tabs
-            | CommandScope::Values => self == KeyScope::Page,
+            | CommandScope::Steps => self == KeyScope::Page,
+            CommandScope::Tabs | CommandScope::Values => {
+                matches!(self, KeyScope::Page | KeyScope::Dialog)
+            }
             CommandScope::MovedRows => matches!(self, KeyScope::Page | KeyScope::CarriedRow),
             CommandScope::Sections => matches!(self, KeyScope::Page | KeyScope::SidebarList),
             CommandScope::SidebarList => self == KeyScope::SidebarList,
@@ -94,6 +96,15 @@ impl CommandDispatcher {
     /// Whether a click on the page does what a command does where the person is.
     pub fn is_clicked(&self, command: Command) -> bool {
         command.is_clicked(&self.context)
+    }
+
+    /// A command's text where the person is.
+    pub fn text(&self, command: Command) -> &'static str {
+        command.text(&self.context)
+    }
+
+    pub fn is_of_dialog(&self, command: Command) -> bool {
+        command.is_of_dialog(&self.context)
     }
 
     pub fn closes_settings_window(&self, command: Command) -> bool {

@@ -167,9 +167,11 @@ impl ChordPage {
         })
     }
 
-    /// Whether the lists take a key.
-    pub fn takes(&self, key: Key) -> bool {
-        self.act(key).is_some()
+    pub fn is_edited_by(&self, key: Key) -> bool {
+        matches!(
+            self.act(key),
+            Some(ChordAct::FlipTension | ChordAct::OpenScaleRow | ChordAct::Borrow(_))
+        )
     }
 
     fn with_row_chosen(&self, list: ChordList, row: usize) -> ChordPage {
@@ -227,10 +229,20 @@ impl SetSession {
         ChordPage::new(&self.document, self.navigation.trail().top(), self.scale_flyout())
     }
 
+    /// The Chord window's lists while the cursor is on them.
+    fn chord_lists_with_cursor(&self) -> Option<ChordPage> {
+        let is_on_lists = self.navigation.trail().top().cursor == Some(Focus::GridCell);
+        self.chord_page().filter(|_| is_on_lists)
+    }
+
+    /// Whether the cursor goes on to another of the Chord window's lists by Tab.
+    pub(crate) fn has_next_chord_list(&self) -> bool {
+        self.chord_lists_with_cursor().is_some_and(|page| page.flyout.is_none())
+    }
+
     /// A key on the Chord window's lists; whether they took it.
     pub fn press_on_chord(&mut self, key: Key) -> bool {
-        let is_on_lists = self.navigation.trail().top().cursor == Some(Focus::GridCell);
-        let Some(page) = self.chord_page().filter(|_| is_on_lists) else { return false };
+        let Some(page) = self.chord_lists_with_cursor() else { return false };
         let act = page.act(key);
         let is_taken = act.is_some();
         if let Some(act) = act {

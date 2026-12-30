@@ -17,6 +17,7 @@ import {
   GLASS_PAGE,
   GLASS_STACK,
   LEAVING,
+  LEGEND_KEY,
   LEGEND_SQUARE,
   SET_NAME,
   SIDEBAR_LIST,
@@ -910,7 +911,7 @@ function legendKeysWhole(glass: HTMLElement): string[] {
   const [left, top] = [box.left + parseFloat(style.paddingLeft), box.top + parseFloat(style.paddingTop)];
   const right = boxShown(`.${LEGEND_SQUARE}`)?.left ?? box.right - parseFloat(style.paddingRight);
   const room = new DOMRect(left, top, right - left, box.bottom - parseFloat(style.paddingBottom) - top);
-  return lookedAt(RULE.LegendKeysWhole, all(glass, '.page-legend-key'))
+  return lookedAt(RULE.LegendKeysWhole, all(glass, `.${LEGEND_KEY}`))
     .filter((key) => {
       const parts = [key, ...all(key, '*')];
       const isCut = parts.some(
@@ -1717,7 +1718,7 @@ function legendInPlace(glass: HTMLElement): string[] {
   const line = lineOf(legend);
   const lowest = Math.max(
     top + line,
-    ...all(legend, `.page-legend-key, .${LEGEND_ROOM}`).map((part) => part.getBoundingClientRect().bottom),
+    ...all(legend, `.${LEGEND_KEY}, .${LEGEND_ROOM}`).map((part) => part.getBoundingClientRect().bottom),
   );
   const isRoomUsed = bottom - lowest < line * HALF;
   return [

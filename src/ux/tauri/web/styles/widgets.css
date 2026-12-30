@@ -3012,6 +3012,11 @@
   column-gap: var(--page-legend-gap);
 }
 
+/* The keys of a window are on the last line of the legend's room, clear of a window as tall as the page. */
+.glass-stack:has(> .subwindow-shade) .page-legend-line {
+  align-content: flex-end;
+}
+
 .page-legend-room {
   grid-area: 1 / 1;
   align-self: start;

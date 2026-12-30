@@ -112,8 +112,10 @@ forth between them, and Arrange at the end.
 shows and hides the legend, a list of the keys that act where the cursor is,
 such as `L Loop` on a scene's name on Arrange. It starts with `ESC Back`. Keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
-give its command, as its key does. llamatron shows the legend the first time
-it starts, and after that as you left it.
+give its command, as its key does. While a window or a dialog is open, the
+legend lists its keys in place of the page's, such as `ESC Close` and
+`Tab Next part`. llamatron shows the legend the first time it starts, and
+after that as you left it.
 
 **Help.** The square marked `?` beside it opens Help, as `F1` does. Help lists
 the keys of the page shown and shows About.

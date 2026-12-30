@@ -80,6 +80,9 @@ impl CommandHost for UiWindow {
             Move::Section => {
                 self.open_or_close_section();
             }
+            Move::Tab if self.has_subwindow() => {
+                self.press_in_dialog(if by == BACK_ONE { Key::ShiftTab } else { Key::Tab });
+            }
             Move::Tab => self.show_tab_beside(by),
             Move::Scroll => self.scroll = Some(UiScroll::toward(by)),
             Move::FirstStep => self.go_to_first_step(),
@@ -151,7 +154,11 @@ impl CommandHost for UiWindow {
     }
 
     fn press_under_cursor(&mut self, key: Key) {
-        self.press_on_page(key);
+        if self.has_subwindow() {
+            self.press_in_dialog(key);
+        } else {
+            self.press_on_page(key);
+        }
     }
 
     fn answer_dialog(&mut self, answer: DialogAnswer) {

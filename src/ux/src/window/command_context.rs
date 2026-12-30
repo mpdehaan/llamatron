@@ -28,8 +28,9 @@ use llamatron_session::pattern_page::CursorGrid;
 use llamatron_session::prompts::PromptState;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
-use crate::description::details::UiFieldDescription;
+use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
+use crate::subwindows::settings_dialog::field_under_cursor;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::live_page::can_step;
 use crate::window::UiWindow;
@@ -92,15 +93,13 @@ impl UiWindow {
         CommandDispatcher::new(self.context(), self.key_scope())
     }
 
-    /// The dispatcher of the region the keys are in as if no dialog were open: what the page under a dialog offers.
-    pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
-        CommandDispatcher::new(self.page_context(), self.page_key_scope())
-    }
-
     /// The facts of where the person is as if no dialog were open.
     pub(super) fn page_context(&self) -> CommandContext {
+        // With no dialog open the values the context has are the page's already.
+        let values = if self.has_subwindow() { self.page_values_facts() } else { Vec::new() };
         self.item_facts(self.page_key_scope())
             .into_iter()
+            .chain(values)
             .chain([
                 (Fact::KeysTaken, self.session.is_carrying_row()),
                 (Fact::CanGoBack, self.can_go_back_on_page()),
@@ -241,7 +240,6 @@ impl UiWindow {
                 (Fact::SaysWords, self.session.has_preview_words()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
-                (Fact::HasOtherTabs, self.has_other_tabs()),
                 (Fact::OnSection, self.section_under_cursor().is_some()),
             ]
             .into_iter()
@@ -330,6 +328,7 @@ impl UiWindow {
             (Fact::OnDialogSettings, takes_history || is_on_page_in_window),
             (Fact::SettingsWindowOpen, self.session.has_settings_window()),
             (Fact::OnPageInWindow, is_on_page_in_window),
+            (Fact::HasNextPart, self.session.has_next_part()),
             (Fact::HasFades, self.session.tab_window(tabs::FADES).is_some()),
         ]
     }
@@ -389,20 +388,59 @@ impl UiWindow {
         ]
     }
 
-    /// The facts of a page of values: whether it has any, what the one under the cursor takes of the common editing
-    /// keys, what a click on it does of theirs, whether the page names what it shows, and whether the cursor is off its
-    /// tabs.
+    /// The facts of the values that the keys edit, those of the dialog open or else of the page, and of its tabs.
     fn values_facts(&self) -> Vec<(Fact, bool)> {
+        if self.has_subwindow() {
+            self.dialog_values_facts()
+        } else {
+            self.page_values_facts()
+        }
+    }
+
+    /// The facts of the values of the dialog open: what the one under its cursor takes of the common editing keys, and
+    /// what a click on it does of theirs.
+    fn dialog_values_facts(&self) -> Vec<(Fact, bool)> {
+        let document = &self.session.document;
+        let field = match self.session.dialog() {
+            Some(OpenDialog::Settings(dialog)) => field_under_cursor(dialog, document),
+            _ => None,
+        };
+        let is_slot_cleared = match self.session.dialog() {
+            Some(OpenDialog::KeyswitchMap(map)) => map.is_table_shown(),
+            _ => false,
+        };
+        let can_adjust = field.as_ref().is_some_and(|(_, field)| can_step(field));
+        let can_clear = is_slot_cleared || field.as_ref().is_some_and(|(row, _)| can_clear(row));
+        let control = field.as_ref().map(|(_, field)| &field.control);
+        vec![
+            (Fact::HasOtherTabs, self.session.has_dialog_tabs()),
+            (Fact::HasValues, can_adjust || can_clear),
+            (Fact::CanAdjust, can_adjust),
+            (Fact::CanClear, can_clear),
+            (Fact::ClickAdjusts, control.is_some_and(UiFieldControl::is_adjusted_by_click)),
+            (Fact::ClickClears, control.is_some_and(UiFieldControl::is_list)),
+        ]
+    }
+
+    /// The facts of the values of the page: whether it has any, what the one under the cursor takes of the common
+    /// editing keys, what a click on it does of theirs, whether the page names what it shows, whether it has other tabs
+    /// than the one shown, and whether the cursor is off its tabs.
+    fn page_values_facts(&self) -> Vec<(Fact, bool)> {
         let (_, page) = self.laid_out_page();
-        let UiPageDescription::Details(details) = &*page else { return Vec::new() };
+        let details = match &*page {
+            UiPageDescription::Details(details) => Some(details),
+            UiPageDescription::Arrange(_) | UiPageDescription::List(_) => None,
+        };
         let under_cursor = self.field_under_cursor();
         let field = under_cursor.as_ref().map(|(_, field)| field);
         // Space and ENTER on a field are the field's own, which the legend does not name.
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
-        let has_values = details.fields().next().is_some() || self.own_editor().is_some();
+        let has_fields = details.is_some_and(|details| details.fields().next().is_some());
+        let has_name = details.is_some_and(|details| details.field(&FieldId::Name).is_some());
         let on_page = [
-            (Fact::HasValues, has_values),
-            (Fact::HasName, details.field(&FieldId::Name).is_some()),
+            (Fact::HasOtherTabs, self.has_other_tabs()),
+            (Fact::HasValues, has_fields || self.own_editor().is_some()),
+            (Fact::HasName, has_name),
             (Fact::ClickAdjusts, field.is_some_and(|field| field.control.is_adjusted_by_click())),
             (Fact::ClickClears, field.is_some_and(|field| field.control.is_list())),
             (Fact::UnderTabs, !matches!(self.page_cursor_place(), Some(Focus::Tab(_)))),
@@ -422,7 +460,7 @@ impl UiWindow {
         }
         if self.page_cursor_place() == Some(Focus::GridCell) {
             if let Some(lists) = self.session.chord_page() {
-                return lists.takes(key);
+                return lists.is_edited_by(key);
             }
         }
         if self.own_editor().is_some() {

@@ -20,7 +20,8 @@ is fixed.
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
 - `Ctrl+T` Silence · `Ctrl++`, `Cmd++` Larger Type · `Ctrl+-`, `Cmd+-` Smaller Type
 - `ESC` Back: closes the topmost dialog or picker, else shows the page shown before, each page once, Arrange at the end;
-  never quits; `ESC Back` is the first entry of the legend, where it can be clicked
+  never quits; it is the first entry of the legend, where it can be clicked: `ESC Back` on a page, `ESC Close` while a
+  window, a dialog or a dropdown is open
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
   (the song's square on Arrange; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
   leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
@@ -229,6 +230,8 @@ dragged from the sidebar onto Compare with is chosen.
 
 - While a dialog, a dropdown or Help is open, only its own keys act, with `Ctrl+T` Silence, `F1` Help and the type
   size's keys; `L` listens where the dialog offers it, as the GM sound's picker does
+- The legend at the foot lists these keys while one is open, in place of the page's (`ESC Close`, `Tab Next part`), and
+  takes clicks as on a page; the question asked before quitting shows no legend
 - `PgDn` and `PgUp` Scroll: the dialog down and up by what its area shows
 - A picker: Up and Down move · `ENTER` or `Space` chooses · in one of 10 or more choices, letters, digits and
   `.[]/=+-#` type its search, shown on the line over its list, which narrows to the names that contain it, in every tab, `Bksp` taking the last away (not on

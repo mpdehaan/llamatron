@@ -178,6 +178,26 @@ impl SetSession {
         self.dialog = Some(dialog);
     }
 
+    /// Whether the dialog open has more than one tab: Help, or a picker in tabs.
+    pub fn has_dialog_tabs(&self) -> bool {
+        match &self.dialog {
+            Some(dialog) => matches!(dialog, OpenDialog::Help(_)),
+            None => {
+                self.prompt.as_ref().is_some_and(|prompt| prompt.dialog().choice_tabs().len() > 1)
+            }
+        }
+    }
+
+    /// Whether Tab goes on to another part of what is open: from the box of a file's name to a button, from a box of
+    /// several lines to the page's next field, or from one of the Chord window's lists to the next.
+    pub fn has_next_part(&self) -> bool {
+        match (&self.dialog, &self.prompt) {
+            (Some(dialog), _) => matches!(dialog, OpenDialog::Files(_)),
+            (None, Some(prompt)) => prompt.is_area(),
+            (None, None) => self.has_next_chord_list(),
+        }
+    }
+
     /// Whether the dialog open is one that shows under a question asked over it.
     pub(crate) fn has_dialog_under_questions(&self) -> bool {
         self.dialog.as_ref().is_some_and(OpenDialog::shows_under_question)

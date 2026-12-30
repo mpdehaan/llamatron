@@ -191,7 +191,7 @@ impl KeyswitchMap {
     }
 
     /// Whether neither the note picker nor a name's box is open over the table.
-    fn is_table_shown(&self) -> bool {
+    pub fn is_table_shown(&self) -> bool {
         self.picked_note.is_none() && self.typed_name.is_none()
     }
 
