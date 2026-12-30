@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Songs whose clip plays through Accompaniments, built through the model's own operations as the window's pages
-//! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, and in
-//! any list of Accompaniments over the clip's own chords.
+//! Songs whose clip plays through an Accompaniment, built through the model's own operations as the window's pages
+//! build them, over the chords another track plays or over the chords the clip writes itself.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -12,9 +11,8 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::GENERATORS;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
-use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, ACCOMPANIMENTS};
+use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
@@ -27,7 +25,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 
-use crate::scenarios::played_once;
+use crate::scenarios::{add_generator_to_clip, played_once};
 use crate::{test_names, track_id};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
@@ -64,12 +62,6 @@ impl ClipContent {
     }
 }
 
-/// An Accompaniment the player's clip lists: the name the set holds it by, and its settings.
-pub struct AccompanimentStep {
-    pub name: &'static str,
-    pub settings: GeneratorSettings,
-}
-
 /// An Accompaniment in keys/band mode with a style.
 pub fn keys_band(style: &str) -> GeneratorSettings {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
@@ -93,8 +85,7 @@ pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -
     if written.follows_chords_track() {
         accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
     }
-    let step = AccompanimentStep { name: PLAYER_TRACK, settings: accompaniment };
-    accompanied_c_then_f(vec![step], written, octave)
+    accompanied_c_then_f(Some(accompaniment), written, octave)
 }
 
 /// A song in C major whose player's track has an Accompaniment built into it, switched on, as the track's page sets
@@ -105,7 +96,7 @@ pub fn built_into_the_track_over_c_then_f(
     octave: i64,
 ) -> Setlist {
     accompaniment.set(&ENABLED, Some(true)).expect("switched on");
-    let mut set = accompanied_c_then_f(Vec::new(), written, octave);
+    let mut set = accompanied_c_then_f(None, written, octave);
     let song = the_song(&mut set);
     let player = track_id(song, PLAYER_TRACK);
     let track = song.track_mut(player).expect("the player's track");
@@ -113,27 +104,22 @@ pub fn built_into_the_track_over_c_then_f(
     set
 }
 
-/// A song in C major whose player's clip, written in an octave, plays through Accompaniments in order;
-/// a chords track plays a bar of C and then a bar of F.
+/// A song in C major whose player's clip, written in an octave, plays through an Accompaniment of its own, switched on,
+/// or through none; a chords track plays a bar of C and then a bar of F.
 pub fn accompanied_c_then_f(
-    steps: Vec<AccompanimentStep>,
+    accompaniment: Option<GeneratorSettings>,
     written: ClipContent,
     octave: i64,
 ) -> Setlist {
     let mut set = song_of_two_tracks(written, octave);
-    let mut names = Vec::new();
-    for step in steps {
-        set.add_item(ACCOMPANIMENTS, step.name, Item::Generator(step.settings))
-            .expect("the Accompaniment");
-        names.push(step.name.to_string());
-    }
     let song = the_song(&mut set);
     song.add_scene(FIRST_SCENE, test_names::ONE);
     let (chords, player) = (track_id(song, CHORDS_TRACK), track_id(song, PLAYER_TRACK));
     song.replace_or_add_clip(FIRST_SCENE, chords, played_once(CHORDS_TRACK));
-    let mut played = played_once(PLAYER_TRACK);
-    played.set(&GENERATORS, Some(names)).expect("the player's Accompaniments");
-    song.replace_or_add_clip(FIRST_SCENE, player, played);
+    song.replace_or_add_clip(FIRST_SCENE, player, played_once(PLAYER_TRACK));
+    if let Some(settings) = accompaniment {
+        add_generator_to_clip(&mut set, PLAYER_TRACK, ACCOMPANIMENT, settings);
+    }
     set.check_references().expect("the song reads");
     set
 }

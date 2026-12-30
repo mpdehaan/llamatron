@@ -28,7 +28,6 @@ mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
 mod fracture;
-mod generator_uses;
 mod global_tab;
 mod guitar_presets;
 mod guitar_tab;
@@ -103,11 +102,10 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
-use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -128,7 +126,6 @@ use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
     NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
-use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
     click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
     test_window, UiDescriptionReader,
@@ -768,18 +765,12 @@ fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open
 
 /// The Control keys that choose the sidebar's modes, in their buttons' order, and the one that goes back to Arrange
 /// (3104 A).
-pub(super) const MODE_KEYS: [Key; 6] = [
-    Key::Control('p'),
-    Key::Control('l'),
-    Key::Control('m'),
-    Key::Control('d'),
-    Key::Control('g'),
-    Key::Control('r'),
-];
+pub(super) const MODE_KEYS: [Key; 5] =
+    [Key::Control('p'), Key::Control('l'), Key::Control('m'), Key::Control('d'), Key::Control('r')];
 pub(super) const ARRANGE_KEY: Key = Key::Control('a');
 
-/// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
-/// Grooves last (the user, 2026-12-14), Ctrl+P, L, M, D, G and R choosing them in that order.
+/// The sidebar's modes are Patterns first, shown as the window opens, then Scales, Mixers, Draws and Grooves last,
+/// Ctrl+P, L, M, D and R choosing them in that order.
 #[test]
 fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow_the_modes_order() {
     let mut window = test_window();
@@ -788,7 +779,6 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow
         SidebarMode::Scales,
         SidebarMode::Mixers,
         SidebarMode::Draws,
-        SidebarMode::Generators,
         SidebarMode::Grooves,
     ];
     let buttons: Vec<Command> =
@@ -1328,13 +1318,15 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert_eq!(window.session.navigation.region(), KeyRegion::List, "Up from the foot");
 }
 
-/// A mode's list of no rows, such as Generators in a set of none, never holds the keys: Left from the glass lands on
+/// A mode's list of no rows, such as Grooves where a search finds none, never has the keys: Left from the glass lands on
 /// the foot's Add, and Up from it on the search box above the list.
 #[test]
 fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box() {
-    let (mut window, _) = wizard_window();
-    window.session.navigation.open_sidebar(SidebarMode::Generators);
-    assert!(window.sidebar().list.rows.is_empty(), "the tests' set has no generator");
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode("Grooves"));
+    assert!(reader.type_in_filter("no such groove"));
+    let mut window = reader.into_window();
+    assert!(window.sidebar().list.rows.is_empty(), "the search finds no groove");
     window.session.navigation.give_keys(KeyRegion::Page);
     assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
     assert_eq!(window.bar_action(KeyRegion::Foot), Some(Command::Add), "the foot's first button");
@@ -1444,25 +1436,24 @@ fn listed(window: &UiWindow) -> Vec<String> {
     window.sidebar().list.rows.iter().map(|row| row.name().to_string()).collect()
 }
 
-/// A generator added from the sidebar's Generators list, on a new set and on the wizard's, is a row like any other: a
-/// click on it shows its own page and draws the list's cursor on it, and the arrows reach it again from the row above
-/// (it once had no page on any set but the tests' own, so the list could neither show nor reach it).
+/// A groove added from the sidebar's Grooves list, on a new set and on the wizard's, is a row like any other: a click on
+/// it shows its own page and draws the list's cursor on it, and the arrows reach it again from the row above.
 #[test]
-fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows() {
+fn a_groove_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows() {
     for fixture in &fixtures::FIXTURES {
         let mut window = UiWindow::new(SetSession::new((fixture.build)()));
-        click_mode(&mut window, SidebarMode::Generators);
+        click_mode(&mut window, SidebarMode::Grooves);
         let before = listed(&window);
         window.perform(choose(Command::Add));
         while window.has_subwindow() {
             window.perform(key(Key::Enter));
         }
         let added = listed(&window).into_iter().find(|name| !before.contains(name));
-        let added = added.unwrap_or_else(|| panic!("{}: Add adds no generator", fixture.name));
-        let page = PageAddress::Item { mode: SidebarMode::Generators, name: added.clone() };
+        let added = added.unwrap_or_else(|| panic!("{}: Add adds no groove", fixture.name));
+        let page = PageAddress::Item { mode: SidebarMode::Grooves, name: added.clone() };
         window.show_arrange();
         let rows = window.sidebar().list.rows.clone();
-        let row = rows.iter().find(|row| row.name() == added).expect("the new generator's row");
+        let row = rows.iter().find(|row| row.name() == added).expect("the new groove's row");
         click(&mut window, row.target);
         assert_eq!(*window.page_address(), page, "{}: a click shows its page", fixture.name);
         assert!(window.live_page().is_some(), "{}: {added} is drawn from the set", fixture.name);
@@ -1618,63 +1609,4 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     assert!(press_until(&mut window, Key::Left, KeyRegion::List));
     window.perform(key(Key::Up));
     assert_eq!(*window.page_address(), browsed_page(fourth), "back from the glass, no browsing");
-}
-
-/// The names of the rows of the page's list, the row that adds one last; none on a page of no list.
-fn page_rows(window: &mut UiWindow) -> Vec<(String, bool)> {
-    let list = shown_details(window).and_then(|page| page.list().cloned());
-    let rows = list.map(|list| list.rows).unwrap_or_default();
-    rows.iter().map(|row| (row.name().to_string(), row.is_new_item)).collect()
-}
-
-/// Open a page on its More Generators tab, the keys' cursor on the row that adds, and press ENTER there; the rows of
-/// its list before.
-fn enter_on_the_more_generators_add_row(
-    window: &mut UiWindow,
-    address: &PageAddress,
-) -> Vec<(String, bool)> {
-    window.show_arrange();
-    assert!(window.open(address.clone()), "{address:?} opens");
-    window.session.navigation.trail_mut().top_mut().show_tab(Some(MORE_GENERATORS));
-    window.session.navigation.give_keys(KeyRegion::Page);
-    let before = page_rows(window);
-    let Some((_, true)) = before.last() else {
-        panic!("{address:?}: the list ends in the row that adds: {before:?}");
-    };
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::NewItem);
-    window.perform(key(Key::Enter));
-    before
-}
-
-/// A track's, a scene's and a clip's More Generators tab lists the generators each lists, the row that adds one last:
-/// ENTER there opens the picker of the set's generators, choosing one lists it, one undo step, the cursor
-/// on its row, and undo takes it out again.
-#[test]
-fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
-    let path = std::path::Path::new(TEST_SET);
-    let document = Document::open(path).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
-    let clip = PageAddress::Clip { track, scene };
-    let (track, scene) =
-        (PageAddress::Track { track, half: TrackHalf::Track }, PageAddress::Scene { scene });
-    for address in [track, scene, clip] {
-        let before = enter_on_the_more_generators_add_row(&mut window, &address);
-        assert!(
-            window.session.picker().is_some(),
-            "{address:?}: ENTER opens the picker: {:?}",
-            window.session.status()
-        );
-        window.perform(key(Key::Enter));
-        let after = page_rows(&mut window);
-        assert_eq!(after.len(), before.len() + 1, "{address:?}: {after:?}");
-        let listed = after.get(before.len() - 1).map(|(name, _)| Focus::Row(ListRowId::new(name)));
-        assert_eq!(
-            window.session.navigation.trail().top().cursor,
-            listed,
-            "{address:?}: the cursor on the new row"
-        );
-        window.perform(choose(Command::Undo));
-        assert_eq!(page_rows(&mut window), before, "{address:?}: undo takes it out");
-    }
 }

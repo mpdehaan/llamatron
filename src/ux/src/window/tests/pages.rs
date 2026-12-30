@@ -350,8 +350,8 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
         assert!(reader.click_mode(mode.title()));
         // The groups' headings open no page.
         let shown = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
-        if shown.is_empty() != (mode == SidebarMode::Generators) {
-            problems.push(format!("{mode:?} lists {} rows", shown.len()));
+        if shown.is_empty() {
+            problems.push(format!("{mode:?} lists no rows"));
         }
         for name in &shown {
             let address = PageAddress::Item { mode, name: name.clone() };
@@ -404,7 +404,7 @@ fn tab_and_a_click_on_a_tab_show_that_tab() {
     assert_eq!(reader.chosen_tab(), Some("Arp"));
     reader.click("Track Settings", UiClickCount::Single);
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some("More Generators"), "round to the last");
+    assert_eq!(reader.chosen_tab(), Some("Phrasing"), "round to the last");
 }
 
 #[test]

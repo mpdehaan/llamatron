@@ -4,7 +4,6 @@
 //! The words YAML and JSON write a value with.
 
 pub const FALSE: &str = "false";
-pub(crate) const KINDS: &str = "kinds";
 pub(crate) const NO: &str = "no";
 pub(crate) const NULL: &str = "null";
 pub(crate) const STR: &str = "str";

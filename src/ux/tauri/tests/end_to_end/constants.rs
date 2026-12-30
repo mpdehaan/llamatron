@@ -73,7 +73,7 @@ pub(crate) const TAB: &str = "Tab";
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.
-pub(crate) const TRACK_TABS: usize = 8;
+pub(crate) const TRACK_TABS: usize = 7;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.

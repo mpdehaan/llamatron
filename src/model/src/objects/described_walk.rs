@@ -61,9 +61,6 @@ impl KnownNames for EveryName {
     fn has_groove(&self, _name: &str) -> bool {
         true
     }
-    fn has_generator_named(&self, _name: &str) -> bool {
-        true
-    }
 }
 
 /// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, or its
@@ -282,11 +279,9 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
     for entry in GENERATOR_REGISTRY {
         let Some(new) = GeneratorSettings::of_kind(entry.name) else { continue };
         let Some(layout) = new.layout() else { continue };
-        let read = |data: &Data| {
-            GeneratorSettings::from_data(entry.name, data).expect("a generator it wrote reads")
-        };
+        let read = |data: &Data| GeneratorSettings::of_checked(entry.name, data);
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
-        let of_the_set = GeneratorSettingsContext::new(None);
-        walk_every_setting(&new, Some(&of_the_set), layout, &filing);
+        let on_a_normal_track = GeneratorSettingsContext::new(None);
+        walk_every_setting(&new, Some(&on_a_normal_track), layout, &filing);
     }
 }

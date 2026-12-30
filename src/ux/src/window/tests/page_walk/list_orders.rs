@@ -10,7 +10,7 @@ use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_session::set_session::SetSession;
 
 use super::part_types::visit_every_part;
-use crate::testing::live_pages::{live_addresses, open_page, with_every_generator};
+use crate::testing::live_pages::{live_addresses, open_page};
 use crate::testing::{choices_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
@@ -87,7 +87,7 @@ fn name_of(choice: &str) -> String {
 fn every_list_shows_its_choices_in_their_own_order_or_by_name() {
     let mut orders = UiListOrders::default();
     visit_every_part(&mut |reader, place| orders.read(reader, place));
-    let song = with_every_generator(wizard_song());
+    let song = wizard_song();
     let addresses = live_addresses(&song);
     let mut window = UiWindow::new(SetSession::new(song));
     for address in addresses {

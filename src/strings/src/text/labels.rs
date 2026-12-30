@@ -86,7 +86,6 @@ pub struct PageName;
 impl PageName {
     pub const SONGS: &'static str = "Songs";
     pub const PATTERNS: &'static str = "Patterns";
-    pub const GENERATORS: &'static str = "Generators";
     pub const SCALES: &'static str = "Scales";
     pub const GROOVES: &'static str = "Grooves";
     pub const MIXERS: &'static str = "Mixers";
@@ -100,7 +99,6 @@ impl PageName {
     pub const SCALE: &'static str = "Scale";
     pub const GROOVE: &'static str = "Groove";
     pub const DRAW: &'static str = "Draw";
-    pub const GENERATOR: &'static str = "Generator";
     pub const MIXER: &'static str = "Mixer";
     pub const SAVE: &'static str = "Save";
     pub const OPEN: &'static str = "Open";
@@ -122,7 +120,6 @@ impl ColumnHeadings {
     pub const STEPS: &'static str = "STEPS";
     pub const TIME: &'static str = "TIME";
     pub const USED: &'static str = "USED";
-    pub const KIND: &'static str = "KIND";
     pub const SCALE: &'static str = "SCALE";
     pub const NOTES: &'static str = "NOTES";
     pub const CELLS: &'static str = "CELLS";
@@ -131,7 +128,6 @@ impl ColumnHeadings {
     pub const SELECT_PATTERN: &'static str = "SELECT PATTERN";
     pub const SELECT_SCALE: &'static str = "SELECT SCALE";
     pub const SELECT_GROOVE: &'static str = "SELECT GROOVE";
-    pub const SELECT_ANY_GENERATOR: &'static str = "SELECT GENERATOR";
 }
 
 pub const MSG_GENRE_LABEL: &str = "Genre";
@@ -186,7 +182,6 @@ pub const MSG_SETTINGS_TAB: &str = "Settings";
 /// The tab of a pattern's page that holds its name, its size and its settings.
 pub const MSG_DETAILS_TAB: &str = "Details";
 pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
-pub const MSG_USER_TAB: &str = "More Generators";
 pub const MSG_VELOCITY_RAMPS_TAB: &str = "Velocity Ramps";
 pub const MSG_ORDER_HEADING: &str = "Order";
 pub const MSG_NOTES_HEADING: &str = "Notes";
@@ -212,11 +207,9 @@ pub const MSG_BUILT_INS_LABEL: &str = "Built-in generators";
 pub const MSG_WIZARD_CHOICES_LABEL: &str = "Wizard choices";
 pub const MSG_MIXERS_LABEL: &str = "Mixers";
 pub const MSG_MASTER_LABEL: &str = "Master";
-/// The settings of a set no page shows: the version that wrote it, whether it plays in real time, and the Generators
-/// page's order.
+/// The settings of a set no page shows: the version that wrote it, and whether it plays in real time.
 pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
-pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
 /// The Global tab's group of where the sound comes out: the device, "System default" where none is chosen, and the pair
 /// of its outputs, such as 3 & 4, with what follows a pair that the device does not have; and how many samples it takes
@@ -496,8 +489,6 @@ pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
 /// The settings of an instrument no page shows as one field: its sound and a keyswitch's note.
 pub const MSG_INSTRUMENT_SOUND_LABEL: &str = "Sound";
 pub const MSG_KEYSWITCH_NOTE_LABEL: &str = "Note";
-pub const MSG_LISTED_GENERATOR: &str = "{kind} ({name})";
-pub const MSG_GENERATORS_FIELD_LABEL: &str = "Generators";
 pub const MSG_NOTHING_STROKE: &str = "nothing";
 pub const MSG_DOWN_STROKE: &str = "down";
 pub const MSG_UP_STROKE: &str = "up";

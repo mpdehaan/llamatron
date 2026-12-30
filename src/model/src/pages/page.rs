@@ -22,12 +22,12 @@ use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_kind::PageKind;
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
+use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
 use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE,
-    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE, PATTERN_PAGE, SCALE_PAGE,
+    SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -134,9 +134,8 @@ impl Page {
         match object {
             PageObject::Holder(GeneratorOwner::Track(_)) => &TRACK_PAGE,
             PageObject::Instrument(_) => &INSTRUMENT_PAGE,
-            PageObject::Holder(GeneratorOwner::Scene(_)) => &SCENE_PAGE,
+            PageObject::Scene(_) => &SCENE_PAGE,
             PageObject::Holder(GeneratorOwner::Clip(_)) => &CLIP_PAGE,
-            PageObject::Generator(_) => &GENERATOR_PAGE,
             PageObject::Scale(_) => &SCALE_PAGE,
             PageObject::Draw(_) => &DRAW_PAGE,
             PageObject::Pattern(_) => &PATTERN_PAGE,
@@ -366,17 +365,13 @@ impl TabSource {
 }
 
 /// A list of an object's on a tab: the tab's name, a tab of its own unless an earlier source of the page gives a tab of
-/// that name, which the list then joins as its first column (a clip's patterns on its Settings); what it lists; its
-/// heading; the words naming each item the object lists; whether there is anything the object may add to it; and whether
-/// the list scrolls in a box of its own.
+/// that name, which the list then joins as its first column (a clip's patterns on its Settings); its heading; and the
+/// words naming each item the object lists.
 #[derive(Clone, Copy)]
 pub struct TabList {
     pub name: TabName,
-    pub kind: PageListKind,
     pub heading: &'static str,
     pub rows: fn(&PageObject, ReadScope<'_>) -> Vec<String>,
-    pub can_add: fn(&PageObject, ReadScope<'_>) -> bool,
-    pub is_scrolled: bool,
 }
 
 impl TabList {
@@ -387,9 +382,7 @@ impl TabList {
 
     /// The list as the object holds it.
     fn list(&self, object: &PageObject, scope: ReadScope<'_>) -> PageList {
-        let (rows, can_add) = ((self.rows)(object, scope), (self.can_add)(object, scope));
-        let (kind, heading, is_scrolled) = (self.kind, self.heading, self.is_scrolled);
-        PageList { kind, heading, rows, can_add, is_scrolled }
+        PageList { heading: self.heading, rows: (self.rows)(object, scope) }
     }
 
     /// Whether the list joins a tab of its name among the tabs given so far, as its list, which it then does where that

@@ -38,7 +38,7 @@ use crate::description::details::{
     UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiPlacedButton, UiTabBoxMeasure, UiTabLabel,
     UiTabRow, UiTileSettings, HEADING_ABOVE_LINES,
 };
-use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
+use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::gauges::{gauge_cells, gauge_of, widest_gauge_text};
 use crate::looks::measures::{
     GAUGE_CELLS, LEAST_BOX_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS,
@@ -149,7 +149,7 @@ fn boxes_above_tabs(
 }
 
 /// A tab's list put first in the first group of its columns, at a place among the page's groups, or in a group of its
-/// own where the tab has no columns, as More Generators has none.
+/// own where the tab has no columns.
 fn place_list(groups: &mut Vec<UiColumnGroupDescription>, at: usize, list: UiListDescription) {
     match groups.get_mut(at) {
         Some(group) => group.list = Some(list),
@@ -160,21 +160,18 @@ fn place_list(groups: &mut Vec<UiColumnGroupDescription>, at: usize, list: UiLis
     }
 }
 
-/// The rows a list that scrolls shows at once, and the cells every list's box is wide at least, room for a long name.
+/// The rows a list shows at once, and the cells its box is wide at least, room for a long name.
 const SCROLLED_LIST_ROWS: u32 = 8;
 const LIST_CELLS: u32 = 40;
 
-/// A tab's list under its heading, the row that adds an item last, gray where there is none to add, its rows' targets
-/// numbered from a first, as wide as a long name at least.
+/// A tab's list under its heading, the row that adds an item last, its rows' targets numbered from a first, as wide as a
+/// long name at least.
 fn list_of(list: &PageList, first: u32) -> UiListDescription {
     let mut described = UiListDescription::adding(list.heading, list.rows.clone(), first);
     if let Some(heading) = described.headings.first_mut() {
         heading.cells = heading.cells.max(LIST_CELLS);
     }
-    if let Some(adding) = described.rows.last_mut() {
-        adding.tint = (!list.can_add).then_some(UiRowTint::Unavailable);
-    }
-    described.shown_rows = list.is_scrolled.then_some(SCROLLED_LIST_ROWS);
+    described.shown_rows = Some(SCROLLED_LIST_ROWS);
     described
 }
 

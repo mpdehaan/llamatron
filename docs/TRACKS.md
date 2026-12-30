@@ -31,19 +31,18 @@ track from either half.
 
 The Track page is divided into tabs. Where some do not fit, a black arrow at
 the right end of the row shows the next one with each click, and one at the
-left end the one before. A small gap sets the tabs apart in five groups: Track
-Settings, MIDI CCs, Chords to Accompaniment, Timing and Phrasing, and More
-Generators.
+left end the one before. A small gap sets the tabs apart in four groups: Track
+Settings, MIDI CCs, Chords to Accompaniment, and Timing and Phrasing.
 
 | Tab | What it holds |
 | --- | --- |
 | Track Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
 | Chords, Arp, Accompaniment, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Accompaniment always on. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
-| More Generators | Other generators, which run last |
 
 A generator built into the track plays on every clip that does not use its own
-of the same kind. The tab lists the clips that do.
+of the same kind. The tab lists the clips that do. See
+[Generators](GENERATORS.md).
 
 ## Settings
 
@@ -63,11 +62,3 @@ of the same kind. The tab lists the clips that do.
 | CC 1 to CC 4 | The CC number sent by each of a pattern's four CC rows, from 0 to 127. CC 1 is usually the mod wheel, and CC 74 the filter cutoff. By default none is set, and the row sends nothing. `Bksp` clears a number. |
 
 ![A track's MIDI CCs tab](screenshots/track_midi_ccs.png)
-
-## More Generators
-
-| Setting | What it does |
-| --- | --- |
-| Generators | Generators that run on every clip of the track, after the clip's own and the scene's. One that is on both the track and the clip runs twice. See [Generators](GENERATORS.md). |
-
-![A track's More Generators tab](screenshots/track_more_generators.png)

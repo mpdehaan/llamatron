@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's lists, each declared once for every front end: the sections of the set its items are of, its columns'
+//! The set's lists, each declared once for every front end: the section of the set its items are of, its columns'
 //! headings, its rows as the set holds them, each by its name and the text of each column, how a row's name shows,
 //! whether a person adds to it, and its groups where it shows its rows under their groups' headings.
 
@@ -17,7 +17,6 @@ use llamatron_synthesis::mixers::MixerPlace;
 use crate::addresses::scope::ReadScope;
 use crate::fields::shown_numbers::clock_from_rational;
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use crate::objects::generators::registry::{kind_of, section_label, GENERATOR_REGISTRY};
 use crate::objects::groove::choice::{groove_label, groove_place};
 use crate::objects::groove::factory::{groove_cells, is_factory_groove};
 use crate::objects::naming::ListPlace;
@@ -94,20 +93,11 @@ pub fn row_ids<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<ListRowId> {
     ids
 }
 
-/// The sections of the set a list's items are of: one section; each item its generator kind's; or none, for a list no
-/// list edit changes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ListedSections {
-    One(&'static str),
-    OfKind,
-    Nothing,
-}
-
-/// A list of the set's: the sections its items are of, its columns' headings, its rows as the set holds them, how a
-/// row's name shows, where a row stands among the others, and whether a person adds to it, its list ending in the row
-/// that adds an item and its rows standing in their places.
+/// A list of the set's: the section its items are of, none for a list no list edit changes; its columns' headings; its
+/// rows as the set has them; how a row's name shows; where a row is among the others; and whether a person adds to it,
+/// its list ending in the row that adds an item and its rows in their places.
 pub struct ItemList {
-    pub sections: ListedSections,
+    pub section: Option<&'static str>,
     pub headings: &'static [&'static str],
     pub rows: ListRows,
     pub label: fn(&str) -> &str,
@@ -143,40 +133,15 @@ pub enum ListGroupKind {
 }
 
 impl ItemList {
-    /// The one section of the set the list's items are of; none where they are of several or of none.
-    pub fn section(&self) -> Option<&'static str> {
-        match self.sections {
-            ListedSections::One(section) => Some(section),
-            ListedSections::OfKind | ListedSections::Nothing => None,
-        }
-    }
-
-    /// The section of the set of the item a row names: the list's one section, else its generator kind's; none in a
-    /// list no list edit changes.
-    pub fn row_section(&self, scope: ReadScope<'_>, name: &str) -> Option<&'static str> {
-        match self.sections {
-            ListedSections::One(section) => Some(section),
-            ListedSections::OfKind => kind_of(scope.setlist(), name).map(|kind| kind.section),
-            ListedSections::Nothing => None,
-        }
-    }
-
-    /// Whether the list offers an edit of a kind: its one section's list does, or one generator kind's; a list no list
-    /// edit changes never does.
+    /// Whether the list offers an edit of a kind, as its section does; a list no list edit changes never does.
     pub fn offers(&self, kind: ListActionKind) -> bool {
-        match self.sections {
-            ListedSections::One(section) => Setlist::offers(section, kind),
-            ListedSections::OfKind => {
-                GENERATOR_REGISTRY.iter().any(|entry| Setlist::offers(entry.section, kind))
-            }
-            ListedSections::Nothing => false,
-        }
+        self.section.is_some_and(|section| Setlist::offers(section, kind))
     }
 }
 
 /// The set's scales in its order, the current song's marked: its root and kind, how many notes, how many things use it.
 pub static SCALES: ItemList = ItemList {
-    sections: ListedSections::One(SetSectionWords::SCALES),
+    section: Some(SetSectionWords::SCALES),
     headings: &[
         ColumnHeadings::SELECT_SCALE,
         ColumnHeadings::SCALE,
@@ -191,7 +156,7 @@ pub static SCALES: ItemList = ItemList {
 
 /// The set's patterns under their groups: each one's kind, steps, time at the song's tempo and how many things use it.
 pub static PATTERNS: ItemList = ItemList {
-    sections: ListedSections::One(SetSectionWords::PATTERNS),
+    section: Some(SetSectionWords::PATTERNS),
     headings: &[
         ColumnHeadings::SELECT_PATTERN,
         ColumnHeadings::TYPE,
@@ -208,7 +173,7 @@ pub static PATTERNS: ItemList = ItemList {
 /// Every groove by its label, the one that plays straight first: where it comes from, its cells, a cell's length and
 /// how many things use it.
 pub static GROOVES: ItemList = ItemList {
-    sections: ListedSections::One(SetSectionWords::GROOVES),
+    section: Some(SetSectionWords::GROOVES),
     headings: &[
         ColumnHeadings::SELECT_GROOVE,
         ColumnHeadings::FROM,
@@ -222,19 +187,9 @@ pub static GROOVES: ItemList = ItemList {
     is_added_to: true,
 };
 
-/// The set's generators in its order: each one's kind and how many things use it.
-pub static GENERATORS: ItemList = ItemList {
-    sections: ListedSections::OfKind,
-    headings: &[ColumnHeadings::SELECT_ANY_GENERATOR, ColumnHeadings::KIND, ColumnHeadings::USED],
-    rows: ListRows::Every(generator_rows),
-    label: name_as_it_is,
-    place: ListPlace::from_name,
-    is_added_to: true,
-};
-
 /// A song's mixers, each by its name alone.
 pub static MIXERS: ItemList = ItemList {
-    sections: ListedSections::Nothing,
+    section: None,
     headings: &[],
     rows: ListRows::Every(mixer_rows),
     label: name_as_it_is,
@@ -244,7 +199,7 @@ pub static MIXERS: ItemList = ItemList {
 
 /// The draws a scene starts again, each by its name alone.
 pub static DRAWS: ItemList = ItemList {
-    sections: ListedSections::Nothing,
+    section: None,
     headings: &[],
     rows: ListRows::Every(draw_rows),
     label: name_as_it_is,
@@ -366,14 +321,4 @@ fn numbers_text(numbers: &[Option<i64>]) -> String {
         number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| number.to_string())
     };
     numbers.iter().map(number).collect::<Vec<String>>().join(marks::MSG_NUMBER_ROW_GAP)
-}
-
-fn generator_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
-    let setlist = scope.setlist();
-    let row = |(name, section): (String, &'static str)| {
-        let uses = uses_of(setlist, section, &name).len();
-        let cells = vec![name.clone(), section_label(section).to_string(), uses.to_string()];
-        ListedRow::new(name, cells)
-    };
-    setlist.generators_in_order().into_iter().map(row).collect()
 }

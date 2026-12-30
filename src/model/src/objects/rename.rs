@@ -4,13 +4,10 @@
 //! A rename followed through the set: the section of the item renamed and its old and new names, and what several kinds
 //! of object share in following it. Each object follows a rename through its own settings, in its own file.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::ValueError;
-
-use crate::objects::generators::registry::GeneratorEntry;
 
 /// An item renamed: its section, and its old and new names.
 #[derive(Clone, Copy, Debug)]
@@ -26,16 +23,6 @@ impl Rename<'_> {
         self.section == section
     }
 
-    /// Whether the item renamed is a generator, which lists of generators name.
-    pub(crate) fn is_of_generators(&self) -> bool {
-        self.step_kind().is_some()
-    }
-
-    /// The kind the Generators page's order names the item renamed by: its generator kind's name.
-    pub(crate) fn step_kind(&self) -> Option<&'static str> {
-        step_kind(self.section)
-    }
-
     /// Follows the rename through one setting of an object that names items, where the object holds a value.
     pub(crate) fn follow_in<O: HasSettings, K: ValueKind>(
         &self,
@@ -46,18 +33,6 @@ impl Rename<'_> {
         K::Value: NamesItems,
     {
         object.change(setting, |value| value.renamed(self))
-    }
-
-    /// Renames a step of the generators' order, a mapping of a kind to a name.
-    pub(crate) fn follow_in_step(&self, step: &mut Data, kind: &str) {
-        let Data::Map(pairs) = step else {
-            return;
-        };
-        for (each, name) in pairs.iter_mut() {
-            if each.as_str() == Some(kind) && name.as_str() == Some(self.old) {
-                *name = Data::text(self.new);
-            }
-        }
     }
 }
 
@@ -81,12 +56,6 @@ impl NamesItems for Vec<String> {
     fn renamed(self, rename: &Rename<'_>) -> Vec<String> {
         self.into_iter().map(|name| name.renamed(rename)).collect()
     }
-}
-
-/// The kind the Generators page's order names an item of a section by: its generator kind's name; None for a section
-/// that holds no generators.
-pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
-    GeneratorEntry::of_section(section).map(|entry| entry.name)
 }
 
 /// Renames the key of a list of items by name, keeping its place.

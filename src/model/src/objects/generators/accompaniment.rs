@@ -62,7 +62,6 @@ const MIN_GUITAR_STRINGS: i64 = 3;
 /// The most strings a guitar chord is played on.
 const MAX_GUITAR_STRINGS: i64 = 6;
 
-pub const MSG_LABEL: &str = "Accompaniment";
 pub const MSG_DIRECTION_LABEL: &str = "Direction";
 pub const MSG_TAB_LABEL: &str = "Accompaniment";
 pub const MSG_MODE_LABEL: &str = "Mode";

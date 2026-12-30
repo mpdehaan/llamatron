@@ -19,7 +19,6 @@ pub enum SidebarMode {
     Scales,
     Mixers,
     Draws,
-    Generators,
     Grooves,
 }
 
@@ -56,12 +55,6 @@ static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
     list: &lists::DRAWS,
     artwork: Artwork::Spade,
 };
-static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
-    command: Command::GeneratorsMode,
-    kind: &page_kind::GENERATOR,
-    list: &lists::GENERATORS,
-    artwork: Artwork::Sierpinski,
-};
 static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
     command: Command::GroovesMode,
     kind: &page_kind::GROOVE,
@@ -71,12 +64,11 @@ static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
 
 impl SidebarMode {
     /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
-    pub const ALL: [SidebarMode; 6] = [
+    pub const ALL: [SidebarMode; 5] = [
         SidebarMode::Patterns,
         SidebarMode::Scales,
         SidebarMode::Mixers,
         SidebarMode::Draws,
-        SidebarMode::Generators,
         SidebarMode::Grooves,
     ];
 
@@ -111,7 +103,6 @@ impl SidebarMode {
             SidebarMode::Scales => &SCALES_MODE,
             SidebarMode::Mixers => &MIXERS_MODE,
             SidebarMode::Draws => &DRAWS_MODE,
-            SidebarMode::Generators => &GENERATORS_MODE,
             SidebarMode::Grooves => &GROOVES_MODE,
         }
     }

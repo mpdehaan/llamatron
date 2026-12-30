@@ -7,11 +7,10 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_ux::testing::live_pages::{added_generator_name, every_page_address, open_page};
+use llamatron_ux::testing::live_pages::{every_page_address, open_page};
 
 use crate::constants::{LARGER_TYPE, NOTHING, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE};
 use crate::dialog_tabs::problems_of_rule;
@@ -47,19 +46,15 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
         PageAddress::Scene { .. } => Some("a scene".to_string()),
         PageAddress::Clip { .. } => Some("a clip".to_string()),
         PageAddress::Track { half, .. } => Some(format!("{half:?}")),
-        PageAddress::Item { mode: SidebarMode::Generators, name } => Some(name.clone()),
         PageAddress::Item { mode, .. } => Some(format!("{mode:?}")),
     }
 }
 
-/// The kinds of thing a set's pages show, every sidebar mode's, every kind of generator's and a track's two halves
-/// among them.
+/// The kinds of thing a set's pages show, every sidebar mode's and a track's two halves among them.
 fn things() -> BTreeSet<String> {
     let mut things: BTreeSet<String> = ["the set", "a scene", "a clip"].map(str::to_string).into();
     things.extend(TrackHalf::ALL.map(|half| format!("{half:?}")));
-    let modes = SidebarMode::ALL.into_iter().filter(|mode| *mode != SidebarMode::Generators);
-    things.extend(modes.map(|mode| format!("{mode:?}")));
-    things.extend(GENERATOR_REGISTRY.iter().map(|entry| added_generator_name(entry.name)));
+    things.extend(SidebarMode::ALL.map(|mode| format!("{mode:?}")));
     things
 }
 

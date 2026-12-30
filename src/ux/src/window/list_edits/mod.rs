@@ -14,7 +14,6 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
@@ -53,13 +52,11 @@ impl UiWindow {
 
     /// The item of the sidebar's list's row under its cursor, wherever the keys are, which the foot's buttons act on.
     pub(in crate::window) fn list_row_item(&self) -> Option<ListedItem> {
-        let document = &self.session.document;
         let sidebar = self.sidebar();
         let list = &sidebar.list;
         let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
-        let name = row.name().to_string();
-        let section = self.shown_mode().list().row_section(document.scope(), &name)?;
-        Some(ListedItem::Named { section, name })
+        let section = self.shown_mode().list().section?;
+        Some(ListedItem::Named { section, name: row.name().to_string() })
     }
 
     /// Whether the list's edit of a kind is offered on the item under the cursor, as the set's list offers it there.
@@ -146,15 +143,12 @@ impl UiWindow {
     }
 
     /// Add an item to the sidebar's list, as its Add and its last row do: a scale or a groove at once, named as new;
-    /// a pattern in no group, by the name asked; a generator of the kind chosen in a dialog of every kind.
+    /// a pattern in no group, by the name asked.
     pub(crate) fn add_to_list(&mut self) {
         match self.shown_mode() {
             SidebarMode::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
             SidebarMode::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
             SidebarMode::Patterns => self.run_operation(&ADD_PATTERN, Request::new(Target::Song)),
-            SidebarMode::Generators => {
-                self.run_operation(&ADD_GENERATOR, Request::new(Target::Song));
-            }
             SidebarMode::Mixers | SidebarMode::Draws => {}
         }
     }

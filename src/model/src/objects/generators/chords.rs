@@ -27,7 +27,6 @@ use crate::objects::generators::{
 };
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
-pub const MSG_LABEL: &str = "Chords";
 pub const MSG_VOICING_SAID: &str = "Inverts chords for smaller jumps between them.";
 pub const MSG_FOLLOW_PROGRESSION_SAID: &str = "Moves the clip to the chords of another track.";
 pub const MSG_AUTOCHORD_SAID: &str = "Turns single notes into chords.";

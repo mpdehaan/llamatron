@@ -293,7 +293,7 @@ impl SoundTabs<'_> {
         let holder = GeneratorOwner::Track(TrackRef { id: track.id() });
         let columns = |entry: &GeneratorEntry| {
             let (playing, _) = track.hand_playing(entry.name)?;
-            let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind: entry.name };
+            let address = GeneratorAddress { holder: holder.clone(), kind: entry.name };
             let tab = address.tab(self.scope)?;
             let first = PageColumn::new(playing.heading.to_string(), tab.top);
             Some(std::iter::once(first).chain(tab.columns))

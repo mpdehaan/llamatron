@@ -24,7 +24,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle};
-use llamatron_tests::scenarios::{first_clip, list_generator, song_of_pattern};
+use llamatron_tests::scenarios::{add_generator_to_clip, first_clip, song_of_pattern};
 use llamatron_tests::test_names;
 
 use super::midi_file;
@@ -75,7 +75,7 @@ fn song_playing(bar: Pattern, kind: TrackType, generator: Option<KindAndSettings
     let instrument = Instrument::through_midi_device(test_names::KEYS);
     let mut set = song_of_pattern(bar, kind, instrument);
     if let Some((name, settings)) = generator {
-        list_generator(&mut set, TRACK, name, settings);
+        add_generator_to_clip(&mut set, TRACK, name, settings);
     }
     set
 }

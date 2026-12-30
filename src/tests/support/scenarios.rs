@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scenario's pattern built step by step, the song that plays it, a generator listed for its clip, a groove the song
+//! A scenario's pattern built step by step, the song that plays it, a generator of its clip, a groove the song
 //! plays with, and that song as the tests hear it: played into clips with the tests' seed, the clip a track plays in
 //! its first scene, the chords a clip sounds, a MIDI device it plays through, and a player of the song.
 
@@ -19,9 +19,8 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, DEVICE};
@@ -101,15 +100,18 @@ pub fn add_playing_track(set: &mut Setlist, name: &'static str, pattern: Pattern
     track
 }
 
-/// Add a generator of a kind to the set and list it alone for a track's clip in the first scene of the scenario's song.
-pub fn list_generator(set: &mut Setlist, track: &str, kind: &str, settings: GeneratorSettings) {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind);
-    let section = entry.expect("a generator's kind").section;
-    set.add_item(section, test_names::TRIED, Item::Generator(settings)).expect("the generator");
+/// Switch a generator of a kind on in a track's clip in the first scene of the scenario's song, with its settings.
+pub fn add_generator_to_clip(
+    set: &mut Setlist,
+    track: &str,
+    kind: &str,
+    mut settings: GeneratorSettings,
+) {
+    settings.set(&ENABLED, Some(true)).expect("switched on");
     let song = set.song_mut(spec::SONG).expect("the song");
     let track = track_id(song, track);
     let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");
-    clip.set(&GENERATORS, Some(vec![test_names::TRIED.to_string()])).expect("it listed");
+    clip.set_built_in(kind, Some(&settings)).expect("the generator");
     set.check_references().expect("the song reads");
 }
 

@@ -27,7 +27,6 @@ use crate::constants::tabs;
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::fluidsynth_tracks::fluidsynth_limit;
-use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
@@ -37,7 +36,7 @@ use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{type_lock, TRACK_TYPE};
-use crate::schema::validation::{check_generator_names, check_groove_choice, check_settings_map};
+use crate::schema::validation::{check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// How many controller lanes a track has.
@@ -102,13 +101,6 @@ pub static VELOCITY: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(UNCHANGED_PERCENT)
 .formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
-/// The generators it runs, by their names.
-pub static GENERATORS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
-    TrackWords::CHAINS,
-    labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(check_generator_names),
-)
-.drawn(ControlKind::OwnEditor);
 /// The settings of the generators built into it, by kind, kept as their data.
 pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     TrackWords::BUILT_IN,
@@ -155,7 +147,6 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .resetting(ResetChoice::labeled(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
-            ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
             ObjectSetting::of(&BUILT_IN),
         ]);
         ObjectLayout::filed(entries)
@@ -191,9 +182,4 @@ fn scene_or_song_groove(_track: &Track, around: &TrackContext<'_>) -> Option<Str
 /// What a CC lane that sends no number shows.
 fn no_cc_number(_track: &Track, _around: &TrackContext<'_>) -> Option<String> {
     Some(marks::MSG_NONE_SHOWN.to_string())
-}
-
-/// The generators it lists, each by its kind and name, else none.
-fn generators_shown(track: &Track, around: &TrackContext<'_>) -> String {
-    listed_generators(around.set, &track.get(&GENERATORS))
 }

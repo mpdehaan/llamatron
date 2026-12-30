@@ -6,18 +6,11 @@ change, and other clips that play it are not affected.
 
 ## Using a Generator
 
-There are two ways to use one:
+Turn one on in the Chords, Arp, Accompaniment, Timing or Phrasing tab of a clip
+or a track. One on a track plays on every clip of the track, and one on a clip
+replaces the track's of the same kind.
 
-| Where | When to use it |
-| --- | --- |
-| The Chords, Arp, Accompaniment, Timing and Phrasing tabs of a clip or a track | For one clip or one track |
-| The Generators field of a clip, a scene or a track | To use the same generator in several places. Changing it changes all of them. |
-
-A clip runs its own generators first, then its scene's, then its track's.
-
-On a More Generators tab, `Ctrl+N`, or `ENTER` on `+ Add`, adds one of the
-set's generators to the list, and `Bksp` takes one out. `+ Add` is gray while
-the set has no generators to add: make one first, in the sidebar's Generators.
+Generators run in the order of their tabs.
 
 ## Generator List
 
@@ -31,27 +24,10 @@ the set has no generators to add: make one first, in the sidebar's Generators.
 
 [About Demos](DEMOS.md) shows which features every demo uses.
 
-## Generators Page
-
-Click Generators in the top bar, or press `Ctrl+G`, to list the set's
-generators, each with its kind. Typing in the search box above the list narrows
-it.
-
-| Key | What it does |
-| --- | --- |
-| `ENTER` | Opens the generator's page. A click opens it also. |
-| `Ctrl+N`, or the Add button under the list | Adds a generator. Choose its kind. |
-| `N` | Renames it |
-| `Ctrl+C` | Copies it |
-| `Bksp` | Deletes it at once. For a generator in use, a dialog asks first and says how many scenes, tracks and clips use it, such as `Used in 2 tracks and 3 clips`. YES also takes the generator out of them. |
-
-The Copy button under a generator's page, or `Ctrl+C` there, copies the
-generator shown.
-
 ## Enabled
 
-Every generator has an Enabled setting, which is on by default. Turn it off
-with `Space` or `ENTER`, or a click, to hear the part without it.
+Every generator has an Enabled setting, which is off by default. Turn it on or
+off with `Space` or `ENTER`, or a click.
 
 ## Time Settings
 

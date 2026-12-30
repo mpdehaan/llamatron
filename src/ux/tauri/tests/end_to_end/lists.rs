@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 
 use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
@@ -19,6 +20,7 @@ use crate::constants::{
     ADD, DOWN, ENTER, ESCAPE, LEFT, MIDDLE_WINDOW, READY_MADE_KEY, RIGHT, SINGLE_CLICK, UNDO, UP,
 };
 use crate::dialog_tabs::{hold_the_cursors_row_whole, problems_of_rule};
+use crate::keyboard::open_track_on;
 use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
@@ -40,11 +42,11 @@ pub(crate) struct UiSidebarShown {
 
 /// The layout rule that the sidebar's list ends on a whole row.
 const WHOLE_FOOT_RULE: &str = "43:";
-/// The mode whose list has groups, the mode with no items, and two places this close are one place.
+/// The mode whose list has groups, a mode of few items, and two places this close are one place.
 pub(crate) const PATTERNS: &str = "Patterns";
 /// The key that chooses the Patterns mode.
 pub(crate) const PATTERNS_KEY: &str = "Control+p";
-pub(crate) const GENERATORS: &str = "Generators";
+pub(crate) const SCALES: &str = "Scales";
 const SAME_PLACE: f64 = 0.5;
 /// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.
 const WHOLE_PIXEL: f64 = 1.0;
@@ -115,11 +117,7 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_ro
         let shown = click_mode(tour, &hint);
         tour.stop_named(&title);
         tour.expect(shown.heading == title, format!("{hint} shows the heading {}", shown.heading));
-        let has_rows = !shown.rows.is_empty();
-        tour.expect(
-            has_rows != (title == GENERATORS),
-            format!("{hint} shows {} rows", shown.rows.len()),
-        );
+        tour.expect(!shown.rows.is_empty(), format!("{hint} shows no rows"));
         the_filter_box_stands_still_alone_in_its_row(tour, &shown, &mut first_box);
         for row in first_row_of_each_kind_of_page(&title) {
             a_row_opens_its_page_on_enter(tour, &title, &row);
@@ -382,7 +380,7 @@ fn expect_block_at_an_end(tour: &mut UiTour, row: Option<&String>, end: UiListEn
 
 /// In the window's least size, a list longer than its glass, the Grooves list once grooves are added as a person adds
 /// them, shows its scroll mark at its right edge, the block at the track's top while the list shows its first rows and
-/// at its bottom while it shows its last; a list with no rows shows none (LCD.8). A long list of patterns shows its
+/// at its bottom while it shows its last; a list of few rows shows none (LCD.8). A long list of patterns shows its
 /// mark right of its rows' pictures, never over them. What is added is undone after.
 pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
     tour: &mut UiTour,
@@ -390,14 +388,10 @@ pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_b
     tour.at_least_size(the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one);
 }
 
-/// In the window's least size, the ready-made bars an Accompaniment's Bar offers, a dialog's list longer than its
-/// glass, gone down row by row to the last: the cursor's row shows whole at each. The Accompaniment is added first, and
-/// taken out after.
+/// In the window's least size, the ready-made bars that the Bar of the first track's Accompaniment offers, a dialog's
+/// list longer than its glass, gone down row by row to the last: the cursor's row shows whole at each.
 pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: &mut UiTour) {
-    choose_mode(tour, GENERATORS);
-    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&[ADD]);
-    tour.click(accompaniment::MSG_LABEL);
+    open_track_on(tour, TrackHalf::Track, accompaniment::MSG_TAB_LABEL);
     tour.click(accompaniment::MSG_BAR_LABEL);
     tour.press(&[ENTER, READY_MADE_KEY]);
     let bars: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -409,7 +403,7 @@ pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: 
             tour.press(&[DOWN]);
         }
     });
-    tour.press(&[ESCAPE, UNDO]);
+    tour.press(&[ESCAPE]);
 }
 
 /// The patterns' list, the one whose rows stand in groups, longer than its glass, in the window's least size and in a
@@ -488,10 +482,10 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     expect_block_at_an_end(tour, rows.first(), UiListEnd::First);
     tour.press(&[UNDO; ADDED_ITEMS]);
     the_scroll_mark_stands_right_of_the_patterns_pictures(tour);
-    choose_mode(tour, GENERATORS);
+    choose_mode(tour, SCALES);
     let short: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     tour.expect(
         short.track.is_none(),
-        format!("a list of no rows shows a scroll mark {:?}", short.track),
+        format!("a list of few rows shows a scroll mark {:?}", short.track),
     );
 }

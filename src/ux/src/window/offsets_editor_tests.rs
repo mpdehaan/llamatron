@@ -4,26 +4,18 @@
 //! An Arp's offsets editor as a person uses it: ENTER on Offsets opens it with no steps, and a drag up and down a step's
 //! gauge sets the step where the pointer is, as one undo step.
 
-use std::path::Path;
-
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_document::Document;
 use llamatron_drawing::row_grid::LABEL_WIDTH;
 use llamatron_drawing::step_row::GAUGE_LEVELS;
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::arp::{MSG_OFFSETS_LABEL, OFFSETS};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GeneratorEntry;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::set_session::SetSession;
 
-use crate::testing::constants::{ADDED_GENERATOR, INSERT_STEP_KEY, TEST_SET, UNDO_KEY};
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::constants::{INSERT_STEP_KEY, UNDO_KEY};
+use crate::testing::live_pages::{reader_on_generator, test_clip_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiGridCell;
-use crate::window::UiWindow;
 
 /// The line of the editor's drawing the gauge's zero line stands on, under the remark, a blank line, the top rule,
 /// the steps' numbers, the rule between and the levels above zero.
@@ -31,34 +23,23 @@ const ZERO_LINE: i64 = 5 + GAUGE_LEVELS;
 /// A column of the first step's cell: past the bar, the row's label and the bar after it, two characters in.
 const FIRST_STEP_COLUMN: u32 = LABEL_WIDTH as u32 + 4;
 
-/// The name of the Arp the tests edit.
-fn arp_name() -> String {
-    format!("{} {ADDED_GENERATOR}", generators::ARP)
-}
-
-/// A reader on the editor of an Arp's offsets, opened by ENTER on the field, with one step put in.
+/// A reader on the editor of a clip's Arp's offsets, opened by ENTER on the field, with one step put in.
 pub(super) fn on_offsets() -> UiDescriptionReader {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let address = PageAddress::Item { mode: SidebarMode::Generators, name: arp_name() };
-    assert!(window.open(address), "the Arp's page opens");
-    let mut reader = UiDescriptionReader::of(window);
-    reader.read();
+    let mut reader = reader_on_generator(generators::ARP);
     assert!(reader.move_to(MSG_OFFSETS_LABEL), "the cursor reaches Offsets");
     reader.press(Key::Enter);
     assert!(
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
         "ENTER opens the editor"
     );
-    assert_eq!(offsets(&reader), None, "the Arp holds no offsets yet");
+    assert_eq!(offsets(&reader), None, "the Arp has no offsets yet");
     reader.press(INSERT_STEP_KEY);
     reader
 }
 
-/// The offsets the Arp holds, none where it holds none.
+/// The offsets the Arp has, none where it has none.
 fn offsets(reader: &UiDescriptionReader) -> Option<Vec<Option<i64>>> {
-    let section = GeneratorEntry::of_kind(generators::ARP)?.section;
-    let arp = GeneratorAddress::Named { section, name: arp_name() };
+    let arp = test_clip_generator(&reader.window().session.document, generators::ARP);
     arp.settings(reader.window().session.document.scope())?.own(&OFFSETS)
 }
 

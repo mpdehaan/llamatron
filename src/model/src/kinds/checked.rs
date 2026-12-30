@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value held to its setting's own check, declared beside its object, such as a scale's name, a groove, a list of generators
+//! A value held to its setting's own check, declared beside its object, such as a scale's name, a groove
 //! or a shape's length, refused in the check's own words; a check that looks a name up in the set is asked again with
 //! the set once the object is read.
 

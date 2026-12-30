@@ -1,19 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one tab shows no row of tabs: a named generator's of every kind starts on its name, and an instrument
-//! has the blocks of its engine.
+//! A page of one tab shows no row of tabs: a scale's starts on its name, and an instrument has the blocks of its engine.
 
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::labels::{MSG_BUILT_IN_SYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_NAME_LABEL};
+use llamatron_strings::labels::{
+    PageName, MSG_BUILT_IN_SYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
+};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{added_generator_name, open_page, window_with_every_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -22,25 +19,22 @@ fn has_next_tab_in_legend(reader: &UiDescriptionReader) -> bool {
     reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::NEXT_TAB)
 }
 
-/// The page of a named generator of every kind opens with no row of tabs and the cursor on its name, from where Up goes
-/// to the line over the page; its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
+/// The page of a scale opens with no row of tabs and the cursor on its name, from where Up goes to the line over the
+/// page; its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
 #[test]
-fn a_named_generator_of_every_kind_has_no_row_of_tabs_and_starts_on_its_name() {
-    for entry in GENERATOR_REGISTRY {
-        let mut window = window_with_every_generator();
-        let name = added_generator_name(entry.name);
-        open_page(&mut window, &PageAddress::Item { mode: SidebarMode::Generators, name });
-        let mut reader = UiDescriptionReader::of(window);
-        assert_eq!(reader.tab_titles(), Vec::<String>::new(), "{}", entry.name);
-        assert!(!has_next_tab_in_legend(&reader), "{}", entry.name);
-        for key in [Key::Tab, Key::ShiftTab, Key::Up] {
-            let cursor = reader.cursor_name();
-            assert_eq!(cursor.as_deref(), Some(MSG_NAME_LABEL), "{} before {key:?}", entry.name);
-            reader.press(key);
-        }
-        let region = reader.window().session.navigation.region();
-        assert_eq!(region, KeyRegion::ContextBar, "{}: Up from the page's top", entry.name);
+fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode(PageName::SCALES), "the Scales mode is shown");
+    let scale = reader.sidebar_rows().first().cloned().expect("the tests' set has a scale");
+    assert!(reader.click(&scale, UiClickCount::Double), "the scale opens");
+    assert_eq!(reader.tab_titles(), Vec::<String>::new());
+    assert!(!has_next_tab_in_legend(&reader));
+    for key in [Key::Tab, Key::ShiftTab, Key::Up] {
+        assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "before {key:?}");
+        reader.press(key);
     }
+    let region = reader.window().session.navigation.region();
+    assert_eq!(region, KeyRegion::ContextBar, "Up from the page's top");
 }
 
 /// A clip's page has its row of tabs, one of them for every kind of generator a clip has of its own.

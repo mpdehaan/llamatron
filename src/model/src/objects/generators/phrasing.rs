@@ -18,7 +18,6 @@ use crate::constants::tabs;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
 
-pub const MSG_LABEL: &str = "Phrasing";
 pub const MSG_TAB_LABEL: &str = "Phrasing";
 pub const MSG_LINE_LABEL: &str = "Line";
 pub const MSG_LINES_HEADING: &str = "Lines";

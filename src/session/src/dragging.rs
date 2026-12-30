@@ -28,7 +28,6 @@ use llamatron_model::objects::song::clip_patterns::{
 };
 use llamatron_model::objects::song::clipboard::{ArrangePlace, MOVE_CLIP};
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -387,8 +386,7 @@ impl SetSession {
     fn shown_clip_list(&self) -> Option<ArrangePlace> {
         let visit = self.navigation.trail().top();
         let PageAddress::Clip { track, scene } = visit.address else { return None };
-        let is_shown = visit.shown_list(self.document.scope()) == Some(PageListKind::ClipPatterns);
-        is_shown.then_some(ArrangePlace::Cell { scene, track })
+        visit.shows_list(self.document.scope()).then_some(ArrangePlace::Cell { scene, track })
     }
 
     /// A scene or a track landing on another of its kind, taking its place: before it or after it, as the move puts it.
@@ -424,7 +422,7 @@ impl SetSession {
             let request = Request { target: Target::Dropped(dropped), answers };
             return Ok(DropEdit::Operation(&DROP_PATTERN, request));
         }
-        let section = mode.list().section().unwrap_or_default();
+        let section = mode.list().section.unwrap_or_default();
         let naming = self.place_rows(place).and_then(|rows| {
             let setting = rows.setting_naming(self.document.scope(), section)?;
             Some(DropEdit::Setting { rows, setting, name: name.to_string() })

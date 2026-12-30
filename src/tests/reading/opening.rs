@@ -15,11 +15,10 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords, SongWords};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SongWords};
 use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::clip::{MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scene;
@@ -71,12 +70,6 @@ fn opened(file: &str) -> Setlist {
 /// The one song of a set of `data/opening/`.
 fn song_of(setlist: &Setlist) -> &Song {
     setlist.song(test_names::SONG).expect("the song")
-}
-
-/// A generator's settings as the set writes them, by its kind and name.
-fn generator_data(setlist: &Setlist, kind: GeneratorKind, name: &str) -> Data {
-    let generator = setlist.generator(kind.word(), name);
-    generator.unwrap_or_else(|| panic!("the generator ({name})")).to_data()
 }
 
 /// A row of a set's pattern, as the pattern holds it, or None where the pattern or its row is left out.
@@ -169,16 +162,6 @@ fn a_set_that_says_how_octaves_are_numbered_opens_as_one_that_does_not() {
         let (first, played) = played(&set);
         assert!(first.is_some_and(|label| label.starts_with(MIDDLE_C)), "{line}");
         assert_eq!(played, notes, "{line}");
-    }
-}
-
-/// A Chords generator voicing from an octave above the one it voices up to opens with both at their defaults.
-#[test]
-fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
-    let setlist = opened("chords_octaves_backwards.yml");
-    let high = generator_data(&setlist, GeneratorKind::Chords, test_names::HIGH);
-    for octave in [generators::LOWEST_OCTAVE, generators::HIGHEST_OCTAVE] {
-        assert_eq!(high.get(octave), None, "{octave}");
     }
 }
 
@@ -333,22 +316,6 @@ fn a_patterns_octaves_written_before_1_0_30_open_moved_up_two() {
         row_of(&setlist, test_names::TUNE, PatternRowWords::OCTAVE).expect("the Octave row");
     let expected: Vec<Data> = written.iter().map(|octave| Data::whole(octave + moved_up)).collect();
     assert_eq!(octaves, expected);
-}
-
-/// A set with a generator of a kind llamatron does not know opens without it, keeps the clip's other generator,
-/// plays, and writes a file that opens again.
-#[test]
-fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
-    let path = set_path("opening/generator_of_unknown_kind.yml");
-    let opened = Document::open_with_note(&path).expect("the set opens without the unknown kind");
-    let song = opened.document.setlist().song(test_names::SONG).expect("the song stays");
-    let lead = track_id(song, test_names::LEAD);
-    let clip = song.scenes()[0].clip_slot(lead).expect("the clip stays");
-    let known = vec![test_names::CLIMB.to_string()];
-    assert_eq!(clip.get(&clip::GENERATORS), known, "the clip's other generator stays");
-    assert!(rendered_song(&opened.document, Some(TEST_SEED)).is_ok());
-    let text = opened.document.file_text();
-    assert!(Setlist::read_text(&text).is_ok());
 }
 
 /// A set saved when Grain offered finer choices opens with each finer Grain at the finest now offered, and a Grain still

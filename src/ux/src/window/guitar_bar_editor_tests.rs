@@ -7,34 +7,25 @@
 //! nothing; Cell length makes the cells the next length, after the last the first; Ready-made bar writes the bar chosen
 //! from every ready-made bar, each offered once, by name.
 
-use std::path::Path;
-
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kinds::time::Time;
 use llamatron_core::editing::word::ClosedSet as _;
-use llamatron_document::Document;
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
     self, CELL, CELL_LENGTHS, MSG_BAR_LABEL,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::ready_bars::{DEFAULT_READY_BAR, READY_BARS};
-use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{MSG_DADGAD_STRUM, MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM};
 
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::live_pages::{reader_on_generator, test_clip_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
-use crate::window::UiWindow;
 
 /// The lines of the editor's drawing: the remark, the cursor's cell's note under it, the cells' numbers, and the
 /// strokes over the accents.
@@ -58,19 +49,9 @@ const READY_MADE_KEY: Key = Key::Character('r');
 /// The presets that share the folk strum's bar, which is offered once, by its own name.
 const SHARING_A_BAR: [&str; 3] = [MSG_OPEN_G_STRUM, MSG_OPEN_D_STRUM, MSG_DADGAD_STRUM];
 
-/// The name of the Accompaniment the tests edit.
-fn accompaniment_name() -> String {
-    format!("{} {ADDED_GENERATOR}", generators::ACCOMPANIMENT)
-}
-
-/// A reader on the editor of an Accompaniment's bar, opened by ENTER on the field.
+/// A reader on the editor of a clip's Accompaniment's bar, opened by ENTER on the field.
 fn on_bar() -> UiDescriptionReader {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let address = PageAddress::Item { mode: SidebarMode::Generators, name: accompaniment_name() };
-    assert!(window.open(address), "the Accompaniment's page opens");
-    let mut reader = UiDescriptionReader::of(window);
-    reader.read();
+    let mut reader = reader_on_generator(generators::ACCOMPANIMENT);
     assert!(reader.move_to(MSG_BAR_LABEL), "the cursor reaches Bar");
     reader.press(Key::Enter);
     assert!(
@@ -80,11 +61,9 @@ fn on_bar() -> UiDescriptionReader {
     reader
 }
 
-/// The Accompaniment's settings as the set holds them.
+/// The Accompaniment's settings as the set stores them.
 fn settings(reader: &UiDescriptionReader) -> GeneratorSettings {
-    let entry = GeneratorEntry::of_kind(generators::ACCOMPANIMENT);
-    let section = entry.expect("the Accompaniment's kind").section;
-    let address = GeneratorAddress::Named { section, name: accompaniment_name() };
+    let address = test_clip_generator(&reader.window().session.document, generators::ACCOMPANIMENT);
     address.settings(reader.window().session.document.scope()).expect("it is there")
 }
 

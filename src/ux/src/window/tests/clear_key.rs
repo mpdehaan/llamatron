@@ -25,14 +25,14 @@ fn changes_set(reader: &mut UiDescriptionReader, key: Key) -> bool {
 }
 
 /// The page of a generator of a kind, the cursor on a field of it.
-fn reader_on_field(kind: &str, label: &str) -> UiDescriptionReader {
+fn reader_on_field(kind: &'static str, label: &str) -> UiDescriptionReader {
     let mut reader = reader_on_generator(kind);
     assert!(reader.move_to(label), "{kind}: the cursor reaches {label}");
     reader
 }
 
-/// On every generator's page, a field that drops down no list of choices, given another value with `]`, is offered to be
-/// cleared where `Bksp` takes that value away again, and on no other.
+/// On every generator of a clip, a field that drops down no list of choices, given another value with `]`, is offered to
+/// be cleared where `Bksp` takes that value away again, and on no other.
 #[test]
 fn the_legend_offers_clear_on_a_field_where_bksp_takes_its_value_away() {
     let mut offered = 0;

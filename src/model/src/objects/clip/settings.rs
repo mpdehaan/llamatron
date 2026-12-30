@@ -34,12 +34,11 @@ use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
-use crate::objects::generators::registry::listed_generators;
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene;
-pub use crate::objects::scene::{GENERATORS, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
+pub use crate::objects::scene::{VELOCITY, VELOCITY_IN, VELOCITY_OUT};
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
@@ -163,7 +162,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .titled_by(rename_title)
                 .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
-            ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
@@ -385,9 +383,4 @@ fn circle_refusal(
         errors::ERR_REMOVE_OTHER_GRAB.to_string(),
     ];
     Some(Refused::shown(errors::ERR_CIRCULAR_GRAB_TITLE, lines))
-}
-
-/// The generators it lists, each by its kind and name, else none.
-fn generators_shown(clip: &ClipSlot, around: &ClipContext<'_>) -> String {
-    listed_generators(around.set, &clip.get(&GENERATORS))
 }

@@ -4,10 +4,7 @@
 //! The box over a page's columns, as a person goes through it on the real page: the arrows go down its name and the
 //! rows under it and on into the columns, and back up; and a song's Description of many lines shows there whole.
 
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_ux::testing::live_pages::added_generator_name;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, UNDO, UP};
@@ -17,21 +14,19 @@ use crate::lists::UiCursorWords;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
-/// The tab of the current song, and the labels of its fields and of a named generator's that a person goes through.
+/// The tab of the current song, and the labels of its fields that a person goes through.
 pub(crate) const SONG_TAB: &str = "Song";
 pub(crate) const NAME: &str = "Name";
 const ACTIVE_SONG: &str = "Active song";
 const DESCRIPTION: &str = "Description";
-/// The rows under a song's name in its box, then the first row under the box; and those under a named generator's name
-/// that are in its box.
+/// The rows under a song's name in its box, then the first row under the box.
 const UNDER_A_SONGS_NAME: [&str; 4] = [DESCRIPTION, "Genre", "Subgenre", "Tempo"];
-const UNDER_A_GENERATORS_NAME: [&str; 2] = ["Enabled", "Mode"];
 /// A song's Description longer than its box is wide.
 const LONG_DESCRIPTION: &str = "A slow song for the end of the night, which starts with the pads alone, \
     adds the drums at its second verse, and after its last chorus takes one part away in each scene, so that only the \
     bass and the first tune are left when it ends.";
 
-/// The page of the current song, and a named generator's.
+/// The page of the current song.
 pub(crate) fn the_arrows_go_through_the_box_over_the_columns(tour: &mut UiTour) {
     open(tour, &PageAddress::SetFile);
     tour.click(SONG_TAB);
@@ -39,9 +34,6 @@ pub(crate) fn the_arrows_go_through_the_box_over_the_columns(tour: &mut UiTour) 
     tour.press(&[UP]);
     expect_cursor_on(tour, ACTIVE_SONG);
     a_long_description_shows_whole(tour);
-    let name = added_generator_name(generators::CHORDS);
-    open(tour, &PageAddress::Item { mode: SidebarMode::Generators, name });
-    walk_under_the_name(tour, &UNDER_A_GENERATORS_NAME);
 }
 
 /// Down from a page's name through the rows under it, and Up as many times back to the name.

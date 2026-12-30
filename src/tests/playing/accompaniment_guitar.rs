@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
-    accompanied_c_then_f, chords_track, AccompanimentStep, ClipContent, PLAYER_TRACK,
+    accompanied_c_then_f, chords_track, ClipContent, PLAYER_TRACK,
 };
 use llamatron_tests::scenarios::first_clip;
 /// The octave the held chord is written in.
@@ -24,8 +24,7 @@ const A_CLASS: i64 = 9;
 fn classes_in_bar(written: ClipContent, bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
     guitar.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
-    let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
-    let set = accompanied_c_then_f(vec![step], written, MIDDLE_OCTAVE);
+    let set = accompanied_c_then_f(Some(guitar), written, MIDDLE_OCTAVE);
     let clip = first_clip(&set, PLAYER_TRACK);
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));

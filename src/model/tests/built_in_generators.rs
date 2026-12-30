@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators built into a track or a clip are read from a set file as the set's own generators are.
+//! The generators built into a track or a clip are read from a set file with every setting usable.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::chords::{HIGHEST_OCTAVE, LOWEST_OCTAVE};

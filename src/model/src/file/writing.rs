@@ -31,7 +31,6 @@ const ITEM_DEPTH: usize = 2;
 const SET_SECTIONS: &[&str] = &[
     SetSectionWords::SCALES,
     SetSectionWords::PATTERNS,
-    FileLayout::GENERATORS,
     SetSectionWords::GROOVES,
     SetSectionWords::SONGS,
 ];
@@ -271,10 +270,8 @@ pub fn dump_file_layout(setlist: &Data) -> String {
     {
         sections.push(patterns(listed));
     }
-    for section in [FileLayout::GENERATORS, SetSectionWords::GROOVES] {
-        if truthy(setlist.get(section)) {
-            sections.push(items(section, setlist.get(section)));
-        }
+    if truthy(setlist.get(SetSectionWords::GROOVES)) {
+        sections.push(items(SetSectionWords::GROOVES, setlist.get(SetSectionWords::GROOVES)));
     }
     sections
         .push(songs(setlist.get(SetSectionWords::SONGS).and_then(Data::as_list).unwrap_or(&[])));

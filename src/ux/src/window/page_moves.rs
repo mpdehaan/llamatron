@@ -35,9 +35,9 @@ pub enum UiPageMove {
     Edit(FieldId, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
     Act(Focus, Command),
-    /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
+    /// The cursor goes to the row that adds to the page's list, which adds there, as a clip's patterns' does.
     AddRow,
-    /// The cursor goes to a row of the page's list, which opens what it lists, as a clip's pattern or a generator.
+    /// The cursor goes to a row of the page's list, which opens what it lists, as a clip's pattern.
     OpenRow(Focus),
     /// The cursor stays on a row of the page's list, which is taken out of it.
     RemoveRow(Focus),

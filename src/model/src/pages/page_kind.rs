@@ -59,8 +59,6 @@ pub static PATTERN: PageKind = PageKind::new(PageName::PATTERN, Icon::Table, Con
 pub static SCALE: PageKind = PageKind::new(PageName::SCALE, Icon::Stairs, ContextPlace::Shared);
 pub static MIXER: PageKind = PageKind::new(PageName::MIXER, Icon::Sliders, ContextPlace::Shared);
 pub static DRAW: PageKind = PageKind::new(PageName::DRAW, Icon::Dice, ContextPlace::Shared);
-pub static GENERATOR: PageKind =
-    PageKind::new(PageName::GENERATOR, Icon::Computer, ContextPlace::Shared);
 pub static GROOVE: PageKind = PageKind::new(PageName::GROOVE, Icon::Drum, ContextPlace::Shared);
 
 impl PageObject {

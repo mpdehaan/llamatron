@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-
 pub struct KeyName;
 
 impl KeyName {
@@ -44,6 +43,5 @@ pub const MSG_KEYSWITCH_OCTAVE_WHAT: &str = "octave";
 pub const MSG_SONG_WHAT: &str = "song ({name})";
 pub const MSG_PATTERN_WHAT: &str = "pattern ({name})";
 pub const MSG_SCALE_WHAT: &str = "scale ({name})";
-pub const MSG_GENERATOR_WHAT: &str = "{label} ({{name}})";
 pub const MSG_GROOVE_WHAT: &str = "groove ({name})";
 pub const MSG_CELL_LENGTH_WHAT: &str = "cell length";

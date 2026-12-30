@@ -21,7 +21,6 @@ use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Renamed, Status};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::{check_name, rename_prompt};
 use crate::objects::setlist::uses::{uses_counted, uses_of};
@@ -84,7 +83,7 @@ impl ListedItem {
     pub fn rename(&self, scope: &mut EditScope<'_>, new: &str) -> Result<(), Refused> {
         match self {
             ListedItem::Named { section, name } => {
-                let mut taken = scope.setlist.names_taken(section);
+                let mut taken = scope.setlist.names_of(section);
                 taken.retain(|each| each != name);
                 check_name(new, &taken)?;
                 let request = ListActionRequest::Rename { name, new };
@@ -241,7 +240,7 @@ pub fn rename_title(item: &ListedItem, name: &str) -> String {
 }
 
 /// The title renaming an item of a section and the words for one, each to be filled with its name: a scale's, a
-/// pattern's, a groove's, a song's, or a generator's by its kind's label.
+/// pattern's, a groove's, else a song's.
 fn section_words(section: &str) -> (String, String) {
     match section {
         SetSectionWords::SCALES => {
@@ -253,16 +252,7 @@ fn section_words(section: &str) -> (String, String) {
         SetSectionWords::GROOVES => {
             (messages::MSG_RENAME_GROOVE_PROMPT.to_string(), legends::MSG_GROOVE_WHAT.to_string())
         }
-        SetSectionWords::SONGS => {
-            (messages::MSG_RENAME_SONG_PROMPT.to_string(), legends::MSG_SONG_WHAT.to_string())
-        }
-        _ => {
-            let label = [(fill::LABEL, section_label(section).into())];
-            (
-                named(messages::MSG_RENAME_GENERATOR_PROMPT, &label),
-                named(legends::MSG_GENERATOR_WHAT, &label),
-            )
-        }
+        _ => (messages::MSG_RENAME_SONG_PROMPT.to_string(), legends::MSG_SONG_WHAT.to_string()),
     }
 }
 

@@ -26,7 +26,6 @@ pub(crate) trait KnownNames {
     fn pattern_kind(&self, name: &str) -> Option<TrackType>;
     fn has_track(&self, id: TrackId) -> bool;
     fn has_groove(&self, name: &str) -> bool;
-    fn has_generator_named(&self, name: &str) -> bool;
 }
 
 /// A setting's own check of a value, given the song or the set it is read in where that is known; a check that looks a
@@ -206,28 +205,6 @@ pub(crate) fn check_settings_map(
     _names: Option<&dyn KnownNames>,
 ) -> Result<(), NearestValueError> {
     refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))
-}
-
-/// Any value, such as the Generators page's order, which the set keeps as it is.
-pub(crate) fn accept_anything(
-    _value: &Data,
-    _names: Option<&dyn KnownNames>,
-) -> Result<(), NearestValueError> {
-    Ok(())
-}
-
-/// The generators a scene, a track or a clip runs: names, each a generator the set has.
-pub(crate) fn check_generator_names(
-    value: &Data,
-    names: Option<&dyn KnownNames>,
-) -> Result<(), NearestValueError> {
-    let Some(listed) = names_in(value) else {
-        return refused(errors::ERR_NOT_GENERATOR_NAMES, &as_value_of(value));
-    };
-    match listed.into_iter().find(|name| !named_in(names, |set| set.has_generator_named(name))) {
-        Some(missing) => refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, missing.into())]),
-        None => Ok(()),
-    }
 }
 
 /// A groove chosen: blank, no groove, or a groove the song has.

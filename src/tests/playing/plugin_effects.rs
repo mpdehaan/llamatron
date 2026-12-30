@@ -358,7 +358,7 @@ fn each_plugin_effect_plays_on_in_its_own_process_as_it_moves_and_its_song_is_re
 fn a_copy_of_a_song_plays_through_plugins_of_its_own() {
     let mut set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
     let (block, song) = slot(&set, 1).expect("the slot");
-    set.copy_item(SetSectionWords::SONGS, &song, NEW_NAME).expect("the song is copied");
+    set.copy_item(SetSectionWords::SONGS, &song, NEW_NAME);
     let track = set.song(NEW_NAME).expect("the copy").track_ids()[0];
     let owner = SoundOwner::Instrument(InstrumentOwner { song: NEW_NAME, track }.key());
     let copied = PluginEffectPlace { owner, number: 1 }.plugin_place(&set, NEW_NAME);

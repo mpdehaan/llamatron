@@ -195,7 +195,7 @@ fn turn_on_chords(window: &mut UiWindow, track: &str, scene: usize, mode: Chords
     let document = &mut window.session.document;
     let track = track_named(document.song(), track).expect("the track");
     let holder = GeneratorOwner::Clip(ClipRef { scene, track });
-    let generator = GeneratorAddress::BuiltIn { holder, kind: generators::CHORDS };
+    let generator = GeneratorAddress { holder, kind: generators::CHORDS };
     let written = document.change_whole_set(|scope, _| {
         generator.change_in(scope, |settings| {
             settings.set(&ENABLED, Some(true))?;

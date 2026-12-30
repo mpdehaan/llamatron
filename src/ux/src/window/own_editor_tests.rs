@@ -6,33 +6,23 @@
 //! step; a click moves the cursor and a click on the cursor's step flips it; Insert step and Remove step put a step in
 //! and take one out, Remove step greyed at the fewest.
 
-use std::path::Path;
-
-use llamatron_document::Document;
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::generators::timing::{
     part_steps, TimingPart, MIN_STEP_ROW, MSG_RUSH_STEPS_LABEL,
 };
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::set_session::SetSession;
 use llamatron_strings::marks;
 
-use crate::testing::constants::{
-    ADDED_GENERATOR, INSERT_STEP_KEY, REMOVE_STEP_KEY, TEST_SET, UNDO_KEY,
-};
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::constants::{INSERT_STEP_KEY, REMOVE_STEP_KEY, UNDO_KEY};
+use crate::testing::live_pages::{reader_on_generator, test_clip_generator};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
-use crate::window::UiWindow;
 
 /// The line of the editor's drawing its switches stand on, and the line of the steps' numbers above them.
 const SWITCHES_LINE: u32 = 5;
@@ -40,19 +30,9 @@ const NUMBERS_LINE: usize = 3;
 /// How many steps a new row of switches has.
 const NEW_ROW_STEPS: usize = 4;
 
-/// The name of the Timing generator the tests edit.
-fn timing_name() -> String {
-    format!("{} {ADDED_GENERATOR}", generators::TIMING)
-}
-
-/// A reader on the editor of the Timing's Rush steps, opened by ENTER on the field.
+/// A reader on the editor of a clip's Timing's Rush steps, opened by ENTER on the field.
 fn on_rush_steps() -> UiDescriptionReader {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let address = PageAddress::Item { mode: SidebarMode::Generators, name: timing_name() };
-    assert!(window.open(address), "the Timing generator's page opens");
-    let mut reader = UiDescriptionReader::of(window);
-    reader.read();
+    let mut reader = reader_on_generator(generators::TIMING);
     assert!(reader.move_to(MSG_RUSH_STEPS_LABEL), "the cursor reaches Rush steps");
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
@@ -63,10 +43,9 @@ fn is_on_editor(reader: &UiDescriptionReader) -> bool {
     matches!(reader.window().page_address(), PageAddress::OwnEditor(_))
 }
 
-/// The Rush steps the Timing holds, none where it holds none.
+/// The Rush steps the Timing has, none where it has none.
 fn rush_steps(reader: &UiDescriptionReader) -> Option<Vec<bool>> {
-    let section = GeneratorEntry::of_kind(generators::TIMING)?.section;
-    let timing = GeneratorAddress::Named { section, name: timing_name() };
+    let timing = test_clip_generator(&reader.window().session.document, generators::TIMING);
     let settings = timing.settings(reader.window().session.document.scope())?;
     part_steps(&settings, TimingPart::Rush)
 }

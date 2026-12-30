@@ -14,7 +14,6 @@ use std::collections::BTreeSet;
 use std::fmt::Display;
 
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_ux::testing::live_pages::window_with_every_generator;
 use llamatron_ux::testing::test_window;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
@@ -93,11 +92,6 @@ impl UiTour {
     /// The headless page started on Arrange, its boot skipped, its first stop the baseline.
     fn start() -> UiTour {
         UiTour::start_after(test_window(), boot::skip_the_boot)
-    }
-
-    /// The headless page started on Arrange on the tests' set with a named generator of every kind, its boot skipped.
-    fn start_with_every_generator() -> UiTour {
-        UiTour::start_after(window_with_every_generator(), boot::skip_the_boot)
     }
 
     /// The headless page started on Arrange once its boot has played as a walk of it plays it, its first stop the
@@ -617,7 +611,6 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     lists::the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
         &mut tour,
     );
-    lists::a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(&mut tour);
     lists::a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(&mut tour);
     lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
         &mut tour,
@@ -628,6 +621,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
         &mut tour,
     );
+    lists::a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(&mut tour);
     tour.finish();
 }
 
@@ -680,7 +674,7 @@ fn a_tour_of_a_patterns_tabs_finds_each_as_a_card_before_the_next() {
 /// Every page of a set, by the model's own list of them, in the pictures' window.
 #[test]
 fn every_place_of_every_page_is_seen_whole() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     every_page::every_place_of_every_page_is_seen_whole(&mut tour);
     tour.finish();
 }
@@ -688,14 +682,14 @@ fn every_place_of_every_page_is_seen_whole() {
 /// Every page of a set, by the model's own list of them, in the window's least size.
 #[test]
 fn every_place_of_every_page_is_seen_whole_in_the_least_window() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     tour.at_least_size(every_page::every_place_of_every_page_is_seen_whole);
     tour.finish();
 }
 
 #[test]
 fn no_chevron_covers_a_page_of_any_kind_in_the_largest_type_and_the_least_window() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     tour.at_least_size(every_page::no_chevron_is_over_a_page_in_the_largest_type);
     tour.finish();
 }
@@ -709,7 +703,7 @@ fn a_box_scrolled_to_its_last_row_stays_there_as_the_cursor_goes_on_to_the_butto
 
 #[test]
 fn a_setting_edited_as_a_row_of_each_kind_of_cell_takes_the_pointer() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     edits::a_row_of_each_kind_of_cell_takes_the_pointer(&mut tour);
     tour.at_least_size(edits::every_row_shows_whole_and_one_of_many_cells_has_each_in_reach);
     tour.finish();
@@ -725,14 +719,14 @@ fn a_drag_of_each_kind_lands_where_it_is_let_go_and_escape_puts_it_back() {
 
 #[test]
 fn every_kind_of_field_takes_a_value_by_the_pointer() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     edits::a_field_of_each_kind_is_changed_by_the_pointer(&mut tour);
     tour.finish();
 }
 
 #[test]
 fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_the_pointer() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     edits::a_step_is_changed_by_the_pointer(&mut tour);
     edits::a_sections_heading_clicked_takes_the_next_key(&mut tour);
     edits::a_tables_cell_is_changed_by_the_pointer(&mut tour);
@@ -741,7 +735,7 @@ fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_the_pointer(
 
 #[test]
 fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_sizes() {
-    let mut tour = UiTour::start_with_every_generator();
+    let mut tour = UiTour::start();
     top_box::the_arrows_go_through_the_box_over_the_columns(&mut tour);
     tour.at_least_size(top_box::the_arrows_go_through_the_box_over_the_columns);
     tour.finish();
@@ -749,11 +743,11 @@ fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_si
 
 #[test]
 fn a_page_of_one_tab_has_no_row_of_tabs_in_both_sizes() {
-    let mut tour = UiTour::start_with_every_generator();
-    single_tab::a_generator_of_every_kind_has_no_row_of_tabs(&mut tour);
+    let mut tour = UiTour::start();
+    single_tab::a_scale_has_no_row_of_tabs(&mut tour);
     single_tab::an_instruments_blocks_change_with_its_engine(&mut tour);
     tour.at_least_size(|tour| {
-        single_tab::a_generator_of_every_kind_has_no_row_of_tabs(tour);
+        single_tab::a_scale_has_no_row_of_tabs(tour);
         single_tab::an_instruments_blocks_change_with_its_engine(tour);
     });
     tour.finish();

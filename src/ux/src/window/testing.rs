@@ -24,7 +24,7 @@ use crate::description::details::UiFieldDescription;
 use crate::description::drag::UiDragLook;
 use crate::looks::drag::describe_drag;
 use crate::testing::constants::{ADD_KEY, KIT_TRACK, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{details, live_addresses, open_page, window_with_every_generator};
+use crate::testing::live_pages::{details, live_addresses, open_page};
 use crate::testing::{
     click_on, drag_step, key_stroke, press_on, subwindow_list, UiDescriptionReader,
 };
@@ -348,11 +348,11 @@ fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
     }
 }
 
-/// A reader on Arrange of the drags' set: the tests' set with a generator of every kind, a scale and a scene of empty
-/// cells added, a pattern taken out of its group, and a melodic clip and one of the kit that play several patterns; the
-/// name of that scene and of that scale.
+/// A reader on Arrange of the drags' set: the tests' set with a scale and a scene of empty cells added, a pattern taken
+/// out of its group, and a melodic clip and one of the kit that play several patterns; the name of that scene and of
+/// that scale.
 fn prepared() -> (UiDescriptionReader, String, String) {
-    let mut reader = UiDescriptionReader::of(window_with_every_generator());
+    let mut reader = UiDescriptionReader::new();
     assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single));
     let empty = reader.scene_names().last().cloned().unwrap_or_default();
     assert!(reader.click_mode(PageName::SCALES));

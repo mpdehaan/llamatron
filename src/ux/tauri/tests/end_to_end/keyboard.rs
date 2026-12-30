@@ -14,9 +14,7 @@ use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
 use crate::constants::{DOWN, LEFT, RIGHT, UP};
-use crate::lists::{
-    choose_mode, cursor_after, UiCursorWords, UiSidebarShown, GENERATORS, PATTERNS,
-};
+use crate::lists::{choose_mode, cursor_after, UiCursorWords, UiSidebarShown, PATTERNS, SCALES};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -179,7 +177,7 @@ fn a_field_of_each_kind() -> Vec<(TrackHalf, String, String, UiFieldControl)> {
 }
 
 /// The first track's Track or Instrument page opened from Arrange, by that half of its header, on a tab.
-fn open_track_on(tour: &mut UiTour, half: TrackHalf, tab: &str) {
+pub(crate) fn open_track_on(tour: &mut UiTour, half: TrackHalf, tab: &str) {
     let track = crate::first_track_tabs().0;
     tour.open_track_page(&track, half);
     tour.click(tab);
@@ -204,8 +202,8 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     let kinds = fields.len();
     tour.expect(kinds > FEWEST_FIELD_KINDS, format!("a track's page shows {kinds} kinds of field"));
     let _: Value = tour.ask(&UiDoorStep::Back);
-    choose_mode(tour, GENERATORS);
-    the_keys_land_where_the_layout_says(tour, &format!("the {GENERATORS} mode chosen"));
+    choose_mode(tour, SCALES);
+    the_keys_land_where_the_layout_says(tour, &format!("the {SCALES} mode chosen"));
 }
 
 /// On the tab that shows a field: a click on the field, the picker it opens closed by ESC and by a click outside it, and

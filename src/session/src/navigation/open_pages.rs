@@ -15,7 +15,7 @@ use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::{PageListKind, PageTab};
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::part_tiles::drum_on_tab;
 
 use crate::carried_row::CarriedRow;
@@ -162,9 +162,9 @@ impl PageVisit {
         }
     }
 
-    /// What the list of the tab the page shows lists; none on a tab of no list.
-    pub fn shown_list(&self, scope: ReadScope<'_>) -> Option<PageListKind> {
-        Some(self.shown_page_tab(scope)?.list?.kind)
+    /// Whether the tab the page shows has a list, as a clip's Settings has its patterns.
+    pub fn shows_list(&self, scope: ReadScope<'_>) -> bool {
+        self.shown_page_tab(scope).is_some_and(|tab| tab.list.is_some())
     }
 
     /// Whether the page is the set's page showing a tab of a name, its first where it names none.
@@ -182,7 +182,7 @@ impl PageVisit {
                 Some(ListedItem::song(scope.song_name()))
             }
             PageAddress::Item { mode, name } => {
-                let section = mode.list().row_section(scope, name)?;
+                let section = mode.list().section?;
                 Some(ListedItem::Named { section, name: name.clone() })
             }
             _ => None,

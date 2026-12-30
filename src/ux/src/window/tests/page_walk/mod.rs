@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every kind of page opened, on the tests' set and on each fixture, each with a named generator of every kind, and each
+//! Every kind of page opened, on the tests' set and on each fixture, and each
 //! of its tabs clicked: every tab of a kind of page not met before shows as it must, the arrows reach every place of it,
 //! `[` and `]` step each of its gauges there and back, and looking at it edits nothing. A test a kind of object, which
 //! nextest runs side by side.
@@ -32,7 +32,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
 use crate::testing::constants::TEST_SET;
-use crate::testing::live_pages::{live_addresses, open_page, with_every_generator};
+use crate::testing::live_pages::{live_addresses, open_page};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
@@ -68,19 +68,16 @@ impl UiWalkedKind {
     }
 }
 
-/// The sets walked, each by its name: the tests' set, then each fixture, a named generator of every kind added to each
-/// and nothing of it to undo.
+/// The sets walked, each by its name: the tests' set, then each fixture, with nothing to undo.
 fn walked_sets() -> impl Iterator<Item = (&'static str, Document)> {
     let test_set = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let fixtures = FIXTURES.iter().map(|fixture| (fixture.name, (fixture.build)()));
     let sets = std::iter::once((TEST_SET, test_set)).chain(fixtures);
-    sets.map(|(name, document)| {
-        (name, Document::new(with_every_generator(document).setlist().clone(), None))
-    })
+    sets.map(|(name, document)| (name, Document::new(document.setlist().clone(), None)))
 }
 
 /// What a tab of a kind of page is, by what it shows: its tabs, the tab chosen, and its fields' places and controls, so
-/// that two tracks of the same kind are walked once and a generator of each kind apart.
+/// that two tracks of the same kind are walked once.
 fn signature(reader: &UiDescriptionReader) -> String {
     let Some(page) = reader.details() else { return String::new() };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
@@ -247,11 +244,6 @@ fn every_kind_of_draw_page_is_walked() {
 #[test]
 fn every_kind_of_mixers_page_is_walked() {
     assert_walked(UiWalkedKind::Item(SidebarMode::Mixers));
-}
-
-#[test]
-fn every_kind_of_generator_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(SidebarMode::Generators));
 }
 
 #[test]

@@ -19,7 +19,6 @@ impl SceneWords {
     pub const RESET_DRAWS: &'static str = "reset_draws";
     pub const GROOVE: &'static str = "groove";
     pub const LAUNCH_TOGETHER: &'static str = "launch_together";
-    pub const CHAINS: &'static str = "chains";
 }
 
 pub struct VelocityWords;

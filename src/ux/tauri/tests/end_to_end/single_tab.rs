@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one tab on the real page: a named generator's of every kind has no row of tabs, its name where the row
-//! would be, and an instrument has the blocks of its engine, the legend's line staying where it is.
+//! A page of one tab on the real page: a scale's has no row of tabs, its name where the row would be, and an instrument
+//! has the blocks of its engine, the legend's line staying where it is.
 
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::testing::constants::ENGINE_FIELD;
-use llamatron_ux::testing::live_pages::added_generator_name;
+use llamatron_ux::testing::live_pages::every_page_address;
 
 use crate::constants::UNDO;
 use crate::every_page::open;
@@ -19,14 +18,16 @@ use crate::tour::UiTour;
 /// The engines an instrument is put on in turn, and whether its page then has more than one block.
 const ENGINES: [(&str, bool); 2] = [("MIDI", false), ("Synth", true)];
 
-/// The page of a named generator of every kind opens with no row of tabs, the cursor on its name.
-pub(crate) fn a_generator_of_every_kind_has_no_row_of_tabs(tour: &mut UiTour) {
-    for entry in GENERATOR_REGISTRY {
-        let name = added_generator_name(entry.name);
-        let opened = open(tour, &PageAddress::Item { mode: SidebarMode::Generators, name });
-        tour.expect(opened.tabs.is_empty(), format!("{} shows {:?}", entry.name, opened.tabs));
-        expect_cursor_on(tour, NAME);
-    }
+/// The page of the set's first scale opens with no row of tabs, the cursor on its name.
+pub(crate) fn a_scale_has_no_row_of_tabs(tour: &mut UiTour) {
+    let is_scale =
+        |page: &PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Scales, .. });
+    let Some(scale) = every_page_address().into_iter().find(is_scale) else {
+        return tour.fault("the tests' set has no scale");
+    };
+    let opened = open(tour, &scale);
+    tour.expect(opened.tabs.is_empty(), format!("a scale shows {:?}", opened.tabs));
+    expect_cursor_on(tour, NAME);
 }
 
 /// The first track's Instrument page, its Engine chosen on the page: its blocks are those of the engine, the cursor

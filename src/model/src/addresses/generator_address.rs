@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where a generator's settings are: one the set names, or one built into a track or a clip; how its settings are read,
-//! its rows described, and the settings changed through their own setters.
+//! Where a generator's settings are: the track or the clip it is built into, and its kind; how its settings are read, its
+//! rows described, and the settings changed through their own setters.
 
 use std::sync::Arc;
 
@@ -19,56 +19,36 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
-use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page_tab::{PageRow, PageTab, TabSwitch};
 
-/// A generator by where it is: one of a section of the set by its name, or one of a kind built into a track or a clip.
+/// A generator by where it is: the track or the clip it is built into, and its kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GeneratorAddress {
-    Named { section: &'static str, name: String },
-    BuiltIn { holder: GeneratorOwner, kind: &'static str },
+pub struct GeneratorAddress {
+    pub holder: GeneratorOwner,
+    pub kind: &'static str,
 }
 
 impl GeneratorAddress {
-    /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
-    /// that is not there yet reads as its kind's settings with nothing written.
+    /// The generator's settings, those of its kind with nothing written where its holder has none; None for no kind.
     pub fn settings(&self, scope: ReadScope<'_>) -> Option<GeneratorSettings> {
-        match self {
-            GeneratorAddress::Named { section, name } => {
-                scope.setlist().generator(section, name).cloned()
-            }
-            GeneratorAddress::BuiltIn { holder, kind } => holder.shown_built_in(scope.song(), kind),
-        }
-    }
-
-    /// The generator's kind, by its section's entry where it is named.
-    pub fn kind(&self) -> Option<&'static str> {
-        match self {
-            GeneratorAddress::Named { section, .. } => {
-                Some(GeneratorEntry::of_section(section)?.name)
-            }
-            GeneratorAddress::BuiltIn { kind, .. } => Some(kind),
-        }
+        self.holder.shown_built_in(scope.song(), self.kind)
     }
 
     /// Where the generator is.
     pub fn context(&self, scope: ReadScope<'_>) -> GeneratorSettingsContext {
-        let of_the_set = GeneratorSettingsContext::new(Some(scope.song()));
-        let GeneratorAddress::BuiltIn { holder, kind } = self else { return of_the_set };
-        let track = holder.track_in(scope.song());
-        let playing = track.and_then(|track| track.hand_playing(kind));
+        let track = self.holder.track_in(scope.song());
+        let playing = track.and_then(|track| track.hand_playing(self.kind));
         GeneratorSettingsContext {
-            is_built_in: true,
-            track_type: holder.track_kind(scope.song()),
-            is_always_on: playing.is_some() && matches!(holder, GeneratorOwner::Track(_)),
+            track_type: self.holder.track_kind(scope.song()),
+            is_always_on: playing.is_some() && matches!(self.holder, GeneratorOwner::Track(_)),
             placer: playing.map(|(_, placer)| placer),
-            ..of_the_set
+            ..GeneratorSettingsContext::new(Some(scope.song()))
         }
     }
 
-    /// The facts of a setting's row where the generator stands; None where there is no such generator or row.
+    /// The facts of a setting's row where the generator is; None where there is no such generator or row.
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(scope)?;
         let row = settings.layout()?.into_setting(setting)?;
@@ -132,14 +112,6 @@ impl GeneratorAddress {
         Some(PageTab { first_rows, switch, ..PageTab::from_placed(placed, &rows) })
     }
 
-    /// The name the set holds the generator by; None for one built in.
-    pub fn name(&self) -> Option<&str> {
-        match self {
-            GeneratorAddress::Named { name, .. } => Some(name),
-            GeneratorAddress::BuiltIn { .. } => None,
-        }
-    }
-
     /// Whether the generator plays: always on where it is, else as it is written, else as its Enabled plays there.
     pub fn is_enabled(&self, scope: ReadScope<'_>) -> bool {
         if self.context(scope).is_always_on {
@@ -153,15 +125,6 @@ impl GeneratorAddress {
         in_effect == Some(PlainValue::Flag(true))
     }
 
-    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
-        match self {
-            GeneratorAddress::Named { section, name } => {
-                scope.setlist().generator(section, name).is_some()
-            }
-            GeneratorAddress::BuiltIn { holder, .. } => holder.exists(scope.song()),
-        }
-    }
-
     /// Changes the generator's settings in the set being edited, or says why they refused the change, leaving them as
     /// they were.
     pub fn change_in(
@@ -169,27 +132,14 @@ impl GeneratorAddress {
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
     ) -> Result<(), ValueError> {
-        match self {
-            GeneratorAddress::Named { section, name } => {
-                let Some(settings) = edited.setlist.generator_mut(section, name) else {
-                    return Ok(());
-                };
-                let mut changed = settings.clone();
-                change(&mut changed)?;
-                *settings = changed;
-                Ok(())
-            }
-            GeneratorAddress::BuiltIn { holder, kind } => {
-                let Some(song) = edited.song() else {
-                    return Ok(());
-                };
-                let Some(mut changed) = holder.shown_built_in(song, kind) else {
-                    return Ok(());
-                };
-                change(&mut changed)?;
-                holder.write_built_in_in(edited, kind, Some(&changed))
-            }
-        }
+        let Some(song) = edited.song() else {
+            return Ok(());
+        };
+        let Some(mut changed) = self.holder.shown_built_in(song, self.kind) else {
+            return Ok(());
+        };
+        change(&mut changed)?;
+        self.holder.write_built_in_in(edited, self.kind, Some(&changed))
     }
 }
 

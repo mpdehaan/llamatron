@@ -90,7 +90,7 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
 }
 
 /// An Accompaniment built into the player's track, as the track's Accompaniment tab sets one, walks the held chord
-/// through the chords track's chords as one listed on the clip does (3543 A).
+/// through the chords track's chords as one built into the clip does (3543 A).
 #[test]
 fn walking_bass_built_into_the_track_walks_through_the_chords_tracks_chords() {
     let style = AccompanimentStyle::WalkingBass;
@@ -99,7 +99,7 @@ fn walking_bass_built_into_the_track_walks_through_the_chords_tracks_chords() {
     let written = ClipContent::HeldChordUnderChordsTrack;
     let set = built_into_the_track_over_c_then_f(accompaniment, written, BASS_OCTAVE);
     let built_in = heard_chords(&first_clip(&set, PLAYER_TRACK));
-    assert_eq!(built_in, heard(style, written, BASS_OCTAVE), "as one listed on the clip plays");
+    assert_eq!(built_in, heard(style, written, BASS_OCTAVE), "as the clip's own plays");
 }
 
 /// A clip with no notes of its own whose Accompaniment follows the chords track plays each style over that track's

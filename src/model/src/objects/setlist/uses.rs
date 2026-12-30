@@ -15,15 +15,9 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::TrackId;
-use crate::objects::rename::step_kind;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::{self, Song};
 use crate::objects::track::{self, Track};
-
-/// Whether a section's items are generators.
-fn is_generator_section(section: &str) -> bool {
-    step_kind(section).is_some()
-}
 
 /// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
 fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
@@ -34,43 +28,29 @@ fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     }
 }
 
-/// Whether a scene names an item of a section: a scale or a groove by its own settings, or a generator it runs.
+/// Whether a scene names an item of a section: a scale or a groove by its own settings.
 fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
         SetSectionWords::GROOVES => {
             scene.own(&scene::GROOVE) == Some(GrooveChoice::from_name(name))
         }
-        _ => {
-            is_generator_section(section)
-                && scene.get(&scene::GENERATORS).iter().any(|each| each == name)
-        }
+        _ => false,
     }
 }
 
-/// Whether a track names an item of a section: a groove by its own setting, or a generator it runs.
+/// Whether a track names an item of a section: a groove by its own setting.
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
-    match section {
-        SetSectionWords::GROOVES => {
-            track.own(&track::GROOVE) == Some(GrooveChoice::from_name(name))
-        }
-        _ => {
-            is_generator_section(section)
-                && track.get(&track::GENERATORS).iter().any(|each| each == name)
-        }
-    }
+    section == SetSectionWords::GROOVES
+        && track.own(&track::GROOVE) == Some(GrooveChoice::from_name(name))
 }
 
-/// Whether a clip names an item of a section: a pattern it plays or morphs into, a track it grabs, the scale it plays
-/// in, or a generator it runs.
+/// Whether a clip names an item of a section: a pattern it plays or morphs into, or the scale it plays in.
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::PATTERNS => clip.plays_pattern(name),
         SetSectionWords::SCALES => clip.own(&clip::SCALE).as_deref() == Some(name),
-        _ => {
-            is_generator_section(section)
-                && clip.get(&clip::GENERATORS).iter().any(|each| each == name)
-        }
+        _ => false,
     }
 }
 

@@ -146,7 +146,6 @@ pub enum Command {
     ScalesMode,
     MixersMode,
     DrawsMode,
-    GeneratorsMode,
     GroovesMode,
     PreviousMode,
     NextMode,
@@ -278,7 +277,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 104] = [
+static DEFINITIONS: [(Command, CommandDefinition); 103] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -515,14 +514,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     (
         Command::DrawsMode,
         mode(PageName::DRAWS, SidebarMode::Draws, &Navigate(Mode(SidebarMode::Draws))),
-    ),
-    (
-        Command::GeneratorsMode,
-        mode(
-            PageName::GENERATORS,
-            SidebarMode::Generators,
-            &Navigate(Mode(SidebarMode::Generators)),
-        ),
     ),
     (
         Command::GroovesMode,

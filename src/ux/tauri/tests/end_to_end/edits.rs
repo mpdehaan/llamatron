@@ -10,11 +10,11 @@ use std::mem::discriminant;
 
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
-use llamatron_model::objects::generators::accompaniment::MSG_BAR_LABEL;
-use llamatron_model::objects::generators::arp::MSG_OFFSETS_LABEL;
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::accompaniment::{self, MSG_BAR_LABEL};
+use llamatron_model::objects::generators::arp::{self, MSG_OFFSETS_LABEL};
 use llamatron_model::objects::generators::timing::{
-    MSG_DRAG_STEPS_LABEL, MSG_GLIDE_STEPS_LABEL, MSG_RUSH_STEPS_LABEL, MSG_SHORTEN_STEPS_LABEL,
+    self, MSG_DRAG_STEPS_LABEL, MSG_GLIDE_STEPS_LABEL, MSG_RUSH_STEPS_LABEL,
+    MSG_SHORTEN_STEPS_LABEL,
 };
 use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::pages::own_editors::{EditedRow, OwnEditor, OWN_EDITORS};
@@ -25,15 +25,16 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{ARPEGGIO_FIELD, MATRIX_TAB, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::testing::live_pages::{
-    added_generator_name, click_tab, details, every_page_address, open_page, shown_editor,
-    window_with_every_generator,
+    click_tab, details, every_page_address, open_page, shown_editor,
 };
+use llamatron_ux::testing::test_window;
 use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{ADD, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO};
 use crate::every_page::open;
+use crate::keyboard::open_track_on;
 use crate::main_paths::DELETE;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::{UiDoorStep, UiSubwindowShown};
@@ -126,14 +127,14 @@ fn press_cell_with_second(tour: &mut UiTour, at: (u32, u32)) -> UiRowDrawn {
     tour.ask(&UiDoorStep::ClickDrawing { at, is_second: true })
 }
 
-/// The settings a named generator's page opens an editor of their own for, by the generator's kind and the field.
+/// The settings of a track's generators that have an editor of their own, by the generator's tab and the field.
 const GENERATOR_ROWS: [(&str, &str); 6] = [
-    (generators::TIMING, MSG_RUSH_STEPS_LABEL),
-    (generators::TIMING, MSG_DRAG_STEPS_LABEL),
-    (generators::TIMING, MSG_SHORTEN_STEPS_LABEL),
-    (generators::TIMING, MSG_GLIDE_STEPS_LABEL),
-    (generators::ARP, MSG_OFFSETS_LABEL),
-    (generators::ACCOMPANIMENT, MSG_BAR_LABEL),
+    (timing::MSG_TAB_LABEL, MSG_RUSH_STEPS_LABEL),
+    (timing::MSG_TAB_LABEL, MSG_DRAG_STEPS_LABEL),
+    (timing::MSG_TAB_LABEL, MSG_SHORTEN_STEPS_LABEL),
+    (timing::MSG_TAB_LABEL, MSG_GLIDE_STEPS_LABEL),
+    (arp::MSG_TAB_LABEL, MSG_OFFSETS_LABEL),
+    (accompaniment::MSG_TAB_LABEL, MSG_BAR_LABEL),
 ];
 
 fn open_item(tour: &mut UiTour, mode: SidebarMode, name: String) {
@@ -214,8 +215,8 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
         visit(tour, editor);
         walked.push(editor);
     };
-    for (kind, label) in GENERATOR_ROWS {
-        open_item(tour, SidebarMode::Generators, added_generator_name(kind));
+    for (tab, label) in GENERATOR_ROWS {
+        open_track_on(tour, TrackHalf::Track, tab);
         enter_field(tour, label);
         stop_at_row(tour);
     }
@@ -378,10 +379,9 @@ fn labels_by_kind(window: &UiWindow) -> Vec<(UiKindChanged, String)> {
     changeable_fields(window).into_iter().filter_map(labeled).collect()
 }
 
-/// The first field of each kind of control on the pages of the set with every generator, read from a window with no page
-/// drawn.
+/// The first field of each kind of control on the pages of the tests' set, read from a window with no page drawn.
 fn first_field_of_each_kind() -> BTreeMap<UiKindChanged, UiFirstField> {
-    let mut window = window_with_every_generator();
+    let mut window = test_window();
     let mut first = BTreeMap::new();
     // The set's page starts with the program's own settings, whose changes are no steps of Undo.
     let is_undone = |address: &PageAddress| !matches!(address, PageAddress::SetFile);

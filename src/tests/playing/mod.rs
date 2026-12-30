@@ -9,7 +9,6 @@ mod a_pattern_played_again;
 mod a_wandering_pattern_with_an_ending;
 mod accompaniment_guitar;
 mod accompaniment_keys_band;
-mod accompaniment_strum;
 mod arranged_length;
 #[cfg(target_os = "macos")]
 mod buffer_sizes;

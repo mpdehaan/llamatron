@@ -1,18 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's generators: its built-ins and the generators its track, its scene and the clip itself name, in the order
-//! they run, and the seed of each.
+//! A clip's generators, its own and its track's, in the order they run, and the seed of each.
 
 use std::rc::Rc;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::GeneratorKind;
-use llamatron_model::objects::generators::registry::{kind_of, GeneratorEntry};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::track::Track;
-use llamatron_model::objects::{clip, scene, track};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
 
@@ -21,8 +16,7 @@ use crate::realizer::{
     SceneRepeat, SongRealizer, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
 
-/// A step of a clip's generators: its generator's kind and its settings, a built-in's its own and a named generator's the
-/// set's.
+/// A step of a clip's generators: its generator's kind and its settings.
 pub(crate) struct GeneratorStep {
     pub(crate) kind: GeneratorKind,
     pub(crate) settings: GeneratorSettings,
@@ -41,8 +35,8 @@ fn generator_step(kind: &str, name: &str, settings: GeneratorSettings) -> Render
 }
 
 impl<'a> SongRealizer<'a> {
-    /// What a track's clip in a written-out scene runs its notes through, in order: its built-ins switched on, a clip's
-    /// standing in for its track's of the same kind, then the generators its own list, its scene and its track name.
+    /// What a track's clip in a written-out scene runs its notes through, in order: its generators switched on, a clip's
+    /// in place of its track's of the same kind.
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
     pub(crate) fn generator_steps(
@@ -72,45 +66,7 @@ impl<'a> SongRealizer<'a> {
         for (kind, settings) in clip_slot.built_ins_played(on_track) {
             steps.push(generator_step(kind, names::MSG_BUILT_IN_NAME, settings)?);
         }
-        let mut names = clip_slot.get(&clip::GENERATORS);
-        names.extend(scene.scene.get(&scene::GENERATORS));
-        names.extend(on_track.get(&track::GENERATORS));
-        for name in names {
-            steps.extend(self.named_step(&name, on_track)?);
-        }
         Ok(steps)
-    }
-
-    /// The step of a generator the set names as it plays on a track, or None where it is switched off.
-    fn named_step(&self, name: &str, on_track: &Track) -> Rendered<Option<GeneratorStep>> {
-        let Some(entry) = kind_of(self.setlist, name) else {
-            return Err(refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, &name)]));
-        };
-        match self.generator_settings(entry, name)? {
-            Some(settings) => {
-                let settings = on_track.tuned_to_instrument(entry.name, settings);
-                Ok(Some(generator_step(entry.name, name, settings)?))
-            }
-            None => Ok(None),
-        }
-    }
-
-    /// A named generator's settings, or None where it is switched off.
-    fn generator_settings(
-        &self,
-        kind: &GeneratorEntry,
-        name: &str,
-    ) -> Rendered<Option<GeneratorSettings>> {
-        let Some(settings) = self.setlist.generator(kind.section, name) else {
-            return Err(refused(
-                errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
-                &[(fill::KIND, &kind.name), (fill::NAME, &name)],
-            ));
-        };
-        if settings.is_switched_off() {
-            return Ok(None);
-        }
-        Ok(Some(settings.clone()))
     }
 
     /// The seed a generator that chooses at random takes at a place in a clip's generators, or None for an unseeded render.

@@ -1,12 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A whole set as it is stored: its settings, then its sections in the
-//! order a file writes them, each a list of named items or left out: scales, patterns, every generator kind's section in
-//! the order of the generator kinds' names, grooves, instruments, and the songs last. Each section is read in that
-//! order, so that each can name what the ones before it hold.
+//! A whole set as it is stored: its settings, then its sections in the order a file writes them, each a list of named
+//! items or left out: scales, patterns, grooves, and the songs last. Each section is read in that order, so that each
+//! can name what the ones before it contain.
 
-mod generator_order;
 mod list_actions;
 pub mod music;
 mod names;
@@ -32,22 +30,18 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, lookup_mut};
 use llamatron_strings::{errors, named};
 
-use self::generator_order::order_step;
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
     AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DEFAULT_STEP_SIZE,
-    DESCRIPTION, GENERATOR_ORDER, PROTECTED, REAL_TIME, STEP_SIZE, TITLE, VERSION,
+    DESCRIPTION, PROTECTED, REAL_TIME, STEP_SIZE, TITLE, VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::file::data::YamlError;
 use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
-use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::set_section::SetSection;
 use crate::objects::fracturing::{FracturePlan, FracturedClips, PatternCopies};
-use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
-use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::factory::is_factory_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::{SongId, TrackId};
@@ -57,7 +51,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::named_list::sort_named;
 use crate::objects::naming::is_taken;
 use crate::objects::pattern::{self, Pattern};
-use crate::objects::rename::{rename_named, step_kind, Rename};
+use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scale::NamedScale;
 use crate::objects::song::Song;
 use crate::objects::track;
@@ -70,7 +64,6 @@ use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 pub enum Item {
     Scale(NamedScale),
     Pattern(Pattern),
-    Generator(GeneratorSettings),
     Groove(Groove),
     Song(Box<Song>),
 }
@@ -80,7 +73,6 @@ impl Item {
         match self {
             Item::Scale(scale) => scale.to_data(),
             Item::Pattern(pattern) => pattern.to_data(),
-            Item::Generator(settings) => settings.to_data(),
             Item::Groove(groove) => groove.to_data(),
             Item::Song(song) => song.to_data(),
         }
@@ -90,9 +82,7 @@ impl Item {
     fn to_copy(&self) -> Item {
         match self {
             Item::Song(song) => Item::Song(Box::new(song.with_new_id())),
-            Item::Scale(_) | Item::Pattern(_) | Item::Generator(_) | Item::Groove(_) => {
-                self.clone()
-            }
+            Item::Scale(_) | Item::Pattern(_) | Item::Groove(_) => self.clone(),
         }
     }
 }
@@ -166,38 +156,12 @@ fn item_place(section: &str, name: &str) -> String {
 }
 
 /// The set's sections, in the order a file writes them.
-pub(crate) fn setlist_sections() -> Vec<&'static str> {
-    let mut sections = vec![SetSectionWords::SCALES, SetSectionWords::PATTERNS];
-    sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
-    sections.extend([SetSectionWords::GROOVES, SetSectionWords::SONGS]);
-    sections
-}
-
-/// The sections of the set's generators, in the order a file writes them.
-pub fn generator_sections() -> impl Iterator<Item = &'static str> {
-    GENERATOR_REGISTRY.iter().map(|entry| entry.section)
-}
-
-/// The set's settings read from a file's data, its Generators page's order keeping only the steps it can name.
-fn settings_read(data: &Data) -> Result<Settings, ValueError> {
-    let mut set = Setlist::of(Setlist::settings_layout().settings_of(data));
-    let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
-    set.set(&GENERATOR_ORDER, order)?;
-    Ok(set.settings)
-}
-
-/// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
-fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
-    let entries = value.and_then(Data::as_list).unwrap_or(&[]).to_vec();
-    let kept: Vec<Data> = entries
-        .into_iter()
-        .filter(|entry| match entry.as_map() {
-            Some([(Data::Text(kind), Data::Text(_))]) => GeneratorEntry::of_kind(kind).is_some(),
-            _ => false,
-        })
-        .collect();
-    (!kept.is_empty()).then_some(Data::List(kept))
-}
+pub const SETLIST_SECTIONS: [&str; 4] = [
+    SetSectionWords::SCALES,
+    SetSectionWords::PATTERNS,
+    SetSectionWords::GROOVES,
+    SetSectionWords::SONGS,
+];
 
 impl Setlist {
     /// The set a file's text holds, read.
@@ -211,18 +175,17 @@ impl Setlist {
         Setlist::read_migrated(&moved)
     }
 
-    /// A set from a file's text, and what converting an older file changed: loaded, migrated, each generator of an
-    /// unknown kind left out with its uses, then each value read as its setting takes it, one that cannot be used taking
-    /// the nearest value its setting allows or playing its default. The file itself is not changed.
+    /// A set from a file's text, and what converting an older file changed: loaded, migrated, then each value read as its
+    /// setting takes it, one that cannot be used taking the nearest value its setting allows or playing its default. The
+    /// file itself is not changed.
     pub fn read_text_with_conversion(text: &str) -> Result<ReadSet, SongFileError> {
         let (moved, conversion) = migrated(crate::file::data::loading::load(text)?);
         Ok(ReadSet { setlist: Setlist::read_migrated(&moved)?, conversion })
     }
 
-    /// A set from data a migration has brought up to date: its generators of unknown kinds left out, laid out as the
-    /// objects are, then read.
+    /// A set from data a migration has brought up to date: laid out as the objects are, then read.
     fn read_migrated(moved: &Data) -> Result<Setlist, SongFileError> {
-        let laid_out = as_object_layout(&without_unknown_kinds(moved))
+        let laid_out = as_object_layout(moved)
             .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
         Setlist::from_data(&laid_out)
     }
@@ -237,14 +200,12 @@ impl Setlist {
         if !matches!(data, Data::Map(_)) {
             return Err(SongFileError::plain(errors::ERR_NOT_A_SETLIST.to_string()));
         }
-        let sections = setlist_sections();
+        let empty = |section| NamedItems { section, items: None };
         let mut setlist = Setlist {
-            settings: settings_read(&data)
-                .map_err(|refusal| SongFileError::plain(refusal.into_message()))?,
-            sections: sections.iter().map(|section| NamedItems { section, items: None }).collect(),
+            settings: Setlist::settings_layout().settings_of(&data),
+            sections: SETLIST_SECTIONS.into_iter().map(empty).collect(),
         };
-        for place in 0..sections.len() {
-            let section = sections[place];
+        for (place, section) in SETLIST_SECTIONS.into_iter().enumerate() {
             let Some(held) = data.get(section) else {
                 continue;
             };
@@ -267,16 +228,13 @@ impl Setlist {
         Ok(setlist)
     }
 
+    /// An item of one of the set's sections, a song's read last, since it names what the others contain.
     fn read_item(&self, section: &str, data: &Data) -> Result<Item, NearestValueError> {
         Ok(match section {
             SetSectionWords::SCALES => Item::Scale(NamedScale::from_data(data)?),
             SetSectionWords::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
             SetSectionWords::GROOVES => Item::Groove(Groove::from_data(data)?),
-            SetSectionWords::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
-            other => {
-                let kind = step_kind(other).unwrap_or_default();
-                Item::Generator(GeneratorSettings::from_data(kind, data)?)
-            }
+            _ => Item::Song(Box::new(Song::from_data(data, self)?)),
         })
     }
 
@@ -310,14 +268,6 @@ impl Setlist {
     /// set holds no such pattern.
     pub fn pattern_type(&self, name: &str) -> Option<TrackType> {
         Some(self.pattern(name)?.get(&TRACK_TYPE))
-    }
-
-    /// A generator of its kind's section, by its name.
-    pub fn generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
-        match self.item(section, name)? {
-            Item::Generator(settings) => Some(settings),
-            _ => None,
-        }
     }
 
     /// A groove of the set's own, by its name; a factory groove is not one.
@@ -356,14 +306,6 @@ impl Setlist {
     pub fn named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
         match self.item_mut(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
-            _ => None,
-        }
-    }
-
-    /// A generator of its kind's section, by its name, to change.
-    pub fn generator_mut(&mut self, section: &str, name: &str) -> Option<&mut GeneratorSettings> {
-        match self.item_mut(section, name)? {
-            Item::Generator(settings) => Some(settings),
             _ => None,
         }
     }
@@ -438,7 +380,7 @@ impl Setlist {
             held.play_copies(&plan)?;
         }
         for (old, new) in plan.copies() {
-            self.copy_item(SetSectionWords::PATTERNS, old, new)?;
+            self.copy_item(SetSectionWords::PATTERNS, old, new);
         }
         Ok(plan.copies().iter().map(|(_, new)| new.clone()).collect())
     }
@@ -455,20 +397,12 @@ impl Setlist {
         }
     }
 
-    /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
-    /// Generators page's order for a generator, and every song.
+    /// Renames an item of one of the set's sections, its place the same, and every song that names it follows.
     pub fn rename_item(&mut self, section: &str, old: &str, new: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             rename_named(items, old, new);
         }
         let rename = Rename { section, old, new };
-        if let Some(kind) = rename.step_kind() {
-            self.change_order(|order| {
-                for step in order.iter_mut() {
-                    rename.follow_in_step(step, kind);
-                }
-            })?;
-        }
         for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
                 song.follow_rename(&rename)?;
@@ -477,27 +411,16 @@ impl Setlist {
         Ok(())
     }
 
-    /// Adds a copy of an item of a section at its end under a new name; a generator's copy comes straight after what it
-    /// copies in the Generators page's order, where the set keeps one.
-    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), ValueError> {
+    /// Adds a copy of an item of a section at its end under a new name.
+    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) {
         if let Some(items) = self.section_items_mut(section) {
             let copy = lookup(items, name).map(Item::to_copy);
             items.extend(copy.map(|copy| (new.to_string(), copy)));
         }
-        let Some(kind) = step_kind(section) else {
-            return Ok(());
-        };
-        self.change_order(|order| {
-            let step = |named: &str| order_step(kind, named);
-            order.retain(|each| *each != step(new));
-            if let Some(place) = order.iter().position(|each| *each == step(name)) {
-                order.insert(place + 1, step(new));
-            }
-        })
     }
 
     /// Takes an item out of a section, and, where the section's deletion takes a used item out of its uses, out of
-    /// everything of every song that uses it; a generator goes out of the Generators page's order as well.
+    /// everything of every song that uses it.
     pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
@@ -505,14 +428,11 @@ impl Setlist {
         if Setlist::deletion_of_used(section) != UsedItemDeletion::Refused {
             for item in self.items_mut(SetSectionWords::SONGS) {
                 if let Item::Song(song) = item {
-                    song.forget(section, name)?;
+                    song.forget_pattern(name)?;
                 }
             }
         }
-        let Some(kind) = step_kind(section) else {
-            return Ok(());
-        };
-        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)))
+        Ok(())
     }
 
     /// Renames a track of a song, refused where the name is empty or too long; the patterns grouped under its old name
@@ -537,16 +457,6 @@ impl Setlist {
             self.rename_pattern_group(&old, new);
         }
         Ok(())
-    }
-
-    /// Changes the steps of the Generators page's order, where the set keeps one.
-    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) -> Result<(), ValueError> {
-        self.change(&GENERATOR_ORDER, |mut order| {
-            if let Data::List(steps) = &mut order {
-                change(steps);
-            }
-            order
-        })
     }
 
     /// A section's items, to change; none for a section the file left out.
@@ -636,10 +546,6 @@ impl KnownNames for Setlist {
     fn has_groove(&self, name: &str) -> bool {
         is_factory_groove(name)
             || self.section(SetSectionWords::GROOVES).is_some_and(|items| items.has(name))
-    }
-    fn has_generator_named(&self, name: &str) -> bool {
-        generator_sections()
-            .any(|section| self.section(section).is_some_and(|items| items.has(name)))
     }
 }
 

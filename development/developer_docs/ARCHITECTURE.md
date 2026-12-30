@@ -14,8 +14,8 @@ it under `src/`, one Cargo workspace.
 
 ## Overview
 
-A set is a text file holding songs. It names patterns of notes, scales,
-generators and grooves, which every song shares, and each song names
+A set is a text file holding songs. It names patterns of notes, scales
+and grooves, which every song shares, and each song names
 tracks to play patterns on, scenes that put patterns on tracks, and settings
 such as the tempo and scale. The application edits that file and plays it. Playing reads the file into objects, plays one song's patterns into
 finished clips of notes, and arranges the clips in a grid of scenes by tracks.
@@ -36,7 +36,6 @@ erDiagram
     SET ||--|{ SONG : "holds, one or more"
     SET ||--o{ SCALE : "names"
     SET ||--o{ PATTERN : "names"
-    SET ||--o{ GENERATOR : "names, each of a kind: arpeggiator, chords, timing and the rest"
     SET ||--o{ GROOVE : "names, beside the factory ones"
     SONG ||--o{ TRACK : "has, in order"
     SONG ||--o{ SCENE : "plays, top to bottom"
@@ -48,9 +47,10 @@ erDiagram
     SCENE ||--o{ CLIP : "starts together"
     TRACK ||--o{ CLIP : "plays"
     TRACK }o--o| GROOVE : "may use instead, or none"
+    TRACK ||--o{ GENERATOR : "may run, one of each kind"
     CLIP }o--|{ PATTERN : "plays one or a list of, repeating or looping"
     CLIP }o--o| PATTERN : "may morph to"
-    CLIP }o--o{ GENERATOR : "may run, in order"
+    CLIP ||--o{ GENERATOR : "may run in place of its track's of the kind"
     CLIP }o--o| TRACK : "may grab notes from"
     PATTERN ||--|{ STEP : "has"
     STEP }o--o{ DRAWS : "takes and uses"
@@ -58,9 +58,8 @@ erDiagram
 
 A clip's degrees become notes in its scene's scale or else the song's. A
 pattern belongs to no song, so one riff can play in every song, on any track,
-through any generator. Each generator is named once in the set and usable on
-any clip. Draws are eight short lists of numbers a song's steps take from as it
-plays, shared by every track. The time signature and step size are set on the
+through any generator. Draws are eight short lists of numbers a song's steps
+take from as it plays, shared by every track. The time signature and step size are set on the
 song and can be overridden on a pattern, and the tempo on a scene. A groove is
 a row of timing amounts that moves notes off the grid: the song chooses one,
 and a scene or track can choose another or switch grooving off, the track's
@@ -247,7 +246,7 @@ speaks, a note, a chord, a scale, a time signature, none of which can change
 once made (`src/model/src/values/`). Its objects are what the file stores: the
 set (`src/model/src/objects/setlist/mod.rs`), each song with its tracks, scenes
 and clips (`src/model/src/objects/song/mod.rs`), the patterns
-(`src/model/src/objects/pattern/mod.rs`), and the named scales, generators,
+(`src/model/src/objects/pattern/mod.rs`), and the named scales,
 grooves and instruments. The set owns the shared sections and the
 songs, and a song owns its tracks, scenes and draws, so a rename in either
 updates every reference.

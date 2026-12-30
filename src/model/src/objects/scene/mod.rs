@@ -17,14 +17,14 @@ use llamatron_strings::utils::pairs::{lookup, lookup_mut, put};
 use llamatron_strings::{errors, fill, named};
 
 pub use self::settings::{
-    velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GENERATORS, GROOVE, LAUNCH_TOGETHER, NAME,
-    REPEAT, RESET_DRAWS, SCALE, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    velocity_ramps_tab, SceneContext, FADE_IN, FADE_OUT, GROOVE, LAUNCH_TOGETHER, NAME, REPEAT,
+    RESET_DRAWS, SCALE, TEMPO, TEMPO_IN, TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::SetSectionWords;
-use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
+use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{item_id, with_id, SceneId, TrackId};
-use crate::objects::rename::{step_kind, Rename};
+use crate::objects::rename::Rename;
 use crate::objects::song::{self, Song};
 use crate::schema::validation::KnownNames;
 
@@ -38,7 +38,7 @@ pub struct Scene {
 
 impl Scene {
     /// A scene of no clips read from its data in the set its names are looked up in: its id, then every setting taken by
-    /// its key, a scale, groove or generator the set lacks left out.
+    /// its key, a scale or groove the set lacks left out.
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
@@ -50,7 +50,6 @@ impl Scene {
         let mut settings = Scene::settings_layout().settings_of(data);
         leave_out_unnamed(&mut settings, &SCALE, names);
         leave_out_unnamed(&mut settings, &GROOVE, names);
-        leave_out_unnamed(&mut settings, &GENERATORS, names);
         Ok(Scene { id, settings, clip_slots: Vec::new() })
     }
 
@@ -148,7 +147,7 @@ impl Scene {
         lookup_mut(&mut self.clip_slots, &track)
     }
 
-    /// Follows a rename through the scene: its scale, its groove, its generators, and its clips.
+    /// Follows a rename through the scene: its scale, its groove, and its clips.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::SCALES) {
             rename.follow_in(self, &SCALE)?;
@@ -156,23 +155,16 @@ impl Scene {
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
         }
-        if rename.is_of_generators() {
-            rename.follow_in(self, &GENERATORS)?;
-        }
         for (_, clip) in &mut self.clip_slots {
             clip.follow_rename(rename)?;
         }
         Ok(())
     }
 
-    /// Takes an item of a section that goes out of the scene and its clips: a generator out of every list of
-    /// generators, the list left out where none is left; a pattern out of its clips, a clip left with no pattern going.
-    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
-        if step_kind(section).is_some() {
-            leave_out_listed(&mut self.settings, &GENERATORS, name)?;
-        }
+    /// Takes a pattern that goes out of the scene's clips, a clip left with no pattern going.
+    pub(crate) fn forget_pattern(&mut self, name: &str) -> Result<(), ValueError> {
         for (_, clip) in &mut self.clip_slots {
-            clip.forget(section, name)?;
+            clip.forget_pattern(name)?;
         }
         self.clip_slots.retain(|(_, clip)| clip.has_patterns());
         Ok(())

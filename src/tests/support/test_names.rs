@@ -7,14 +7,12 @@ pub const AFTER: &str = "after";
 pub const BASS: &str = "bass";
 pub const BEAT: &str = "beat";
 pub const BEFORE: &str = "before";
-pub const CLIMB: &str = "climb";
 pub const C_MAJOR: &str = "c_major";
 pub const DEMOS_FOLDER: &str = "examples";
 pub const EARLY: &str = "early";
 pub const ENV: &str = "env";
 pub const GROOVE: &str = "groove";
 pub const GUIDE: &str = "guide";
-pub const HIGH: &str = "high";
 pub const KEYS: &str = "keys";
 pub const KIT: &str = "kit";
 pub const LEAD: &str = "lead";
@@ -39,11 +37,10 @@ pub const Z: &str = "z";
 /// its own (a sound, a mixer, what is built into a clip), the name of a second pattern or track, a subgenre, which stands
 /// with its genre, and the version, which the program writes.
 pub mod unsampled {
-    pub const OF_THE_SET: [&str; 2] = ["version", "generator_order"];
+    pub const OF_THE_SET: [&str; 1] = ["version"];
     pub const OF_A_SONG: [&str; 4] = ["subgenre", "wizard", "mixers", "master"];
-    pub const OF_A_TRACK: [&str; 2] = ["chains", "built_in"];
-    pub const OF_A_SCENE: [&str; 1] = ["chains"];
-    pub const OF_A_CLIP: [&str; 5] = ["patterns", "chains", "morph_to", "grab_track", "built_in"];
+    pub const OF_A_TRACK: [&str; 1] = ["built_in"];
+    pub const OF_A_CLIP: [&str; 4] = ["patterns", "morph_to", "grab_track", "built_in"];
     // A plugin and a MIDI device are offered only from those on the computer, which no test has, and a plugin's state is
     // in the plugin's own format.
     pub const OF_AN_INSTRUMENT: [&str; 8] = [

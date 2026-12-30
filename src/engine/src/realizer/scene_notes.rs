@@ -7,9 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    FileLayout, SceneWords, SongWords, TrackWords,
-};
+use llamatron_model::file::constants::file_format::{SceneWords, SongWords, TrackWords};
 use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::setlist::Setlist;
@@ -47,25 +45,6 @@ fn remove_settings(item: &mut Data, names: &[&str]) {
     }
 }
 
-/// A song's clips without their generators, each entry its scene's id, its track's id, then the clip.
-fn remove_from_clips(song: &mut Data) {
-    let Some(Data::List(clips)) = song.get(FileLayout::CLIPS).cloned() else {
-        return;
-    };
-    let clips = clips
-        .into_iter()
-        .map(|mut entry| {
-            if let Data::List(parts) = &mut entry {
-                if let Some(clip) = parts.last_mut() {
-                    remove_settings(clip, &[SceneWords::CHAINS]);
-                }
-            }
-            entry
-        })
-        .collect();
-    song.set(FileLayout::CLIPS, Data::List(clips));
-}
-
 fn remove_processing(set: &Data) -> Data {
     let mut set = set.clone();
     if let Some(Data::Map(patterns)) = set.get(file_format::SetSectionWords::PATTERNS).cloned() {
@@ -86,20 +65,19 @@ fn remove_processing(set: &Data) -> Data {
                 let tracks = tracks
                     .into_iter()
                     .map(|mut track| {
-                        remove_settings(&mut track, &[TrackWords::CHAINS, TrackWords::GROOVE]);
+                        remove_settings(&mut track, &[TrackWords::GROOVE]);
                         track
                     })
                     .collect();
                 song.set(file_format::SetSectionWords::TRACKS, Data::List(tracks));
             }
-            remove_from_clips(&mut song);
             if let Some(Data::List(scenes)) =
                 song.get(file_format::SetSectionWords::SCENES).cloned()
             {
                 let scenes = scenes
                     .into_iter()
                     .map(|mut scene| {
-                        remove_settings(&mut scene, &[SceneWords::CHAINS, SceneWords::GROOVE]);
+                        remove_settings(&mut scene, &[SceneWords::GROOVE]);
                         scene
                     })
                     .collect();

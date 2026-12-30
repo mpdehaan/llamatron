@@ -17,8 +17,7 @@ their clips have no Chords tab.
 
 ## Applying the Generator
 
-Turn on the Chords tab of a clip or a track, or add a Chords generator to its
-Generators field.
+Turn on the Chords tab of a clip or a track.
 
 | Demo | What it shows |
 | --- | --- |

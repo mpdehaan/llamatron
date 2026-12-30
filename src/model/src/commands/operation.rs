@@ -13,7 +13,7 @@ use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::sound_resets::SoundReset;
-use crate::addresses::{GeneratorOwner, InstrumentRef, PatternRef};
+use crate::addresses::{InstrumentRef, PatternRef};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
 use crate::commands::pending_object::SharedPending;
@@ -38,7 +38,7 @@ use crate::pages::own_editors::EditedSetting;
 /// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
 /// kit's voice of a sound, counted from 1; an instrument, by its key; the set's file as the program holds it; a set file to open over it, by its
 /// path; a copy of the set to save at a path; a group of patterns by its name; the kinds of export the program
-/// offers; the track, scene or clip whose generators a page lists; the note the piano roll's cursor is on; a note
+/// offers; the note the piano roll's cursor is on; a note
 /// dragged on the piano roll; the hit a kit's grid's cursor is on; a step of a pattern with what is written to its
 /// rows; a setting edited on its own editor, or typed in a box where no page shows it; or an object a person fills in
 /// before it changes the set.
@@ -68,7 +68,6 @@ pub enum Target {
     Opening { file: SetFile, path: String },
     SavingCopy(SavedCopy),
     Exports(Vec<ExportOffer>),
-    Generators(GeneratorOwner),
     Edited(EditedSetting),
     Pending(SharedPending),
 }

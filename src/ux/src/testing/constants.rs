@@ -82,8 +82,6 @@ pub const JUMP_KEY: Key = Key::Character('j');
 pub const MANIPULATE_KEY: Key = Key::Character('m');
 /// The key that picks up a row of a clip's patterns.
 pub const MOVE_KEY: Key = Key::Character('m');
-/// The words after each kind's name that name the generator of it a walk of every page adds.
-pub const ADDED_GENERATOR: &str = "added";
 /// The names Arrange's tests rename a track and a scene to.
 pub const RENAMED_TRACK: &str = "renamed";
 pub const RENAMED_SCENE: &str = "opening";

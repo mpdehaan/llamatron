@@ -20,7 +20,6 @@ pub const ERR_NOT_PATTERN_NAMES: &str =
     "patterns must be a list of at least 1 pattern name, got {value!r}";
 pub const ERR_PATTERNS_DRUMS_AND_NOTES: &str = "patterns of different kinds cannot share a clip";
 pub const ERR_CLIP_SLOT_NO_SUCH_PATTERN: &str = "no pattern called ({name})";
-pub const ERR_NOT_GENERATOR_NAMES: &str = "expected a list of generators by name, got {value!r}";
 pub const ERR_MORPH_NEEDS_BOTH: &str = "a morph needs both morph_to and morph_style";
 pub const ERR_MORPH_TOO_FEW_REPEATS: &str = "a morph needs a repeat of {lowest} or more";
 pub const ERR_BAD_MORPH_STYLE: &str = "morph_style must be one of: {choices}, got {value!r}";
@@ -30,11 +29,6 @@ pub const ERR_BAD_LIVE_RESPONSIVENESS: &str =
 pub const ERR_EXPECTED_ITEMS: &str = "expected a list, each item with a name, got {value!r}";
 pub const ERR_ITEM_NEEDS_NAME: &str = "each item needs a name, got {value!r}";
 pub const ERR_NAMED_TWICE: &str = "two items are called ({name})";
-pub const ERR_NO_SUCH_KIND: &str =
-    "generator ({name}): kind must be one of: {kinds}, got {value!r}";
-pub const ERR_NO_GENERATOR_CALLED: &str = "no generator called ({name})";
-pub const ERR_EXPECTED_NAMES: &str =
-    "expected a list of generators, each as {{ name: x }}, got {value!r}";
 pub const ERR_AT: &str = "{where}: {problem}";
 pub const ERR_BAD_WRITTEN_LENGTH: &str =
     "expected an integer or a fraction such as 1/8, got {value!r}";

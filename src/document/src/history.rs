@@ -6,9 +6,7 @@
 
 use std::collections::VecDeque;
 
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{Setlist, SETLIST_SECTIONS};
 
 pub(crate) const HISTORY_DEPTH: usize = 100;
 
@@ -35,18 +33,6 @@ pub struct History<T> {
     redo: Vec<T>,
     gesture: Option<Gesture<T>>,
 }
-
-const SETLIST_SECTIONS: [&str; 9] = [
-    file_format::SetSectionWords::SCALES,
-    file_format::SetSectionWords::PATTERNS,
-    generators::ARPS,
-    generators::CHORDS,
-    generators::ACCOMPANIMENTS,
-    generators::PHRASINGS,
-    generators::TIMINGS,
-    file_format::SetSectionWords::GROOVES,
-    file_format::SetSectionWords::SONGS,
-];
 
 impl<T> History<T> {
     /// The history of a thing as it is now, with no step yet.

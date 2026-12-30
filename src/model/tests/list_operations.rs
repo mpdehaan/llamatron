@@ -3,21 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The operations on Arrange's scenes, tracks and cells and on the lists' items, applied as a front end runs them: Insert
 //! scene, Solo, a pattern dropped on a cell, a scene or a track dragged onto another, Add on the Scales and Grooves
-//! lists, Copy, Delete on a pattern, `Bksp` on a clip's Patterns and on More Generators, and a pattern dropped on and a
-//! row moved along a clip's Patterns; each outcome and each refusal.
+//! lists, Copy, Delete on a pattern, `Bksp` on a clip's Patterns, and a pattern dropped on and a row moved along a clip's
+//! Patterns; each outcome and each refusal.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE, MOVE};
-use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::addresses::{GeneratorOwner, SceneRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Status};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -46,7 +41,7 @@ use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MS
 use llamatron_strings::{fill, named};
 
 use crate::operations::{
-    apply, first_prompt, listed_pattern, one_song_set, GLOBAL, RIFF, SECOND_RIFF, SONG,
+    apply, first_prompt, listed_pattern, one_song_set, RIFF, SECOND_RIFF, SONG,
 };
 
 /// A third pattern a clip's Patterns takes.
@@ -223,7 +218,7 @@ fn add_on_the_scales_and_grooves_lists_adds_one_named_as_new_and_opens_its_row()
     ];
     for (operation, section, word) in lists {
         for _ in 0..ADDED_EACH {
-            let expected = new_name(word, &set.names_taken(section));
+            let expected = new_name(word, &set.names_of(section));
             let focus = focus_after(&mut set, operation, Target::Song, Vec::new());
             assert_eq!(focus, Some(FocusAfter::NewRow(expected.clone())));
             assert!(set.item(section, &expected).is_some(), "{expected} added");
@@ -380,25 +375,6 @@ fn a_row_of_a_clips_patterns_moved_down_or_up_takes_the_place_answered() {
 }
 
 #[test]
-fn bksp_on_more_generators_takes_the_generator_of_the_row_out_of_the_list() {
-    let mut set = one_song_set().expect("a set of one song");
-    let arp = vec![Answer::Word(generators::ARP)];
-    let Some(FocusAfter::NewRow(name)) = focus_after(&mut set, &ADD_GENERATOR, Target::Song, arp)
-    else {
-        panic!("the arp's row");
-    };
-    let holder = GeneratorOwner::Scene(SceneRef { index: FIRST_PLACE });
-    let list = Target::Generators(holder.clone());
-    let listed = vec![Answer::Name(name.clone())];
-    apply(&mut set, &LIST_GENERATOR, list.clone(), listed).expect("the arp listed");
-    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
-    assert_eq!(holder.listed(scope), [name]);
-    apply(&mut set, &UNLIST_GENERATOR, first_row(list), Vec::new()).expect("the arp taken out");
-    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
-    assert!(holder.listed(scope).is_empty());
-}
-
-#[test]
 fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
     let mut set = one_song_set().expect("a set of one song");
     let before = set.clone();
@@ -411,7 +387,6 @@ fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
         &REMOVE_CLIP_PATTERN,
         &INSERT_CLIP_PATTERN,
         &MOVE_CLIP_PATTERN,
-        &UNLIST_GENERATOR,
     ];
     for operation in operations {
         let outcome = apply(&mut set, operation, Target::Group(String::new()), Vec::new());

@@ -39,26 +39,10 @@ impl PageAddress {
         PageAddress::Item { mode: SidebarMode::Patterns, name: name.to_string() }
     }
 
-    /// What a track's Track page, a scene's or a clip's page lists generators for; none for any other page, or where
-    /// the song has no such scene.
-    pub fn generator_owner(&self, song: &Song) -> Option<GeneratorOwner> {
-        match *self {
-            PageAddress::Track { track, half: TrackHalf::Track } => {
-                Some(GeneratorOwner::Track(TrackRef { id: track }))
-            }
-            PageAddress::Scene { scene } => {
-                Some(GeneratorOwner::Scene(SceneRef { index: song.scene_index(scene)? }))
-            }
-            PageAddress::Clip { track, scene } => {
-                Some(GeneratorOwner::Clip(ClipRef { scene: song.scene_index(scene)?, track }))
-            }
-            _ => None,
-        }
-    }
-
-    /// The object the page shows; none for Arrange and the stress table, which show no one object, and where the set
-    /// has no generator of the page's name or the song no such mixer or scene.
+    /// The object the page shows; none for Arrange and the stress table, which show no one object, and where the song has
+    /// no such mixer or scene.
     pub fn page_object(&self, scope: ReadScope<'_>) -> Option<PageObject> {
+        let scene_index = |scene| scope.song().scene_index(scene);
         let item = |mode: &SidebarMode, name: &str| {
             let name = name.to_string();
             Some(match mode {
@@ -67,7 +51,6 @@ impl PageAddress {
                 SidebarMode::Draws => PageObject::Draw(DrawRef { name }),
                 SidebarMode::Grooves => PageObject::Groove(GrooveRef { name }),
                 SidebarMode::Mixers => return PageObject::mixer(&name),
-                SidebarMode::Generators => return PageObject::generator(scope, &name),
             })
         };
         match self {
@@ -76,8 +59,12 @@ impl PageAddress {
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
             &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
-            PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
-                self.generator_owner(scope.song()).map(PageObject::Holder)
+            &PageAddress::Scene { scene } => {
+                Some(PageObject::Scene(SceneRef { index: scene_index(scene)? }))
+            }
+            &PageAddress::Clip { track, scene } => {
+                let clip = ClipRef { scene: scene_index(scene)?, track };
+                Some(PageObject::Holder(GeneratorOwner::Clip(clip)))
             }
         }
     }
@@ -155,7 +142,7 @@ impl PageAddress {
     /// id through a rename.
     pub fn follow_renames(&mut self, renames: &Renames) {
         if let PageAddress::Item { mode, name } = self {
-            if let Some(section) = mode.list().section() {
+            if let Some(section) = mode.list().section {
                 renames.follow(name, section);
             }
         }

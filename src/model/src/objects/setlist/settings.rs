@@ -23,12 +23,12 @@ use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::tabs;
 use crate::file::constants::file_format::SetlistWords;
-use crate::kinds::checked::{CheckedDataKind, CheckedKind};
+use crate::kinds::checked::CheckedKind;
 use crate::kinds::octave::octave;
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
-use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note;
 
 /// The step size a set plays where it chooses none.
@@ -83,12 +83,6 @@ pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::n
 pub static REAL_TIME: Setting<FlagKind> =
     Setting::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
         .error_text(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
-/// The Generators page's order, each step a generator's kind and its name, kept as its data.
-pub static GENERATOR_ORDER: Setting<CheckedDataKind> = Setting::optional(
-    SetlistWords::GENERATOR_ORDER,
-    labels::MSG_GENERATOR_ORDER_LABEL,
-    CheckedDataKind::by(accept_anything),
-);
 /// The groups of patterns no pattern stands in, by name, each made by Add Group; a group a pattern stands in is known
 /// by its patterns, so it is not listed.
 pub(crate) static EMPTY_PATTERN_GROUPS: Setting<TextLinesKind> = Setting::optional(
@@ -143,7 +137,6 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
             ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
-            ObjectSetting::of(&GENERATOR_ORDER),
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
         ];

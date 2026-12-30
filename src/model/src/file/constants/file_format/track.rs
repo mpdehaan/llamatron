@@ -15,7 +15,6 @@ impl TrackWords {
     pub const INSTRUMENT: &'static str = "instrument";
     pub const ACCENT: &'static str = "accent";
     pub const VELOCITY: &'static str = "velocity";
-    pub const CHAINS: &'static str = "chains";
     pub const BUILT_IN: &'static str = "built_in";
 }
 

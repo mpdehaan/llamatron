@@ -4,8 +4,6 @@
 //! The lists' edits, walked over every sidebar mode on a set built by code: each edit by its key, its result read from
 //! the set through the session, then undone and redone as one step of the history.
 
-use std::path::Path;
-
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
@@ -14,8 +12,6 @@ use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::groove::factory::is_factory_groove;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::GROUP;
@@ -26,16 +22,13 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION,
+    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION,
 };
 use llamatron_strings::text::marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN;
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
-use crate::testing::constants::{
-    ADDED_GENERATOR, ADD_KEY, COPY_ITEM_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
-};
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{
     box_input, click_button, click_sidebar_row, item_names, key_stroke, press_keys,
     UiDescriptionReader,
@@ -102,11 +95,9 @@ fn is_refused_in_dialog(document: &Document, item: ListedItem, is_playing: bool)
     matches!(DELETE.dialog(document.scope(), &request), Err(Refused { title: Some(_), .. }))
 }
 
-/// The section of a row the list shows in the mode shown.
-fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
-    shown_mode(window.session.navigation.sidebar())
-        .list()
-        .row_section(window.session.document.scope(), name)
+/// The section of the set that the mode shown lists.
+fn shown_section(window: &UiWindow) -> Option<&'static str> {
+    shown_mode(window.session.navigation.sidebar()).list().section
 }
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
@@ -143,7 +134,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
 fn walk_one_mode(window: &mut UiWindow, mode: SidebarMode) -> bool {
     let shown_before = shown_names(window);
     let added = add_by_the_foots_button(window, mode);
-    let section = section_of(window, &added).expect("the item added is the set's");
+    let section = shown_section(window).expect("the item added is the set's");
     rename(window, &added, shown_before.first().map(String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
     let before = setlist(window);
@@ -167,8 +158,7 @@ fn walk_one_mode(window: &mut UiWindow, mode: SidebarMode) -> bool {
     refuse_deleting_a_used_item(window, mode)
 }
 
-/// The foot's Add pressed adds an item, a pattern's name asked and a generator's kind chosen, each the first offered;
-/// the item's name.
+/// The foot's Add pressed adds an item, a pattern's name asked and the first offered taken; the item's name.
 fn add_by_the_foots_button(window: &mut UiWindow, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
@@ -229,15 +219,13 @@ fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
 fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool {
     let document = &window.session.document;
     let is_playing = window.session.playback.transport().is_playing();
+    let section = shown_section(window).expect("the mode lists the set's items");
     let used = shown_names(window).into_iter().find(|name| {
-        let section = section_of(window, name);
-        section.is_some_and(|section| {
-            let item = ListedItem::Named { section, name: name.clone() };
-            let offered = document.setlist().actions_on(section, name);
-            !uses_of(document.setlist(), section, name).is_empty()
-                && is_refused_in_dialog(document, item, is_playing)
-                && offered.contains(&ListActionKind::Delete)
-        })
+        let item = ListedItem::Named { section, name: name.clone() };
+        let offered = document.setlist().actions_on(section, name);
+        !uses_of(document.setlist(), section, name).is_empty()
+            && is_refused_in_dialog(document, item, is_playing)
+            && offered.contains(&ListActionKind::Delete)
     });
     let Some(used) = used else {
         return false;
@@ -570,68 +558,35 @@ fn the_songs_page_deletes_its_song_by_its_own_delete() {
     assert_one_step(&mut window, &before, "deleting the song from its page");
 }
 
-/// A generator's page renames the generator by its Name field, as a scale's page does: ENTER opens the box holding its
-/// name, and the name typed there renames it.
-#[test]
-fn a_generators_name_field_renames_it() {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let name = format!("{} {ADDED_GENERATOR}", generators::ARP);
-    let section = GeneratorEntry::of_kind(generators::ARP).expect("the Arp is registered").section;
-    assert!(window.open(PageAddress::Item { mode: SidebarMode::Generators, name }));
-    let mut reader = UiDescriptionReader::of(window);
-    reader.read();
-    assert!(reader.move_to(MSG_NAME_LABEL), "the cursor reaches Name");
-    reader.press(Key::Enter);
-    assert!(reader.type_in_box(RENAMED), "ENTER opens the name's box");
-    reader.press(Key::Enter);
-    let names = reader.window().session.document.setlist().names_of(section);
-    assert!(names.iter().any(|each| each == RENAMED), "the generator is renamed: {names:?}");
-}
-
-/// Every page opened from a sidebar mode, one of each kind of item, stands a Copy button under it exactly where the
-/// list copies its item, a mixer's never; the button and C on the page each copy the item as the list's Copy does,
-/// one undo step, the page staying and the sidebar's cursor going to the copy (3254, 3259).
+/// The page of each sidebar mode's first row has a Copy button under it exactly where the list copies its item, a
+/// mixer's never; the button and C on the page each copy the item as the list's Copy does, one undo step, the page
+/// staying and the sidebar's cursor going to the copy (3254, 3259).
 #[test]
 fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_does() {
-    let document = fixtures::wizard_song();
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let (mut copied, mut walked) = (Vec::new(), Vec::new());
+    let mut window = wizard_window();
+    let mut copied = Vec::new();
     for mode in SidebarMode::ALL {
         show_mode(&mut window, mode);
-        let mut kinds = Vec::new();
-        for name in shown_names(&window) {
-            let section = section_of(&window, &name);
-            if kinds.contains(&section) {
-                continue;
-            }
-            kinds.push(section);
-            click_sidebar_row(&mut window, &name);
-            press_keys(&mut window, &[Key::Enter]);
-            let address = window.page_address().clone();
-            assert_ne!(address, PageAddress::Arrange, "ENTER on {name} opens its page");
-            walked.push(mode);
-            let has_button = page_buttons(&mut window).contains(&Command::Copy);
-            let scope = window.session.document.scope();
-            let copies = section.is_some_and(|section| {
-                let item = ListedItem::Named { section, name: name.clone() };
-                item.actions(scope).contains(&ListActionKind::Copy)
-            });
-            assert_eq!(has_button, copies, "{address:?}");
-            if copies {
-                copy_from_the_page(&mut window, &address);
-                copied.push(mode);
-            }
-            window.show_arrange();
-            show_mode(&mut window, mode);
+        let name = shown_names(&window).first().cloned().expect("the mode lists a row");
+        click_sidebar_row(&mut window, &name);
+        press_keys(&mut window, &[Key::Enter]);
+        let address = window.page_address().clone();
+        assert_ne!(address, PageAddress::Arrange, "ENTER on {name} opens its page");
+        let has_button = page_buttons(&mut window).contains(&Command::Copy);
+        let scope = window.session.document.scope();
+        let copies = shown_section(&window).is_some_and(|section| {
+            let item = ListedItem::Named { section, name: name.clone() };
+            item.actions(scope).contains(&ListActionKind::Copy)
+        });
+        assert_eq!(has_button, copies, "{address:?}");
+        if copies {
+            copy_from_the_page(&mut window, &address);
+            copied.push(mode);
         }
+        window.show_arrange();
     }
-    let is_mixer_walked = walked.contains(&SidebarMode::Mixers);
-    assert!(is_mixer_walked, "the walk opens a mixer's page");
     assert!(!copied.contains(&SidebarMode::Mixers), "a mixer's page has no Copy button");
-    let copying =
-        [SidebarMode::Patterns, SidebarMode::Scales, SidebarMode::Generators, SidebarMode::Grooves];
-    for mode in copying {
+    for mode in [SidebarMode::Patterns, SidebarMode::Scales, SidebarMode::Grooves] {
         assert!(copied.contains(&mode), "{mode:?}'s pages copy");
     }
 }

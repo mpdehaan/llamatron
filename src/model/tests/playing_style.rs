@@ -82,12 +82,12 @@ impl StyledTrack {
     /// The rows of the Accompaniment built into the track, and of the one built into its clip.
     fn on_track(&self) -> SharedRows {
         let holder = GeneratorOwner::Track(self.shown.track);
-        GeneratorAddress::BuiltIn { holder, kind: ACCOMPANIMENT }.shared()
+        GeneratorAddress { holder, kind: ACCOMPANIMENT }.shared()
     }
 
     fn on_clip(&self) -> SharedRows {
         let holder = GeneratorOwner::Clip(self.clip);
-        GeneratorAddress::BuiltIn { holder, kind: ACCOMPANIMENT }.shared()
+        GeneratorAddress { holder, kind: ACCOMPANIMENT }.shared()
     }
 
     /// The Tuning of the track's Guitar: its rows and its place among them.

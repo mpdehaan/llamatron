@@ -13,8 +13,6 @@ use llamatron_model::commands::operation::Target;
 use llamatron_model::commands::outcome::FocusAfter;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::fracturing::FracturedClips;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
@@ -36,11 +34,9 @@ use crate::operations::{apply, first_prompt, one_song_set, RIFF, SONG};
 const FIRST_RIFF_COPY: &str = "main riff-2";
 const SECOND_RIFF_COPY: &str = "main riff-3";
 const THIRD_RIFF_COPY: &str = "main riff-4";
-/// The first scale and generator Add makes, and their copies.
+/// The first scale Add makes, and its copy.
 const SCALE: &str = "scale-1";
 const SCALE_COPY: &str = "scale-2";
-const ARP: &str = "arpeggiator-1";
-const ARP_COPY: &str = "arpeggiator-2";
 /// A factory groove whose name ends in its swing, and its copies.
 const SWING: &str = "8th swing 58";
 const SWING_COPY: &str = "8th swing 58 (2)";
@@ -98,14 +94,11 @@ fn a_patterns_copy_takes_a_hyphen_and_the_next_free_number_from_2() {
 }
 
 #[test]
-fn a_scales_and_a_generators_copy_count_up_the_number_after_the_hyphen() {
+fn a_scales_copy_counts_up_the_number_after_the_hyphen() {
     let mut set = one_song_set().expect("a set of one song");
     focus_after(&mut set, &ADD_SCALE, Target::Song, Vec::new()).expect("a scale added");
-    let arp = vec![Answer::Word(generators::ARP)];
-    focus_after(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
     let scale = copied(&mut set, SetSectionWords::SCALES, SCALE);
     assert_eq!(scale.as_deref(), Some(SCALE_COPY));
-    assert_eq!(copied(&mut set, generators::ARPS, ARP).as_deref(), Some(ARP_COPY));
 }
 
 #[test]

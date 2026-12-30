@@ -17,18 +17,16 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
-pub use self::settings::{
-    TrackContext, ACCENT, BUILT_IN, CC, GENERATORS, GROOVE, MUTE, NAME, SOLO, VELOCITY,
-};
+pub use self::settings::{TrackContext, ACCENT, BUILT_IN, CC, GROOVE, MUTE, NAME, SOLO, VELOCITY};
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
-use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
+use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::{item_id, with_id, TrackId};
 use crate::objects::instrument::Instrument;
-use crate::objects::rename::{step_kind, Rename};
+use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
@@ -43,7 +41,7 @@ pub struct Track {
 
 impl Track {
     /// A track read from its data in the set its names are looked up in: its id, every setting taken by its
-    /// declaration, a groove or generator the set lacks left out; then its instrument, its sound fitted to the track's
+    /// declaration, a groove the set lacks left out; then its instrument, its sound fitted to the track's
     /// type.
     pub(crate) fn from_data(
         data: &Data,
@@ -63,7 +61,6 @@ impl Track {
         let known = built_ins_passed_over(data, TrackWords::BUILT_IN);
         let mut settings = Track::settings_layout().settings_of(&known);
         leave_out_unnamed(&mut settings, &GROOVE, names);
-        leave_out_unnamed(&mut settings, &GENERATORS, names);
         let mut track = Track { id, settings, instrument };
         track.instrument.fit_sound(track.get(&TRACK_TYPE));
         Ok(track)
@@ -175,14 +172,6 @@ impl Track {
         self.set(&BUILT_IN, changed)
     }
 
-    /// Takes an item of a section that goes out of the track: a generator out of its generators.
-    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
-        match step_kind(section) {
-            Some(_) => leave_out_listed(&mut self.settings, &GENERATORS, name),
-            None => Ok(()),
-        }
-    }
-
     /// Gives the track an instrument of its own, as when the track it played through goes, its sound fitted to the
     /// track's type.
     pub(crate) fn set_instrument(&mut self, instrument: Instrument) {
@@ -190,13 +179,10 @@ impl Track {
         self.instrument.fit_sound(self.get(&TRACK_TYPE));
     }
 
-    /// Follows a rename through the track: its groove and its generators.
+    /// Follows a rename through the track: its groove.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
-        }
-        if rename.is_of_generators() {
-            rename.follow_in(self, &GENERATORS)?;
         }
         Ok(())
     }

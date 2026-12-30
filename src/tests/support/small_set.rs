@@ -15,7 +15,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::ClipContext;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
+use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::InstrumentContext;
 use llamatron_model::objects::pattern::PatternContext;
@@ -41,11 +41,10 @@ const A_QUARTER: &str = "1/4";
 const A_NUMBER: PlainValue = PlainValue::Whole(100);
 /// The settings no single value the small set could hold stands for, by where each is written. Each is tested with its
 /// own feature.
-const WITHOUT_ONE_VALUE: [(SettingLevel, &[&str]); 8] = [
+const WITHOUT_ONE_VALUE: [(SettingLevel, &[&str]); 7] = [
     (SettingLevel::Set, &unsampled::OF_THE_SET),
     (SettingLevel::Song, &unsampled::OF_A_SONG),
     (SettingLevel::Track, &unsampled::OF_A_TRACK),
-    (SettingLevel::Scene, &unsampled::OF_A_SCENE),
     (SettingLevel::Clip, &unsampled::OF_A_CLIP),
     (SettingLevel::Instrument, &unsampled::OF_AN_INSTRUMENT),
     (SettingLevel::Generator(generators::ACCOMPANIMENT), &unsampled::OF_AN_ACCOMPANIMENT),
@@ -76,10 +75,11 @@ struct PlacedSettings<'v> {
 }
 
 impl PlacedSettings<'_> {
-    /// An object's settings as its file writes them, with the settings written among them where the object is their
-    /// place.
+    /// An object's settings as its file writes them, with the settings written among them, each in place of the
+    /// object's own of its key, where the object is their place.
     fn in_part(&self, mut pairs: Vec<(&'static str, Data)>, part: SettingLevel) -> Data {
         if self.place == part {
+            pairs.retain(|(key, _)| self.settings.iter().all(|(written, _)| written != key));
             pairs.extend(self.settings.iter().cloned());
         }
         Data::map_of(pairs)
@@ -94,15 +94,11 @@ pub fn set_with(place: SettingLevel, name: &'static str, value: &Data) -> Data {
 /// The small set as its file lays it out, with settings written at a place.
 pub fn set_with_all(place: SettingLevel, settings: &[(&'static str, Data)]) -> Data {
     let written = PlacedSettings { place, settings };
-    let mut set = vec![
+    let set = vec![
         (file_format::SetSectionWords::SCALES, Data::List(vec![a_major_scale()])),
         (file_format::SetSectionWords::PATTERNS, Data::List(vec![the_pattern(&written)])),
+        (file_format::SetSectionWords::SONGS, Data::List(vec![the_song(&written)])),
     ];
-    if let SettingLevel::Generator(kind) = place {
-        let generator = written.in_part(the_generator(kind), place);
-        set.push((file_format::FileLayout::GENERATORS, Data::List(vec![generator])));
-    }
-    set.push((file_format::SetSectionWords::SONGS, Data::List(vec![the_song(&written)])));
     written.in_part(set, SettingLevel::Set)
 }
 
@@ -124,14 +120,6 @@ fn the_pattern(written: &PlacedSettings<'_>) -> Data {
         (file_format::PatternRowWords::DEGREE, degrees),
     ];
     written.in_part(pairs, SettingLevel::Pattern)
-}
-
-/// A generator of a kind, by its name.
-fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
-    vec![
-        (file_format::FileLayout::NAME, Data::text(test_names::TRIED)),
-        (file_format::FileLayout::KIND, Data::text(kind)),
-    ]
 }
 
 /// The set's one song: its track, its scene, and the clip the track plays in the scene, each listed by the scene's
@@ -168,14 +156,14 @@ fn the_scene(written: &PlacedSettings<'_>) -> Data {
     written.in_part(pairs, SettingLevel::Scene)
 }
 
-/// The clip, playing the pattern, and running the generator where the setting is a generator's.
+/// The clip, playing the pattern, and through the generator, switched on, where the setting is a generator's.
 fn the_clip(written: &PlacedSettings<'_>) -> Data {
     let patterns = Data::List(vec![Data::text(test_names::TUNE)]);
     let mut pairs = vec![(file_format::ClipSlotWords::PATTERNS, patterns)];
-    if let SettingLevel::Generator(_) = written.place {
-        let named =
-            Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(test_names::TRIED))]);
-        pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
+    if let SettingLevel::Generator(kind) = written.place {
+        let switched_on = vec![(ENABLED.name(), Data::Bool(true))];
+        let generator = written.in_part(switched_on, written.place);
+        pairs.push((file_format::ClipSlotWords::BUILT_IN, Data::map_of(vec![(kind, generator)])));
     }
     written.in_part(pairs, SettingLevel::Clip)
 }

@@ -5,8 +5,8 @@ one.
 
 ## Applying the Generator
 
-Turn on the Timing tab of a clip or a track, or add a Timing generator to its
-Generators field. Then turn on steps in one or more of its rows.
+Turn on the Timing tab of a clip or a track. Then turn on steps in one or more
+of its rows.
 
 Open `examples/learning/12_acid_glide.yml` to hear slides and short notes in
 rows of 5, 7 and 3 steps.

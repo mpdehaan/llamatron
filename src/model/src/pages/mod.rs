@@ -52,26 +52,23 @@ use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::artwork::{Artwork, PageArtwork};
 use crate::pages::page::{OwnTab, Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageListKind, PageRow, PageTab};
+use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
 use crate::pages::sound_tabs::part_tabs;
 
-/// A track's Track page: its name above its own tabs, then the generators built into it, then the generators it lists,
-/// in five groups of tabs.
+/// A track's Track page: its name above its own tabs, then the generators built into it, in four groups of tabs.
 pub static TRACK_PAGE: Page = Page::new(
     Some(&page_kind::TRACK),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
         TabSource::Generators,
-        TabSource::List(LISTED_GENERATORS),
     ])
     .with_groups(&[
         &[tabs::TRACK_SETTINGS],
         &[tabs::CC_LANES],
         &[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT],
         &[tabs::TIMING, tabs::PHRASING],
-        &[tabs::MORE_GENERATORS],
     ]),
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
@@ -86,19 +83,16 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
-/// A scene's: its name above its own tabs, then the generators it lists.
+/// A scene's: its name above its own tabs.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
     PageHead::Name,
-    PageTabs::new(&[
-        TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
-        TabSource::List(LISTED_GENERATORS),
-    ]),
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)]),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
 /// A clip's: its own tabs with its name at the top of the first, its Settings, whose first column is the patterns it
-/// plays, the generators built into it, then the generators it lists.
+/// plays, then the generators built into it.
 pub static CLIP_PAGE: Page = Page::new(
     Some(&page_kind::CLIP),
     PageHead::Nothing,
@@ -106,17 +100,8 @@ pub static CLIP_PAGE: Page = Page::new(
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
         TabSource::List(CLIP_PATTERNS),
         TabSource::Generators,
-        TabSource::List(LISTED_GENERATORS),
     ]),
     Some(PageArtwork::new(Artwork::Paperclip, PageName::CLIP)),
-);
-
-/// A generator's, which its row of the sidebar's Generators opens: its name above its tab.
-pub static GENERATOR_PAGE: Page = Page::new(
-    Some(&page_kind::GENERATOR),
-    PageHead::Name,
-    PageTabs::new(&[TabSource::Generators]),
-    Some(PageArtwork::new(Artwork::Tree, PageName::GENERATOR)),
 );
 
 /// A scale's, which its row of the sidebar's Scales opens: its name above its settings.
@@ -184,36 +169,9 @@ pub static SET_PAGE: Page = Page::new(
 /// The current song's picture, which its tabs carry wherever they stand.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
-/// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.
-const LISTED_GENERATORS: TabList = TabList {
-    name: tabs::MORE_GENERATORS,
-    kind: PageListKind::Generators,
-    heading: labels::MSG_GENERATORS_FIELD_LABEL,
-    rows: listed_generators,
-    can_add: has_generator_to_list,
-    is_scrolled: false,
-};
-
 /// The first column of a clip's Settings tab: the patterns it plays, in its list's order.
-const CLIP_PATTERNS: TabList = TabList {
-    name: tabs::SETTINGS,
-    kind: PageListKind::ClipPatterns,
-    heading: labels::MSG_PATTERNS_LABEL,
-    rows: clip_patterns,
-    can_add: |_, _| true,
-    is_scrolled: true,
-};
-
-/// The generators a track, a scene or a clip lists, each by its kind and name; none for another object.
-fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
-    let PageObject::Holder(holder) = object else { return Vec::new() };
-    holder.listed_rows(scope)
-}
-
-/// Whether the set has a generator that a track, a scene or a clip may list; false for another object.
-fn has_generator_to_list(object: &PageObject, scope: ReadScope<'_>) -> bool {
-    matches!(object, PageObject::Holder(holder) if holder.has_offered(scope))
-}
+const CLIP_PATTERNS: TabList =
+    TabList { name: tabs::SETTINGS, heading: labels::MSG_PATTERNS_LABEL, rows: clip_patterns };
 
 /// The tabs a pattern is drawn on, before its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
 /// melodic one and a drum voice's (3895 A); none for another object.

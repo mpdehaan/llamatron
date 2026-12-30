@@ -1,17 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages a set holds drawn from it, for the walks of every page: where each is, a set with a named generator of
-//! every kind, and every side and tab of a page clicked as a person clicks it.
+//! The pages of a set drawn from it, for the walks of every page: where each is, a clip's generators, and every side and
+//! tab of a page clicked as a person clicks it.
 
 use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_document::testing::fixtures::with_fixed_random;
+use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
+use llamatron_model::addresses::generator_address::GeneratorAddress;
+use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::pages::lists::ListedRow;
 use llamatron_model::pages::own_editors::OwnEditor;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -23,7 +25,7 @@ use llamatron_strings::labels::PageName;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
+use crate::testing::constants::{TEST_SCENE, TEST_SET, TEST_TRACK};
 use crate::testing::{click_on, test_window, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
@@ -37,8 +39,7 @@ pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 }
 
 /// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument
-/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's, each named generator's and each
-/// pattern's.
+/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's and each pattern's.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
@@ -63,8 +64,6 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let mixers = SidebarMode::Mixers.rows(document.scope()).rows;
     let mixer = |row: ListedRow| PageAddress::Item { mode: SidebarMode::Mixers, name: row.name };
     addresses.extend(mixers.into_iter().map(mixer));
-    let generator = |(name, _)| PageAddress::Item { mode: SidebarMode::Generators, name };
-    addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
     addresses.extend(patterns.iter().map(|name| PageAddress::pattern(name)));
     addresses
@@ -123,21 +122,10 @@ pub fn open_first_mixer(reader: &mut UiDescriptionReader) {
     assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
 }
 
-/// The tests' set with a named generator of every kind added, what it draws at random the same in every run.
+/// The address of every page of the tests' set.
 #[expect(clippy::expect_used, reason = "the tests' set opens")]
-fn test_set_with_every_generator() -> Document {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    with_fixed_random(with_every_generator(document))
-}
-
-/// The window as it starts on the tests' set with a named generator of every kind added, on Arrange.
-pub fn window_with_every_generator() -> UiWindow {
-    UiWindow::new(SetSession::new(test_set_with_every_generator()))
-}
-
-/// The address of every page of that set.
 pub fn every_page_address() -> Vec<PageAddress> {
-    live_addresses(&test_set_with_every_generator())
+    live_addresses(&Document::open(Path::new(TEST_SET)).expect("the tests' set opens"))
 }
 
 /// The editor of the setting the page shown edits as a row of its own; none for any other page.
@@ -153,34 +141,31 @@ pub fn open_page(window: &mut UiWindow, address: &PageAddress) {
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
 }
 
-/// The name of the generator of a kind that a set with a generator of every kind has added.
-pub fn added_generator_name(kind: &str) -> String {
-    format!("{kind} {ADDED_GENERATOR}")
+/// The generator of a kind of the clip on the tests' track in the tests' scene, in the tests' set.
+#[expect(clippy::expect_used, reason = "the tests' set has the track and the scene")]
+pub fn test_clip_generator(document: &Document, kind: &'static str) -> GeneratorAddress {
+    let song = document.song();
+    let track = track_named(song, TEST_TRACK).expect("the tests' track");
+    let scene = scene_named(song, TEST_SCENE).and_then(|scene| song.scene_index(scene));
+    let scene = scene.expect("the tests' scene");
+    GeneratorAddress { holder: GeneratorOwner::Clip(ClipRef { scene, track }), kind }
 }
 
-/// A reader of the window on the tests' set with a generator of every kind added, the page of a kind's open.
-pub fn reader_on_generator(kind: &str) -> UiDescriptionReader {
-    reader_on_generator_of(window_with_every_generator(), kind)
+/// A reader of the window on the tests' set, the tests' clip's page open on its generator of a kind.
+pub fn reader_on_generator(kind: &'static str) -> UiDescriptionReader {
+    reader_on_generator_of(test_window(), kind)
 }
 
-/// A reader of a window on a set with a generator of every kind added, the page of a kind's open.
-pub fn reader_on_generator_of(mut window: UiWindow, kind: &str) -> UiDescriptionReader {
-    let address =
-        PageAddress::Item { mode: SidebarMode::Generators, name: added_generator_name(kind) };
-    assert!(window.open(address), "the {kind}'s page opens");
-    UiDescriptionReader::of(window)
-}
-
-/// A fixture with a named generator of every kind added, as the sidebar's Generators adds one.
-#[expect(clippy::expect_used, reason = "a set takes a generator of every kind")]
-pub fn with_every_generator(mut document: Document) -> Document {
-    for entry in GENERATOR_REGISTRY {
-        let name = added_generator_name(entry.name);
-        let added = document.change_whole_set(|scope, _| scope.setlist.add_generator(entry, &name));
-        added.expect("a generator is added");
-        document.record_edit();
-    }
-    document
+/// A reader of a window on the tests' set, the tests' clip's page open on its generator of a kind.
+#[expect(clippy::expect_used, reason = "a test names a kind of generator there is")]
+pub fn reader_on_generator_of(window: UiWindow, kind: &'static str) -> UiDescriptionReader {
+    let layout = GeneratorSettings::of_kind(kind).and_then(|settings| settings.layout());
+    let tabs = layout.expect("a kind of generator").tab_placements();
+    let tab = tabs.first().expect("its tab").name.label();
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    assert!(reader.click(&tab, UiClickCount::Single), "its {tab} shows");
+    reader
 }
 
 /// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab, never

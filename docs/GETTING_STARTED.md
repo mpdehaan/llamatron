@@ -52,8 +52,8 @@ groove, tracks, draws and scenes.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
 - Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
-  (`Ctrl+D`), Generators (`Ctrl+G`) and Grooves (`Ctrl+R`), each of which
-  opens its list in the sidebar.
+  (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
+  sidebar.
 
 At its right:
 
@@ -195,7 +195,6 @@ flowchart TD
     ScalePage["Scale"]
     MixerPage["Mixer"]
     DrawPage["Draw"]
-    GeneratorPage["Generator"]
     GroovePage["Groove"]
     ArrangePage -- "the gear, Ctrl+F, the song's name" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
@@ -208,7 +207,6 @@ flowchart TD
     ArrangePage -- "Ctrl+L, a row of the sidebar" --> ScalePage
     ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
     ArrangePage -- "Ctrl+D, a row of the sidebar" --> DrawPage
-    ArrangePage -- "Ctrl+G, a row of the sidebar" --> GeneratorPage
     ArrangePage -- "Ctrl+R, a row of the sidebar" --> GroovePage
 ```
 <!-- end of the map of screens -->

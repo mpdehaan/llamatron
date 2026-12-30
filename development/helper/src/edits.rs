@@ -15,9 +15,8 @@ use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_R
 use llamatron_model::file::data::json::json;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::fracturing::FracturedClips;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
-use llamatron_model::objects::setlist::generator_sections;
+use llamatron_model::objects::setlist::SETLIST_SECTIONS;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MAJOR_THIRD};
 use llamatron_strings::text::fill;
@@ -35,36 +34,16 @@ const INVERTED_OCTAVE: i64 = 3;
 /// The octave a step's chord tones are worked out in, as a step with none takes the default.
 const TONES_OCTAVE: i64 = 3;
 
-/// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name
-/// adds.
-const EDITED_SECTIONS: [&str; 9] = [
-    file_format::SetSectionWords::SCALES,
-    file_format::SetSectionWords::PATTERNS,
-    file_format::SetSectionWords::GROOVES,
-    generators::ARPS,
-    generators::CHORDS,
-    generators::ACCOMPANIMENTS,
-    generators::PHRASINGS,
-    generators::TIMINGS,
-    file_format::SetSectionWords::SONGS,
-];
+/// What a renamed item's name adds.
 const RENAMED: &str = "-renamed";
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let data = setlist.to_data();
-    let every_generator: Vec<String> = generator_sections()
-        .flat_map(|section| names_in(&data, section))
-        .collect();
     let mut results: Vec<Data> = Vec::new();
-    for section in EDITED_SECTIONS {
-        let taken = if generator_sections().any(|each| each == section) {
-            every_generator.clone()
-        } else {
-            names_in(&data, section)
-        };
-        results.extend(section_edits(setlist, &data, section, &taken));
+    for section in SETLIST_SECTIONS {
+        results.extend(section_edits(setlist, &data, section));
     }
     for song in setlist.song_names() {
         results.extend(song_edits(setlist, song));
@@ -118,13 +97,12 @@ pub(super) fn edit_of(kind: &str, place: &str, name: &str, edited: Data) -> Data
     ])
 }
 
-/// The edits of a section's first item: renamed, copied with a name none of taken holds, deleted, moved where there
-/// is another, and the section sorted.
+/// The edits of a section's first item: renamed, copied with a name none of the section's items has, deleted, moved
+/// where there is another, and the section sorted.
 pub(super) fn section_edits(
     setlist: &llamatron_model::objects::setlist::Setlist,
     data: &Data,
     section: &str,
-    taken: &[String],
 ) -> Vec<Data> {
     use llamatron_model::objects::choices::set_section::SetSection;
     let mut results = Vec::new();
@@ -132,7 +110,7 @@ pub(super) fn section_edits(
     let Some(first) = held.first() else {
         return Vec::new();
     };
-    let new = SetSection::copy_mark_of(section).copy_name(first, taken);
+    let new = SetSection::copy_mark_of(section).copy_name(first, &held);
     let renamed = format!("{first}{RENAMED}");
     let edited = changed_copy(setlist, |copy| copy.rename_item(section, first, &renamed));
     results.push(edit_of(edits::RENAME, section, first, edited));
@@ -140,7 +118,10 @@ pub(super) fn section_edits(
         fill::COPY,
         section,
         first,
-        changed_copy(setlist, |copy| copy.copy_item(section, first, &new)),
+        changed_copy(setlist, |copy| {
+            copy.copy_item(section, first, &new);
+            Ok(())
+        }),
     ));
     results.push(edit_of(
         edits::DELETE,

@@ -51,10 +51,6 @@ pub const PHRASING: TabName =
     TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
-/// The tab that is a list: a track's, a scene's and a clip's More Generators.
-pub const MORE_GENERATORS: TabName =
-    TabName::new("more_generators", labels::MSG_USER_TAB).with_icon(Icon::Ellipsis);
-
 /// The tabs of a pattern's page that draw it, before its own Details.
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);

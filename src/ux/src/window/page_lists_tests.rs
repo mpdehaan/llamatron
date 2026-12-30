@@ -1,34 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's patterns on its Settings and a holder's More Generators as a person uses them: "+ Add" and Ctrl+N add, ENTER opens, `Bksp` takes
-//! out, each undone as one step; and a double click on a field does what ENTER does there.
+//! A clip's patterns on its Settings as a person uses them: "+ Add" and Ctrl+N add, ENTER opens, `Bksp` takes out, each
+//! undone as one step; and a double click on a field does what ENTER does there.
 
-use std::path::Path;
-
-use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE,
-    MSG_USER_TAB,
+    MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE,
 };
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
-use crate::description::details::UiDetailsDescription;
-use crate::description::list::UiRowTint;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
-    ADD_KEY, AFTER_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, TEST_SCENE, TEST_SET, TEST_TRACK,
+    ADD_KEY, AFTER_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, TEST_SCENE, TEST_TRACK,
 };
-use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::targets::UiTargetId;
-use crate::window::UiWindow;
 
 /// A name the tests' set has no pattern of.
 const NEW_PATTERN: &str = "added tune";
@@ -39,13 +30,6 @@ const REPEATING_LIST: [&str; 4] =
 /// The places of that list's rows, counted from 0: the pattern between, and the second row of the repeated one.
 const BETWEEN_ROW: usize = 1;
 const REPEATED_AGAIN_ROW: usize = 2;
-
-/// Whether the row that adds to the page's list is gray.
-fn is_add_gray(reader: &UiDescriptionReader) -> bool {
-    let rows = reader.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
-    let added = rows.into_iter().flatten().find(|row| row.is_new_item);
-    added.expect("the list ends in the row that adds").tint == Some(UiRowTint::Unavailable)
-}
 
 fn undo(reader: &mut UiDescriptionReader) {
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
@@ -165,63 +149,6 @@ fn backspace_takes_a_pattern_out_of_a_clip_but_never_its_last() {
     }
     assert_eq!(reader.listed_rows().len(), 1, "the clip keeps playing one pattern");
     assert!(reader.status().is_some_and(|status| status.is_refusal), "the last is refused");
-}
-
-/// On a track's More Generators, Ctrl+N adds one of the set's generators, ENTER on its row opens its page, and `Bksp`
-/// takes it out of the list again.
-#[test]
-fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
-    assert!(reader.click(MSG_USER_TAB, UiClickCount::Single));
-    let before = reader.listed_rows();
-    reader.press(ADD_KEY);
-    let offered = reader.subwindow_rows();
-    let chosen = offered.first().expect("the set has a generator").clone();
-    assert!(reader.click_subwindow_row(&chosen));
-    let added = reader.listed_rows();
-    assert_eq!(added.len(), before.len() + 1);
-    let row = added.last().expect("a row was added").clone();
-    reader.press(Key::Enter);
-    let shown = reader.shown_place().map(|(kind, _)| kind);
-    assert_eq!(shown, Some(PageName::GENERATOR), "ENTER opens the generator");
-    reader.press(Key::Escape);
-    assert!(reader.click(&row, UiClickCount::Single));
-    reader.press(Key::Backspace);
-    assert_eq!(reader.listed_rows(), before);
-}
-
-/// On a track's, a scene's and a clip's More Generators of a set with no generators, "+ Add" is gray, and neither a
-/// click on it, ENTER nor Ctrl+N adds, with no message; with a generator in the set it is not gray, and a click on it
-/// asks which.
-#[test]
-fn add_on_more_generators_is_gray_in_a_set_with_no_generators() {
-    let openings: Vec<fn(&mut UiDescriptionReader) -> bool> = vec![
-        |reader| reader.click(TEST_TRACK, UiClickCount::Double),
-        |reader| reader.click(TEST_SCENE, UiClickCount::Double),
-        |reader| reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double),
-    ];
-    for open in openings {
-        let mut reader = UiDescriptionReader::new();
-        assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
-        assert!(is_add_gray(&reader), "the set has no generators");
-        assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
-        for key in [Key::Enter, ADD_KEY] {
-            assert!(!reader.is_subwindow_open(), "nothing asks for a generator");
-            reader.press(key);
-        }
-        assert!(!reader.is_subwindow_open(), "nothing asks for a generator");
-        assert!(reader.status().is_none_or(|status| status.text.is_empty()), "nothing is said");
-        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let window = UiWindow::new(SetSession::new(with_every_generator(document)));
-        let mut reader = UiDescriptionReader::of(window);
-        assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
-        assert!(!is_add_gray(&reader), "the set has generators");
-        assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
-        assert!(reader.is_subwindow_open(), "the generators are offered");
-    }
 }
 
 /// A double click on a field that ENTER types into opens the box its value is typed in, as ENTER does.

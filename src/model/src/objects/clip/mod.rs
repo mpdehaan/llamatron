@@ -19,8 +19,8 @@ use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use self::settings::DEFAULT_REPEAT;
 pub use self::settings::{
-    ClipContext, BUILT_IN, FOLLOW_ACTION, GENERATORS, GRAB_TRACK, LOOP, MORPH_STYLE, MORPH_TO,
-    NAME, PATTERNS, PATTERN_ORDER, REPEAT, SCALE, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    ClipContext, BUILT_IN, FOLLOW_ACTION, GRAB_TRACK, LOOP, MORPH_STYLE, MORPH_TO, NAME, PATTERNS,
+    PATTERN_ORDER, REPEAT, SCALE, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{is_listed, is_taken_in, leave_out_listed, leave_out_unnamed};
@@ -29,7 +29,7 @@ use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::TrackId;
-use crate::objects::rename::{step_kind, Rename};
+use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
 use crate::schema::validation::{refused_unless, KnownNames};
@@ -60,7 +60,6 @@ impl ClipSlot {
         }
         let data = built_ins_passed_over(data, ClipSlotWords::BUILT_IN);
         let mut settings = ClipSlot::settings_layout().settings_of(&data);
-        leave_out_unnamed(&mut settings, &GENERATORS, names);
         for named in [&MORPH_TO, &SCALE] {
             leave_out_unnamed(&mut settings, named, names);
         }
@@ -105,8 +104,7 @@ impl ClipSlot {
     /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
     /// its settings: of each kind the clip's own where it is switched on, otherwise the one the track plays through.
     pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {
-        let mut kinds: Vec<_> =
-            GENERATOR_REGISTRY.iter().filter(|entry| entry.built_in_place.is_some()).collect();
+        let mut kinds: Vec<_> = GENERATOR_REGISTRY.iter().collect();
         kinds.sort_by_key(|entry| entry.built_in_place);
         kinds.into_iter().filter_map(|entry| self.built_in_played(track, entry.name)).collect()
     }
@@ -270,17 +268,11 @@ impl ClipSlot {
         }
     }
 
-    /// Takes an item of a section that goes out of the clip: a pattern out of its patterns, with the morph into it,
-    /// and a generator out of its generators.
-    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
-        if section == SetSectionWords::PATTERNS {
-            leave_out_listed(&mut self.settings, &PATTERNS, name)?;
-            if self.own(&MORPH_TO).as_deref() == Some(name) {
-                self.set_morph_to(None)?;
-            }
-        }
-        if step_kind(section).is_some() {
-            leave_out_listed(&mut self.settings, &GENERATORS, name)?;
+    /// Takes a pattern that goes out of the clip's patterns, with the morph into it.
+    pub(crate) fn forget_pattern(&mut self, name: &str) -> Result<(), ValueError> {
+        leave_out_listed(&mut self.settings, &PATTERNS, name)?;
+        if self.own(&MORPH_TO).as_deref() == Some(name) {
+            self.set_morph_to(None)?;
         }
         Ok(())
     }
@@ -297,7 +289,7 @@ impl ClipSlot {
         }
     }
 
-    /// Follows a rename through the clip: its patterns and the one it morphs into, its scale and its generators.
+    /// Follows a rename through the clip: its patterns and the one it morphs into, and its scale.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::PATTERNS) {
             rename.follow_in(self, &PATTERNS)?;
@@ -305,9 +297,6 @@ impl ClipSlot {
         }
         if rename.is_in(SetSectionWords::SCALES) {
             rename.follow_in(self, &SCALE)?;
-        }
-        if rename.is_of_generators() {
-            rename.follow_in(self, &GENERATORS)?;
         }
         Ok(())
     }

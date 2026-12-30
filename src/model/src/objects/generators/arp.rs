@@ -24,7 +24,6 @@ use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSett
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
 
-pub const MSG_LABEL: &str = "Arpeggiator";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Arp";
 pub const MSG_STEP_LABEL: &str = "Step";

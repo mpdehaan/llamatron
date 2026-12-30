@@ -7,7 +7,6 @@
 pub mod addressed;
 pub mod effect_moves;
 pub mod generator_address;
-pub mod listed_generators;
 pub mod listed_item;
 pub mod pending_rows;
 pub mod rows_address;
@@ -18,7 +17,6 @@ pub mod sound_resets;
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
@@ -39,10 +37,10 @@ use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::midi_devices::MidiDevice;
 use crate::objects::pattern::{Pattern, PatternContext};
 use crate::objects::scale::NamedScale;
-use crate::objects::scene::{self, Scene, SceneContext};
+use crate::objects::scene::{Scene, SceneContext};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{Draw, Song, SongContext};
-use crate::objects::track::{self, Track, TrackContext};
+use crate::objects::track::{Track, TrackContext};
 use crate::objects::track_type::TrackType;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -538,34 +536,22 @@ impl AddressedObject for MixerPlace {
     }
 }
 
-/// The track, scene or clip whose page shows its own settings and the generators it lists and builds in.
+/// The track or clip whose page shows its own settings and the generators built into it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GeneratorOwner {
     Track(TrackRef),
-    Scene(SceneRef),
     Clip(ClipRef),
 }
 
 impl GeneratorOwner {
-    /// The generators the holder lists, as the settings library holds them.
-    pub fn stored_generators(&self, scope: ReadScope<'_>) -> Option<Data> {
-        match self {
-            GeneratorOwner::Track(held) => held.stored_value(scope, track::GENERATORS.id()),
-            GeneratorOwner::Scene(scene) => scene.stored_value(scope, scene::GENERATORS.id()),
-            GeneratorOwner::Clip(held) => held.stored_value(scope, clip::GENERATORS.id()),
-        }
-    }
-
-    /// The settings of the holder's built-in generator of a kind as its page shows them: those stored, else those that
-    /// one starts as there; None for no kind.
+    /// The settings of the holder's generator of a kind as its page shows them: those stored, else those that one starts
+    /// as there; None for no kind.
     pub fn shown_built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
-        if let GeneratorOwner::Track(track) = self {
-            return track.track_in(song)?.shown_built_in(kind);
-        }
-        let stored = match self {
-            GeneratorOwner::Clip(clip) => clip.clip_in(song).and_then(|clip| clip.built_in(kind)),
-            GeneratorOwner::Track(_) | GeneratorOwner::Scene(_) => None,
+        let clip = match self {
+            GeneratorOwner::Track(track) => return track.track_in(song)?.shown_built_in(kind),
+            GeneratorOwner::Clip(clip) => clip.clip_in(song),
         };
+        let stored = clip.and_then(|clip| clip.built_in(kind));
         let settings = stored.or_else(|| GeneratorSettings::of_kind(kind))?;
         Some(match self.track_in(song) {
             Some(track) => track.tuned_to_instrument(kind, settings),
@@ -573,12 +559,11 @@ impl GeneratorOwner {
         })
     }
 
-    /// The track that it is, or that it is on; None for a scene, which is on every track.
+    /// The track that it is, or that it is on; None where the song has no such track.
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
         match self {
             GeneratorOwner::Track(track) => track.track_in(song),
             GeneratorOwner::Clip(clip) => song.track(clip.track),
-            GeneratorOwner::Scene(_) => None,
         }
     }
 
@@ -590,7 +575,6 @@ impl GeneratorOwner {
     ) -> Result<(), ValueError> {
         match self {
             GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
-            GeneratorOwner::Scene(_) => Ok(()),
             GeneratorOwner::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
         }
     }
@@ -598,17 +582,15 @@ impl GeneratorOwner {
     pub fn exists(&self, song: &Song) -> bool {
         match self {
             GeneratorOwner::Track(track) => track.track_in(song).is_some(),
-            GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
             GeneratorOwner::Clip(clip) => clip.clip_in(song).is_some(),
         }
     }
 
-    /// The kind of the track it is on, or Normal for a scene, which is on every track.
+    /// The kind of the track it is or is on.
     pub fn track_kind(&self, song: &Song) -> TrackType {
         match self {
             GeneratorOwner::Track(track) => song.track_type(track.id),
             GeneratorOwner::Clip(clip) => song.track_type(clip.track),
-            GeneratorOwner::Scene(_) => TrackType::Normal,
         }
     }
 
@@ -616,17 +598,14 @@ impl GeneratorOwner {
     pub fn rows(&self) -> SharedRows {
         match self {
             GeneratorOwner::Track(track) => Arc::new(*track),
-            GeneratorOwner::Scene(scene) => Arc::new(*scene),
             GeneratorOwner::Clip(clip) => Arc::new(*clip),
         }
     }
 
-    /// Its own name, which its page renames: a track's or a clip's as the song holds it, empty where it holds none; a
-    /// scene's, else the name a new scene in its place takes.
+    /// Its own name, which its page renames: as the song stores it, empty where it has none.
     pub fn own_name(&self, song: &Song) -> String {
         match self {
             GeneratorOwner::Track(track) => song.track_own_name(track.id),
-            GeneratorOwner::Scene(scene) => song.scene_own_name(scene.index),
             GeneratorOwner::Clip(held) => {
                 held.clip_in(song).and_then(|slot| slot.own(&clip::NAME)).unwrap_or_default()
             }

@@ -588,7 +588,6 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         PageName::SCALES,
         PageName::MIXERS,
         PageName::DRAWS,
-        PageName::GENERATORS,
         PageName::GROOVES,
         ActionTitle::BACK_TO_ARRANGE,
         ActionTitle::BACK,
@@ -616,7 +615,6 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
         ("Patterns", vec![Command::Add, Command::Copy, Command::AddGroup]),
         ("Grooves", vec![Command::Add, Command::Copy]),
         ("Mixers", vec![]),
-        ("Generators", vec![Command::Add, Command::Copy]),
         ("Draws", vec![]),
     ];
     let mut reader = UiDescriptionReader::new();

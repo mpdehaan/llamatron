@@ -199,16 +199,13 @@ fn pattern_rows(reader: &UiDescriptionReader) -> Vec<String> {
 fn the_last_item_of_a_list_deleted_puts_the_keys_on_the_foots_add() {
     let window = UiWindow::on_set(None).expect("a new set opens");
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click_mode("Generators"));
-    assert!(reader.sidebar_rows().is_empty(), "a new set has no generators");
-    reader.click_button(KeyRegion::List, Command::Add);
-    reader.press(Key::Enter);
-    let added = reader.sidebar_rows();
-    let [generator] = added.as_slice() else { panic!("Add adds one generator: {added:?}") };
-    let generator = generator.clone();
-    assert!(reader.click(&generator, UiClickCount::Single));
+    assert!(reader.click_mode("Patterns"));
+    let rows = reader.sidebar_rows();
+    let [pattern] = rows.as_slice() else { panic!("a new set has one pattern: {rows:?}") };
+    assert!(reader.click(pattern, UiClickCount::Single));
     reader.press(Key::Backspace);
-    assert!(reader.sidebar_rows().is_empty(), "Bksp deletes the generator, nothing using it");
+    reader.press(Key::Enter);
+    assert!(reader.sidebar_rows().is_empty(), "Bksp and the question's answer delete the pattern");
     let navigation = &reader.window().session.navigation;
     assert_eq!(navigation.region(), KeyRegion::Foot, "the keys go to the foot");
     assert_eq!(reader.window().bar_action(KeyRegion::Foot), Some(Command::Add));

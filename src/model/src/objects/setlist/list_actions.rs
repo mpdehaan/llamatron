@@ -10,7 +10,6 @@ use llamatron_strings::errors;
 
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::rename::step_kind;
 
 /// What deleting an item that something uses does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,14 +79,13 @@ impl Setlist {
     }
 
     /// What deleting an item of a section that something uses does: a pattern is taken out of the clips that play it,
-    /// a generator out of the lists of generators and songs that use it, and anything else is refused until nothing
-    /// uses it. An item nothing uses is deleted without a question (3456). A pattern is used where a clip of any song
-    /// plays it: the patterns every song shares (Global) are not built yet, so no pattern is used by being global.
+    /// and anything else is refused until nothing uses it. An item nothing uses is deleted without a question (3456).
+    /// A pattern is used where a clip of any song plays it: the patterns every song shares (Global) are not built yet,
+    /// so no pattern is used by being global.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
-        if section == SetSectionWords::PATTERNS || step_kind(section).is_some() {
-            UsedItemDeletion::TakenOut
-        } else {
-            UsedItemDeletion::Refused
+        match section {
+            SetSectionWords::PATTERNS => UsedItemDeletion::TakenOut,
+            _ => UsedItemDeletion::Refused,
         }
     }
 
@@ -124,11 +122,11 @@ impl Setlist {
         }
         match request {
             ListActionRequest::Rename { name, new } => self.rename_item(section, name, new)?,
-            ListActionRequest::Copy { name, new } => self.copy_item(section, name, new)?,
+            ListActionRequest::Copy { name, new } => self.copy_item(section, name, new),
             ListActionRequest::Move { place, offset } => {
-                return self.move_listed(section, place, offset)
+                return Ok(self.move_item(section, place, offset))
             }
-            ListActionRequest::Sort => self.sort_listed(section)?,
+            ListActionRequest::Sort => self.sort_section(section),
             ListActionRequest::Delete { name } => self.remove_item(section, name)?,
         }
         Ok(true)

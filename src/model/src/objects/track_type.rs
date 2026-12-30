@@ -108,7 +108,7 @@ impl TrackType {
         let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
             .iter()
             .filter(|entry| self.suits(entry.name))
-            .filter_map(|entry| entry.built_in_place.map(|place| (place, entry.name)))
+            .map(|entry| (entry.built_in_place, entry.name))
             .collect();
         kinds.sort();
         kinds.into_iter().map(|(_, name)| name).collect()

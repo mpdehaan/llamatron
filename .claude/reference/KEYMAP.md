@@ -28,7 +28,7 @@ is fixed.
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
-  Draws · `Ctrl+G` Generators · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
+  Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
 - Wherever no dialog is open: `Ctrl+A` Back to Arrange, as a click on the llama does ·
   `Ctrl+F` File settings ·
@@ -88,10 +88,9 @@ is fixed.
 
 - `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `Ctrl+N`
   (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
-  groove; Generators: a generator of the kind chosen) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
+  groove) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
   at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
-  left with no pattern going, 3455 A; a generator in use asks the same way, such as `Used in 2 tracks and 3 clips`,
-  YES taking it out of them, 3690 A; anything else
+  left with no pattern going, 3455 A; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
   else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
 - Patterns: `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
@@ -109,7 +108,7 @@ is fixed.
   under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `Ctrl+C` there, copy what the page shows as
   the list's `Ctrl+C` does, the page staying and the list's cursor going to the copy
-- A page whose item can be deleted (a pattern's, a scale's, a groove's, a generator's, the Song tab's song): a Delete
+- A page whose item can be deleted (a pattern's, a scale's, a groove's, the Song tab's song): a Delete
   button under the page deletes what the page shows, as the list's `Bksp` does (the song always asking first); the
   page's buttons never act on the sidebar's row,
   nor the foot's on the page's item (3439)
@@ -164,7 +163,6 @@ Slots and a click on a slot go.
 - A draw's slots: as offsets, Insert step putting in an empty one
 - A groove's cells: `[`, `]`, digits, `-` and `ENTER` as on offsets · `S` Cell length, after the
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
-- More Generators tabs: `ENTER` opens the generator · `Ctrl+N` adds one of the set's · `Bksp` takes it out
 - A track's Instrument page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
   modulator, route or drum, or Volume alone) ·
   `L` Listen through the preview pattern, or to the drum of a kit whose tile is chosen, once · `P` Preview pattern (the pattern editor on the instrument's own preview

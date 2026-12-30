@@ -25,7 +25,7 @@ use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::timeline::song_timeline;
 use llamatron_tests::accompaniments::strum;
 use llamatron_tests::scenarios::{
-    list_generator, midi_device, pattern_of, rendered, song_of_pattern,
+    add_generator_to_clip, midi_device, pattern_of, rendered, song_of_pattern,
 };
 use llamatron_tests::{exported_track_id, test_names, track_id};
 
@@ -211,7 +211,7 @@ fn a_strummed_chord_played_again_sounds_in_full() {
     let mut set = song_playing(chords);
     let mut downward = strum(SLOWEST_STRUM);
     downward.set(&DIRECTION, Some(StrumDirection::Down)).expect("both strummed down");
-    list_generator(&mut set, test_names::LEAD, ACCOMPANIMENT, downward);
+    add_generator_to_clip(&mut set, test_names::LEAD, ACCOMPANIMENT, downward);
     let notes = heard(&set, test_names::LEAD);
     assert_eq!(notes.len(), TIMES * TRIAD as usize, "every note of both chords sounds: {notes:?}");
     let second_chord_ends = step_size + length(EIGHTH);

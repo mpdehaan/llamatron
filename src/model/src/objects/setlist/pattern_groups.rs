@@ -245,7 +245,7 @@ fn add_pattern(
     let Some(name) = typed(request) else {
         return Ok(Outcome::default());
     };
-    check_name(name, &scope.setlist.names_taken(SetSectionWords::PATTERNS))?;
+    check_name(name, &scope.setlist.names_of(SetSectionWords::PATTERNS))?;
     let steps = scope
         .read_scope()
         .map_or(NEW_PATTERN_STEPS, |read| read.setlist().new_pattern_steps(read.song()));

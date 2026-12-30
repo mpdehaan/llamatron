@@ -10,22 +10,14 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
-use llamatron_model::addresses::{GeneratorOwner, SceneRef};
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
 use llamatron_model::file::set_file::{SetFile, OPEN, QUIT, SAVE};
-use llamatron_model::objects::generators::arp::{self, ArpOrder};
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
-use llamatron_model::objects::generators::registry::{
-    kinds_by_label, listed_generator, GeneratorEntry, GENERATOR_REGISTRY,
-};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
@@ -35,9 +27,8 @@ use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_GROUP, ADD_PATTERN, DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_NAME_RESERVED;
 use llamatron_strings::text::fill;
@@ -56,9 +47,6 @@ const BEATS: &str = "the beats";
 const BASS_LINES: &str = "bass lines";
 const DRUM_LINES: &str = "drum lines";
 const SEED: i128 = 7;
-/// The names Add gives the first and second generators of the arpeggiator's kind, from its label.
-const FIRST_ARP: &str = "arpeggiator-1";
-const SECOND_ARP: &str = "arpeggiator-2";
 /// Two kinds of export a program might offer, each key unlike its label.
 const OFFERS: [ExportOffer; 2] = [
     ExportOffer { label: "First kind", key: "Key 1" },
@@ -95,57 +83,6 @@ pub(crate) fn apply(
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
     let request = Request { target, answers };
     operation.apply(&mut scope, &request, &mut random)
-}
-
-#[test]
-fn add_generator_offers_every_kind_by_its_label_in_the_order_of_the_alphabet() {
-    let set = one_song_set().expect("a set of one song");
-    let asked = first_prompt(&set, &ADD_GENERATOR, Target::Song).expect("not refused");
-    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
-        panic!("Add generator asks for a kind");
-    };
-    let labels: Vec<String> = choice.rows.iter().map(|row| row.cells.concat()).collect();
-    let expected: Vec<&str> = kinds_by_label().iter().map(|kind| kind.label).collect();
-    assert_eq!(labels, expected);
-    assert_eq!(choice.chosen, None, "no kind is marked chosen");
-}
-
-#[test]
-fn add_generator_adds_one_of_the_kind_chosen_named_from_it_and_opens_its_row() {
-    let mut set = one_song_set().expect("a set of one song");
-    for kind in GENERATOR_REGISTRY {
-        let answers = vec![Answer::Word(kind.name)];
-        let outcome =
-            apply(&mut set, &ADD_GENERATOR, Target::Song, answers).expect("a generator added");
-        let Some(FocusAfter::NewRow(name)) = outcome.focus_after else {
-            panic!("{} opens the new generator's row", kind.name);
-        };
-        assert!(set.item(kind.section, &name).is_some(), "{} is added as {name}", kind.name);
-    }
-}
-
-#[test]
-fn a_second_generator_of_a_kind_takes_the_next_free_name_and_a_new_arp_plays_up() {
-    let mut set = one_song_set().expect("a set of one song");
-    let answers = || vec![Answer::Word(generators::ARP)];
-    apply(&mut set, &ADD_GENERATOR, Target::Song, answers()).expect("the first added");
-    let outcome =
-        apply(&mut set, &ADD_GENERATOR, Target::Song, answers()).expect("the second added");
-    assert_eq!(outcome.focus_after, Some(FocusAfter::NewRow(SECOND_ARP.to_string())));
-    let Some(Item::Generator(added)) = set.item(generators::ARPS, FIRST_ARP) else {
-        panic!("the first arp is added");
-    };
-    assert_eq!(added.get(&arp::ORDER), ArpOrder::Up);
-    assert_eq!(added.own(&arp::ORDER), None, "Up is the default, which the file leaves out");
-}
-
-#[test]
-fn a_generator_whose_name_its_kind_holds_is_refused() {
-    let mut set = one_song_set().expect("a set of one song");
-    let kind = GeneratorEntry::of_section(generators::ARPS).expect("the arp's kind");
-    set.add_generator(kind, FIRST_ARP).expect("the first arp");
-    assert!(set.add_generator(kind, FIRST_ARP).is_err());
-    assert!(set.add_generator(kind, &FIRST_ARP.to_uppercase()).is_err());
 }
 
 #[test]
@@ -340,47 +277,6 @@ fn quit_and_open_with_nothing_unsaved_ask_nothing() {
     let asked = first_prompt(&set, &OPEN, unsaved_set()).expect("not refused");
     let is_question = asked.is_some_and(|dialog| dialog.input().is_none());
     assert!(is_question, "Open asks over unsaved changes");
-}
-
-/// The song's first scene, as the holder of the generators its More Generators tab lists.
-fn first_scene() -> Target {
-    Target::Generators(GeneratorOwner::Scene(SceneRef { index: 0 }))
-}
-
-/// Whether the song's first scene has a generator to list.
-fn has_one_to_list(set: &Setlist) -> bool {
-    match (first_scene(), ReadScope::new(set, &GLOBAL, SONG)) {
-        (Target::Generators(holder), Some(scope)) => holder.has_offered(scope),
-        _ => false,
-    }
-}
-
-#[test]
-fn a_scene_has_a_generator_to_list_only_where_the_set_has_one() {
-    let mut set = one_song_set().expect("a set of one song");
-    assert!(!has_one_to_list(&set), "the set has no generators");
-    let arp = vec![Answer::Word(generators::ARP)];
-    apply(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
-    assert!(has_one_to_list(&set), "the set has an arp");
-}
-
-#[test]
-fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen() {
-    let mut set = one_song_set().expect("a set of one song");
-    let arp = vec![Answer::Word(generators::ARP)];
-    apply(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
-    let shown = listed_generator(&set, FIRST_ARP);
-    let asked = first_prompt(&set, &LIST_GENERATOR, first_scene()).expect("not refused");
-    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
-        panic!("Add asks for a generator")
-    };
-    let row = choice.rows.iter().find(|row| row.cells.concat() == shown);
-    let chosen = vec![row.expect("the arp is offered").answer.clone()];
-    let outcome = apply(&mut set, &LIST_GENERATOR, first_scene(), chosen).expect("the arp listed");
-    assert_eq!(outcome.focus_after, Some(FocusAfter::PageRow(ListRowId::new(&shown))));
-    let Target::Generators(holder) = first_scene() else { panic!("a scene holds generators") };
-    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
-    assert_eq!(holder.listed(scope), [FIRST_ARP]);
 }
 
 /// A set of one song and one pattern, and the pattern as its page stands, the cursor on its first step.

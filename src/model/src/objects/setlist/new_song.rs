@@ -58,7 +58,7 @@ fn add_song(
         return Ok(Outcome::default());
     };
     let name = typed.trim();
-    check_name(name, &scope.setlist.names_taken(SetSectionWords::SONGS))?;
+    check_name(name, &scope.setlist.names_of(SetSectionWords::SONGS))?;
     scope.setlist.add_starting_song(name)?;
     scope.song = name.to_string();
     Ok(Outcome::at(FocusAfter::Arrange))

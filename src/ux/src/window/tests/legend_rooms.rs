@@ -11,10 +11,8 @@ use llamatron_model::pages::track_half::TrackHalf;
 use super::*;
 use crate::description::legend::UiLegendKey;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
-use crate::testing::live_pages::{
-    details, every_tab, live_addresses, open_page, window_with_every_generator,
-};
-use crate::testing::press_keys;
+use crate::testing::live_pages::{details, every_tab, live_addresses, open_page};
+use crate::testing::{press_keys, test_window};
 
 /// The keys of a legend, each once, whatever its order.
 type UiLegendKeySet = BTreeSet<String>;
@@ -90,15 +88,10 @@ fn is_sounds(address: &PageAddress) -> bool {
     )
 }
 
-/// Whether a page is a generator's, whose room is for the legends that some generator's page has.
-fn is_generators(address: &PageAddress) -> bool {
-    matches!(address, PageAddress::Item { mode: SidebarMode::Generators, .. })
-}
-
 /// An instrument's page and each mixer's have the same rooms, so that what is over the legend is as tall on all of them.
 #[test]
 fn every_page_of_a_sound_has_the_same_rooms() {
-    let mut window = window_with_every_generator();
+    let mut window = test_window();
     let addresses = live_addresses(&window.session.document);
     let mut roomed: Vec<(PageAddress, BTreeSet<UiLegendKeySet>)> = Vec::new();
     for address in addresses.into_iter().filter(is_sounds) {
@@ -116,13 +109,13 @@ fn every_page_of_a_sound_has_the_same_rooms() {
 
 #[test]
 fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
-    let mut window = window_with_every_generator();
+    let mut window = test_window();
     let mut faults = Vec::new();
     for address in live_addresses(&window.session.document) {
         open_page(&mut window, &address);
         let legends = legends_on_page(&mut window);
         open_page(&mut window, &address);
-        faults.extend(if is_sounds(&address) || is_generators(&address) {
+        faults.extend(if is_sounds(&address) {
             legends_without_room(&window, &legends)
         } else {
             room_faults(&window, &legends)
@@ -155,7 +148,7 @@ fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
 
 #[test]
 fn arrange_has_room_for_its_longest_legend_stopped_or_playing() {
-    let mut window = window_with_every_generator();
+    let mut window = test_window();
     let roomed = rooms(&window);
     let mut legends = legends_on_tab(&mut window);
     window.perform(choose(Command::Play));

@@ -115,7 +115,7 @@ impl PageContext {
     /// The context of what it was opened from under its new name, where an edit or an undo renamed it.
     pub(crate) fn follow_renames(&mut self, renames: &Renames) {
         if let PageContext::Row { mode, name } = self {
-            if let Some(section) = mode.list().section() {
+            if let Some(section) = mode.list().section {
                 renames.follow(name, section);
             }
         }

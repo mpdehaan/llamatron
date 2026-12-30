@@ -385,7 +385,7 @@ impl ShownInstrument {
             return Some(Vec::new());
         }
         let holder = GeneratorOwner::Track(self.track);
-        let accompaniment = GeneratorAddress::BuiltIn { holder, kind: ACCOMPANIMENT };
+        let accompaniment = GeneratorAddress { holder, kind: ACCOMPANIMENT };
         let tab = accompaniment.tab(self.scope()?)?;
         let settings = tab.placed_rows().filter_map(|row| match row {
             PageRow::Setting { setting, .. } => Some(*setting),

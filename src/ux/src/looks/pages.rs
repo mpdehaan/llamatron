@@ -8,7 +8,7 @@ use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::{PageListKind, PageTab};
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::carried_row::CarriedRow;
 use llamatron_session::navigation::open_pages::PageVisit;
 
@@ -53,8 +53,7 @@ pub fn describe_live_page(
 
 /// A row picked up put where it is carried, among a clip's patterns.
 fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow) {
-    let lists = tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
-    for list in lists.filter(|list| list.kind == PageListKind::ClipPatterns) {
+    for list in tabs.iter_mut().filter_map(|tab| tab.list.as_mut()) {
         carried.move_in(&mut list.rows);
     }
 }
@@ -64,53 +63,4 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     let scope = document.scope();
     let is_there = object.exists(scope);
     is_there.then(|| UiSourcedPage { tabs: Page::of(object).tabs(object, scope) })
-}
-
-#[cfg(test)]
-mod tests {
-    use llamatron_document::testing::fixtures::empty_set;
-    use llamatron_model::addresses::addressed::SettingRows as _;
-    use llamatron_model::addresses::generator_address::GeneratorAddress;
-    use llamatron_model::fields::shown_rows::shown_row;
-    use llamatron_model::objects::generators::constants::generators;
-    use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-    use llamatron_model::objects::generators::ENABLED;
-    use llamatron_model::pages::sidebar_modes::SidebarMode;
-    use llamatron_session::navigation::page_address::PageAddress;
-    use llamatron_strings::labels;
-
-    use super::*;
-
-    /// Every kind of named generator opens from its sidebar row on a page of its own: its name above its rows,
-    /// each field as the generator's own rows show it, Enabled among them, with no row of its one tab.
-    #[test]
-    fn a_named_generator_of_every_kind_shows_its_name_above_its_rows() {
-        let mut document = empty_set();
-        for entry in GENERATOR_REGISTRY {
-            let name = format!("{} one", entry.name);
-            let added =
-                document.change_whole_set(|scope, _| scope.setlist.add_generator(entry, &name));
-            added.expect("a generator is added");
-            let address = PageAddress::Item { mode: SidebarMode::Generators, name: name.clone() };
-            let page = describe_live_page(&document, &shown(address))
-                .unwrap_or_else(|| panic!("{} opens", entry.name));
-            let fields: Vec<_> = page.fields().collect();
-            assert_eq!(fields[0].label, labels::MSG_NAME_LABEL, "{}", entry.name);
-            assert_eq!(fields[0].value_text, name);
-            let generator = GeneratorAddress::Named { section: entry.section, name: name.clone() };
-            let enabled = generator.row(document.scope(), ENABLED.id()).expect("an Enabled row");
-            let shown = shown_row(&enabled);
-            assert_eq!(fields[1].value_text, shown.text.whole(), "{}", entry.name);
-            assert!(page.tabs.labels.is_empty(), "{}", entry.name);
-        }
-        let missing =
-            PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };
-        assert!(describe_live_page(&document, &shown(missing)).is_none());
-    }
-
-    /// A page's visit shown before the page has measured its glass, nothing scrolled.
-    fn shown(address: PageAddress) -> UiShownVisit {
-        let visit = PageVisit::from_address(address);
-        UiShownVisit { visit, room: None, scroll: PatternScroll::default() }
-    }
 }

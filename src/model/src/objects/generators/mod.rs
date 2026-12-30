@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's settings: the one checked form the Generators page, the set file and the engine all use. Each kind is a
-//! file of its own, listing its declarations and its layout.
+//! A generator's settings: the one checked form its tab, the set file and the engine all use. Each kind is a file of its
+//! own, listing its declarations and its layout.
 
 pub mod accompaniment;
 pub mod arp;
@@ -10,7 +10,6 @@ pub mod chords;
 pub mod constants;
 pub mod guitar_presets;
 pub(crate) mod hand_playing;
-pub mod new_generator;
 pub mod phrasing;
 pub mod ready_bars;
 pub mod registry;
@@ -28,8 +27,7 @@ use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::settings_layout::SettingsLayout;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, named};
+use llamatron_strings::{errors, labels, marks};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::file::constants::file_format::GENERATOR_ENABLED;
@@ -41,8 +39,7 @@ use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
 
-/// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
-/// written on; left out of the file unless set.
+/// Whether the generator plays, which it does only where it is written on; left out of the file unless set.
 pub static ENABLED: Setting<FlagKind> =
     Setting::optional(GENERATOR_ENABLED, labels::MSG_ENABLED_LABEL, FlagKind);
 /// The track whose chords the generator follows; left out, none.
@@ -75,11 +72,10 @@ pub(crate) fn followed_track_entry(
         .none_labeled(marks::MSG_NONE_SHOWN)
 }
 
-/// Where a generator is: the set's own, or built into a track, a scene or a clip; the kind of the track it is on, a
-/// normal one for the set's own; the tracks it may follow; what places the notes of that track's instrument, where a
-/// hand frets it; and whether it is always on, as the one built into such a track that plays its instrument.
+/// Where a generator is: the kind of the track it is on; the tracks it may follow; what places the notes of that track's
+/// instrument, where a hand frets it; and whether it is always on, as the one built into such a track that plays its
+/// instrument.
 pub struct GeneratorSettingsContext {
-    pub is_built_in: bool,
     pub track_type: TrackType,
     pub tracks: Vec<LabeledChoice>,
     pub placer: Option<NotePlacer>,
@@ -87,10 +83,9 @@ pub struct GeneratorSettingsContext {
 }
 
 impl GeneratorSettingsContext {
-    /// A generator of a set, the set's own, played in a song whose tracks it may follow.
+    /// A generator on a normal track, played in a song whose tracks it may follow.
     pub fn new(song: Option<&Song>) -> GeneratorSettingsContext {
         GeneratorSettingsContext {
-            is_built_in: false,
             track_type: TrackType::Normal,
             tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
             placer: None,
@@ -99,12 +94,11 @@ impl GeneratorSettingsContext {
     }
 }
 
-/// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one, and not shown for one that
-/// is always on.
+/// Its Enabled's entry: off where left out, and not shown for a generator that is always on.
 pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&ENABLED)
         .when_in(|_, context: &GeneratorSettingsContext| !context.is_always_on)
-        .defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
+        .defaulting_by(|_, _| PlainValue::Flag(false))
 }
 
 /// A generator's settings, held in its store by its kind's declarations.
@@ -141,27 +135,8 @@ impl GeneratorSettings {
         ))
     }
 
-    /// A generator of a kind read from a file's data, each value its kind does not take taken at its nearest or passed
-    /// over; a kind no generator has passes over every setting.
-    pub(crate) fn from_data(
-        kind: &str,
-        data: &Data,
-    ) -> Result<GeneratorSettings, NearestValueError> {
-        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
-        if !matches!(data, Data::Map(_)) {
-            return Err(NearestValueError::new(named(
-                errors::ERR_NOT_SETTINGS,
-                &[(fill::VALUE, (&data).into())],
-            )));
-        }
-        let Some(entry) = GeneratorEntry::of_kind(kind) else {
-            return Ok(GeneratorSettings::of_checked("", &Data::Map(Vec::new())));
-        };
-        Ok(GeneratorSettings::of_checked(entry.name, &data))
-    }
-
-    /// A generator of a kind from data its holder has read already, such as a built-in generator's, read through its
-    /// kind's layout; a Chords's lowest and highest octaves both left out where they cross.
+    /// A generator of a kind from data its track or clip has read already, read through its kind's layout; a Chords's
+    /// lowest and highest octaves both left out where they cross.
     pub(crate) fn of_checked(kind: &'static str, data: &Data) -> GeneratorSettings {
         let settings = settings_layout(kind).map(|layout| layout.settings_of(data));
         let mut read = GeneratorSettings { kind, settings: settings.unwrap_or_default() };
@@ -183,12 +158,7 @@ impl GeneratorSettings {
         row.ok_or_else(ValueError::wrong_kind)?.value().store(self, value)
     }
 
-    /// Whether the generator is switched off: written off, where every generator is on unless it says so.
-    pub fn is_switched_off(&self) -> bool {
-        self.own(&ENABLED) == Some(false)
-    }
-
-    /// Whether the generator is switched on: written on, as a built-in generator plays only when it says so.
+    /// Whether the generator is switched on: written on, as a generator plays only when it says so.
     pub fn is_switched_on(&self) -> bool {
         self.own(&ENABLED) == Some(true)
     }
@@ -252,7 +222,7 @@ mod tests {
                 let unit_word = format!("{}{UNIT_SUFFIX}", setting.name());
                 assert_eq!(saved.get(setting.name()), Some(&Data::fraction(time.amount())));
                 assert_eq!(saved.get(&unit_word), Some(&Data::text(unit)), "{unit_word}");
-                let read = GeneratorSettings::from_data(kind, &saved).expect("read back");
+                let read = GeneratorSettings::of_checked(kind, &saved);
                 assert_eq!(read.get(setting), time, "{}", setting.name());
             }
         }

@@ -8,7 +8,6 @@ use std::path::Path;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::kinds::time::UNIT_SUFFIX;
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::accompaniment::{
     ACCENTS, BAR, CELL, FADE, LET_RING, MSG_APPROACH_LABEL, MSG_BAR_LABEL, MSG_CAPO_LABEL,
     MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_LET_RING_LABEL, MSG_LOOSE_TIMING_LABEL,
@@ -18,7 +17,6 @@ use llamatron_model::objects::generators::accompaniment::{
 };
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
@@ -32,7 +30,7 @@ use llamatron_strings::labels::{
 };
 
 use crate::testing::constants::{PRESET_FIELD, UNDO_KEY};
-use crate::testing::live_pages::{added_generator_name, reader_on_generator};
+use crate::testing::live_pages::{reader_on_generator, test_clip_generator};
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::picker_search::type_text;
@@ -168,16 +166,14 @@ const SCENES: [(&str, &str); 20] = [
 const STEP_UP: Key = Key::Character(']');
 const STEP_DOWN: Key = Key::Character('[');
 
-/// The page of an Accompaniment of the set's own.
+/// The Accompaniment of the tests' clip.
 fn on_page() -> UiDescriptionReader {
     reader_on_generator(generators::ACCOMPANIMENT)
 }
 
 /// The Accompaniment's settings, as the set's file writes them.
 fn saved(reader: &UiDescriptionReader) -> Data {
-    let entry = GeneratorEntry::of_kind(generators::ACCOMPANIMENT).expect("the kind");
-    let name = added_generator_name(entry.name);
-    let address = GeneratorAddress::Named { section: entry.section, name };
+    let address = test_clip_generator(&reader.window().session.document, generators::ACCOMPANIMENT);
     let settings = address.settings(reader.window().session.document.scope());
     settings.expect("it is there").to_data()
 }

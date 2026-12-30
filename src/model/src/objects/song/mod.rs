@@ -51,7 +51,6 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
 use crate::objects::fracturing::{CopiedClip, FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::known_settings;
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, SongId, TrackId};
 use crate::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE, TRACK};
 use crate::objects::midi_devices::MidiDevices;
@@ -97,12 +96,9 @@ impl KnownNames for SongKnownNames<'_> {
     fn has_groove(&self, name: &str) -> bool {
         self.set.has_groove(name)
     }
-    fn has_generator_named(&self, name: &str) -> bool {
-        self.set.has_generator_named(name)
-    }
 }
 
-/// A file's built-in generators with each kind's unknown settings passed over, as reading the set's list does.
+/// A file's built-in generators with each kind's unknown settings passed over.
 pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     let mut data = data.clone();
     let Some(Data::Map(built_ins)) = data.get(name).cloned() else {
@@ -111,14 +107,8 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     let kept = built_ins
         .into_iter()
         .map(|(kind, settings)| {
-            let built_in = GENERATOR_REGISTRY
-                .iter()
-                .any(|entry| entry.built_in_place.is_some() && Some(entry.name) == kind.as_str());
             let known = kind.as_str().and_then(|kind| known_settings(kind, &settings));
-            match (built_in, known, &settings) {
-                (true, Some(known), Data::Map(_)) => (kind, known),
-                _ => (kind, settings),
-            }
+            (kind, known.unwrap_or(settings))
         })
         .collect();
     data.set(name, Data::Map(kept));
@@ -743,14 +733,10 @@ impl Song {
         Ok(())
     }
 
-    /// Takes an item of a section that goes out of everything of the song that uses it: its tracks, its scenes and
-    /// their clips.
-    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
-        for track in &mut self.tracks {
-            track.forget(section, name)?;
-        }
+    /// Takes a pattern that goes out of every clip of the song.
+    pub(crate) fn forget_pattern(&mut self, name: &str) -> Result<(), ValueError> {
         for scene in &mut self.scenes {
-            scene.forget(section, name)?;
+            scene.forget_pattern(name)?;
         }
         Ok(())
     }

@@ -152,9 +152,13 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     tour.stop();
     tour.reach();
     tour.check_fields();
-    tour.at_least_size(
-        menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
-    );
+    tour.at_least_size(|tour| {
+        tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+        menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(
+            tour,
+        );
+        tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    });
     the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
         tour, &track, &tabs,
     );
@@ -512,8 +516,8 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
-/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page with the same buttons, a
-/// tab of a list such as More Generators' included; but under tiles, whose boxes end with their own settings.
+/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page with the same buttons, but
+/// under tiles, whose boxes end with their own settings.
 fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
     tour: &mut UiTour,
     track: &str,

@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators' names, their sections of a set, their settings and their settings' choices, as a set file writes them.
+//! The generators' names, their settings and their settings' choices, as a set file writes them.
 
 pub const ACCOMPANIMENT: &str = "accompaniment";
-pub const ACCOMPANIMENTS: &str = "accompaniments";
 pub(crate) const AFTER_CHORD: &str = "after_chord";
 pub(crate) const AFTER_EACH_NOTE: &str = "after_each_note";
 pub const ALL: &str = "all";
 pub const ARP: &str = "arp";
-pub const ARPS: &str = "arps";
 pub(crate) const AUTO_CHORD: &str = "auto_chord";
 pub(crate) const A_LITTLE: &str = "a little";
 pub(crate) const A_LOT: &str = "a lot";
@@ -39,7 +37,6 @@ pub(crate) const OCTAVE_RANGE: &str = "octave_range";
 pub(crate) const OFFSETS: &str = "offsets";
 pub const ORDER: &str = "order";
 pub const PHRASING: &str = "phrasing";
-pub const PHRASINGS: &str = "phrasings";
 pub const PLAYER: &str = "player";
 pub const POWER: &str = "power";
 pub const PUSH: &str = "push";
@@ -55,7 +52,6 @@ pub(crate) const SHORTEN_STEPS: &str = "shorten_steps";
 pub(crate) const STEP: &str = "step";
 pub(crate) const STRUM: &str = "strum";
 pub const TIMING: &str = "timing";
-pub const TIMINGS: &str = "timings";
 pub(crate) const UP: &str = "up";
 pub(crate) const UP_DOWN: &str = "up_down";
 pub(crate) const VOICE_LEADING: &str = "voice_leading";

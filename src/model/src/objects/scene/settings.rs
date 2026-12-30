@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
 //! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
-//! clip stores the scene's loudness, generators and draws started again under the same words, through these.
+//! clip stores the scene's loudness under the same words, through these.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -38,7 +38,6 @@ use crate::objects::choices::ramp::{
     fades_tab, loudness, ramp_over, ramps_tab, RampSettings, LOUDNESS_PERCENT, PERCENT_SHOWN,
     RAMPS_IN_A_TAB, RAMP_HEADINGS,
 };
-use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::SceneId;
 use crate::objects::naming::{comment_name_refused, rename_prompt};
@@ -46,7 +45,7 @@ use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::schema::validation::{
-    check_generator_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
+    check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
 
 /// How many times a scene plays where it names no repeat.
@@ -140,12 +139,6 @@ fn check_reset_draws(
         ]
     })
 }
-pub static GENERATORS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
-    SceneWords::CHAINS,
-    labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(check_generator_names),
-)
-.drawn(ControlKind::OwnEditor);
 pub static VELOCITY: Setting<WholeKind> =
     Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, LOUDNESS_PERCENT)
         .with_unset_value(UNCHANGED_PERCENT)
@@ -309,7 +302,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
         );
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
-        entries.push(ObjectSetting::of(&GENERATORS).shown_by(generators_shown));
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
@@ -358,9 +350,4 @@ fn rename_title(scene: &Scene, around: &SceneContext<'_>) -> String {
 fn song_scale(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
     let scale = around.song.own(&song::SCALE);
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
-}
-
-/// The generators it lists, each by its kind and name, else none.
-fn generators_shown(scene: &Scene, around: &SceneContext<'_>) -> String {
-    listed_generators(around.set, &scene.get(&GENERATORS))
 }
