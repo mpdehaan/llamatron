@@ -3,8 +3,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The box turning on and off (src/shell/Boot.tsx): a layer over the window's glass and as large as it, the circuit board
    under clear glass with its tint, its reflections and the shadow its bezel casts down onto the board, its backlight
-   rising and fading; and the Power button lit over the layer while the box is off. The layer's numbers come from its
-   clock: --board-lit, --phosphor, --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
+   rising and fading. The layer's numbers come from its clock: --board-lit, --phosphor, --lights-on and --cover, each 0
+   to 1 but the lights lit, a count. */
 
 .boot {
   position: fixed;
@@ -111,8 +111,7 @@
   background-position: calc(50% - var(--tilt-x) * var(--sheen-slide)) 0;
 }
 
-.boot[data-stage='off'] .boot-sheen,
-.boot[data-stage='glow'] .boot-sheen {
+.boot[data-stage='off'] .boot-sheen {
   opacity: 1;
 }
 
@@ -126,20 +125,4 @@
   border-radius: inherit;
   box-shadow: var(--glass-depth-shadow);
   background: var(--glass-reflection);
-}
-
-/* While the box is off, the Power button is the one lit thing, over the board at its own place on the bar. */
-:root[data-power] .top-bar [data-action='Power'] {
-  z-index: 11;
-  border-color: var(--blue-solo);
-  background: var(--power-fill);
-  box-shadow: var(--power-glow);
-  color: var(--power-ink);
-  animation: power-lights var(--power-glow-time);
-}
-
-@keyframes power-lights {
-  from {
-    opacity: 0;
-  }
 }

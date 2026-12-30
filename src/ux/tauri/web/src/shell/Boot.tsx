@@ -9,11 +9,11 @@
 // the red display lights every segment; the board shows through the glass while the status lights blink a self-test and
 // the display counts up; the backlight rises like phosphor; the glow settles and the window shows through. As the power
 // button turns it off, some lights flicker, the lights go out one by one as the backlight fades, and the board stays
-// under the glass, the Power button alone lit over it, until a person's key or click turns the box on again, playing the
-// boot. Any key or click skips the boot or the shutdown to its end; with the system's reduced motion, neither plays; a
-// recording opens without the boot. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them
-// can be stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
-// moment after its time is up.
+// under the glass until a person's key or click anywhere turns the box on again, playing the boot. Any key or click skips
+// the boot or the shutdown to its end; with the system's reduced motion, neither plays; a recording opens without the
+// boot. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be stopped at a time
+// for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a moment after its time is
+// up.
 import boardPicture from '../../art/board.jpg';
 import liveArt from '../../art/board_live.svg?raw';
 import { render, type ComponentChild } from 'preact';
@@ -21,8 +21,7 @@ import { perform } from '../bridge';
 import { CommandValues, type UiBootDescription, UiUserInputKinds } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
-/** What the box is doing: turning on, turning off, or off; nothing while it is on. The page's `data-power` holds it,
- * which the styles read. */
+/** What the box is doing: turning on, turning off, or off; nothing while it is on. */
 const MODE = { Boot: 'boot', Shutdown: 'shutdown', Off: 'off' } as const;
 type Mode = (typeof MODE)[keyof typeof MODE];
 /** The stages of the boot and of the shutdown, which the layer's `data-stage` holds for the styles and the door. */
@@ -34,7 +33,6 @@ const STAGE = {
   Settle: 'settle',
   Flicker: 'flicker',
   Dying: 'dying',
-  Glow: 'glow',
   Off: 'off',
 } as const;
 type Stage = (typeof STAGE)[keyof typeof STAGE];
@@ -113,19 +111,18 @@ function bootLook(time: number, boot: UiBootDescription) {
 type BoardLook = ReturnType<typeof bootLook>;
 
 /** The look at a time into the shutdown: the window fading under the layer as some lights flicker, then the lights
- * going out one by one as the backlight fades, then the program's name settling into its glow. */
+ * going out one by one as the backlight fades. */
 function shutdownLook(time: number, { shutdown }: UiBootDescription): BoardLook {
   const dying = lightCount * shutdown.light_out;
   const fade = share(time, shutdown.flicker, dying);
-  const stage = time < shutdown.flicker ? STAGE.Flicker : time < shutdown.flicker + dying ? STAGE.Dying : STAGE.Glow;
   return {
     ...OFF_LOOK,
     phosphor: 1 - fade,
     lights: Math.ceil(lightCount * (1 - fade)),
-    stage,
-    count: fade < 1 ? shownCount : '',
+    stage: time < shutdown.flicker ? STAGE.Flicker : STAGE.Dying,
+    count: shownCount,
     cover: share(time, 0, shutdown.flicker),
-    isOver: time >= shutdown.flicker + dying + shutdown.glow,
+    isOver: fade >= 1,
   };
 }
 
@@ -230,27 +227,16 @@ function draw(): void {
   }
   renderLayer(<Layer look={look} boot={description} />);
   showCount(look.count);
-  if (look.stage === STAGE.Glow) {
-    document.documentElement.dataset.power = MODE.Off;
-  }
   // The box that is off stands still, drawn again only as the pointer moves.
   if (mode !== MODE.Off) {
     askDraw();
   }
 }
 
-/** Starts what the box plays. The Power button is lit over the board once the box is off, from the shutdown's last
- * stage on, and is under the layer with the rest of the window while the box turns on or off. */
+/** Starts what the box plays. */
 function begin(next: Mode, boot: UiBootDescription): void {
   mode = next;
   startedAt = performance.now();
-  const root = document.documentElement;
-  root.style.setProperty('--power-glow-time', `${boot.shutdown.glow}ms`);
-  if (next === MODE.Off) {
-    root.dataset.power = next;
-  } else {
-    delete root.dataset.power;
-  }
   [frameAt, longestFrame, longestFrameAt] = [null, 0, 0];
   clearTimeout(failsafe);
   if (next === MODE.Boot) {
@@ -272,7 +258,6 @@ function finish(): void {
   frozenAt = null;
   if (mode === MODE.Shutdown) {
     mode = MODE.Off;
-    document.documentElement.dataset.power = mode;
     askDraw();
     return;
   }
@@ -280,7 +265,6 @@ function finish(): void {
   clearTimeout(failsafe);
   shownCount = '';
   endedAt = performance.now();
-  delete document.documentElement.dataset.power;
   renderLayer(null);
 }
 

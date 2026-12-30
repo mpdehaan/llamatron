@@ -38,19 +38,16 @@ pub const BOOT_TIMES: UiBootTimes = UiBootTimes {
 };
 
 /// The shutdown's times, in milliseconds, as the power button switches the box off: how long some status lights
-/// flicker; how long apart the lights then go out one by one, the glass's backlight fading as they die; and how long
-/// the program's name then takes to settle into its glow.
+/// flicker; and how long apart the lights then go out one by one, the glass's backlight fading as they die.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct UiShutdownTimes {
     pub flicker: u32,
     pub light_out: u32,
-    pub glow: u32,
 }
 
 /// The shutdown's times, the one place each is set.
-pub const SHUTDOWN_TIMES: UiShutdownTimes =
-    UiShutdownTimes { flicker: 450, light_out: 220, glow: 600 };
+pub const SHUTDOWN_TIMES: UiShutdownTimes = UiShutdownTimes { flicker: 450, light_out: 220 };
 
 /// What the page plays as the window turns on, and as its power button switches it off and on: the stages' times and
 /// the shutdown's, and whether the boot plays at all, which a recording skips so that its take opens on the window.

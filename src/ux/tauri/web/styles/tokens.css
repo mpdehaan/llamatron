@@ -404,8 +404,7 @@
      color under it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its faint cool tint, the
      shadow its bezel casts onto the board below its edges with the bright rim of its top edge, and the room's light
      reflected in it. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the
-     pointer and how fast it comes and goes. The Power button while the box is off: its ink, what fills it and its glow;
-     and how fast a status light flickers as the box turns off. */
+     pointer and how fast it comes and goes; and how fast a status light flickers as the box turns off. */
   --sheen: linear-gradient(
     115deg,
     rgb(255 255 255 / 0%) 28%,
@@ -435,9 +434,6 @@
       rgb(255 255 255 / 0%) 67%
     ),
     linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%) 12%);
-  --power-ink: #9fd0ff;
-  --power-fill: #06101c;
-  --power-glow: 0 0 8px var(--blue-solo), 0 0 22px var(--blue-solo), inset 0 0 8px rgb(90 168 255 / 40%);
   --flicker-time: 70ms;
 }
 

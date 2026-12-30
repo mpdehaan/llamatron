@@ -47,7 +47,7 @@ export type LandingKind = "Before" | "After" | "Onto";
 export const LandingKindValues = { Before: "Before", After: "After", Onto: "Onto", } as const;
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, is_played: boolean, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, settle: number, blink: number, digits: number, };
-export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
+export type UiShutdownTimes = { flicker: number, light_out: number, };
 export type UiTopBarDescription = { is_off: boolean, set_buttons: Array<UiBarButton>, set_name: string, save_button: UiBarButton | null, global_button: UiBarButton | null, file_buttons: Array<UiBarButton>, song: UiCurrentSong, list_buttons: Array<UiBarButton>, program_buttons: Array<UiBarButton>, play_buttons: Array<UiBarButton>, cursor: Command | null, glass_color: UiGlassColor, 
 /**
  * The size of the glass's type, as a percentage of the size its tokens declare.
