@@ -316,10 +316,10 @@
   --case-margin: 25px;
   --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
-  /* The bar of buttons: the room over its buttons; its buttons, which touch, their icons, and the gap between two groups, one button
-     wide at least; and the set's file name's frame and the song's button, each one width, of whole pixels, so that
-     nothing after them moves and the icons are on whole pixels: the frame has room for a name such as "duck_blur.yml",
-     and a longer one is cut (3925 C). */
+  /* The bar of buttons: the room over its buttons; its buttons, which touch, their icons, and the gap between two
+     groups; and the set's file name's frame and the song's button, each one width, of whole pixels, so that nothing
+     after them moves and the icons are on whole pixels: the frame has room for a name such as "duck_blur.yml", and a
+     longer one is cut (3925 C). */
   --top-bar-room: 7px;
   --bar-button-width: 38px;
   --bar-button-height: 32px;

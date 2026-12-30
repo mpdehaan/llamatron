@@ -22,6 +22,15 @@
   padding: var(--top-bar-room) var(--chevron-margin) 0;
 }
 
+/* In a window too narrow for all of the bar, its gaps and the box of the set's file name are narrower, so that the
+   song's name shows more. */
+@media (max-width: 1159px) {
+  .top-bar {
+    --bar-group-gap: 20px;
+    --set-name-width: 122px;
+  }
+}
+
 .top-bar > .button-bar:last-child {
   margin-left: auto;
 }
