@@ -42,7 +42,7 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{
     ADD_KEY, COPY_ITEM_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK,
-    MOVE_KEY, TEST_SCENE, TEST_TRACK,
+    MOVE_KEY, NEW_SONG, TEST_SCENE, TEST_TRACK,
 };
 use crate::testing::live_pages::window_on_each_kind_of_page;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -640,6 +640,13 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     }
 }
 
+/// The page of the song's first scene, opened over Arrange by a double click on its header.
+fn open_first_scene(reader: &mut UiDescriptionReader) {
+    let scene = reader.scene_names().into_iter().next().expect("Arrange shows a scene");
+    let header = reader.scene_header(&scene).expect("Arrange shows its header");
+    assert!(reader.click_place(&header, UiClickCount::Double), "its page opens");
+}
+
 #[test]
 fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_over_arrange() {
     let song = "duck_blur";
@@ -647,14 +654,21 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
     let is_on_arrange =
         |reader: &UiDescriptionReader| matches!(reader.page(), Some(UiPageDescription::Arrange(_)));
     let songs = UiUserInput::Action(UiChosenAction { action: Command::Songs });
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
+    reader.send(songs.clone());
+    reader.press(ADD_KEY);
+    assert!(reader.type_in_box(NEW_SONG));
+    reader.press(Key::Enter);
+    open_first_scene(&mut reader);
     reader.send(songs.clone());
     assert!(reader.click_subwindow_row(song));
-    assert!(is_on_arrange(&reader), "a click loads, never opens");
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
+    assert_eq!(reader.song_name(), song, "a click turns to the song");
+    assert!(is_on_arrange(&reader), "a click shows Arrange");
+    open_first_scene(&mut reader);
     reader.send(songs);
+    reader.press(Key::Up);
     reader.press(Key::Enter);
-    assert!(is_on_arrange(&reader), "ENTER loads too");
+    assert_eq!(reader.song_name(), NEW_SONG, "ENTER turns to the song too");
+    assert!(is_on_arrange(&reader), "ENTER shows Arrange");
     assert!(reader.status().is_none_or(|bar| !bar.is_refusal));
 }
 

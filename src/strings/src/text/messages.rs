@@ -25,6 +25,7 @@ pub const MSG_FRACTURE_TITLE: &str = "Uniqueify patterns in indicated clips ({co
 pub const MSG_FRACTURED: &str = "fractured: {count} patterns copied";
 pub const MSG_NOTHING_TO_FRACTURE: &str = "every clip already has its own pattern";
 pub const MSG_DELETE_QUESTION: &str = "Delete {what}?";
+pub const MSG_DELETE_SONG_TITLE: &str = "Delete song";
 pub const MSG_RESET_QUESTION: &str = "Reset {what}?";
 pub const MSG_USED_IN: &str = "Used in {uses}";
 pub const MSG_DELETE_GROUP_QUESTION: &str = "DELETE Pattern Group ({name})?";

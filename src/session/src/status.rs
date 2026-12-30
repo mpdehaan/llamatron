@@ -40,10 +40,11 @@ impl SetSession {
     }
 
     /// Show a refusal, wherever it comes from: in a dialog under its title where it has one, else lit in the status, as
-    /// every refusal is while the dialog that asks for a file is open, which stays for another file to be chosen.
+    /// every refusal is while a dialog that shows under a question is open, such as the one that asks for a file, which
+    /// stays open for another choice.
     pub fn show_refusal(&mut self, refusal: Refused) {
         let Refused { title, lines } = refusal;
-        match title.filter(|_| self.file_dialog().is_none()) {
+        match title.filter(|_| !self.has_dialog_under_questions()) {
             Some(title) => self.open_dialog(OpenDialog::Notice(Dialog::notice(title, lines))),
             None => {
                 self.status = StatusMessage { text: lines.into_iter().collect(), is_refusal: true }

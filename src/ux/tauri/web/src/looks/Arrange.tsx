@@ -7,13 +7,13 @@
 // repeats and marks and its pattern's picture, with a box a pass where it plays a set number; an empty cell and the
 // places that add dashed, the "+" shown in an empty cell while the cursor is on it; a line in the room before the
 // drum tracks, down to the `+` row. The `+` row is drawn whole, an empty cell under every track that only a drag lands
-// on, with no box. A track's header is two halves, each a place for the cursor: its light, its name and the music
-// symbol, and its instrument's name and its kind's symbol. The upper-left corner is the gear that opens the song's
-// settings, the song's name and its tempo, one place for the cursor; the top bar's Play plays the song. A name too
-// long for its box is cut with "…" and has the whole name for the mouse-over. While a scene or a clip plays its box
-// is lit and a line sweeps across it, a clip's over its picture once a pass. While a drag is under way,
-// the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar is drawn along
-// the edge of the scene's row or the track's column it would land before or after, across the grid.
+// on, with no box. A track's header is its light, its name over its instrument's name, and its kind's symbol, one place
+// for the cursor. The song's square, at the upper left, is the button that plays the song, the song's name over its
+// tempo, and the button that opens the song's page, one place for the cursor. A name too long for its box is cut with
+// "…" and has the whole name for the mouse-over. While a scene or a clip plays its box is lit and a line sweeps across
+// it, a clip's over its picture once a pass. While a drag is under way, the box it came from and the box it would be
+// dropped on take every drag's marks, and a move's heavy bar is drawn along the edge of the scene's row or the track's
+// column it would land before or after, across the grid.
 import {
   type ClipPicture as Picture,
   type UiArrangeCell,
@@ -183,50 +183,34 @@ function Cell({
   );
 }
 
-/** The halves of a track's header, top to bottom, each the class of its half and of the symbol on it. */
-const HALVES = ['upper', 'lower'] as const;
-
-/** A track's header, two halves with a rule between them, each a place for the cursor, lit where the cursor is on
- * it: its light, its name and the music symbol over its instrument's name and its kind's symbol. The whole header
- * stands for its upper half, which a drag of the track starts from and lands on, so that the drag's marks are on the
- * whole header. */
-function TrackHeader({
-  track,
-  base,
-  cursor,
-  marks,
-}: {
-  track: UiTrackHeader;
-  base: string;
-  cursor: UiTargetId | null;
-  marks: string;
-}) {
-  const words = {
-    upper: (
-      <>
-        <Light light={track.light} />
-        <Name text={track.name} />
-      </>
-    ),
-    lower: (
+/** A track's header: its light, its name over its instrument's name, and its kind's symbol. */
+function TrackHeader({ track, base, marks }: { track: UiTrackHeader; base: string; marks: string }) {
+  return (
+    <div class={`${base} ${marks}`} data-target={track.target}>
+      <Light light={track.light} />
+      <Name text={track.name} />
       <span class="instrument" title={track.instrument}>
         {track.instrument}
       </span>
-    ),
-  };
-  const names = { upper: track.name, lower: track.instrument };
+      <Icon icon={ICON_DRAWINGS[track.icon]} />
+    </div>
+  );
+}
+
+/** The song's square: the button that plays the song, the song's name over its tempo, and the button that opens the
+ * song's page. */
+function Corner({ arrange, marks }: { arrange: UiArrangeDescription; marks: string }) {
+  const { corner, song_settings: settings } = arrange;
   return (
-    <div class={`${base} ${marks}`} data-target={track.upper.target}>
-      {HALVES.map((half) => (
-        <span
-          class={`track-half ${half} ${boxMarks(track[half].target, cursor, null)}`}
-          data-target={track[half].target}
-          title={names[half]}
-        >
-          {words[half]}
-          <Icon icon={ICON_DRAWINGS[track[half].icon]} />
+    <div class={`corner ${marks}`} data-target={corner.target}>
+      <PlayButton target={corner.play} hint={arrange.play_hint} />
+      <Name text={arrange.song_name} />
+      <span class="tempo">{corner.tempo_text}</span>
+      {settings?.icon && (
+        <span class="song-page-button" data-action={settings.action} title={settings.hint}>
+          <Icon icon={ICON_DRAWINGS[settings.icon]} />
         </span>
-      ))}
+      )}
     </div>
   );
 }
@@ -277,31 +261,17 @@ const ShownCell = memo(Cell);
 /** The marks of each box of the grid, by its target. */
 type GridMarks = (target: UiTargetId) => string;
 
-function Headers({
-  arrange,
-  marksOf,
-  drag,
-}: {
-  arrange: UiArrangeDescription;
-  marksOf: GridMarks;
-  drag: UiDragDescription | null;
-}) {
-  const { corner } = arrange;
+function Headers({ arrange, marksOf }: { arrange: UiArrangeDescription; marksOf: GridMarks }) {
   return (
     <>
-      <div class={`corner ${marksOf(corner.target)}`} data-target={corner.target} title={arrange.song_settings?.hint}>
-        {arrange.song_settings?.icon && <Icon icon={ICON_DRAWINGS[arrange.song_settings.icon]} />}
-        <Name text={arrange.song_name} />
-        <span class="tempo">{corner.tempo_text}</span>
-      </div>
+      <Corner arrange={arrange} marks={marksOf(arrange.corner.target)} />
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
             <ShownTrackHeader
               track={track}
               base={trackColumn('track-header', group, at)}
-              cursor={HALVES.some((half) => track[half].target === arrange.cursor) ? arrange.cursor : null}
-              marks={boxMarks(track.upper.target, null, drag)}
+              marks={marksOf(track.target)}
             />
           ))}
           <div class={`${addColumn('track-header', group)} ${marksOf(group.add_track)}`} data-target={group.add_track}>
@@ -399,7 +369,7 @@ function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace
     return { lines: { gridRow: oneTrackLines(scene + FIRST_SCENE_LINE), gridColumn: EVERY_LINE }, way: ACROSS };
   }
   const headers = arrange.track_groups.flatMap((group) => [
-    ...group.tracks.map((track) => track.upper.target),
+    ...group.tracks.map((track) => track.target),
     group.add_track,
   ]);
   const column = headers.indexOf(target);
@@ -452,7 +422,7 @@ export function Arrange({ arrange, pictures, drag }: UiArrangeShown) {
       end={AREA_END.Anywhere}
       canScrollAcross
     >
-      <Headers arrange={arrange} marksOf={marksOf} drag={drag} />
+      <Headers arrange={arrange} marksOf={marksOf} />
       <Scenes arrange={arrange} pictures={pictures} marksOf={marksOf} drag={drag} />
       <DrumsLine arrange={arrange} />
       <LandingBar arrange={arrange} drag={drag} />

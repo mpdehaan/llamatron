@@ -4,6 +4,8 @@
 //! The lists' edits, walked over every sidebar mode on a set built by code: each edit by its key, its result read from
 //! the set through the session, then undone and redone as one step of the history.
 
+use std::cmp::Ordering;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
@@ -17,7 +19,7 @@ use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
+use llamatron_model::pages::lists::{songs_by_name, ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
@@ -283,29 +285,33 @@ fn a_group_is_added_and_renamed() {
     assert_one_step(&mut window, &before, "renaming a group");
 }
 
-/// The songs' dropdown opened, its cursor moved by the arrows onto a song.
+/// The window of the songs opened, its cursor moved by the arrows onto a song.
 fn open_songs_on(window: &mut UiWindow, name: &str) {
-    window.session.ask_song();
+    window.session.open_songs_window();
     let songs = songs_by_name(window.session.document.setlist());
-    let place = songs.iter().position(|each| each == name).expect("the song is listed");
-    let step = |window: &UiWindow| match window.session.picker() {
-        Some((_, cursor)) if cursor < place => Some(Key::Down),
-        Some((_, cursor)) if cursor > place => Some(Key::Up),
-        _ => None,
+    let place = |name: &str| songs.iter().position(|each| each == name);
+    let to = place(name).expect("the song is listed");
+    let step = |window: &UiWindow| {
+        let song = window.session.songs_window()?.song(&window.session.document)?;
+        match place(&song)?.cmp(&to) {
+            Ordering::Less => Some(Key::Down),
+            Ordering::Greater => Some(Key::Up),
+            Ordering::Equal => None,
+        }
     };
     while let Some(key) = step(window) {
         press_keys(window, &[key]);
     }
 }
 
-/// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, Ctrl+C copies it, N renames it and Backspace
-/// deletes it once asked; each one step of the history.
+/// The window of the songs: its button asks a new song's name, OK adding it and turning to it; on a song, Ctrl+C copies
+/// it, N renames it and Backspace deletes it once asked; each one step of the history.
 #[test]
-fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
+fn the_window_of_the_songs_adds_copies_renames_and_deletes_a_song() {
     let mut window = wizard_window();
     let before = setlist(&window);
     let songs = before.song_names().len();
-    window.session.ask_song();
+    window.session.open_songs_window();
     for _ in 0..=songs {
         press_keys(&mut window, &[Key::Down]);
     }

@@ -13,6 +13,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_core::editing::typed::WholeRange;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
@@ -21,13 +22,15 @@ use crate::fields::shown_numbers::typed_number;
 use crate::objects::naming::NAME_LIMIT;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, its
-/// buttons, and what it shows of a file where it is a question about one.
+/// buttons, the titles of its answers where it has its own, and what it shows of a file where it is a question about
+/// one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dialog {
     pub title: String,
     pub message: Vec<String>,
     pub inputs: Vec<DialogInput>,
     pub buttons: Bar,
+    pub titles: Option<AnswerTitles>,
     pub file: Option<FileQuestion>,
 }
 
@@ -154,12 +157,19 @@ impl Check {
 impl Dialog {
     /// A dialog of a title, lines, inputs and buttons.
     fn new(title: String, message: Vec<String>, inputs: Vec<DialogInput>, buttons: Bar) -> Dialog {
-        Dialog { title, message, inputs, buttons, file: None }
+        Dialog { title, message, inputs, buttons, titles: None, file: None }
     }
 
     /// A question under a title, with lines under it, answered YES or NO.
     pub fn yes_no(title: String, message: Vec<String>) -> Dialog {
         Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
+    }
+
+    /// The question whether to delete something, its line under a title, answered Delete or Cancel.
+    pub(crate) fn deletion(title: &str, question: String) -> Dialog {
+        let titles = AnswerTitles { accept: ActionTitle::DELETE, refuse: ActionTitle::CANCEL };
+        let dialog = Dialog::yes_no(title.to_string(), vec![question]);
+        Dialog { titles: Some(titles), ..dialog }
     }
 
     /// A question about a file under a title, its line a text filled with the file's name.

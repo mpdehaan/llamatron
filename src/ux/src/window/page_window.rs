@@ -59,11 +59,25 @@ impl UiWindow {
     /// Open the window Global over the page, in place of any window of settings open; close it where it is the one open.
     pub(super) fn open_or_close_global(&mut self) {
         let was_open = *self.page_address() == PageAddress::Global;
-        if self.session.has_settings_window() {
-            self.leave_dialog();
-        }
+        self.leave_settings_window();
         if !was_open {
             self.open_with_keys(PageAddress::Global);
+        }
+    }
+
+    /// Open the window of the set's songs, any other window of settings closed first; or close it, where it is open.
+    pub(super) fn open_or_close_songs(&mut self) {
+        let was_open = self.session.songs_window().is_some();
+        self.leave_settings_window();
+        if !was_open {
+            self.session.open_songs_window();
+        }
+    }
+
+    /// Close the window of settings open, where one is.
+    fn leave_settings_window(&mut self) {
+        if self.session.has_settings_window() {
+            self.leave_dialog();
         }
     }
 }

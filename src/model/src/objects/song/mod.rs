@@ -26,6 +26,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::mersenne_twister::MersenneTwister;
+#[cfg(any(test, feature = "testing"))]
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
@@ -293,6 +294,7 @@ impl Song {
     }
 
     /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn at_tempo(tempo: i64) -> Result<Song, ValueError> {
         let mut song = Song::empty();
         song.set(&TEMPO, Some(Rational::whole(tempo.into())))?;

@@ -7,9 +7,9 @@ sound through a vactrol envelope.
 
 ## Choosing a Synth
 
-On Arrange, press `ENTER` on the lower half of a track's header to open its
-Instrument page. Set Engine to Synth. Type and Preset beside it load a whole
-sound, as [Presets](INSTRUMENTS.md#presets) says.
+On Arrange, press `ENTER` on a track's header, then click the instrument on the
+line over the page to open the Instrument page. Set Engine to Synth. Type and
+Preset beside it load a whole sound, as [Presets](INSTRUMENTS.md#presets) says.
 
 ![An instrument on a built-in synth, with the tile of each part of its sound](screenshots/instrument_oscillators.png)
 

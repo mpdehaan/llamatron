@@ -12,6 +12,7 @@ pub mod keyswitch;
 pub mod keyswitch_map;
 pub mod progress;
 pub mod settings_dialog;
+pub mod songs;
 pub mod step_dialog;
 
 use crate::description::details::UiTabLabel;

@@ -19,6 +19,7 @@ use crate::testing::constants::{PRESET_FIELD, TEST_TRACK, UNDO_KEY};
 use crate::testing::{headed_fields, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::presets::choose_in;
+use crate::window::tests::ARRANGE_KEY;
 
 /// The Guitar and an instrument that no hand frets, as Type's picker names them, and the Guitar's tabs.
 const GUITAR: &str = "Guitar";
@@ -42,13 +43,13 @@ fn on_guitar() -> UiDescriptionReader {
 
 /// Opens the track's Instrument page from the page shown.
 fn open_guitars_page(reader: &mut UiDescriptionReader) {
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
 }
 
 /// Opens the Accompaniment tab of the track's page from the page shown.
 fn open_tracks_tab(reader: &mut UiDescriptionReader) {
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     let track = reader.track_header(TEST_TRACK).expect("the track");
     assert!(reader.click_place(&track, UiClickCount::Double));
     show(reader, MSG_TAB_LABEL);

@@ -49,8 +49,9 @@ groove, tracks, draws and scenes.
 - Import MIDI (`Ctrl+I`), Open… (`Ctrl+O`), Save (`Ctrl+S`) and Export
   (`Ctrl+X`). Save is dim while everything is saved and lit once there are
   unsaved changes. Save works even while it is dim.
-- The current song's name, which opens the song's settings. Its `▾` drops
-  down the set's songs, to choose another or to add one with `+ Add`.
+- The current song's name, with eighth notes before it. It opens the window
+  Songs, to choose another song, add one or delete one
+  ([Songs](MODEL.md#songs)).
 - Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
   (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
   sidebar.
@@ -81,9 +82,11 @@ the whole name shows under the pointer.
 
 At the right end is the clock. It shows the time while something plays, with
 `(clip)` or `(preview)` under it where that is not the song, and is blank while
-nothing plays. Point at it to see how long the song lasts, or what loops. A
-message at the clock's left says what the last key or click did, or why it did
-nothing. The next key or click takes it away.
+nothing plays. Point at it to see how long the song lasts, or what loops.
+
+**Messages.** A message in a small box at the bottom, in the middle of the page,
+says what the last key or click did, or why it did nothing. The next key or
+click takes it away.
 
 **The sidebar.** Click Patterns, Scales, Mixers, Draws, Generators or Grooves
 in the top bar to open its list at the left, which moves the page over. The
@@ -198,11 +201,11 @@ flowchart TD
     DrawPage["Draw"]
     GroovePage["Groove"]
     ArrangePage -- "the gear at the top, Ctrl+F" --> GlobalWindow
-    ArrangePage -- "the gear in the top left corner" --> SetPage
+    ArrangePage -- "the eighth notes in the top left corner" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
-    ArrangePage -- "a track's header, upper half" --> TrackPage
-    ArrangePage -- "a track's header, lower half" --> InstrumentPage
+    ArrangePage -- "a track's header" --> TrackPage
+    TrackPage -- "the instrument on the line over the page" --> InstrumentPage
     ArrangePage -- "J on a clip" --> PatternPage
     ClipPage -- "J, a pattern of its list" --> PatternPage
     ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
@@ -242,7 +245,7 @@ The demos are protected and cannot be saved over. Type another name to save a
 copy. Protect any other set with Protected on the Set Info tab.
 
 If another program changed the file since it was opened, saving asks first.
-A file that cannot be opened is refused in the message over the page, and the
+A file that cannot be opened is refused in a message at the bottom, and the
 set already open stays.
 
 ## First Song
@@ -252,8 +255,8 @@ set.
 
 ### 1. Check Song Settings
 
-Start `llamatron` with no file. Click the gear in Arrange's top left corner, and
-then the Song Settings tab, to open the song's settings:
+Start `llamatron` with no file. Click the eighth notes in Arrange's top left
+corner, and then the Song Settings tab, to open the song's settings:
 
 ![A song's settings](screenshots/song_settings.png)
 
@@ -299,8 +302,8 @@ tracks come first, then drum tracks.
 
 To add a track, press `ENTER` on the `+` after the melodic or the drum tracks.
 `I` on a track's name inserts a track after it. Change a track's sound on its
-Instrument page, which the lower half of its header opens
-([Instruments](INSTRUMENTS.md)).
+Instrument page: open the Track page by its header, then click the instrument on
+the line over the page ([Instruments](INSTRUMENTS.md)).
 
 ### 5. Scene Arrangement
 

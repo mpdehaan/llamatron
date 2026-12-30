@@ -218,6 +218,8 @@
      gap after it, as a settings page's column has; and the gap between a table's parts, each starting at such a
      column, five cells more than the table's gap, as Help's keys list's (3098, 3105). */
   --table-gap: 2ch;
+  /* The button at the end of a table's row. */
+  --row-button-width: calc(6 * var(--glass-cell));
   --ruled-column-room: calc(var(--hairline) + var(--glass-cell));
   --table-part-gap: calc(var(--table-gap) + 5 * var(--glass-cell));
   /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed, and for a name not
@@ -255,7 +257,9 @@
   --arrange-number-width: calc(58px * var(--glass-scale));
   --arrange-word-size: calc(15px * var(--glass-scale));
   --arrange-icon-size: calc(18px * var(--glass-scale));
-  --arrange-gear-size: calc(22px * var(--glass-scale));
+  --arrange-sign-size: calc(22px * var(--glass-scale));
+  /* The heavy edge of a track's header, at its foot, and of a scene's, at its right. */
+  --arrange-heavy-edge: 4px;
   /* The sign of a play button: a triangle as tall as wide, or a square. */
   --play-sign-size: calc(20px * var(--glass-scale));
   /* What a box shows as it plays: a plain bright line round it and one glow, drawn once; and the boxes of a clip's
@@ -312,8 +316,6 @@
   --frame-cursor-gap: 2px;
   --set-name-width: 138px;
   --song-button-width: 201px;
-  /* The most room across the glass of the box of a message. */
-  --status-most-width: 60%;
   /* The line over the page: its height, the gap between two places, a place's height and its most width, the room at
      its ends, its icon, and its two lines' type; the llama; and the clock's type and the least room it takes. */
   --context-bar-height: 60px;
@@ -458,7 +460,7 @@
     --arrange-number-width: calc(44px * var(--glass-scale));
     --arrange-word-size: calc(14px * var(--glass-scale));
     --arrange-icon-size: calc(15px * var(--glass-scale));
-    --arrange-gear-size: calc(18px * var(--glass-scale));
+    --arrange-sign-size: calc(18px * var(--glass-scale));
     --play-sign-size: calc(17px * var(--glass-scale));
     /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
     --tile-type: max(14px, calc(12px * var(--glass-scale)));

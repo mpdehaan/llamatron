@@ -105,7 +105,6 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
     Bar, ITEM_BUTTONS, ITEM_EDITS, TOP_BAR, TOP_BAR_GLOBAL, TOP_BAR_LISTS, TOP_BAR_ORDER,
@@ -117,8 +116,7 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::computer_devices::{
     AUDIO_INPUTS, AUDIO_OUTPUTS, MIDI_INPUTS, MIDI_OUTPUTS,
 };
-use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
-use llamatron_model::pages::lists::{songs_by_name, ListRowId};
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::plugins::{offer_installed_plugins, LoadingPlugin};
 use llamatron_playback::realtime::backend::output_port_names;
@@ -1559,14 +1557,6 @@ fn with_cursor(page: &UiPageDescription, cursor: Option<&Focus>) -> UiPageDescri
 }
 
 impl UiWindow {
-    /// Make a song of the set current, by its place among the songs by name: Arrange shows it, and where the set's page
-    /// was shown, it stays, on the song's first tab.
-    pub(crate) fn load_song(&mut self, row: usize) {
-        if let Some(name) = songs_by_name(self.session.document.setlist()).get(row) {
-            self.run_on_listed(&TURN_TO_SONG, ListedItem::song(name));
-        }
-    }
-
     /// Make a song current and show it.
     pub(crate) fn turn_to_song(&mut self, name: &str) {
         self.session.document.select_song(name);

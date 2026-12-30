@@ -263,8 +263,11 @@ impl UiWindow {
 
     /// The dialog that asks for a file, open or under a question asked over it.
     fn shown_file_dialog(&self) -> Option<&FileDialog> {
-        let asked_over = self.session.prompt().and_then(PromptState::file_dialog);
-        self.session.file_dialog().or(asked_over)
+        let asked_over = self.session.prompt().and_then(PromptState::asked_over);
+        match self.session.dialog().or(asked_over) {
+            Some(OpenDialog::Files(dialog)) => Some(dialog),
+            _ => None,
+        }
     }
 
     /// The facts of what plays, and of what the page on the glass can play.
@@ -324,7 +327,7 @@ impl UiWindow {
                 self.session.file_dialog().is_some_and(FileDialog::makes_folders),
             ),
             (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
-            (Fact::SongsOpen, self.is_songs_dropdown_open()),
+            (Fact::SongsOpen, self.session.songs_window().is_some()),
             (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),
             (Fact::PickerOpen, has_picker),

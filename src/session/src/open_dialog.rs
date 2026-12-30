@@ -32,13 +32,14 @@ use crate::keyswitch_map::{KeyswitchMap, MapPlace};
 use crate::prompts::{CursorAfter, PromptState, Reply};
 use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
+use crate::songs_window::SongsWindow;
 
 /// Help's tabs in their order.
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// A dialog open of its own, over the prompt's: Help on a tab, a notice, a window of settings (a pattern's step's Chord
-/// or Keyswitch, an instrument's Keyswitch Map), a dialog that fills in an object's settings, such as Import MIDI, how
-/// far an export has got, or the dialog that asks for a file.
+/// or Keyswitch, an instrument's Keyswitch Map, the set's songs), a dialog that fills in an object's settings, such as
+/// Import MIDI, how far an export has got, or the dialog that asks for a file.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -46,6 +47,7 @@ pub enum OpenDialog {
     Chord(Box<ChordDialog>),
     Keyswitch(KeyswitchPicker),
     KeyswitchMap(Box<KeyswitchMap>),
+    Songs(SongsWindow),
     Settings(Box<SettingsDialog>),
     Progress(ProgressDialog),
     Files(Box<FileDialog>),
@@ -56,7 +58,10 @@ impl OpenDialog {
     /// whatever closes it cancels nothing.
     pub fn is_settings_window(&self) -> bool {
         match self {
-            OpenDialog::Chord(_) | OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_) => true,
+            OpenDialog::Chord(_)
+            | OpenDialog::Keyswitch(_)
+            | OpenDialog::KeyswitchMap(_)
+            | OpenDialog::Songs(_) => true,
             OpenDialog::Help(_)
             | OpenDialog::Notice(_)
             | OpenDialog::Settings(_)
@@ -73,6 +78,12 @@ impl OpenDialog {
             OpenDialog::KeyswitchMap(map) => map.typed_name().is_none(),
             _ => self.is_settings_window(),
         }
+    }
+
+    /// Whether a question is asked over it, so that it is shown under the question and is open again once that is
+    /// answered or closed: the one that asks for a file, and the window of the songs.
+    fn shows_under_question(&self) -> bool {
+        matches!(self, OpenDialog::Files(_) | OpenDialog::Songs(_))
     }
 }
 
@@ -130,8 +141,8 @@ impl AnswerButton {
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// row of a list of the Chord window or of its fly-out, a slot of the Keyswitch window, a slot's cell of the Keyswitch
 /// Map clicked once or twice, a key of its note picker by its pitch class, a settings dialog's field by its setting
-/// clicked once or twice, a row of a folder clicked once or twice, the box a file's name is typed in, or elsewhere on a
-/// drawn dialog's drawing.
+/// clicked once or twice, a row of a folder clicked once or twice, the box a file's name is typed in, a song's row, the
+/// button at its end that deletes the song, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -147,6 +158,8 @@ pub enum DialogSpot {
     FolderRow(usize),
     OpenFolderRow(usize),
     FileName,
+    Song(usize),
+    DeleteSong(usize),
     Drawing,
 }
 
@@ -188,6 +201,17 @@ impl SetSession {
         self.close_dialog();
         self.close_prompt();
         self.dialog = Some(dialog);
+    }
+
+    /// Whether the dialog open is one that shows under a question asked over it.
+    pub(crate) fn has_dialog_under_questions(&self) -> bool {
+        self.dialog.as_ref().is_some_and(OpenDialog::shows_under_question)
+    }
+
+    /// The dialog open that a question is now asked over, taken out of the session; none where none is open or it does
+    /// not show under a question.
+    pub(crate) fn take_dialog_under_question(&mut self) -> Option<Box<OpenDialog>> {
+        self.dialog.take_if(|dialog| dialog.shows_under_question()).map(Box::new)
     }
 
     /// Whether a window of settings is open and nothing over it: a dialog of its own, or a page shown in one.
@@ -316,8 +340,9 @@ impl SetSession {
     }
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a window of settings, its own; on a settings
-    /// dialog, its own, an edit it refuses shown; on the one that asks for a file, its own; on the prompt's, its
-    /// picker's or its answer buttons' (`press_on_prompt`); nothing on a notice or an export's progress.
+    /// dialog, its own, an edit it refuses shown; on the one that asks for a file and on the window of the songs, its
+    /// own; on the prompt's, its picker's or its answer buttons' (`press_on_prompt`); nothing on a notice or an export's
+    /// progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
@@ -332,6 +357,10 @@ impl SetSession {
             Some(OpenDialog::Files(dialog)) => {
                 let button = dialog.press(key)?;
                 return self.answer_with(button);
+            }
+            Some(OpenDialog::Songs(window)) => {
+                let pressed = window.press(key, &self.document)?;
+                return self.follow_songs_press(pressed);
             }
             Some(_) => self.press_on_settings_window(key),
         }
@@ -436,6 +465,10 @@ impl SetSession {
                 return self.open_folder_row(row);
             }
             (Some(OpenDialog::Files(dialog)), DialogSpot::FileName) => dialog.enter_name(),
+            (Some(OpenDialog::Songs(_)), DialogSpot::Song(row)) => return self.click_song(row),
+            (Some(OpenDialog::Songs(_)), DialogSpot::DeleteSong(row)) => {
+                return self.click_delete_song(row);
+            }
             _ => {}
         }
         self.write_settings_window();
@@ -619,25 +652,6 @@ mod tests {
         assert!(session.notice().is_some(), "the notice is open");
         session.go_back();
         assert!(session.notice().is_none(), "ESC closes the notice");
-    }
-
-    /// The songs' dropdown answers with the place of the song the cursor chose, as the Song field's picker does.
-    #[test]
-    fn the_songs_dropdown_answers_with_the_place_of_the_song_chosen() {
-        let mut session = SetSession::new(empty_set());
-        session.ask_song();
-        let (_, opened_on) = session.picker().expect("the songs' dropdown is open");
-        session.press_in_dialog(Key::Down);
-        let reply = session.press_in_dialog(Key::Enter).expect("ENTER chooses the row");
-        let Some(Answered::Field(field, Answer::Number(row), _)) = session.answer(reply) else {
-            panic!("the choice is handed back as the Song field's");
-        };
-        assert_eq!(field, FieldId::CurrentSong);
-        assert_eq!(
-            usize::try_from(row).ok(),
-            Some(opened_on + 1),
-            "the row below the current song"
-        );
     }
 
     /// NO on a question refuses it; YES is the reply that answers it.

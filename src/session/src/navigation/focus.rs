@@ -14,22 +14,21 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::row_sections::RowSection;
-use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::pattern_page::roll_behind::RollSource;
 
-/// What the cursor is on: Arrange's corner, a half of a track's header, a scene's header, a clip's cell (each by the ids of its
-/// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
-/// headers' row or a scene's, as the text UI's cursor stood on it on every row, the `+` that adds a scene, or a cell of
-/// its row under a track's column or a `+` column, a place only a drag lands on; a tab or a side by its name; a section
-/// of a pattern's rows view; the name of a group of a panel's settings, by the group's first field; a field; a button at
-/// the foot of a tab's settings, by its command, as a plugin's Open; a list's row by its identity, its name and its place among the rows of that name; the row that adds an item to a page's list, last in
-/// it; the heading of a group of a list's rows, by which group it is; a cell of a pattern's grid, which grid the tab
-/// shown says and which cell the page's own cursor (2442).
+/// What the cursor is on: the song's square in Arrange's corner, a track's header, a scene's header, a clip's cell (each
+/// by the ids of its track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the
+/// others'), on the headers' row or a scene's, the `+` that adds a scene, or a cell of its row under a track's column or
+/// a `+` column, a place only a drag lands on; a tab or a side by its name; a section of a pattern's rows view; the name
+/// of a group of a panel's settings, by the group's first field; a field; a button at the foot of a tab's settings, by
+/// its command, as a plugin's Open; a list's row by its identity, its name and its place among the rows of that name;
+/// the row that adds an item to a page's list, last in it; the heading of a group of a list's rows, by which group it
+/// is; a cell of a pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
     Corner,
-    TrackHeader { track: TrackId, half: TrackHalf },
+    TrackHeader(TrackId),
     SceneHeader(SceneId),
     Clip { track: TrackId, scene: SceneId },
     AddTrack { is_drums: bool, scene: Option<SceneId> },
@@ -86,7 +85,7 @@ impl Focus {
     /// elsewhere.
     pub fn column_track(&self) -> Option<TrackId> {
         match *self {
-            Focus::TrackHeader { track, .. } | Focus::Clip { track, .. } => Some(track),
+            Focus::TrackHeader(track) | Focus::Clip { track, .. } => Some(track),
             _ => None,
         }
     }
@@ -110,9 +109,8 @@ impl Focus {
 
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the
 /// word a row of names shows where it offers none; a line the page shows under its declared label; the name the page
-/// calls its object by; the current song, which the songs' dropdown chooses; a pattern's count of steps, which Size
-/// changes; where what is behind a piano roll's notes is from; or a button among a column's rows, by its command and
-/// the rows of the object it acts on.
+/// calls its object by; a pattern's count of steps, which Size changes; where what is behind a piano roll's notes is
+/// from; or a button among a column's rows, by its command and the rows of the object it acts on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldId {
     Button { rows: RowsAddress, command: Command },
@@ -121,7 +119,6 @@ pub enum FieldId {
     NoSwitches { rows: RowsAddress, setting: SettingId },
     Fixed(&'static str),
     Name,
-    CurrentSong,
     Size,
     RollSource(RollSource),
 }

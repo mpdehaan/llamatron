@@ -6,11 +6,10 @@
 // buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the X in its upper right corner
 // where it has one; a window of settings is a dialog with that X alone, whose name is in its title bar;
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more
-// room there, the page under it left as it was, marked with the action that closes it once the pointer leaves both where
-// Rust says leaving closes it. A dialog's tabs not shown are drawn unseen under the one shown, so that the dialog's size
-// is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its dialog, and a
-// question that a dialog asking for a file asks, which is over that one.
-import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, WINDOW_GLASS } from '../classNames';
+// room there, the page under it left as it was. A dialog's tabs not shown are drawn unseen under the one shown, so that
+// the dialog's size is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its
+// dialog, and a question that a dialog asks, which is over that one.
+import { DROPDOWN, GLASS_STACK, LEAVING, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
@@ -71,7 +70,7 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   return (
     <>
       <Dialog dialog={subwindow} />
-      <Subwindow subwindow={subwindow.files?.question ?? null} />
+      <Subwindow subwindow={subwindow.question ?? null} />
     </>
   );
 }
@@ -100,9 +99,9 @@ function Dialog({ dialog }: { dialog: UiOpenDialog }) {
 
 /** What a dialog shows from its title to its buttons: its tabs, its look and its box, or what one about files does. */
 function Body({ dialog }: { dialog: UiOpenDialog }) {
-  const { files, look, text_box: box } = dialog;
+  const { files, look, text_box: box, question } = dialog;
   if (files?.folder) {
-    return <FolderPart folder={files.folder} look={look} box={box} isUnderQuestion={files.question !== null} />;
+    return <FolderPart folder={files.folder} look={look} box={box} isUnderQuestion={question !== undefined} />;
   }
   if (files) {
     return <QuestionPart line={files.line} box={box} />;
@@ -169,16 +168,14 @@ function Foot({ foot }: { foot: UiDropdownFoot | undefined }) {
   );
 }
 
-/** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, the
- * outline of a drawing's cursor among the drawing's shapes, or the song's button, whose width the dropdown takes. */
+/** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, or the
+ * outline of a drawing's cursor among the drawing's shapes. */
 function anchorSelector(anchor: UiDropdownAnchor): string {
   switch (anchor.kind) {
     case UiDropdownAnchorKinds.Target:
       return `[data-target="${anchor.target}"]`;
     case UiDropdownAnchorKinds.DrawingCursor:
       return `[data-target="${anchor.target}"] .${SHAPES_CLASS} .${roleClass(RoleValues.Cursor)}`;
-    case UiDropdownAnchorKinds.SongButton:
-      return `.${SONG_BUTTON}`;
   }
 }
 
@@ -266,7 +263,7 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   if (!dropdown) {
     return null;
   }
-  const { search, list, title, foot, leaving_closes } = dropdown;
+  const { search, list, title, foot } = dropdown;
   const anchor = anchorSelector(dropdown.anchor);
   const place = (frame: HTMLElement) => {
     const found = anchorOf(anchor);
@@ -276,11 +273,7 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   };
   return (
     <ScrollFrame
-      frame={{
-        class: DROPDOWN,
-        'data-anchor': anchor,
-        'data-leaving-closes': leaving_closes ?? undefined,
-      }}
+      frame={{ class: DROPDOWN, 'data-anchor': anchor }}
       cursor={list.cursor}
       search={search?.text}
       place={place}

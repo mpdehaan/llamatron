@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Ctrl+N makes a new one of what the cursor is on: on a `+` of Arrange what ENTER does there; in the songs' dropdown a
-//! song; in the sidebar's list an item of the mode shown, where a plain A adds nothing.
+//! Ctrl+N makes a new one of what the cursor is on: on a `+` of Arrange what ENTER does there; in the window of the songs
+//! a song; in the sidebar's list an item of the mode shown, where a plain A adds nothing.
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
@@ -55,23 +55,23 @@ fn walk_to(reader: &mut UiDescriptionReader, plus: &Focus) {
     panic!("{way:?} never reaches {plus:?}");
 }
 
-/// The box for a new song's name, opened by Ctrl+N in the songs' dropdown.
+/// The box for a new song's name, opened by Ctrl+N in the window of the songs.
 pub(super) fn ask_new_song(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::Songs));
     reader.press(ADD_KEY);
     assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT));
 }
 
-/// A song of this name added from the songs' dropdown.
+/// A song of this name added from the window of the songs.
 pub(super) fn add_song(reader: &mut UiDescriptionReader, name: &str) {
     ask_new_song(reader);
     assert!(reader.type_in_box(name));
     reader.press(Key::Enter);
 }
 
-/// In the songs' dropdown Ctrl+N asks a new song's name, as its last row does, and OK turns to the song.
+/// In the window of the songs Ctrl+N asks a new song's name, as its button does, and OK turns to the song.
 #[test]
-fn ctrl_n_in_the_songs_dropdown_adds_a_song() {
+fn ctrl_n_in_the_window_of_the_songs_adds_a_song() {
     let mut reader = UiDescriptionReader::new();
     add_song(&mut reader, NEW_SONG);
     assert_eq!(reader.song_name(), NEW_SONG);

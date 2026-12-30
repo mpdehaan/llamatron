@@ -3,16 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
 //! every row, the row that adds a scene among them, is drawn whole; on a set of each shape the arrows reach each kind of track's
-//! "+" column and the "+" row, each scrolled into view, each "+" in its cell's middle; the gear at
-//! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
-//! and one too long for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
+//! "+" column and the "+" row, each scrolled into view, each "+" in its cell's middle; the song's square opens the
+//! song's page, by a click on its symbol and by ENTER; every name has its whole for the mouse-over, and one too long
+//! for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
@@ -35,8 +34,7 @@ pub(crate) fn rights_to(
     scene: usize,
     place: &Focus,
 ) -> Option<usize> {
-    // The grid's first lines are the halves of the tracks' headers, each scene's row after them.
-    let row = arrange.grid().into_iter().nth(scene + TrackHalf::ALL.len())?;
+    let row = arrange.grid().into_iter().nth(scene + HEADER_ROWS)?;
     row.iter().position(|cell| cell.as_ref().is_some_and(|(_, at)| at == place))
 }
 
@@ -59,9 +57,11 @@ struct UiPressedButton {
 
 /// Two places this close are one place: the engine places boxes on fractions of a pixel.
 const SAME_PLACE: f64 = 0.5;
+/// The rows of Arrange's grid over the scenes': the song's square and the tracks' headers.
+const HEADER_ROWS: usize = 1;
 /// The fewest rows Arrange's grid has: the headers', a scene's and the row that adds a scene.
 const LEAST_ROWS: usize = 3;
-/// What the gear over Arrange's glass says under the pointer.
+/// What the symbol of the song's square says under the pointer.
 const SONG_SETTINGS: &str = "Song settings";
 /// A song's name of the most characters a name has.
 const LONGEST_NAME: &str = "this song named at full length";
@@ -191,18 +191,15 @@ struct UiDroppedScenes {
 const DROPPED_ON: usize = 2;
 /// The stop of the tour with a scene's drag held over Arrange.
 const SCENE_DRAGGED: &str = "a scene dragged";
-/// The stops of the cursor on each half of a track's header.
-const UPPER_HALF: &str = "a track's upper half";
-const LOWER_HALF: &str = "a track's lower half";
+/// The stop of the cursor on a track's header.
+const TRACK_CHOSEN: &str = "a track's header";
 
-/// The cursor on each half of the first track's header, put there by a click on the track's name and then Down, each
-/// pictured: the cursor lights the half it is on across the header's whole width.
-pub(crate) fn the_cursor_on_either_half_of_a_tracks_header_is_pictured(tour: &mut UiTour) {
+/// The cursor on the first track's header, put there by a click on the track's name, pictured: the cursor lights the
+/// whole header.
+pub(crate) fn the_cursor_on_a_tracks_header_is_pictured(tour: &mut UiTour) {
     let track = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     tour.click(&track.unwrap_or_default());
-    tour.stop_named(UPPER_HALF);
-    tour.press(&[DOWN]);
-    tour.stop_named(LOWER_HALF);
+    tour.stop_named(TRACK_CHOSEN);
 }
 
 fn is_same(one: f64, other: f64) -> bool {
@@ -270,8 +267,8 @@ fn right_back_to_the_glass(tour: &mut UiTour) {
     }
 }
 
-/// The targets of the places of each row of the set's Arrange as the window describes it, the rows of the headers'
-/// upper and lower halves first and the row that adds a scene last.
+/// The targets of the places of each row of the set's Arrange as the window describes it, the row of the headers first
+/// and the row that adds a scene last.
 fn grid_rows(set: &Path) -> Vec<Vec<String>> {
     let reader = UiDescriptionReader::of(window_of(set));
     let Some(UiPageDescription::Arrange(arrange)) = reader.page() else {
@@ -368,9 +365,8 @@ fn each_clip_shows_its_patterns_picture(tour: &mut UiTour, set: &Path) {
 /// headers; Left along them through every track and the others' `+` to the corner; Down the Scenes column to the `+`
 /// that adds a scene; every cell the cursor stands on in view.
 fn the_arrows_reach_each_plus_in_view(tour: &mut UiTour, shown: &str, rows: &[Vec<String>]) {
-    let header_rows = TrackHalf::ALL.len();
-    let has_scenes = rows.len() > header_rows + 1;
-    let first_row = rows.get(if has_scenes { header_rows } else { 0 }).cloned().unwrap_or_default();
+    let has_scenes = rows.len() > HEADER_ROWS + 1;
+    let first_row = rows.get(if has_scenes { HEADER_ROWS } else { 0 }).cloned().unwrap_or_default();
     let right = press_until_the_cursor_stops(tour, RIGHT);
     let expected: Vec<String> = first_row.into_iter().skip(1).collect();
     tour.expect(targets_of(&right) == expected, format!("{shown}: Right reaches {right:?}"));
@@ -468,16 +464,16 @@ fn named_tile(tour: &mut UiTour, text: &str) -> Option<UiShownName> {
     names.into_iter().find(|name| name.title == text)
 }
 
-pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
+pub(crate) fn the_songs_square_opens_the_current_songs_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let pressed: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),
-        format!("no gear stands in Arrange's corner: {:?}", pressed.error),
+        format!("the song's square has no button of the song's page: {:?}", pressed.error),
     );
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
-    // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
+    // The page is reached by keys too: ENTER on the square, left of the first track.
     let arrange = crate::test_arrange();
     let first_track = arrange.tracks().next().expect("the tests' set holds a track");
     tour.click(&first_track.name);

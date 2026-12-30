@@ -101,15 +101,15 @@ export type PartCurveRole = "Own" | "Compared" | "Passed";
 export const PartCurveRoleValues = { Own: "Own", Compared: "Compared", Passed: "Passed", } as const;
 export type PartCurveShape = "Line" | "FilledToFoot" | "FilledToBase" | "Bars" | "Marks";
 export const PartCurveShapeValues = { Line: "Line", FilledToFoot: "FilledToFoot", FilledToBase: "FilledToBase", Bars: "Bars", Marks: "Marks", } as const;
-export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, is_alone: boolean, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, dropdown?: UiSubwindowDescription, files?: UiFilesPart, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, title?: string, foot?: UiDropdownFoot, };
+export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, is_alone: boolean, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, dropdown?: UiSubwindowDescription, files?: UiFilesPart, question?: UiSubwindowDescription, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, title?: string, foot?: UiDropdownFoot, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide" | "Settings" | "Folder" | "Question";
 export const UiSubwindowStyleValues = { Plain: "Plain", Wide: "Wide", Settings: "Settings", Folder: "Folder", Question: "Question", } as const;
-export type UiFilesPart = { icon: Icon | null, folder: UiShownFolder | null, line: UiFileLine | null, question: UiSubwindowDescription | null, };
+export type UiFilesPart = { icon: Icon | null, folder: UiShownFolder | null, line: UiFileLine | null, };
 export type UiShownFolder = { path: string, empty: string | null, foot: string, name_label: string, has_name_keys: boolean, };
 export type UiFileLine = { before: string, name: string, after: string, };
-export type UiDropdownAnchor = { "kind": "Target", target: UiTargetId, } | { "kind": "DrawingCursor", target: UiTargetId, } | { "kind": "SongButton" };
-export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "DrawingCursor", SongButton: "SongButton", } as const;
+export type UiDropdownAnchor = { "kind": "Target", target: UiTargetId, } | { "kind": "DrawingCursor", target: UiTargetId, };
+export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "DrawingCursor", } as const;
 export type UiDropdownFoot = { text: string, widest_cells: number, };
 export type UiTextBox = { target: UiTargetId, text: string, area: TextArea | null, longest: number, is_on_last_line: boolean, };
 export type UiSearchLine = { text: string, placeholder: string, hidden_rows: number, };
@@ -179,19 +179,19 @@ export type UiFieldControl = { "kind": "Gauge", lit_from: number, lit_to: number
 export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", MultiPicker: "MultiPicker", Fixed: "Fixed", Level: "Level", Button: "Button", TextArea: "TextArea", } as const;
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
-export type UiListHeading = { title: string, cells: number, is_ruled: boolean, };
-export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, tint?: UiRowTint, };
+export type UiListHeading = { title: string, cells: number, is_ruled: boolean, is_number: boolean, };
+export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, tint?: UiRowTint, button?: UiRowButton, };
 export type UiRowTint = "Unavailable";
+export type UiRowButton = { target: UiTargetId, title: string, hint: string, is_enabled: boolean, };
 export type UiListMark = { target: UiTargetId, text: string, };
 export type UiArrangeDescription = { song_name: string, add_text: string, play_hint: string | null, 
 /**
  * The mark a box shows while it loops by hand (LOOP-1.3).
  */
 looping_mark: string, corner: UiArrangeCorner, track_groups: Array<UiTrackGroup>, scenes: Array<UiSceneRow>, add_scene: UiTargetId, add_scene_drops: UiAddSceneDrops, cursor: UiTargetId | null, song_settings: UiBarButton | null, };
-export type UiArrangeCorner = { target: UiTargetId, tempo_text: string, };
+export type UiArrangeCorner = { target: UiTargetId, play: UiTargetId, tempo_text: string, };
 export type UiTrackGroup = { tracks: Array<UiTrackHeader>, is_drums: boolean, add_track: UiTargetId, };
-export type UiTrackHeader = { name: string, instrument: string, light: UiLightId, upper: UiTrackHalf, lower: UiTrackHalf, };
-export type UiTrackHalf = { target: UiTargetId, icon: Icon, };
+export type UiTrackHeader = { target: UiTargetId, name: string, instrument: string, icon: Icon, light: UiLightId, };
 export type UiSceneRow = { header: UiSceneHeader, cells: Array<UiArrangeCell>, add_tracks: Array<UiTargetId>, };
 export type UiAddSceneDrops = { cells: Array<UiTargetId>, add_tracks: Array<UiTargetId>, };
 export type UiSceneHeader = { target: UiTargetId, play: UiTargetId, number: number, name: string, length_text: string, light: UiLightId, };

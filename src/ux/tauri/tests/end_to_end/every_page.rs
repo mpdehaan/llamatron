@@ -51,7 +51,7 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
     }
 }
 
-/// The kinds of thing a set's pages show, every sidebar mode's and a track's two halves among them.
+/// The kinds of thing a set's pages show, every sidebar mode's and a track's two pages among them.
 fn things() -> BTreeSet<String> {
     let mut things: BTreeSet<String> = ["the set", "a scene", "a clip"].map(str::to_string).into();
     things.extend(TrackHalf::ALL.map(|half| format!("{half:?}")));

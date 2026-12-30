@@ -58,9 +58,8 @@ mod tests {
     use llamatron_session::commands::host::CommandHost as _;
 
     use crate::description::page::UiPageDescription;
-    use crate::description::subwindow::UiSubwindowDescription;
-    use crate::testing::choose_path;
     use crate::testing::constants::TEST_SET;
+    use crate::testing::{choose_path, subwindow_rows};
     use crate::window::input::{UiChosenAction, UiDroppedFile, UiUserInput};
     use crate::window::UiWindow;
 
@@ -83,7 +82,7 @@ mod tests {
         }
     }
 
-    /// A set file chosen in the window opens it: Arrange shows its first song's scenes, the songs' dropdown lists its
+    /// A set file chosen in the window opens it: Arrange shows its first song's scenes, the window of the songs lists its
     /// songs, and the top bar names its file, the set open before it gone.
     #[test]
     fn a_set_chosen_through_open_shows_its_first_song_its_songs_and_its_name() {
@@ -97,13 +96,10 @@ mod tests {
         assert_eq!(scene_names(&mut window), scenes, "Arrange shows the opened set's first song");
         let file = opened.file_name().expect("the set has a file");
         assert_eq!(window.set_name(), file, "the top bar names the opened file");
-        window.session.ask_song();
-        let UiSubwindowDescription::Dropdown { list, .. } = &window.subwindow() else {
-            panic!("the songs' dropdown opens");
-        };
-        let listed: Vec<String> = list.rows.iter().map(|row| row.name().to_string()).collect();
+        window.session.open_songs_window();
+        let listed = subwindow_rows(&window.subwindow());
         for name in opened.setlist().song_names() {
-            assert!(listed.iter().any(|row| row == name), "the dropdown lists {name}");
+            assert!(listed.iter().any(|row| row == name), "the window lists {name}");
         }
     }
 

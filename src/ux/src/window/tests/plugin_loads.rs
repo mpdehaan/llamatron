@@ -38,7 +38,7 @@ use crate::lights::UiLightState;
 use crate::testing::constants::{TEST_TRACK, UNDO_KEY};
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
+use crate::window::tests::{choose, ARRANGE_KEY};
 
 /// The song's name after the tests rename it.
 const NEW_NAME: &str = "Another Name";
@@ -97,9 +97,9 @@ fn the_page_shows_how_the_load_of_a_picked_plugin_ended_with_no_input_after_the_
     }
 }
 
-/// The song renamed on its page, which Arrange's gear opens.
+/// The song renamed on its page, opened from Arrange.
 fn rename_song(reader: &mut UiDescriptionReader) {
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     open_song_tab(reader);
     assert!(reader.move_to(MSG_NAME_LABEL));
     reader.press(Key::Enter);

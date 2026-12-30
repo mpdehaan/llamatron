@@ -90,7 +90,7 @@ impl UiWindow {
                 return self.session.navigation.trail_mut().top_mut().pattern.go_to_top()
             }
             FocusAfter::Scene(scene) => Focus::SceneHeader(scene),
-            FocusAfter::Track(track) => Focus::TrackHeader { track, half: self.cursor_half() },
+            FocusAfter::Track(track) => Focus::TrackHeader(track),
             FocusAfter::Clip { scene, track } => Focus::Clip { track, scene },
             FocusAfter::Song => Focus::Corner,
             FocusAfter::SidebarRow(name) => {

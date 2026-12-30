@@ -29,7 +29,6 @@ import {
   letGo,
   open,
   pointOver,
-  pointerLeaves,
   pressAll,
   pressInSidebar,
   pressUntilStopped,
@@ -97,7 +96,6 @@ const STEP = {
   TypeFilter: 'TypeFilter',
   Subwindow: 'Subwindow',
   ClickShade: 'ClickShade',
-  PointerLeaves: 'PointerLeaves',
   Dropdowns: 'Dropdowns',
   Arrows: 'Arrows',
   TabEnds: 'TabEnds',
@@ -166,7 +164,6 @@ type DoorStep =
   | { step: typeof STEP.TypeFilter; text: string }
   | { step: typeof STEP.Subwindow }
   | { step: typeof STEP.ClickShade }
-  | { step: typeof STEP.PointerLeaves }
   | { step: typeof STEP.Dropdowns }
   | { step: typeof STEP.Arrows }
   | { step: typeof STEP.TabEnds; chevrons: number }
@@ -237,7 +234,6 @@ const POINTER_STEPS = [
   STEP.DoubleClick,
   STEP.ClickToggle,
   STEP.ClickShade,
-  STEP.PointerLeaves,
   STEP.ClickBlank,
   STEP.PointOver,
   STEP.HoldPlace,
@@ -287,8 +283,6 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return clickToggle(step.label);
     case STEP.ClickShade:
       return clickShade();
-    case STEP.PointerLeaves:
-      return pointerLeaves();
     case STEP.ClickBlank:
       return clickBlank(step.in_sidebar);
     case STEP.PointOver:

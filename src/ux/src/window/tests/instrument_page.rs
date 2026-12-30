@@ -12,7 +12,6 @@ use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::pages::matrix_table::matrix_columns;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -20,7 +19,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{
-    MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
+    PageName, MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
 };
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
@@ -397,8 +396,9 @@ const UNREADABLE_LINE: &str = "say /hEHQQ/";
 fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog() {
     let full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
     let mut reader = UiDescriptionReader::of(full.window);
-    let lower = Focus::TrackHeader { track: full.more, half: TrackHalf::Instrument };
-    assert!(reader.click_place(&lower, UiClickCount::Double), "the track's Instrument page opens");
+    let header = Focus::TrackHeader(full.more);
+    assert!(reader.click_place(&header, UiClickCount::Double), "the track's page opens");
+    assert!(reader.click_context(PageName::INSTRUMENT), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
     assert_eq!(reader.subwindow_title(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));

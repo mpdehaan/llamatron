@@ -22,10 +22,10 @@ use crate::window::targets::UiTargetId;
 /// other tabs, drawn unseen under it so that the dialog's size is that of its largest tab, a box to type into where it
 /// asks for a text, such as a file's name, and the buttons under that, such as OK and Cancel, with the one the keys'
 /// cursor is on where it has one; a picker's with the line its search is typed on, over its list; where one is open,
-/// the dropdown of a field of the dialog, which alone takes the keys then; and what a dialog about files shows besides;
-/// or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page
-/// under it as it was, with the action that closes it once the pointer leaves it and that thing, where leaving closes
-/// it, its title over its list and the text at its foot, where it has them.
+/// the dropdown of a field of the dialog, which alone takes the keys then; what a dialog about files shows besides; and
+/// the question asked over it, where one is, which alone takes the keys and the clicks then; or a dropdown, a list
+/// touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was,
+/// its title over its list and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum UiSubwindowDescription {
@@ -49,12 +49,14 @@ pub enum UiSubwindowDescription {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         files: Option<Box<UiFilesPart>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        question: Option<Box<UiSubwindowDescription>>,
     },
     Dropdown {
         anchor: UiDropdownAnchor,
         list: UiListDescription,
         search: Option<UiSearchLine>,
-        leaving_closes: Option<Command>,
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         title: Option<String>,
@@ -73,8 +75,9 @@ pub struct UiDropdownFoot {
 }
 
 impl UiSubwindowDescription {
-    /// A window of settings, one style for them all: its name in its title bar with the X that closes it, over a look. It
-    /// has no other button, since each change in it applies at once; a click outside it closes it and does its own work.
+    /// A window of settings, one style for them all: its name in its title bar with the X that closes it, over a look. No
+    /// button of it applies or cancels, since each change in it applies at once; a click outside it closes it and does
+    /// its own work.
     pub fn settings_window(name: &str, look: UiPageDescription) -> UiSubwindowDescription {
         UiSubwindowDescription::dialog(name, UiSubwindowStyle::Settings, look, Vec::new())
             .closed_by_buttons_alone()
@@ -104,7 +107,16 @@ impl UiSubwindowDescription {
             search: None,
             dropdown: None,
             files: None,
+            question: None,
         }
+    }
+
+    /// The dialog with buttons of its own under its look.
+    pub fn with_buttons(mut self, own: Vec<UiBarButton>) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { buttons, .. } = &mut self {
+            *buttons = own;
+        }
+        self
     }
 
     /// The dialog alone on the window's glass, or over the page.
@@ -123,10 +135,10 @@ impl UiSubwindowDescription {
         self
     }
 
-    /// The dialog about files with a question asked over it, which alone takes the keys and the clicks.
+    /// The dialog with a question asked over it, which alone takes the keys and the clicks.
     pub fn with_question(mut self, asked: UiSubwindowDescription) -> UiSubwindowDescription {
-        if let UiSubwindowDescription::Open { files: Some(files), .. } = &mut self {
-            files.question = Some(Box::new(asked));
+        if let UiSubwindowDescription::Open { question, .. } = &mut self {
+            *question = Some(Box::new(asked));
         }
         self
     }
@@ -192,13 +204,9 @@ impl UiSubwindowDescription {
         self.with_text_box(text_box)
     }
 
-    /// A dropdown under the thing it opened from; one under a top bar's control closes, as ESC does, once the pointer
-    /// leaves it and that control (the user, 2026-12-12).
+    /// A dropdown under the thing it opened from.
     pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
-        let leaving_closes =
-            matches!(anchor, UiDropdownAnchor::SongButton).then_some(Command::Back);
-        let (title, foot) = (None, None);
-        UiSubwindowDescription::Dropdown { anchor, list, search: None, leaving_closes, title, foot }
+        UiSubwindowDescription::Dropdown { anchor, list, search: None, title: None, foot: None }
     }
 
     /// The dropdown with a title over its list and a text at its foot, where its choices have them.
@@ -247,14 +255,12 @@ pub enum UiSubwindowStyle {
 }
 
 /// What a dialog about files shows besides its title, its look, its box and its buttons: its icon, before its title;
-/// the folder it shows, where it asks for a file; the line it says, where it is a question; and the question asked over
-/// it.
+/// the folder it shows, where it asks for a file; and the line it says, where it is a question.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiFilesPart {
     pub icon: Option<Icon>,
     pub folder: Option<UiShownFolder>,
     pub line: Option<UiFileLine>,
-    pub question: Option<Box<UiSubwindowDescription>>,
 }
 
 /// The folder a dialog shows: its whole path over its list; what its list says where it has no file; the line at the
@@ -299,12 +305,11 @@ pub struct UiTextBox {
     pub is_on_last_line: bool,
 }
 
-/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; the cell a
-/// drawing's cursor outlines, by the drawing's target; or the top bar's button of the song, whole.
+/// The thing a dropdown opened from and is placed under: one of the page's or the sidebar's, by its target; or the cell
+/// a drawing's cursor outlines, by the drawing's target.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(tag = "kind")]
 pub enum UiDropdownAnchor {
     Target { target: UiTargetId },
     DrawingCursor { target: UiTargetId },
-    SongButton,
 }

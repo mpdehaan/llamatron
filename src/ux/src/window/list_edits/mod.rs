@@ -4,8 +4,8 @@
 //! The lists' edits, each through the session and one step of the set's
 //! history: the sidebar's rows added, renamed, copied, deleted (as the model's Delete asks or refuses), moved and
 //! sorted, its cursor kept in the list where an edit takes its row away; the Patterns mode's patterns put in a group,
-//! new or not, and its groups renamed; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit
-//! that asks first is the model's operation, run by the session's prompt state machine.
+//! new or not, and its groups renamed; and the songs of their window renamed, copied and deleted. An edit that asks
+//! first is the model's operation, run by the session's prompt state machine.
 
 #[cfg(test)]
 mod tests;
@@ -17,38 +17,29 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
-use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
-use llamatron_model::pages::lists::{songs_by_name, ListGroupKind, ListRowId};
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_session::prompts::{Dropdown, PromptState};
 
 use crate::looks::lists::shown_mode;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The item a list's edit acts on: the song under the songs' dropdown's cursor while it is open; else, with no
-    /// other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
+    /// The item a list's edit acts on: the song under the cursor of the window of the songs while it is open; else, with
+    /// no other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
     pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
-        let document = &self.session.document;
-        if self.is_songs_dropdown_open() {
-            let (_, cursor) = self.session.picker()?;
-            return Some(ListedItem::song(songs_by_name(document.setlist()).get(cursor)?));
+        if let Some(songs) = self.session.songs_window() {
+            return Some(ListedItem::song(&songs.song(&self.session.document)?));
         }
         if self.has_subwindow() || self.key_scope() == KeyScope::Filter {
             return None;
         }
         self.list_row_item()
-    }
-
-    /// Whether the dropdown of the set's songs is open.
-    pub(in crate::window) fn is_songs_dropdown_open(&self) -> bool {
-        self.session.prompt().and_then(PromptState::dropdown) == Some(&Dropdown::Songs)
     }
 
     /// The item of the sidebar's list's row under its cursor, wherever the keys are, which the foot's buttons act on.
@@ -74,8 +65,8 @@ impl UiWindow {
         item.is_some_and(|item| item.actions(self.session.document.scope()).contains(&kind))
     }
 
-    /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the
-    /// keys are on its list or on its foot, whose buttons act on that row; none on the glass or the top bar.
+    /// The item the keys are on in a list: the song under the cursor of the window of the songs, or the sidebar's row
+    /// while the keys are on its list or on its foot, whose buttons act on that row; none on the glass or the top bar.
     fn item_in_list(&self) -> Option<ListedItem> {
         let is_on_foot = self.session.navigation.region() == KeyRegion::Foot;
         let in_list =
@@ -159,12 +150,6 @@ impl UiWindow {
         }
     }
 
-    /// Ask a new song's name in a box on the glass, a name new to the set first, as the songs' dropdown's last row and
-    /// the set's page's choice of songs do.
-    pub(crate) fn add_song(&mut self) {
-        self.run_operation(&NEW_SONG, Request::new(Target::Song));
-    }
-
     /// A new item's row of the sidebar's list under its cursor, its page open.
     pub(in crate::window) fn open_new_row(&mut self, name: &str) {
         self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(name)));
@@ -174,21 +159,15 @@ impl UiWindow {
 
     /// Run an operation of an item a list shows, or a track or a scene, such as Rename or Delete.
     pub(crate) fn run_on_listed(&mut self, operation: &'static Operation, item: ListedItem) {
-        self.run_operation(operation, Request::new(self.listed_target(item)));
-    }
-
-    /// An item a list shows, or a track or a scene, as an operation acts on it, with whether the song is playing.
-    pub(crate) fn listed_target(&self, item: ListedItem) -> Target {
-        let is_playing = self.session.playback.transport().is_playing();
-        Target::Listed { item, is_playing }
+        self.run_operation(operation, Request::new(self.session.listed_target(item)));
     }
 
     /// Copy the item Copy acts on, one of the set's under a name made from its own, the cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
         let edited = self.edited_item(ListActionKind::Copy);
-        let Some(item @ ListedItem::Named { .. }) = edited else { return };
-        self.session.close_prompt();
-        self.run_on_listed(&COPY, item);
+        if let Some(item @ ListedItem::Named { .. }) = edited {
+            self.run_on_listed(&COPY, item);
+        }
     }
 
     /// Delete the item Delete acts on where the keys are: the page's own on the glass or its buttons, else in a list.

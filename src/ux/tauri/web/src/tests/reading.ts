@@ -235,7 +235,7 @@ export async function settled(): Promise<void> {
 /** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is
  * a refusal, whether any of its words are cut, and whether a person sees it, nothing over it. */
 export function status(): object | null {
-  const shown = document.querySelector<HTMLElement>(`.${WINDOW_GLASS} > .${STATUS}`);
+  const shown = document.querySelector<HTMLElement>(`.${GLASS_STACK} > .${STATUS}`);
   const words = shown?.querySelector<HTMLElement>(`.${CUT_PATH}`);
   if (!shown || !words) {
     return null;

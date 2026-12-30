@@ -46,8 +46,8 @@ use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_TRACK};
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{pressed, released};
-use crate::window::tests::choose;
 use crate::window::tests::exporting::{empty_folder, export_into};
+use crate::window::tests::{choose, ARRANGE_KEY};
 use crate::window::UiWindow;
 
 /// The key of Undo.
@@ -440,7 +440,7 @@ const MUTE_KEY: Key = Key::Character('m');
 
 /// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
 pub(super) fn flip_mute(reader: &mut UiDescriptionReader) {
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     let header = reader.track_header(TEST_TRACK).expect("Arrange shows the tests' track");
     assert!(reader.click_place(&header, UiClickCount::Single), "the track's header is chosen");
     reader.press(MUTE_KEY);

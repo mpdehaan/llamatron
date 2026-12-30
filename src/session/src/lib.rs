@@ -40,6 +40,7 @@ pub mod prompts;
 pub mod set_session;
 pub mod settings_dialog;
 pub mod shown_device;
+pub mod songs_window;
 pub mod status;
 #[cfg(test)]
 mod step_dialog_tests;

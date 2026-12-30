@@ -67,7 +67,7 @@ output is chosen.
 
 ## Set Info
 
-Click the gear in Arrange's top left corner to open the settings page of the set
+Click the eighth notes in Arrange's top left corner to open the page of the set
 and its current song. Its tabs are Set Info, Set Defaults, Song Info and Song
 Settings, and it opens on Song Info.
 
@@ -104,21 +104,27 @@ Middle C is C3, as in Live, and octaves run from -2 to 8.
 ## Songs
 
 The current song is the one Arrange and Draws edit and Export exports. Its
-name is in the top bar. Click the name to drop down the set's songs.
+name is in the top bar. Click the name to open the window Songs, which lists the
+set's songs with the tempo, the scale, the number of scenes and the length of
+each. The current song is lighter.
 
-![The songs dropped down from the top bar, with + Add under them](screenshots/songs_dropdown.png)
+![The window Songs, with + Song under the list](screenshots/songs.png)
+
+Click a song to make it current, which closes the window. Click `del` at the end
+of its row to delete it, after a question. Click `+ Song` to add one. `ESC`, the
+X or a click outside closes the window.
 
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Makes the song current |
-| `Ctrl+N`, or `ENTER` on `+ Add` | Adds a song by the name typed and makes it current |
+| `Ctrl+N`, or `ENTER` on `+ Song` | Adds a song by the name typed and makes it current |
 | `N` | Renames the song |
 | `Ctrl+C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`, and the next copy `verse-3`. A copy of a name ending in a number counts the number up, so a copy of `main1` is named `main2`. |
 | `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
 ## Song Info
 
-Click the gear in Arrange's top left corner. The tab describes the current
+Click the eighth notes in Arrange's top left corner. The tab describes the current
 song.
 
 ![The Song Info tab](screenshots/song_info.png)

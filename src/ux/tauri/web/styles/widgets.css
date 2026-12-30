@@ -1787,6 +1787,70 @@
   justify-content: flex-end;
 }
 
+/* A cell of a column of numbers, and the column's heading, end at the column's right. */
+.table-row > .cell.number {
+  text-align: right;
+}
+
+/* A table whose rows have a button at their end: rows as tall as a setting's line, ruled apart, their columns further
+   from each other than a plain table's, with the same room at both ends and no mark before them, as wide as its room;
+   its headings on a tint as they are written, in place as the rows scroll under them. */
+.table.with-buttons {
+  --table-gap: 4ch;
+  width: auto;
+  margin-bottom: 0;
+}
+
+.table.with-buttons > .table-row {
+  height: var(--setting-line);
+  padding-inline: calc(var(--table-gap) / 2);
+}
+
+.table.with-buttons > .table-row + .table-row {
+  border-top: var(--row-rule);
+}
+
+.table.with-buttons > .table-row.heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(var(--heading-tint) 0 0) var(--glass-backlight);
+  text-transform: none;
+}
+
+.table.with-buttons .cursor-mark {
+  display: none;
+}
+
+.scroll-area:has(.table.with-buttons) {
+  scroll-padding-top: var(--setting-line);
+}
+
+.row-button {
+  display: grid;
+  place-items: center;
+  height: calc(var(--setting-line) - 10px);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  background: var(--button-fill);
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.row-button:hover:not(.greyed) {
+  background: var(--hover-fill);
+}
+
+.row-button.greyed {
+  border-color: var(--off-ink);
+  background: none;
+  color: var(--off-ink);
+  cursor: default;
+}
+
 /* Sections that open and close: each its heading's line as the terminal draws it, in a drawing's cells, an open one's
    lines under it. */
 .sections {
@@ -2183,7 +2247,7 @@
 .arrange-grid .plus {
   grid-area: 1 / 1;
   font-family: var(--font-labels);
-  font-size: var(--arrange-gear-size);
+  font-size: var(--arrange-sign-size);
   font-weight: var(--heading-weight);
   line-height: round(1em, 1px);
 }
@@ -2229,91 +2293,91 @@
   left: 0;
 }
 
-/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, the
-   song's name and its tempo under it, one place for the cursor. */
-.corner {
-  z-index: 3;
-  grid-template: 1fr 1fr / var(--arrange-strip-width) minmax(0, 1fr);
-  align-items: center;
+/* The song's square and a track's header: a strip at the left, over the play buttons of what is under it, then a name
+   over a line of smaller type, both starting where the names under them do, and a symbol at the right. */
+.corner,
+.track-header {
+  grid-template: 1fr 1fr / var(--arrange-strip-width) minmax(0, 1fr) auto;
 }
 
-.corner::before {
-  align-self: stretch;
-}
-
-.corner > .icon {
-  grid-area: 1 / 1 / -1 / 2;
-  justify-self: center;
-  width: var(--arrange-gear-size);
-  height: var(--arrange-gear-size);
-}
-
-.corner > .name {
+:is(.corner, .track-header) > .name {
   grid-area: 1 / 2;
   align-self: end;
-  padding-right: var(--arrange-word-room);
+  margin: 0 var(--arrange-word-room);
 }
 
-.corner > .tempo {
+:is(.corner, .track-header) > :is(.tempo, .instrument) {
   grid-area: 2 / 2;
   align-self: start;
+  overflow: hidden;
+  margin: 0 var(--arrange-word-room);
+  text-overflow: ellipsis;
 }
 
 .corner > .tempo,
 .scene-time,
-.track-half .instrument {
+.track-header > .instrument {
   font-size: var(--arrange-word-size);
   line-height: var(--arrange-word-line);
 }
 
-/* A track's header: two halves one over the other with a rule between them, each a place for the cursor: its light, its
-   name and the music symbol over its instrument's name and its kind's symbol. The light is over the clips' play buttons,
-   and both names start where the clips' names do. */
-.track-header {
-  grid-template: 1fr 1fr / minmax(0, 1fr);
+/* The song's square stays over both the headers and the Scenes column: the button that plays the song in its strip, and
+   at its right, past a rule, the button that opens the song's page. */
+.corner {
+  z-index: 3;
 }
 
-.track-half {
+.corner > .play-button {
+  grid-area: 1 / 1 / -1 / 2;
+}
+
+.song-page-button {
   display: grid;
-  grid-template-columns: calc(var(--arrange-strip-width) - var(--box-line)) minmax(0, 1fr) auto;
-  align-items: center;
-  min-width: 0;
-  margin: var(--box-line) var(--box-line) 0;
-  padding-right: var(--arrange-end-room);
+  grid-area: 1 / 3 / -1 / 4;
+  place-items: center;
+  width: var(--arrange-strip-width);
+  margin: var(--box-line) var(--box-line) var(--box-line) 0;
+  box-sizing: border-box;
+  border-left: var(--hairline) solid color-mix(in srgb, var(--arrange-ink) 35%, transparent);
+  cursor: pointer;
 }
 
-.track-half.upper {
-  grid-area: 1 / 1;
+.song-page-button:hover {
+  background: var(--hover-fill);
 }
 
-.track-half.lower {
-  grid-area: 2 / 1;
-  margin: 0 var(--box-line) var(--box-line);
-  border-top: var(--box-rule);
+.song-page-button > .icon {
+  width: var(--arrange-sign-size);
+  height: var(--arrange-sign-size);
 }
 
-.track-half > :is(.name, .instrument) {
-  grid-column: 2;
-  margin: 0 var(--arrange-word-room);
+.track-header > .light {
+  grid-area: 1 / 1 / -1 / 2;
+  place-self: center;
 }
 
-.track-half > .icon {
+.track-header > .icon {
+  grid-area: 1 / 3 / -1 / 4;
+  align-self: center;
   width: var(--arrange-icon-size);
   height: var(--arrange-icon-size);
+  margin-right: var(--arrange-end-room);
 }
 
-.track-half .instrument {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* What tells a track and a scene from the clips: a heavy edge inside the box, a track's at its foot, a scene's at its
+   right. */
+.track-header:not(.add)::before {
+  border-bottom-width: var(--arrange-heavy-edge);
 }
 
-.track-half > .light {
-  justify-self: center;
+.scene-header:not(.add)::before {
+  border-right-width: var(--arrange-heavy-edge);
 }
 
-/* A play button, a strip at the left of a scene's header or a clip, a rule parting it from the words. Its sign shows
-   the state of what it plays in the lights' colors: a triangle, dark; a square in glowing green as it plays; a triangle
-   blinking in the same green until it starts; and a square blinking in glowing amber until it stops. */
+/* A play button, a strip at the left of the song's square, a scene's header or a clip, a rule parting it from the
+   words. Its sign shows the state of a scene or a clip in the lights' colors: a triangle, dark; a square in glowing
+   green as it plays; a triangle blinking in the same green until it starts; and a square blinking in glowing amber
+   until it stops. */
 .play-button {
   display: grid;
   place-items: center;
@@ -2591,7 +2655,6 @@
 .field-cell.cursor,
 .section-heading.cursor .cell,
 .character-grid .role-Cursor,
-.track-half.cursor,
 :is(.llama, .context-cell).shown,
 .name-box:focus,
 .bar-button.lit:not(.page-marks *),
@@ -2607,7 +2670,6 @@
 .field-cell.cursor,
 .section-heading.cursor .cell,
 .character-grid .role-Cursor,
-.track-half.cursor,
 .name-box:focus,
 .bar-button.cursor:not(.top-bar *) {
   box-shadow: var(--cursor-line);
@@ -2645,7 +2707,6 @@
   border-color: transparent;
 }
 
-.drag-from > .track-half.cursor,
 .box.drag-from .field.cursor {
   background: none;
   box-shadow: none;
@@ -2764,8 +2825,8 @@
 }
 
 .drag-block .play-button > .icon {
-  width: var(--arrange-gear-size);
-  height: var(--arrange-gear-size);
+  width: var(--arrange-sign-size);
+  height: var(--arrange-sign-size);
 }
 
 :root[data-cannot-land],

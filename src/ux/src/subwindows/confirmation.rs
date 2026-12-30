@@ -27,7 +27,8 @@ const TYPING_ANSWERS: AnswerTitles =
 
 /// The prompt waiting in a confirmation: its title over its lines, the box containing the prompt's text where it has
 /// one, in the prompt's area, taking at most the characters its limit says, and YES and NO, or OK and Cancel under
-/// a box, the cursor on the prompt's answer button; one about a file as `file_question` draws it.
+/// a box, the cursor on the prompt's answer button; one whose answers have titles of its own with those, its title in a
+/// title bar; one about a file as `file_question` draws it.
 pub fn confirmation_subwindow(
     title: &str,
     lines: &[String],
@@ -42,10 +43,14 @@ pub fn confirmation_subwindow(
         is_on_last_line: false,
     });
     let (dialog, action) = (prompt.dialog(), prompt.button().command());
-    let subwindow = match (&dialog.file, prompt.text()) {
-        (Some(file), _) => file_question(dialog, file),
-        (None, Some(_)) => plain_dialog(title, lines, titled_answer_buttons(TYPING_ANSWERS)),
-        (None, None) => plain_dialog(title, lines, enabled_buttons(CONFIRM_BUTTONS)),
+    let subwindow = match (&dialog.file, dialog.titles, prompt.text()) {
+        (Some(file), ..) => file_question(dialog, file),
+        (None, Some(titles), _) => {
+            let (style, buttons) = (UiSubwindowStyle::Question, titled_answer_buttons(titles));
+            UiSubwindowDescription::dialog(title, style, lines_look(lines), buttons)
+        }
+        (None, None, Some(_)) => plain_dialog(title, lines, titled_answer_buttons(TYPING_ANSWERS)),
+        (None, None, None) => plain_dialog(title, lines, enabled_buttons(CONFIRM_BUTTONS)),
     };
     subwindow.asking(action, text_box)
 }
@@ -74,7 +79,6 @@ fn file_question(dialog: &Dialog, file: &FileQuestion) -> UiSubwindowDescription
         icon: file.icon,
         folder: None,
         line: dialog.message.first().map(|line| UiFileLine::new(line, &file.name)),
-        question: None,
     })
 }
 

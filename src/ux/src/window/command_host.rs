@@ -50,8 +50,8 @@ impl CommandHost for UiWindow {
             }
             TargetKind::NewScene => Some(Target::NewScene { after: self.scene_under_cursor() }),
             TargetKind::NewTrack => self.new_track_place(),
-            TargetKind::ArrangeHeader => Some(self.listed_target(self.cursor_item()?)),
-            TargetKind::ListRow => Some(self.listed_target(self.listed_item()?)),
+            TargetKind::ArrangeHeader => Some(self.session.listed_target(self.cursor_item()?)),
+            TargetKind::ListRow => Some(self.session.listed_target(self.listed_item()?)),
             TargetKind::GroupHeading => Some(Target::Group(self.group_under_cursor()?)),
             TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),
             TargetKind::ShownInstrument => {
@@ -120,7 +120,7 @@ impl CommandHost for UiWindow {
     fn open_modal(&mut self, modal: Modal) {
         match modal {
             Modal::Help(tab) => self.open_or_close_help(tab),
-            Modal::Songs => self.session.ask_song(),
+            Modal::Songs => self.open_or_close_songs(),
             Modal::KeyswitchMap => self.session.open_keyswitch_map(),
         }
     }

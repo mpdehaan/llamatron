@@ -148,17 +148,6 @@ impl SetSession {
         }
     }
 
-    /// The dialog that asks for a file taken out of the session, where it is open.
-    pub(crate) fn take_file_dialog(&mut self) -> Option<Box<FileDialog>> {
-        match self.dialog.take() {
-            Some(OpenDialog::Files(dialog)) => Some(dialog),
-            other => {
-                self.dialog = other;
-                None
-            }
-        }
-    }
-
     /// The dialog that asks for a file answered with one of its buttons: it closes on Cancel, asks a new folder's name,
     /// or does what is chosen in it, staying open until that is done.
     pub(crate) fn answer_files(
@@ -272,7 +261,7 @@ impl SetSession {
 
     /// Close the dialog that asks for a file, once what it asked for is done.
     pub fn close_file_dialog(&mut self) {
-        self.take_file_dialog();
+        self.dialog.take_if(|dialog| matches!(dialog, OpenDialog::Files(_)));
     }
 
     /// Make a folder of a name in the folder the dialog shows, and mark its row there; nothing for a name of nothing

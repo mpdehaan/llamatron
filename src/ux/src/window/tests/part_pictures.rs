@@ -24,6 +24,7 @@ use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::on_speech;
 use crate::window::tests::dropped_routes::choose_route;
 use crate::window::tests::instrument_page::{cell_label, open_instrument_tab, table};
+use crate::window::tests::ARRANGE_KEY;
 
 const STEP_UP: Key = Key::Character(']');
 const UNDO_KEY: Key = Key::Control('z');
@@ -281,7 +282,7 @@ fn an_instrument_changed_while_another_page_is_shown_is_drawn_once_its_page_open
     }
     let value = reader.value(CUTOFF).map(str::to_string);
     assert!(reader.wait_for_pictures(), "none is still being made");
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::Arrange);
     assert!(reader.wait_for_pictures());
     let made = made_count(&reader);
@@ -301,9 +302,9 @@ fn an_instrument_changed_while_another_page_is_shown_is_drawn_once_its_page_open
 fn the_page_opened_again_makes_no_picture() {
     let mut reader = on_cutoff();
     let (before, made) = (reader.part_pictures().clone(), made_count(&reader));
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     assert!(reader.wait_for_pictures());
-    assert!(reader.open_instrument(TEST_TRACK), "ESC goes back to Arrange");
+    assert!(reader.open_instrument(TEST_TRACK), "the page opens again");
     assert!(reader.wait_for_pictures());
     assert_eq!(made_count(&reader), made);
     assert_eq!(changed_pictures(&before, &reader), Vec::new());

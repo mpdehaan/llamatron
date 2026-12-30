@@ -13,10 +13,11 @@
 use std::collections::BTreeSet;
 use std::fmt::Display;
 
+use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::test_window;
 use llamatron_ux::window::glass::UiGlassColor;
-use llamatron_ux::window::targets::UiTargetId;
+use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
 use llamatron_ux::window::testing::every_drag;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
@@ -24,7 +25,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS, TYPE_OF_TAB,
+    ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS, SINGLE_CLICK,
+    TYPE_OF_TAB,
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
@@ -203,15 +205,16 @@ impl UiTour {
     }
 
     /// A track's Track or Instrument page opened from Arrange, shown first by its key: a click on the track's name puts
-    /// the cursor on the upper half of its header, Down takes it to the lower half for the Instrument page, and ENTER
-    /// opens the half's page.
+    /// the cursor on its header, ENTER opens its Track page, and a click on the instrument's place on the line over the
+    /// page opens the Instrument page.
     pub(crate) fn open_track_page(&mut self, track: &str, half: TrackHalf) {
         self.press(&[ARRANGE_KEY]);
         self.click(track);
-        if half == TrackHalf::Instrument {
-            self.press(&[DOWN]);
-        }
         self.press(&[ENTER]);
+        if half == TrackHalf::Instrument {
+            let place = UiTargetRange::ContextBar.first() + ContextPlace::Instrument as u32;
+            self.click_place(UiTargetId(place), SINGLE_CLICK);
+        }
     }
 
     /// A row of the sidebar or the button of one of its lists pressed as a person's mouse presses it, held while the page
@@ -509,7 +512,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     tour.stop_named(ARRANGE);
     tour.reach();
-    arrange::the_cursor_on_either_half_of_a_tracks_header_is_pictured(&mut tour);
+    arrange::the_cursor_on_a_tracks_header_is_pictured(&mut tour);
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     arrange::a_songs_name_too_long_for_its_tile_ends_in_a_cut(&mut tour);
@@ -519,7 +522,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     menus::the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere(
         &mut tour,
     );
-    arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
+    arrange::the_songs_square_opens_the_current_songs_page(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
     tour.finish();
 }

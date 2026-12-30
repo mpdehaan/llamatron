@@ -59,7 +59,7 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::constants::{MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
+use crate::window::tests::{choose, ARRANGE_KEY};
 
 /// The keys played, by their note numbers: middle C, and the E and G above it; and how hard they are struck.
 const C: u8 = 60;
@@ -477,9 +477,7 @@ fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor(
     let (track, scene) = track_with_clip(&window);
     let before = set(&window);
     let mut reader = UiDescriptionReader::of(window);
-    for place in
-        [Focus::TrackHeader { track, half: TrackHalf::Track }, Focus::Clip { track, scene }]
-    {
+    for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
         assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is clicked");
         reader.take_midi_key(pressed(G));
         assert_eq!(sounding(reader.window()), [struck(G)], "{place:?}");
@@ -583,9 +581,7 @@ fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_wa
         (arp::MSG_TAB_LABEL, arp::MSG_OFFSETS_LABEL),
         (timing::MSG_TAB_LABEL, timing::MSG_RUSH_STEPS_LABEL),
     ];
-    for place in
-        [Focus::TrackHeader { track, half: TrackHalf::Track }, Focus::Clip { track, scene }]
-    {
+    for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
         for (tab, field) in tabs {
             let mut reader = UiDescriptionReader::new();
             assert!(reader.click_place(&place, UiClickCount::Double), "{place:?} opens its page");
@@ -760,10 +756,10 @@ fn with_note_trigger_on_each_key_says_the_next_word_and_starts_over() {
     assert_eq!(whole, [OTHER_WORDS, OTHER_WORDS], "Note trigger off");
     reader.press(Key::Space);
     assert_eq!(said_by_keys(&mut reader, &[C]), others[..1], "and on again");
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     assert!(reader.open_instrument(MATRIX_TRACK), "another track's Instrument page opens");
     assert!(said_by_keys(&mut reader, &[C]).is_empty(), "it says no words");
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens again");
     assert_eq!(said_by_keys(&mut reader, &[C, D]), others, "another played between");
 }

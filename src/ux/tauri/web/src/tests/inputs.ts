@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests do to the page: keys, clicks, drags, letters typed and files dropped, each sent through the same
 // listeners a person's reaches, and answered once the page has painted.
-import { DROPDOWN, FILTER, GAUGE, GLASS_STACK, LEAVING, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
+import { FILTER, GAUGE, LEAVING, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
 import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK, SETTINGS_BOX, boxOfPlace } from '../shell/DragBlock';
 import { TILE_CELL, TILE_HEAD } from '../widgets/PartTiles';
-import { SHADE, anchorOf } from '../shell/Subwindow';
+import { SHADE } from '../shell/Subwindow';
 import { DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import {
   ACROSS_MARK,
@@ -616,45 +616,6 @@ export async function systemItem(event: string, isInBox: boolean): Promise<objec
   const isChoiceTaken = isTaken(event);
   await lastAnswer;
   return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
-}
-
-/** The pointer moved as a person's is, a pixel at a time from one point to another: at each pixel the element it was
- * over gets a pointerout where the element under it changes, and the element under it a pointermove. */
-function movePointer(from: [number, number], to: [number, number]): void {
-  const steps = Math.ceil(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])));
-  let over = document.elementFromPoint(...from) ?? document.body;
-  for (let step = 1; step <= steps; step += 1) {
-    const along = (start: number, end: number) => start + ((end - start) * step) / steps;
-    const [clientX, clientY] = [along(from[0], to[0]), along(from[1], to[1])];
-    const under = document.elementFromPoint(clientX, clientY) ?? document.body;
-    if (under !== over) {
-      over.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: under, clientX, clientY }));
-    }
-    under.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX, clientY }));
-    over = under;
-  }
-}
-
-/** The pointer moved from the thing the dropdown open opened from, across any gap, onto the dropdown's first row, then
- * off both onto the page's glass, as a person's pointer leaving it: whether the dropdown stood open after the first
- * move, and what stands open after the second. */
-export async function pointerLeaves(): Promise<object> {
-  const dropdown = document.querySelector<HTMLElement>(`.${DROPDOWN}`);
-  const anchor = dropdown?.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
-  const row = dropdown?.querySelector('.table-row');
-  const elsewhere = document.querySelector(`.${GLASS_STACK}`);
-  if (!dropdown || !anchor || !row || !elsewhere) {
-    return { error: 'no dropdown is open from a thing on the page' };
-  }
-  const onRow = middle(row);
-  movePointer([onRow[0], middle(anchor)[1]], onRow);
-  await lastAnswer;
-  await painted();
-  const isStayingBetween = subwindow() !== null;
-  movePointer(onRow, middle(elsewhere));
-  await lastAnswer;
-  await painted();
-  return { stays_between: isStayingBetween, left: subwindow() };
 }
 
 /** Before a key's web name, the words that say Shift or Control is held with it ("Shift+Tab", "Control+z"). */

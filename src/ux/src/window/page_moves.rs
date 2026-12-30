@@ -6,6 +6,7 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -44,8 +45,7 @@ pub enum UiPageMove {
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
-/// cells to the next place on the row; Up and Down go to the nearest place in the same column, past a row where a place
-/// two lines tall stands only on the row above; nothing at an edge.
+/// cells to the next place on the row; Up and Down go to the nearest place in the same column; nothing at an edge.
 fn arrange_step(arrange: &UiArrangeDescription, current: &Focus, key: Key) -> UiPageMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
@@ -77,11 +77,6 @@ fn arrange_step(arrange: &UiArrangeDescription, current: &Focus, key: Key) -> Ui
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Whether a place of Arrange's grid is a button, acting on one click: the corner's gear, a `+` cell.
-fn is_button_cell(place: &Focus) -> bool {
-    *place == Focus::Corner || adding(place).is_some()
-}
-
 /// The cursor on a `+` cell, which adds a track or a scene there; none on any other place.
 pub fn adding(place: &Focus) -> Option<UiPageMove> {
     let action = match place {
@@ -92,13 +87,15 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the corner (the set's page on Song Info), a half of a track's header (its Track or its Instrument page), a
-/// scene's header or a clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
+/// The page the song's square (the set's page on Song Info), a track's header (its Track page), a scene's header or a
+/// clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
 /// nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
         Focus::Corner => UiPageMove::Act(place.clone(), Command::SongSettings),
-        &Focus::TrackHeader { track, half } => UiPageMove::Open(PageAddress::Track { track, half }),
+        &Focus::TrackHeader(track) => {
+            UiPageMove::Open(PageAddress::Track { track, half: TrackHalf::Track })
+        }
         &Focus::SceneHeader(scene) => UiPageMove::Open(PageAddress::Scene { scene }),
         &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             UiPageMove::Open(PageAddress::Clip { track, scene })
@@ -109,8 +106,8 @@ fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
 }
 
 /// What an input does on Arrange, with the cursor on a place: the arrows move the cursor, ENTER or a double-click opens
-/// the set's page on Song Info (from the corner), a track's, a scene's or a clip's, a click puts the cursor on what was
-/// clicked, and one click on the corner's gear or a `+` cell does what ENTER does there.
+/// the set's page on Song Info (from the song's square), a track's, a scene's or a clip's, a click puts the cursor on
+/// what was clicked, and one click on a `+` cell does what ENTER does there.
 pub fn perform_on_arrange(
     arrange: &UiArrangeDescription,
     current: Option<&Focus>,
@@ -120,7 +117,7 @@ pub fn perform_on_arrange(
         (UiPageInput::Key(Key::Enter), Some(current)) => opened(arrange, current),
         (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, *key),
         (UiPageInput::Click(place, _), _) if place.is_drop_only() => UiPageMove::Nothing,
-        (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place),
+        (UiPageInput::Click(place, _), _) if adding(place).is_some() => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
         _ => UiPageMove::Nothing,

@@ -10,7 +10,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK};
 use serde::Deserialize;
 
-use crate::constants::{DOWN, ENTER, ESCAPE, TAB};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, RIGHT, TAB, UP};
 use crate::instrument_tiles::wait_for_pictures;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -25,6 +25,8 @@ const PICTURE: &str = "part-canvas";
 const TILES_DRAWN: [(&str, usize); 2] = [(DOWN, 0), (TAB, 2)];
 /// The arrows from the page's first place to a setting of its panel.
 const ARROWS_TO_THE_PANEL: usize = 3;
+/// The arrows from the first place of a track's page to its instrument on the line over the page.
+const KEYS_TO_THE_INSTRUMENT: [&str; 2] = [UP, RIGHT];
 /// How many times as many elements the window has, at least, as one part of a page.
 const LEAST_PARTS: usize = 8;
 
@@ -76,8 +78,10 @@ pub(crate) fn a_page_draws_only_what_a_key_changes(tour: &mut UiTour) {
             let are_tiles_left_alone = work.described(TILE) <= most_tiles;
             tour.expect(are_tiles_left_alone, format!("{track}, {key}: tiles drawn: {work:?}"));
         }
-        let closing = work_of(tour, ESCAPE);
+        let closing = work_of(tour, ARRANGE_KEY);
         tour.expect(closing.elements_made == 0, format!("{track} closed: {closing:?}"));
+        tour.open_track_page(track, TrackHalf::Track);
+        tour.press(&KEYS_TO_THE_INSTRUMENT);
         let opening = work_of(tour, ENTER);
         let are_measured_together = opening.described(PICTURE) > 0 && opening.measured_apart == 0;
         tour.expect(are_measured_together, format!("{track} opened: {opening:?}"));

@@ -68,8 +68,7 @@
   width: var(--set-name-width);
 }
 
-/* The song's button alone gives way where the bar has no room for all of it: its icon, the song's name, and its ▾
-   at its right end. */
+/* The song's button alone gives way where the bar has no room for all of it: its icon and the song's name. */
 .song-button {
   flex: 0 1 var(--song-button-width);
   gap: var(--gap);
@@ -261,20 +260,21 @@
   height: var(--clock-line);
 }
 
-/* What the last input told, in a small box over the page at the bottom center of the glass, its foot where the page
-   puts it, taking no press; a refusal in reverse video, with its mark, until the next input. */
+/* What the last input told, in a small box in the middle of the page, on the line of the legend and as tall as its
+   squares, which it never reaches, taking no press; a refusal in reverse video, with its mark, until the next input. */
 .status {
+  --status-side-room: calc(var(--legend-square-right) + var(--legend-squares-width) + var(--gap));
   position: absolute;
   right: 0;
-  bottom: var(--status-foot, 0);
+  bottom: var(--legend-square-foot);
   left: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--gap);
   width: fit-content;
-  max-width: var(--status-most-width);
-  height: calc(var(--glass-line) + 2 * var(--gap));
+  max-width: calc(100% - 2 * var(--status-side-room));
+  height: var(--legend-square-size);
   margin-inline: auto;
   padding: 0 calc(2 * var(--gap));
   box-sizing: border-box;

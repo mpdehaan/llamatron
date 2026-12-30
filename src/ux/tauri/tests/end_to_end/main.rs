@@ -145,7 +145,7 @@ pub fn current_song() -> String {
 }
 
 /// The first track of the tests' set's Arrange, by its name, and its Track and Instrument pages on every tab, each
-/// page opened from its half of the track's header and each tab clicked in turn.
+/// page opened from the track's header and each tab clicked in turn.
 #[cfg(test)]
 pub fn first_track_tabs() -> (String, Vec<(TrackHalf, UiDetailsDescription)>) {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
@@ -153,11 +153,14 @@ pub fn first_track_tabs() -> (String, Vec<(TrackHalf, UiDetailsDescription)>) {
     let mut tabs = Vec::new();
     for half in TrackHalf::ALL {
         let mut reader = UiDescriptionReader::new();
-        let place = reader.header_half(&track, half).expect("the track's header");
-        assert!(
-            reader.click_place(&place, UiClickCount::Double),
-            "the header's half opens its page"
-        );
+        let is_open = match half {
+            TrackHalf::Track => {
+                let place = reader.track_header(&track).expect("the track's header");
+                reader.click_place(&place, UiClickCount::Double)
+            }
+            TrackHalf::Instrument => reader.open_instrument(&track),
+        };
+        assert!(is_open, "the track's {half:?} page opens");
         for title in tab_titles(&reader) {
             reader.click(&title, UiClickCount::Single);
             tabs.extend(reader.details().cloned().map(|page| (half, page)));
@@ -308,7 +311,6 @@ pub enum UiDoorStep {
     SystemItemChosen { item: SystemMenuItem },
     Subwindow,
     ClickShade,
-    PointerLeaves,
     Dropdowns,
     Arrows,
     TabEnds { chevrons: i32 },
@@ -411,15 +413,6 @@ impl UiMarkScroll {
             self.moved > 0.0 && self.block_moved > 0.0 && self.glass.abs() < f64::EPSILON;
         self.overflows == self.is_shown && (!self.is_shown || is_dragged)
     }
-}
-
-/// The pointer leaving a dropdown: whether it stood open as the pointer went from what it opened from onto it, and
-/// what stands open once the pointer left both.
-#[cfg(test)]
-#[derive(Deserialize, Debug)]
-pub struct UiPointerLeaving {
-    pub stays_between: bool,
-    pub left: Option<UiSubwindowShown>,
 }
 
 /// A box on the page, in the page's pixels.

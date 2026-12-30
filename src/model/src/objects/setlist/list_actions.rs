@@ -7,6 +7,7 @@
 use llamatron_core::editing::listing::{ListAction, ListActionKind, ListActionRequest};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::errors;
+use llamatron_strings::text::messages::MSG_DELETE_SONG_TITLE;
 
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
@@ -89,10 +90,11 @@ impl Setlist {
         }
     }
 
-    /// Whether deleting an item of a section that nothing uses asks first: a song's does, being no item of the
-    /// sidebar's lists, whose unused items go without a question (3456), and holding a whole arrangement.
-    pub fn asks_before_deleting(section: &str) -> bool {
-        section == SetSectionWords::SONGS
+    /// The title of the question asked before an item of a section that nothing uses is deleted: a song's, which
+    /// contains a whole arrangement; none for the sections of the sidebar's lists, whose unused items go without a
+    /// question (3456).
+    pub fn unused_deletion_title(section: &str) -> Option<&'static str> {
+        (section == SetSectionWords::SONGS).then_some(MSG_DELETE_SONG_TITLE)
     }
 
     /// Whether a list of a section offers an action.

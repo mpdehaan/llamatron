@@ -47,7 +47,7 @@ fn l_while_something_plays_stops_it_and_l_again_loops_the_scene() {
     let (mut window, arrange) = wizard_window();
     let scene = Focus::SceneHeader(arrange.scenes[SCENE].header.id);
     let track = window.session.document.song().track_ids()[0];
-    let name = Focus::TrackHeader { track, half: TrackHalf::Track };
+    let name = Focus::TrackHeader(track);
     for place in [name, Focus::AddScene, scene] {
         on_place(&mut window, Focus::Corner);
         window.perform(key(Key::Space));

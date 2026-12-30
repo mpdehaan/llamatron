@@ -13,7 +13,8 @@ Ableton Live.
 | A scene's name | Plays the song from this scene, or stops it |
 | A clip | Plays this clip once on its own, or stops it |
 
-A click on a scene's or a clip's play button does the same.
+A click on a scene's or a clip's play button does the same. The play button in
+the top left corner plays the song from the first scene.
 
 Play in the top bar plays what the page shows, and the page stays open:
 

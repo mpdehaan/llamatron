@@ -4,6 +4,7 @@
 //! The navigation state: the pages open with the cursor on each, where the person is in the sidebar, the region the
 //! keys go to, and the cursors of the bars of buttons, everything named by identity.
 
+pub(crate) mod arranged_places;
 pub mod focus;
 pub mod gesture;
 pub mod grid;

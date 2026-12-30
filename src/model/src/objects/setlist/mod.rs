@@ -347,6 +347,7 @@ impl Setlist {
     }
 
     /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
+    #[cfg(any(test, feature = "testing"))]
     pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), ValueError> {
         let song = Song::at_tempo(tempo)?;
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))

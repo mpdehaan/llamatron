@@ -20,7 +20,7 @@ export function isSeen(thing: Element): boolean {
   return onTop !== null && thing.contains(onTop);
 }
 
-/** The elements a target names, the outermost first, such as a track's header and the upper half of it: those of the
+/** The elements a target names, the outermost first, where one contains another of the same target: those of the
  * glass shown, a page under it having the same targets for places of its own; else those of the rest of the window. */
 export function placesOf(target: UiTargetId | null): HTMLElement[] {
   const named = `[data-target="${target}"]`;

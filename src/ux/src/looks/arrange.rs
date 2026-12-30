@@ -17,7 +17,6 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::song::{Song, TEMPO};
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::clock::clock;
 use llamatron_strings::named;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
@@ -25,7 +24,7 @@ use llamatron_strings::text::{fill, marks};
 
 use crate::description::arrange::{
     UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
-    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHalf, UiTrackHeader,
+    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
 };
 use crate::lights::UiLightId;
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -64,7 +63,11 @@ pub struct UiArrangement {
 pub fn describe_arrange(document: &Document) -> UiArrangement {
     let song = document.song();
     let mut numbers = UiArrangeNumbers::default();
-    let corner = UiArrangeCorner { target: numbers.target(), tempo_text: tempo_text(song) };
+    let corner = UiArrangeCorner {
+        target: numbers.target(),
+        play: numbers.target(),
+        tempo_text: tempo_text(song),
+    };
     let track_groups = track_groups(song, &mut numbers);
     let tracks: Vec<TrackId> =
         track_groups.iter().flat_map(|group| &group.tracks).map(|track| track.id).collect();
@@ -92,7 +95,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
 }
 
 /// A song's tempo, such as "156 BPM".
-fn tempo_text(song: &Song) -> String {
+pub(crate) fn tempo_text(song: &Song) -> String {
     named(marks::MSG_TEMPO_SHOWN, &[(fill::TEMPO, exact_text(song.get(&TEMPO)).as_str().into())])
 }
 
@@ -111,20 +114,13 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
             let tracks = shown
                 .iter()
                 .filter(|track| track.is_drum() == is_drums)
-                .map(|track| {
-                    let kind = track.get(&TRACK_TYPE);
-                    let mut half = |half: TrackHalf| UiTrackHalf {
-                        target: numbers.target(),
-                        icon: half.icon(kind),
-                    };
-                    UiTrackHeader {
-                        upper: half(TrackHalf::Track),
-                        lower: half(TrackHalf::Instrument),
-                        name: song.track_name(track.id()),
-                        instrument: song.shown_instrument_name(track.id()).unwrap_or_default(),
-                        light: numbers.light(),
-                        id: track.id(),
-                    }
+                .map(|track| UiTrackHeader {
+                    target: numbers.target(),
+                    name: song.track_name(track.id()),
+                    instrument: song.shown_instrument_name(track.id()).unwrap_or_default(),
+                    icon: track.get(&TRACK_TYPE).icon(),
+                    light: numbers.light(),
+                    id: track.id(),
                 })
                 .collect();
             UiTrackGroup { tracks, is_drums, add_track: numbers.target() }

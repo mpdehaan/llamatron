@@ -21,8 +21,8 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 
 ## llamatron Setup
 
-1. On Arrange, press `ENTER` on the lower half of a track's header to open
-   its Instrument page.
+1. On Arrange, press `ENTER` on a track's header, then click the instrument on
+   the line over the page to open the Instrument page.
 2. Set **Engine** to MIDI.
 3. Set **MIDI device** to the synthesizer's port, or to `IAC Driver Bus 1` for
    a DAW.

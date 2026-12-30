@@ -95,7 +95,7 @@ fn show_song_settings(reader: &mut UiDescriptionReader) {
     assert!(reader.click(labels::MSG_SONG_SETTINGS_TAB, UiClickCount::Single));
 }
 
-/// A song of the set opened from the songs' dropdown, on the tab that shows its tempo.
+/// A song of the set opened from the window of the songs, on the tab that shows its tempo.
 fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
     choose_song(reader, song);
     assert_eq!(reader.song_name(), song);

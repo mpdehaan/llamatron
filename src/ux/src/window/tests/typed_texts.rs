@@ -9,12 +9,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_math::Rational;
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::PREVIEW_WORDS;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
@@ -22,6 +22,7 @@ use llamatron_strings::labels::{
 };
 
 use super::adding::ask_new_song;
+use super::choose;
 use super::exporting::{empty_folder, export_into, files_in};
 use super::saving_as::save_as;
 use super::set_page::saved_path;
@@ -103,9 +104,9 @@ fn saved_and_opened(reader: &mut UiDescriptionReader, name: &str) -> UiDescripti
     opened
 }
 
-/// The page of the current song, by Arrange's gear.
+/// The page of the current song, by the eighth notes at the end of its square on Arrange.
 pub(super) fn open_song_tab(reader: &mut UiDescriptionReader) {
-    assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
+    reader.send(choose(Command::SongSettings));
 }
 
 /// A track, a scene and a song renamed to each text: Arrange and the set's page show it as typed, and so does the set

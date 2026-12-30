@@ -15,11 +15,12 @@ it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there. The place the cursor is on is lighter, with a heavy outline. A
 scene or a clip that plays is lighter too, with a white glow around it.
 
-The top left corner shows a gear, the song's name and its tempo, and opens the
-song's settings. Each track's header is at the top of its column. Its upper
-half shows the track's light and name, and opens the Track page. Its lower half
-shows the name of the track's instrument, and opens the Instrument page
-([Track Page](TRACKS.md#track-page)).
+The top left corner is the song's. It has a play button, the song's name and
+tempo, and eighth notes, which open the song's page. Each track's header is at
+the top of its column. It shows the track's light, its name, its instrument's
+name and a symbol of its kind, and opens the Track page
+([Track Page](TRACKS.md#track-page)). A track's header has a heavy bottom edge,
+and a scene's a heavy right edge.
 Each scene's row starts with its play button, its number, its name and how
 long it lasts. A scene whose clips all loop shows how long its longest clip lasts
 played once ([Scene Length](SCENES.md#scene-length)). While a scene plays, this
@@ -106,9 +107,8 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A clip | `L` | Loops this clip on its own until stopped |
 | The top left corner | `L` | Loops the song, starting over each time it ends |
 | Anywhere, while something plays | `L` | Stops it. Press `L` again to loop what the cursor is on. |
-| The top left corner | `ENTER` | Opens the song's settings, where the tempo is set |
-| A track's header, upper half | `ENTER` | Opens the Track page |
-| A track's header, lower half | `ENTER` | Opens the Instrument page |
+| The top left corner | `ENTER` | Opens the song's page, whose Song Settings tab has the tempo |
+| A track's name | `ENTER` | Opens the Track page |
 | A `+` column | `ENTER` or `Ctrl+N` | Adds a track there |
 | A track's name | `I` or `Ctrl+N` | Adds a track after it |
 | A track's name | `N` | Renames the track |
@@ -140,6 +140,8 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | Anything | Click | Puts the cursor there |
 | A clip, a track's or a scene's name, the corner | Double click | Opens its page, as `ENTER` does |
 | A scene's or a clip's play button | Click | Plays it, as `Space` does there, or stops it while it plays |
+| The play button in the corner | Click | Plays the song from the first scene |
+| The eighth notes in the corner | Click | Opens the song's page |
 | A scene's name | Drag onto another scene | Moves the scene to that place |
 | A track's name | Drag onto another track of its kind | Moves the track to that place |
 | A clip | Drag onto an empty cell of a track of its kind | Moves the clip there |
@@ -181,13 +183,13 @@ Press `F` where the cursor stands to choose the clips:
 | --- | --- |
 | A clip | That clip |
 | A scene's name | Every clip of the scene |
-| A track's name, either half | Every clip of the track |
+| A track's name | Every clip of the track |
 | The corner | Every clip of the song |
 
 Fracture acts at once on one clip and asks first for a scene, a track or the
 song. The question is "Uniqueify patterns in indicated clips (3)?", where the
-number counts the clips that would play copies. A message over the page then says
-how many patterns were copied. `Ctrl+Z` undoes it.
+number counts the clips that would play copies. A message at the foot of the page
+then says how many patterns were copied. `Ctrl+Z` undoes it.
 
 Every clip outside the ones chosen keeps the pattern it plays, and each chosen
 clip that shares a pattern with one of them plays a numbered copy. Where chosen

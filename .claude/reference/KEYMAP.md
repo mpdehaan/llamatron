@@ -13,8 +13,8 @@ is fixed.
   of settings (Chord, Keyswitches, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
-  the songs' dropdown, Arrange); `Cmd+N` is New set
-- `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
+  the window Songs, Arrange); `Cmd+N` is New set
+- `Ctrl+C` Copy, in the sidebar's list, in the window Songs and on the page of the thing copied; `C` on Arrange (in a
   text box, `Ctrl+C` is the box's own)
 - `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the same letter
   comes first)
@@ -23,7 +23,7 @@ is fixed.
 - `ESC` Back: closes the topmost dialog or picker, else shows the page shown before, each page once, Arrange at the end;
   never quits; `ESC Back` is the first entry of the legend, where it can be clicked
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
-  (Arrange's corner; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
+  (the song's square on Arrange; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
   leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
   the line over the page); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
@@ -41,8 +41,8 @@ is fixed.
   page, a track's Instrument page) in place of the song where it plays, or Stop while a Listen plays; the Play button
   plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
   page that `L` plays; a click on it while it is lit also stops it
-- Buttons with no key: the songs' dropdown (the song's name), Power, a thing's place on the line over the page, the
-  square `L` that shows and hides the legend
+- Buttons with no key: the song's name, which opens and closes the window Songs, Power, a thing's
+  place on the line over the page, the square `L` that shows and hides the legend
 
 ## Regions
 
@@ -59,7 +59,8 @@ is fixed.
 
 ## Arrange
 
-- **corner** (the gear, the song's name and its tempo): `ENTER` song settings · `Space` play from the first scene ·
+- **corner** (the song's square: a play triangle, the song's name and its tempo, and eighth notes): `ENTER` the song's
+  page, on Song Info · `Space` play from the first scene ·
   `L` Loop the song
   · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
@@ -72,11 +73,12 @@ is fixed.
 - **empty cell**: `ENTER` or `Ctrl+N` Add clip (a picker: a new blank pattern first, then the track's kind's; a new
   one's page opens) · `M`, `S` · `I` Insert scene · `V`
 - **row after the scenes**: `ENTER` or `Ctrl+N` Add scene
-- `F` Fracture on the corner, a track's name (either half), a scene's name or a clip: the song's, the track's or the
+- `F` Fracture on the corner, a track's name, a scene's name or a clip: the song's, the track's or the
   scene's clips, asking first, or the clip at once
 - Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
 - Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
-  stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
+  stops it while it plays; a click on the corner's play triangle plays the song from its first scene, and one on its
+  eighth notes opens the song's page; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
   empty cell of a track of its kind moves there; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
   scene or the corner sets its Scale, and a groove dragged onto a scene, a track or the corner its Groove.
@@ -115,7 +117,7 @@ is fixed.
 ## Settings Pages
 
 The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
-Settings of the page that Arrange's corner opens (MIDI keys on both play a piano through FluidSynth, else Basic,
+Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
 writing nothing), a track's, a scene's and a clip's tabs, an instrument's
 tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
@@ -228,13 +230,15 @@ dragged from the sidebar onto Compare with is chosen.
   size's keys; `L` listens where the dialog offers it, as the GM sound's picker does
 - `PgDn` and `PgUp` Scroll: the dialog down and up by what its area shows
 - A picker: Up and Down move · `ENTER` or `Space` chooses · in one of 10 or more choices, letters, digits and
-  `.[]/=+-#` type its search, shown on the line over its list, which narrows to the names that contain it, in every tab, `Bksp` taking the last away (not in
-  the songs' dropdown, where `N` and `Bksp` rename and delete a song, nor on the GM sound's picker, where `L`
-  listens) · `ESC` or Cancel refuses; one opened as a
+  `.[]/=+-#` type its search, shown on the line over its list, which narrows to the names that contain it, in every tab, `Bksp` taking the last away (not on
+  the GM sound's picker, where `L` listens) · `ESC` or Cancel refuses; one opened as a
   dialog has OK and Cancel under its list; one in tabs (Manipulate's): Left and Right the tab before and after, stopping
   at either end, `Tab` and `Shift+Tab` the tab after and before, round past either end, as on Help, and a click on a tab
   shows it
-- A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
+- The window Songs: Up and Down move along the songs, then to `+ Song` · `ENTER` turns to the song, or on `+ Song` adds
+  one · `Ctrl+N` adds a song · `N` renames · `Ctrl+C` copies · `Bksp` deletes, asking first, as a click on the row's
+  `del` does · a click on a song turns to it · `ESC`, its X or a click outside it closes it
+- A question: Left and Right move between YES and NO, or Delete and Cancel · `ENTER` answers · `ESC` refuses
 - The question before quitting or a new set, and the one before a file is replaced: Left and Right move along its buttons
   · `ENTER` presses the one the cursor is on · `ESC` Cancel
 - The dialog that chooses a file or a folder (Open, Save, Import MIDI, an export): typing goes to Name · Up and Down move

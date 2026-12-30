@@ -30,8 +30,8 @@ use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, ENTER, ESCAPE, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
-    STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
+    ARRANGE_KEY, DOUBLE_CLICK, DOWN, ENTER, ESCAPE, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT,
+    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
 };
 use crate::dialog_tabs::problems_of_rule;
 use crate::every_page::open;
@@ -178,6 +178,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
         tour, &track, &tabs,
     );
+    tour.open_track_page(&track, TrackHalf::Track);
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
 }
 
@@ -590,17 +591,16 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
     words.into_iter().flatten().next()
 }
 
-/// The first track of each kind, by the symbol Arrange shows for its kind on its header's lower half, and the first
-/// scene, each opened by its name and walked, its page naming it, and each such track's Instrument page, opened from
-/// the lower half of its header, walked after; every other track and scene opens the page of its kind, which the
-/// window's tests hold.
+/// The first track of each kind, by the symbol Arrange shows for its kind on its header, and the first scene, each
+/// opened by its name and walked, its page naming it, and each such track's Instrument page walked after; every other
+/// track and scene opens the page of its kind, which the window's tests check.
 pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
     tour: &mut UiTour,
 ) {
     let arrange = crate::test_arrange();
     let mut kinds = Vec::new();
     let tracks = arrange.tracks().filter(|track| {
-        let kind = track.kind_icon();
+        let kind = track.icon;
         let is_first = !kinds.contains(&kind);
         kinds.push(kind);
         is_first
@@ -619,6 +619,7 @@ pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_
 
 /// The page a name on Arrange opens, opened by a double click on the name and walked, the page naming it.
 fn walk_page_named(tour: &mut UiTour, name: &str) {
+    tour.press(&[ARRANGE_KEY]);
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: name.to_string() });
     let opened = tour.walk_page(name).shown;
     tour.expect(opened.text.contains(name), format!("{name}'s page does not name it"));
@@ -636,7 +637,7 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
     let mut kinds = Vec::new();
     for (row, scene) in arrange.scenes.iter().enumerate() {
         for track in arrange.tracks() {
-            let kind = track.kind_icon();
+            let kind = track.icon;
             if kinds.contains(&kind) || arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }

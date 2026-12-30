@@ -31,17 +31,29 @@
   height: var(--glass-size);
 }
 
+/* A question with no icon is as wide as its words, with its title in the middle and a band around it, as a window of
+   settings has. */
+.question-dialog:not(:has(> .subwindow-head > .icon)) {
+  width: fit-content;
+  min-width: calc(var(--question-width) / 2);
+  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
+}
+
+.question-dialog > .subwindow-head:not(:has(> .icon)) {
+  justify-content: center;
+}
+
 /* The first group of its buttons at its left and the last at its right. */
 :is(.folder-dialog, .question-dialog) .bar-button.group-start:not(:first-child) {
   margin-left: auto;
 }
 
-/* The page's room is blank round the dialog that asks for a file, and the window's whole glass round one that is alone:
-   what is under it takes no press. */
-.glass-stack:has(> .subwindow-shade > .folder-dialog) > :not(.subwindow-shade),
+/* The page's room is blank but for a message round the dialog that asks for a file, and the window's whole glass round
+   one that is alone: what is under it takes no press. */
+.glass-stack:has(> .subwindow-shade > .folder-dialog) > :not(.subwindow-shade, .status),
 .window-glass:has(.subwindow-shade.alone) > :not(.middle),
 .window-glass:has(.subwindow-shade.alone) > .middle > :not(.glass-stack),
-.glass-stack:has(> .subwindow-shade.alone) > :not(.subwindow-shade) {
+.glass-stack:has(> .subwindow-shade.alone) > :not(.subwindow-shade, .status) {
   opacity: 0;
   pointer-events: none;
 }

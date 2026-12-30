@@ -264,7 +264,7 @@ impl UiArrangeFirsts {
         let thing = |name: &str, target| UiArrangeThing { name: name.to_string(), target };
         let row = arrange.scenes.first()?;
         let track = arrange.tracks().next()?;
-        let track = thing(&track.name, track.target());
+        let track = thing(&track.name, track.target);
         let clip = row
             .cells
             .iter()
@@ -317,7 +317,6 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     every_sidebar_modes_first_row_opens(&mut walk);
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
-    the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
@@ -1109,22 +1108,6 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
 /// An action chosen, as the menu bar and the buttons send it.
 fn chosen(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
-}
-
-/// The song's list, opened by a click on the top bar's song button, stays open while the pointer crosses from the
-/// button onto its rows, and closes once the pointer leaves both; Arrange still opens a track after.
-fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
-    let hint = hint(Command::Songs);
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
-    let leaving: Option<crate::UiPointerLeaving> = walk.tour.ask(&UiDoorStep::PointerLeaves);
-    let is_closed =
-        leaving.as_ref().is_some_and(|leaving| leaving.stays_between && leaving.left.is_none());
-    walk.tour.expect(
-        is_closed,
-        format!("the song list does not close as the pointer leaves: {leaving:?}"),
-    );
-    walk.back_to_arrange();
-    walk.arrange_still_opens("the song list left by the pointer");
 }
 
 /// F1 opens Help on the keys list, Right shows its About tab at the same size, and ESC closes it; Arrange opens a track

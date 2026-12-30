@@ -4,11 +4,12 @@
 //! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as a MIDI file's import,
 //! where its dialog is shown; else the set's history; the one place that says which. Neither says anything in the
 //! status: the cursor goes to the field of the object that changed; and after a change of the set every page follows
-//! what it renamed, and a page whose object the change took away closes.
+//! what it renamed, a page whose object the change took away closes, and Arrange's cursor is on something that is there.
 
 use llamatron_document::history::{History, Renames};
 use llamatron_model::commands::pending_object::SharedPending;
 
+use crate::navigation::arranged_places::ArrangedPlaces;
 use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 
@@ -27,6 +28,13 @@ impl HistoryDirection {
             HistoryDirection::Redo => steps.can_redo(),
         }
     }
+}
+
+/// What was shown before a change of the set: whether the set had what each page open over Arrange shows, from the
+/// bottom, and the places of the scene and the track that Arrange's cursor was on.
+pub(crate) struct ShownBefore {
+    live_pages: Vec<bool>,
+    arranged: ArrangedPlaces,
 }
 
 /// The steps of filling in the object the dialog shows, to change them; none where it shows none.
@@ -65,13 +73,13 @@ impl SetSession {
 
     /// Step the set's history, the pages open following it, and the window of settings open.
     fn step_set(&mut self, direction: HistoryDirection) {
-        let was_live = self.live_pages();
+        let before = self.shown_before_change();
         let stepped = match direction {
             HistoryDirection::Undo => self.document.undo(),
             HistoryDirection::Redo => self.document.redo(),
         };
         if let Some(renames) = stepped {
-            self.follow_set_change(&was_live, &renames);
+            self.follow_set_change(&before, &renames);
             self.reread_settings_window();
         }
     }
@@ -92,17 +100,32 @@ impl SetSession {
     }
 
     /// Every page open following a change of the set: each following what it renamed, and each whose object the change
-    /// took away closing.
-    pub(crate) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
+    /// took away closing; and Arrange's cursor moved where the change took away what it is on.
+    pub(crate) fn follow_set_change(&mut self, before: &ShownBefore, renames: &Renames) {
         self.navigation.follow_renames(renames);
         let is_live = self.live_pages();
         let are_gone: Vec<bool> =
-            was_live.iter().zip(&is_live).map(|(was, is)| *was && !is).collect();
+            before.live_pages.iter().zip(&is_live).map(|(was, is)| *was && !is).collect();
         self.navigation.close_gone(&are_gone);
+        if let Some(cursor) = self.navigation.trail_mut().arrange_cursor_mut() {
+            *cursor = before.arranged.cursor_after(self.document.song(), cursor);
+        }
+        if let Some(OpenDialog::Songs(window)) = self.dialog.as_mut() {
+            window.follow_renames(renames);
+        }
+    }
+
+    /// What is shown, read before a change of the set, which `follow_set_change` then follows.
+    pub(crate) fn shown_before_change(&self) -> ShownBefore {
+        let cursor = self.navigation.trail().arrange_cursor();
+        ShownBefore {
+            live_pages: self.live_pages(),
+            arranged: ArrangedPlaces::new(self.document.song(), cursor),
+        }
     }
 
     /// Whether the set has what each page open over Arrange shows, from the bottom.
-    pub(crate) fn live_pages(&self) -> Vec<bool> {
+    fn live_pages(&self) -> Vec<bool> {
         let scope = self.document.scope();
         self.navigation.trail().pages().map(|visit| visit.address.is_live(scope)).collect()
     }

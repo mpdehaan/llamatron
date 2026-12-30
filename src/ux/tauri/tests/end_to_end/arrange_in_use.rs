@@ -97,7 +97,7 @@ pub(crate) fn arrange_is_used_as_a_person_uses_it(tour: &mut UiTour) {
 
 /// A press on a track, a scene and a clip marks each before the pointer moves or lets go.
 fn a_press_marks_its_box_before_it_moves(tour: &mut UiTour, arrange: &UiArrangeDescription) {
-    let track = arrange.tracks().last().map(|track| track.upper.target);
+    let track = arrange.tracks().last().map(|track| track.target);
     let scene = arrange.scenes.last();
     let clip = scene.and_then(|row| row.cells.iter().find(|cell| cell.clip.is_some()));
     let places = [track, scene.map(|row| row.header.target), clip.map(|cell| cell.target)];
@@ -145,7 +145,7 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
         let mut lit = lit_boxes(tour);
         let moved = changed(tour, &[], FRAMES);
         lit.extend(lit_boxes(tour));
-        lit.extend(arrange.tracks().map(|track| i64::from(track.upper.target.0)));
+        lit.extend(arrange.tracks().map(|track| i64::from(track.target.0)));
         tour.expect(moved.changed.is_subset(&lit), format!("frames change {moved:?} of {lit:?}"));
         let is_level = moved.elements_before == moved.elements_after;
         tour.expect(is_level, format!("the page grows as the song plays: {moved:?}"));

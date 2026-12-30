@@ -5,6 +5,8 @@
 
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::page_address::PageAddress;
 
@@ -21,7 +23,7 @@ const ARRANGE_COMMANDS: [Command; 5] = [
     Command::InsertScene,
 ];
 
-/// What a new one is made of: the set's songs, from their dropdown; the sidebar's list of the mode shown; the list the
+/// What a new one is made of: the set's songs, from their window; the sidebar's list of the mode shown; the list the
 /// page's tab shows; or what Arrange's cursor is on, by the command that adds there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UiAdding {
@@ -36,7 +38,7 @@ impl UiWindow {
     pub(super) fn adding(&self, keys_in: KeyScope) -> Option<UiAdding> {
         let is_in_sidebar = self.session.navigation.region().is_in_sidebar();
         match keys_in {
-            KeyScope::Dialog => self.is_songs_dropdown_open().then_some(UiAdding::Song),
+            KeyScope::Dialog => self.session.songs_window().map(|_| UiAdding::Song),
             KeyScope::Page if *self.page_address() == PageAddress::Arrange => {
                 self.adding_on_arrange().map(UiAdding::Arranged)
             }
@@ -58,10 +60,7 @@ impl UiWindow {
     /// Make a new one of what the cursor is on.
     pub(super) fn add_here(&mut self) {
         match self.adding(self.key_scope()) {
-            Some(UiAdding::Song) => {
-                self.session.close_prompt();
-                self.add_song();
-            }
+            Some(UiAdding::Song) => self.run_operation(&NEW_SONG, Request::new(Target::Song)),
             Some(UiAdding::SidebarItem) => self.add_to_list(),
             Some(UiAdding::PageItem) => self.add_on_page(),
             Some(UiAdding::Arranged(command)) => perform(self, command, None),

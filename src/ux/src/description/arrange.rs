@@ -6,7 +6,6 @@
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::DropTrack;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -17,9 +16,9 @@ use crate::window::targets::UiTargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
-/// the grid scrolls. The corner, the upper-left cell over the scenes' column, draws the gear that opens the song's
-/// settings, the current song's name and its tempo, one place for the cursor. A scene's or a clip's play button says
-/// what it does under the pointer. `add_text` is what the places that add show, and an empty cell.
+/// the grid scrolls. The corner, the song's square over the scenes' column, draws the button that plays the song, its
+/// name and its tempo, and the button that opens its page. A play button says what it does under the pointer.
+/// `add_text` is what the places that add show, and an empty cell.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiArrangeDescription {
@@ -43,13 +42,11 @@ impl UiArrangeDescription {
         self.track_groups.iter().flat_map(|group| &group.tracks)
     }
 
-    /// The grid of places the cursor moves over, in the grid's columns: the gear over the Scenes column, the tracks'
-    /// headers' upper halves and each group's `+` that adds a track; their lower halves, the gear and the `+`, two lines
-    /// tall, standing on the upper row alone; then each scene's header, its cells and its cell of each `+` column; then
-    /// the `+` that adds a scene.
+    /// The grid of places the cursor moves over, in the grid's columns: the song's square over the scenes' column, the
+    /// tracks' headers and each group's `+` that adds a track; then each scene's header, its cells and its cell of each
+    /// `+` column; then the `+` that adds a scene.
     pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, Focus)>>> {
-        let mut grid: Vec<_> =
-            TrackHalf::ALL.into_iter().map(|half| self.header_row(half)).collect();
+        let mut grid = vec![self.header_row()];
         for scene in &self.scenes {
             let id = scene.header.id;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
@@ -73,17 +70,14 @@ impl UiArrangeDescription {
         grid
     }
 
-    /// The row of the tracks' headers' halves of one kind, the gear and each group's `+` on the upper row alone.
-    fn header_row(&self, half: TrackHalf) -> Vec<Option<(UiTargetId, Focus)>> {
-        let is_upper = half == TrackHalf::Track;
-        let corner = is_upper.then_some((self.corner.target, Focus::Corner));
+    /// The song's square, the tracks' headers and each group's `+`.
+    fn header_row(&self) -> Vec<Option<(UiTargetId, Focus)>> {
+        let corner = Some((self.corner.target, Focus::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
-            let tracks = group.tracks.iter().map(move |track| {
-                let target = track.half(half).target;
-                Some((target, Focus::TrackHeader { track: track.id, half }))
-            });
+            let tracks =
+                group.tracks.iter().map(|track| Some((track.target, Focus::TrackHeader(track.id))));
             let plus = Focus::AddTrack { is_drums: group.is_drums, scene: None };
-            tracks.chain([is_upper.then_some((group.add_track, plus))])
+            tracks.chain([Some((group.add_track, plus))])
         });
         std::iter::once(corner).chain(headers).collect()
     }
@@ -125,12 +119,13 @@ pub struct UiAddSceneDrops {
     pub add_tracks: Vec<UiTargetId>,
 }
 
-/// The grid's upper-left corner: its gear, which opens the song's settings, a place for the cursor, and the song's
-/// tempo under the page's name; the top bar's Play plays the song.
+/// The song's square, at the grid's upper left: one place for the cursor, with the button that plays the song from its
+/// first scene and the song's tempo under its name.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiArrangeCorner {
     pub target: UiTargetId,
+    pub play: UiTargetId,
     pub tempo_text: String,
 }
 
@@ -143,48 +138,19 @@ pub struct UiTrackGroup {
     pub add_track: UiTargetId,
 }
 
-/// A track's header at the top of its column, in two halves, upper then lower, each a place for the cursor with its
-/// symbol at the right: the upper has the track's light and its name, the lower what the track plays, its instrument
-/// by name; its id, never shown, says which track the cursor is on.
+/// A track's header at the top of its column, one place for the cursor, which a drag of the track starts from and lands
+/// on: the track's light, its name over its instrument's, and the symbol of its kind at the right; its id, never shown,
+/// says which track the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTrackHeader {
+    pub target: UiTargetId,
     pub name: String,
     pub instrument: String,
+    pub icon: Icon,
     pub light: UiLightId,
-    pub upper: UiTrackHalf,
-    pub lower: UiTrackHalf,
     #[serde(skip)]
     pub id: TrackId,
-}
-
-impl UiTrackHeader {
-    /// One of its halves.
-    pub fn half(&self, half: TrackHalf) -> &UiTrackHalf {
-        match half {
-            TrackHalf::Track => &self.upper,
-            TrackHalf::Instrument => &self.lower,
-        }
-    }
-
-    /// The target the whole header stands for, its upper half's, which a drag of the track starts from and lands on.
-    pub fn target(&self) -> UiTargetId {
-        self.upper.target
-    }
-
-    /// The symbol of the track's kind, on its lower half.
-    pub fn kind_icon(&self) -> Icon {
-        self.lower.icon
-    }
-}
-
-/// A half of a track's header, the whole width of the header, with its symbol at the right: the upper opens the Track
-/// page, the lower the Instrument page.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiTrackHalf {
-    pub target: UiTargetId,
-    pub icon: Icon,
 }
 
 /// A scene's header, its cells, a cell a track, and its cell of each group's `+` column, which adds a track there as

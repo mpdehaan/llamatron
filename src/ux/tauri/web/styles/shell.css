@@ -414,6 +414,27 @@ body {
   justify-content: flex-end;
 }
 
+/* A window of settings applies each change as it is made, so that its buttons only add: at its left, dashed as every
+   place that adds. */
+.settings-window > .button-bar {
+  justify-content: flex-start;
+}
+
+.settings-window > .button-bar > .bar-button {
+  border-style: dashed;
+}
+
+/* Its table whose rows have buttons is in a box of its own, which the rows scroll in. */
+.settings-window > .dialog-frame:has(.table.with-buttons) {
+  border: var(--box-outline);
+}
+
+.settings-window .tab-looks:has(.table.with-buttons) {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0;
+  margin-inline: 0;
+}
+
 /* A dropdown: a box drawn on the glass over everything, with a box's outline and shadow; as wide as its
    longest choice and never narrower than the thing it opened from; across the window where its placed edge is, just
    below that thing or just above it, never taller than the room on that side, scrolling where its choices need more
@@ -430,6 +451,15 @@ body {
   border: var(--box-outline);
   box-shadow: var(--box-shadow);
   overflow: hidden;
+}
+
+/* A row of a dropdown's list is as wide as the list, with as much room after its text as before it. */
+.dropdown .table {
+  min-width: 100%;
+}
+
+.dropdown .table-row {
+  padding-right: calc(var(--cursor-mark-width) + var(--table-gap));
 }
 
 /* The line a picker's search is typed on: over the list, its text in the column of the rows' names, staying in place

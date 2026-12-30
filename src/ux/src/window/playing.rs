@@ -87,8 +87,8 @@ impl UiWindow {
     }
 
     /// A click on one of Arrange's play buttons: where its light shows its scene or clip playing or waiting to start,
-    /// the button is its stop, and it stops; else the cursor goes to its scene or clip, which plays as Space plays it
-    /// there.
+    /// the button is its stop, and it stops; else the cursor goes to its scene or clip, or to the song's square, which
+    /// plays as Space plays it there.
     pub(crate) fn press_play_button(&mut self, place: Focus) {
         if self.play_light(&place).is_some_and(|state| state != UiLightState::Stopped) {
             self.session.stop();
@@ -112,11 +112,14 @@ impl UiWindow {
         }
     }
 
-    /// The scene or clip whose play button a target is, on Arrange.
+    /// What a target is the play button of, on Arrange: the song, by its square, a scene or a clip.
     pub(crate) fn play_button_place(&self, target: UiTargetId) -> Option<Focus> {
         let UiPageDescription::Arrange(arrange) = &*self.describe_page() else {
             return None;
         };
+        if arrange.corner.play == target {
+            return Some(Focus::Corner);
+        }
         arrange.scenes.iter().find_map(|row| {
             let scene = row.header.id;
             if row.header.play == target {

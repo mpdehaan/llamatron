@@ -25,11 +25,10 @@ import {
   STATUS,
   SUBWINDOW,
   TOP_BAR,
-  WINDOW_GLASS,
 } from '../classNames';
 import { RoleValues, UiLightStateValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
-import { LEGEND_ROOM } from '../shell/Legend';
+import { LEGEND_LINE, LEGEND_ROOM } from '../shell/Legend';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
@@ -373,6 +372,20 @@ function overlaps(one: DOMRect, other: DOMRect): boolean {
   return across > SHARED_BORDER && down > SHARED_BORDER;
 }
 
+/** The part of an element's box that is in view, cut to every area that scrolls around it. */
+function placeInView(element: HTMLElement): DOMRect {
+  let place = element.getBoundingClientRect();
+  let area = element.parentElement?.closest(`.${SCROLL_AREA}`);
+  while (area) {
+    const room = area.getBoundingClientRect();
+    const [left, top] = [Math.max(place.left, room.left), Math.max(place.top, room.top)];
+    const [right, bottom] = [Math.min(place.right, room.right), Math.min(place.bottom, room.bottom)];
+    place = new DOMRect(left, top, Math.max(right - left, 0), Math.max(bottom - top, 0));
+    area = area.parentElement?.closest(`.${SCROLL_AREA}`);
+  }
+  return place;
+}
+
 /** Whether an element clips what it holds, so that what runs past its box is cut or scrolled, never drawn. */
 function isClipping(element: HTMLElement): boolean {
   return getComputedStyle(element).overflowX !== VISIBLE;
@@ -689,33 +702,29 @@ function placesLineUp(): string[] {
   return [...problems, ...unfilled].map((problem) => `15: ${problem}`);
 }
 
-/** Rule 45: the status, where one is told, is in the middle of the page's part of the window, under the line over the
- * page, covers no button, and is cut only where it is as wide as it gets. */
+/** Rule 45: the status, where one is told, is in the middle of the page's part of the window, covers no button and no
+ * play button but the legend's keys, and is cut only where it is as near to the legend's squares as it gets. */
 function statusOverNoButton(): string[] {
-  const status = document.querySelector<HTMLElement>(`.${WINDOW_GLASS} > .${STATUS}`);
-  const [line, glass] = [boxShown(`.${CONTEXT_BAR}`), boxShown(`.${WINDOW_GLASS}`)];
-  if (!status || !line || !glass) {
+  const status = document.querySelector<HTMLElement>(`.${GLASS_STACK} > .${STATUS}`);
+  const [page, squares] = [boxShown(`.${GLASS_STACK}`), boxShown('.legend-squares')];
+  if (!status || !page || !squares) {
     return [];
   }
   lookedAt(RULE.StatusOverNoButton, [status]);
   const told = status.getBoundingClientRect();
-  const under = new DOMRect(glass.left, line.bottom, glass.width, glass.bottom - line.bottom);
-  const covered = all(document.body, '[data-action]').filter(
-    (button) => isSeen(button) && overlaps(button.getBoundingClientRect(), told),
+  const covered = all(document.body, '[data-action], .play-button').filter(
+    (button) => button.closest(`.${LEGEND_LINE}`) === null && isSeen(button) && overlaps(placeInView(button), told),
   );
-  const most = (glass.width * parseFloat(getComputedStyle(status).maxWidth)) / PERCENT;
   const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
+  const room = squares.left - told.right - parseFloat(getComputedStyle(status).columnGap);
   const problems: [boolean, string][] = [
-    [!isInside(told, under), 'the status runs past the room under the line over the page'],
-    [!isOneEdge([told.left - glass.left, glass.right - told.right]), 'the status is not in the middle of the glass'],
+    [!isInside(told, page), 'the status runs past the page'],
+    [!isOneEdge([told.left - page.left, page.right - told.right]), 'the status is not in the middle of the page'],
     [covered.length > 0, `the status covers ${covered.map((button) => button.dataset.action).join(', ')}`],
-    [isCut && told.width < most - SAME_EDGE, `the status is cut to ${told.width}, less than its most, ${most}`],
+    [isCut && room > SAME_EDGE, `the status is cut with ${room} pixels left before the legend's squares`],
   ];
   return problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`);
 }
-
-/** The whole, in the parts a percentage counts. */
-const PERCENT = 100;
 
 /** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
  * dropdown's rows, shows whole, as a person sees it: its whole width, measured in its own font, runs past neither its

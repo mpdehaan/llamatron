@@ -6,11 +6,10 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 ## Opening the Settings
 
-On Arrange, put the cursor on the lower half of a track's header, the half with
-the symbol of the track's kind, and press `ENTER` or double click it. The
-track's Instrument page opens, with the instrument's settings. The line over
-the page shows the instrument, and at its left the track, which opens the Track
-page.
+On Arrange, double click a track's header, or press `ENTER` on it, to open the
+Track page. Then click the instrument on the line over the page. The track's
+Instrument page opens, with the instrument's settings. At the instrument's left
+on the line over the page is the track, which opens the Track page.
 
 ![The Instrument page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 

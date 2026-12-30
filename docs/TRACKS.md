@@ -8,26 +8,21 @@ the track.
 
 ## Track Page
 
-A track's header on Arrange is two lines tall. The track's name stands on the
-upper line. At the header's right, the music symbol stands above the symbol of
-the track's kind: a keyboard for a melodic track, a drum for a drum voice, and a
-steel drum for a drum kit. The half the cursor is on is lighter, with a heavy
-outline. Each half of the header opens one of the track's two pages:
+A track's header on Arrange shows the track's name, and under it the name of its
+instrument. At its right is the symbol of the track's kind: a keyboard for a
+melodic track, a drum for a drum voice, and a steel drum for a drum kit.
 
-| Half | Page | What it is for |
-| --- | --- | --- |
-| Upper, with the music symbol | Track | Routing, MIDI CCs and generators, described on this page |
-| Lower, with the kind's symbol | Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
+A track has two pages:
 
-Up and Down move the cursor between the two halves, and Up from a clip lands
-on the lower half. Left and Right move from track to track on either half. The
-cursor covers the whole width of the half it is on.
+| Page | What it is for |
+| --- | --- |
+| Track | Routing, MIDI CCs and generators, described on this page |
+| Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
 
-Double click the upper half, or press `ENTER` on it, to open the Track page.
-The line over the page shows the track, and at its right the instrument, which
-opens the Instrument page.
-`ESC` goes back to Arrange. Rename, copy, delete and insert act on the whole
-track from either half.
+Double click the header, or press `ENTER` on it, to open the Track page. The
+line over the page shows the track, and at its right the instrument. Click the
+instrument there to open the Instrument page. `ESC` goes back to the page shown
+before, and `Ctrl+A` to Arrange.
 
 The Track page is divided into tabs. Where some do not fit, a black arrow at
 the right end of the row shows the next one with each click, and one at the

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's page: the current song's name and Description on Song Info, which Arrange's gear opens; and the set
-//! started, saved to a file and read back the same, and left.
+//! The set's page: the current song's name and Description on Song Info, which the eighth notes on Arrange open; and the
+//! set started, saved to a file and read back the same, and left.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +15,6 @@ use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::file_job::SET_FILES;
 use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB};
 use llamatron_strings::messages::{MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_SAVED, MSG_STARTED_NEW};
@@ -29,20 +28,21 @@ use crate::testing::constants::{
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::UiEngineRequest;
-use crate::window::input::{UiClickCount, UiUserInput};
+use crate::window::input::UiUserInput;
 use crate::window::tests::choose;
+use crate::window::tests::typed_texts::open_song_tab;
 use crate::window::UiWindow;
 
-/// The reader on Song Info, as Arrange's gear opens it.
+/// The reader on Song Info, as the eighth notes on Arrange open it.
 fn on_song_info() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
+    open_song_tab(&mut reader);
     reader
 }
 
-/// Arrange's gear opens the set's page on Song Info, with the current song's name, and ESC closes it.
+/// The eighth notes on Arrange open the set's page on Song Info, with the current song's name, and ESC closes it.
 #[test]
-fn the_gear_of_arrange_opens_the_sets_page_on_song_info() {
+fn the_eighth_notes_on_arrange_open_the_sets_page_on_song_info() {
     let mut reader = on_song_info();
     let current = test_window().session.document.current_song_name().to_string();
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_INFO_TAB));

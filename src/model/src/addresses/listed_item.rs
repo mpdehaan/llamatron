@@ -328,7 +328,7 @@ fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialo
     let song = scope.song();
     let question = match target {
         Target::Listed { item: ListedItem::Named { section, name }, .. } => {
-            named_question(scope.setlist(), section, name)?
+            return named_question(scope.setlist(), section, name);
         }
         Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
         Target::Arranged { place, is_playing } => match place.listed_item() {
@@ -392,34 +392,30 @@ fn arranged_question(
 }
 
 /// Refused where the set refuses it, or where things use it and the set refuses deleting a used item; none where
-/// nothing uses it, so that it goes without a question (3456), but for a song; else the question, counting the uses it
-/// is taken out of (3455 A, 3690 A).
-fn named_question(
-    setlist: &Setlist,
-    section: &str,
-    name: &str,
-) -> Result<Option<(String, Vec<String>)>, Refused> {
+/// nothing uses it, so that it goes without a question (3456), but for a song, under the title of its own; else the
+/// question, counting the uses it is taken out of (3455 A, 3690 A).
+fn named_question(setlist: &Setlist, section: &str, name: &str) -> Result<Option<Dialog>, Refused> {
     if let Some(refusal) = setlist.refusal(section, ListActionKind::Delete, Some(name)) {
         return Err(refusal.into());
     }
     let uses = uses_of(setlist, section, name);
-    if uses.is_empty() && !Setlist::asks_before_deleting(section) {
-        return Ok(None);
-    }
     let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
-    let lines = match (uses.is_empty(), Setlist::deletion_of_used(section)) {
-        (true, _) => Vec::new(),
-        (false, UsedItemDeletion::Refused) => {
-            let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
-            return Err(cannot_delete(uses_lines(heading, &uses)));
-        }
-        (false, UsedItemDeletion::TakenOut) => {
-            let uses = uses_counted(setlist, section, name);
-            vec![named(messages::MSG_USED_IN, &[(fill::USES, uses.as_str().into())])]
-        }
-    };
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    Ok(Some((question, lines)))
+    if uses.is_empty() {
+        let title = Setlist::unused_deletion_title(section);
+        return Ok(title.map(|title| Dialog::deletion(title, question)));
+    }
+    match Setlist::deletion_of_used(section) {
+        UsedItemDeletion::Refused => {
+            let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
+            Err(cannot_delete(uses_lines(heading, &uses)))
+        }
+        UsedItemDeletion::TakenOut => {
+            let uses = uses_counted(setlist, section, name);
+            let line = named(messages::MSG_USED_IN, &[(fill::USES, uses.as_str().into())]);
+            Ok(Some(Dialog::yes_no(question, vec![line])))
+        }
+    }
 }
 
 /// A line saying what the uses are, then the first of them, then how many more there are.

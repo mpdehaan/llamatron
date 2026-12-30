@@ -317,21 +317,37 @@ impl OpenPages {
         }
     }
 
-    /// Every page open over Arrange, from the bottom.
+    /// Every page open over Arrange, from the bottom, the one in a window of settings last.
     pub fn pages(&self) -> impl Iterator<Item = &PageVisit> {
-        self.over.iter()
+        self.over.iter().chain(&self.in_window)
     }
 
-    /// Every page open over Arrange, from the bottom, to change.
+    /// Every page open over Arrange, as `pages` gives them, to change.
     pub(super) fn pages_mut(&mut self) -> impl Iterator<Item = &mut PageVisit> {
-        self.over.iter_mut()
+        self.over.iter_mut().chain(&mut self.in_window)
     }
 
-    /// Close the pages over Arrange whose objects a change of the set took away: those that a list, a page an item from the
-    /// bottom, says are gone.
+    /// Close the pages over Arrange whose objects a change of the set took away, the one in a window of settings with
+    /// its window: those that a list, a page an item as `pages` gives them, says are gone.
     pub(super) fn close_gone(&mut self, are_gone: &[bool]) {
-        let visits = mem::take(&mut self.over).into_iter().zip(are_gone);
-        self.over = visits.filter(|(_, is_gone)| !**is_gone).map(|(visit, _)| visit).collect();
+        let (over, in_window) = are_gone.split_at(self.over.len());
+        self.over = mem::take(&mut self.over)
+            .into_iter()
+            .zip(over)
+            .filter(|(_, is_gone)| !**is_gone)
+            .map(|(visit, _)| visit)
+            .collect();
+        self.in_window = self.in_window.take().filter(|_| !in_window.contains(&true));
+    }
+
+    /// The place Arrange's cursor is on; none until the page first puts it somewhere.
+    pub(crate) fn arrange_cursor(&self) -> Option<&Focus> {
+        self.arrange.cursor.as_ref()
+    }
+
+    /// The same, to move.
+    pub(crate) fn arrange_cursor_mut(&mut self) -> Option<&mut Focus> {
+        self.arrange.cursor.as_mut()
     }
 
     /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every

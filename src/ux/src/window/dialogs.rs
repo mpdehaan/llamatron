@@ -22,6 +22,7 @@ use crate::subwindows::keyswitch::keyswitch_subwindow;
 use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
 use crate::subwindows::progress::progress_subwindow;
 use crate::subwindows::settings_dialog::{cursor_target, settings_dialog_spot, settings_subwindow};
+use crate::subwindows::songs::{songs_spot, songs_subwindow};
 use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::{UiOutsidePress, UiPointerPress};
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
@@ -47,7 +48,7 @@ impl UiWindow {
             self.session.dialog().is_some(),
             prompt.is_some(),
             matches!(dropdown, Some(Dropdown::DialogField(_))),
-            prompt.and_then(PromptState::file_dialog).is_some(),
+            prompt.and_then(PromptState::asked_over).is_some(),
         ];
         open.into_iter().filter(|is_open| *is_open).count()
     }
@@ -64,30 +65,33 @@ impl UiWindow {
     /// The subwindow over the page: the dialog shown, described; closed where none is.
     pub(crate) fn subwindow(&self) -> UiSubwindowDescription {
         let described = match (self.session.dialog(), self.session.prompt()) {
-            (Some(OpenDialog::Help(tab)), _) => {
-                self.help_lists.as_ref().map(|help| help.subwindow(*tab))
-            }
-            (Some(OpenDialog::Notice(notice)), _) => Some(notice_subwindow(notice)),
-            (Some(OpenDialog::Chord(chord)), _) => {
-                Some(chord_subwindow(chord, &self.session.document))
-            }
-            (Some(OpenDialog::Keyswitch(picker)), _) => Some(keyswitch_subwindow(picker)),
-            (Some(OpenDialog::KeyswitchMap(map)), _) => Some(keyswitch_map_subwindow(map)),
-            (Some(OpenDialog::Settings(dialog)), _) => {
-                Some(settings_subwindow(dialog, &self.session.document))
-            }
-            (Some(OpenDialog::Progress(progress)), _) => Some(progress_subwindow(progress)),
-            (Some(OpenDialog::Files(dialog)), _) => Some(folder_subwindow(dialog)),
+            (Some(dialog), _) => self.dialog_subwindow(dialog),
             (None, Some(prompt)) => self.prompt_subwindow(prompt).map(|asked| {
-                let folder = prompt.file_dialog().filter(|_| !is_asked_on_leaving(prompt));
-                match folder {
-                    Some(dialog) => folder_subwindow(dialog).with_question(asked),
+                let under = prompt.asked_over().filter(|_| !is_asked_on_leaving(prompt));
+                match under.and_then(|dialog| self.dialog_subwindow(dialog)) {
+                    Some(dialog) => dialog.with_question(asked),
                     None => asked.with_alone(self.is_leaving_set(prompt)),
                 }
             }),
             (None, None) => self.page_window(),
         };
         described.unwrap_or(UiSubwindowDescription::Closed)
+    }
+
+    /// One of the session's own dialogs described; none for Help before its keys are listed.
+    fn dialog_subwindow(&self, dialog: &OpenDialog) -> Option<UiSubwindowDescription> {
+        let document = &self.session.document;
+        Some(match dialog {
+            OpenDialog::Help(tab) => self.help_lists.as_ref()?.subwindow(*tab),
+            OpenDialog::Notice(notice) => notice_subwindow(notice),
+            OpenDialog::Chord(chord) => chord_subwindow(chord, document),
+            OpenDialog::Keyswitch(picker) => keyswitch_subwindow(picker),
+            OpenDialog::KeyswitchMap(map) => keyswitch_map_subwindow(map),
+            OpenDialog::Songs(window) => songs_subwindow(window, document),
+            OpenDialog::Settings(dialog) => settings_subwindow(dialog, document),
+            OpenDialog::Progress(progress) => progress_subwindow(progress),
+            OpenDialog::Files(dialog) => folder_subwindow(dialog),
+        })
     }
 
     /// Whether a prompt is asked as a person leaves the set, by quitting, for a new one or for another: whether to save
@@ -111,7 +115,6 @@ impl UiWindow {
         }
         let anchor = match prompt.dropdown() {
             None => None,
-            Some(Dropdown::Songs) => Some(UiDropdownAnchor::SongButton),
             Some(Dropdown::Field(name)) => {
                 let target = self.page_targets().target(&Focus::Field(name.clone()))?;
                 Some(UiDropdownAnchor::Target { target })
@@ -135,7 +138,7 @@ impl UiWindow {
                 Some(window) => window.with_dropdown(list),
                 None => list,
             },
-            Some(Dropdown::Songs) | None => list,
+            None => list,
         })
     }
 
@@ -184,6 +187,7 @@ impl UiWindow {
                 settings_dialog_spot(dialog, &self.session.document, press)
             }
             Some(OpenDialog::Files(_)) => folder_spot(press),
+            Some(OpenDialog::Songs(_)) => songs_spot(press),
             Some(dialog) => step_dialog_spot(dialog, press),
             None => {
                 let (choices, _) = self.session.picker()?;

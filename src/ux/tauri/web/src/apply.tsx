@@ -65,8 +65,8 @@ const ShownContextBar = memo(ContextBar);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
-/** The window: one glass, with the bar of buttons, the line over the page, and under them the sidebar beside the page;
- * and over them the message told. */
+/** The window: one glass, with the bar of buttons, the line over the page, and under them the sidebar beside the page,
+ * with the message told at the page's foot. */
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
   return (
@@ -86,9 +86,9 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
               subwindow={regions.subwindow}
               drag={drag}
             />
+            <MessageBox status={regions.status} />
           </main>
         </div>
-        <MessageBox status={regions.status} />
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
       <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />

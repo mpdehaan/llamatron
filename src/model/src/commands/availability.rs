@@ -185,7 +185,7 @@ impl Fact {
 /// pattern's or a setting's own editor's; the headings that open and close, a page's sections and the sidebar's list's
 /// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the sidebar's list's; the
 /// sidebar's modes', reached from its filter box and its list alike; the lists' edits of their rows, reached from
-/// the sidebar and from the songs' dropdown; and the edits of an item of the page or of a list, reached from either.
+/// the sidebar and from the window of the songs; and the edits of an item of the page or of a list, reached from either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandScope {
     Everywhere,

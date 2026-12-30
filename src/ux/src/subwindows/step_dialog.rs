@@ -114,7 +114,8 @@ pub fn step_dialog_spot(dialog: &OpenDialog, press: &UiPointerPress) -> Option<D
         | OpenDialog::Notice(_)
         | OpenDialog::Settings(_)
         | OpenDialog::Progress(_)
-        | OpenDialog::Files(_) => return None,
+        | OpenDialog::Files(_)
+        | OpenDialog::Songs(_) => return None,
     };
     if press.target != UiTargetId(range.first()) {
         return None;

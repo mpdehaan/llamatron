@@ -4,9 +4,9 @@
 // The bar of buttons across the top of the glass, from its left: the set's file name, in a frame of its own width cut at
 // its right with "…", the whole name under the pointer, so that nothing after it moves, with the gear joined to its
 // right end, which opens the global settings; the set's buttons, as the model lists them (TOP_BAR_SET); the song's
-// button, its icon, the song's name and its ▾, which drops down the set's songs wherever it is pressed; the buttons of
-// the sidebar's lists (TOP_BAR_LISTS), that of the open list lit; and at the bar's right end the program's own buttons
-// and those that play (TOP_BAR). Each button but the song's is its icon alone, its words under the pointer (the style
+// button, its icon and the song's name, which opens the window of the songs; the buttons of the sidebar's lists
+// (TOP_BAR_LISTS), that of the open list lit; and at the bar's right end the program's own buttons and those that play
+// (TOP_BAR). Each button but the song's is its icon alone, its words under the pointer (the style
 // sheet's). While the keys are on the bar, the button under their cursor has the cursor's outline.
 import { CURSOR, SET_NAME, SONG_BUTTON, TOP_BAR } from '../classNames';
 import type { Command, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
@@ -26,7 +26,6 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) 
       >
         {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
         <CutText text={name} />
-        <span class="picker-mark" />
       </span>
     )
   );

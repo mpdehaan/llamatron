@@ -4,8 +4,8 @@
 //! The prompt state machine: an operation run on a target asks its prompts one at a time, each reply checked into an
 //! answer, and is applied once it asks nothing more, its change one undo step, its result applied once (the pages
 //! following it, the status, a notice, a refusal shown); a pattern page's question, and a page's
-//! field typed in its box or chosen in its dropdown, the songs' dropdown and the sidebar's groups' ask their one prompt
-//! the same way, the answer handed back for the page's edit. The prompt waiting is the dialog shown, with its cursor.
+//! field typed in its box or chosen in its dropdown ask their one prompt the same way, the answer handed back for the
+//! page's edit. The prompt waiting is the dialog shown, with its cursor.
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::facts::ResolvedRow;
@@ -17,11 +17,9 @@ use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::{Outcome, Status};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
-use llamatron_model::pages::lists::songs_by_name;
-use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::dialog_values::DialogValues;
-use crate::file_dialog::FileDialog;
+use crate::history::ShownBefore;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::pattern_page::questions::PageQuestion;
@@ -31,8 +29,8 @@ use crate::settings_dialog::SettingsDialog;
 
 /// What waits on a dialog, the dialog shown, its values, the row of its choices its cursor is on (none until it
 /// moves, on the choice it opens on), the text its choices are searched by, the answer button its cursor is on, the
-/// area its box takes where it has several lines, and the dialog that asks for a file where it was asked over that one,
-/// which is open again once it is answered or closed.
+/// area its box takes where it has several lines, and the dialog it was asked over where there was one, such as the one
+/// that asks for a file, which is open again once the prompt is answered or closed.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
@@ -42,7 +40,7 @@ pub struct PromptState {
     pub(crate) search: PickerSearch,
     pub(crate) button: AnswerButton,
     area: Option<TextArea>,
-    files: Option<Box<FileDialog>>,
+    asked_over: Option<Box<OpenDialog>>,
 }
 
 /// What waits on a prompt: an operation with its request so far, a pattern page's question, a page's field typed in
@@ -58,13 +56,12 @@ enum Asking {
 }
 
 /// What a dropdown opened from: a choice field of the page, the field under the cursor of a settings dialog, which is
-/// shown again once the choice is made or refused, the song's button, or the cell under a pattern's grid's cursor, with
-/// the question its choice answers.
+/// shown again once the choice is made or refused, or the cell under a pattern's grid's cursor, with the question its
+/// choice answers.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Dropdown {
     Field(FieldId),
     DialogField(Box<SettingsDialog>),
-    Songs,
     Cell(PageQuestion),
 }
 
@@ -114,12 +111,12 @@ impl PromptState {
         let values = DialogValues::of(&dialog);
         let button = AnswerButton::Yes;
         let search = PickerSearch::default();
-        PromptState { asking, dialog, values, cursor: None, search, button, area, files: None }
+        PromptState { asking, dialog, values, cursor: None, search, button, area, asked_over: None }
     }
 
-    /// The dialog that asks for a file the prompt was asked over, where it was.
-    pub fn file_dialog(&self) -> Option<&FileDialog> {
-        self.files.as_deref()
+    /// The dialog the prompt was asked over, where it was asked over one.
+    pub fn asked_over(&self) -> Option<&OpenDialog> {
+        self.asked_over.as_deref()
     }
 
     /// The dialog shown.
@@ -226,7 +223,7 @@ impl SetSession {
     /// nothing more, its change made and its result applied (`apply_result`). The outcome where it was applied, for what
     /// the front end still does of it; none while a prompt waits or where it was refused.
     pub fn run(&mut self, operation: &'static Operation, request: Request) -> Option<Outcome> {
-        let was_live = self.live_pages();
+        let before = self.shown_before_change();
         let result = match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Err(refused),
             Ok(Some(dialog)) => {
@@ -236,7 +233,7 @@ impl SetSession {
             }
             Ok(None) => self.apply(operation, &request),
         };
-        self.apply_result(result, &was_live)
+        self.apply_result(result, &before)
     }
 
     /// The area a dialog's field of a request's target is typed in, as the field's own box is; none where its text has
@@ -248,17 +245,19 @@ impl SetSession {
     }
 
     /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what
-    /// it renamed or took away, the note it wrote heard, its line in the status and its notice in a dialog.
+    /// it renamed or took away, and the window of the songs where it is open, the note it wrote heard, its line in the
+    /// status and its notice in a dialog.
     pub(crate) fn apply_result(
         &mut self,
         result: Result<Outcome, Refused>,
-        was_live: &[bool],
+        before: &ShownBefore,
     ) -> Option<Outcome> {
-        let outcome = result.map_err(|refusal| self.show_refusal(refusal)).ok()?;
+        let mut outcome = result.map_err(|refusal| self.show_refusal(refusal)).ok()?;
         let renames = outcome.renamed.as_ref().map_or_else(Renames::default, |renamed| {
             Renames::one(renamed.section, &renamed.old, &renamed.new)
         });
-        self.follow_set_change(was_live, &renames);
+        self.follow_set_change(before, &renames);
+        self.follow_in_songs_window(&mut outcome);
         if let Some(start) = outcome.heard_note {
             self.hear_note(start);
         }
@@ -291,24 +290,24 @@ impl SetSession {
     }
 
     /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose field
-    /// asked a choice, or that asked for a file, is shown again.
+    /// asked a choice, or that it was asked over, is shown again.
     pub fn close_prompt(&mut self) {
         let Some(state) = self.prompt.take() else { return };
-        self.dialog = match (state.asking, state.files) {
+        self.dialog = match (state.asking, state.asked_over) {
             (Asking::Dropdown(Dropdown::DialogField(dialog), _), _) => {
                 Some(OpenDialog::Settings(dialog))
             }
-            (_, Some(files)) => Some(OpenDialog::Files(files)),
+            (_, Some(under)) => Some(*under),
             _ => self.dialog.take(),
         };
     }
 
-    /// Ask a dialog, waiting on its answer, in place of any dialog open, one that asks for a file being open again once
-    /// it is answered or closed.
+    /// Ask a dialog, waiting on its answer, in place of any dialog open, one that shows under a question being open
+    /// again once the question is answered or closed.
     fn ask(&mut self, asking: Asking, dialog: Dialog, area: Option<TextArea>) {
-        let files = self.take_file_dialog();
+        let asked_over = self.take_dialog_under_question();
         self.close_dialog();
-        self.prompt = Some(PromptState { files, ..PromptState::new(asking, dialog, area) });
+        self.prompt = Some(PromptState { asked_over, ..PromptState::new(asking, dialog, area) });
     }
 
     /// Ask the name of a folder to make in the one the dialog that asks for a file shows.
@@ -346,18 +345,6 @@ impl SetSession {
         self.ask(Asking::Dropdown(dropdown, rows), dialog, None);
     }
 
-    /// Ask a song of the set in the dropdown under the song's button: the songs by name in the order of the alphabet
-    /// whatever their letters' case, the current one current, and last the row that adds a song.
-    pub fn ask_song(&mut self) {
-        let songs = songs_by_name(self.document.setlist());
-        let current = songs.iter().position(|name| name == self.document.current_song_name());
-        let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
-        let choices = names.map(PickerChoice::from_name).collect();
-        let current = current.unwrap_or_default();
-        let choices = FieldPicker { title: None, choices, current, keys: Vec::new(), above: None };
-        self.ask_in_dropdown(Dropdown::Songs, None, &choices);
-    }
-
     /// The choices of the prompt waiting, where it asks by a picker: the field's or the dialog's own choices.
     pub fn prompt_choices(&self) -> Option<FieldPicker> {
         self.prompted_row().filter(|row| row.choices.is_some()).map(|row| FieldPicker::of(&row))
@@ -373,8 +360,8 @@ impl SetSession {
     }
 
     /// Answer the prompt waiting: an operation's next prompt shown, or its result applied once it asks nothing more; a
-    /// page's question given its answer; a field's or the songs' dropdown's choice handed back; a group of the
-    /// sidebar's list shown, the keys going to the list; a text that is no answer refused, as every refusal is shown.
+    /// page's question given its answer; a field's dropdown's choice handed back; a text that is no answer refused, as
+    /// every refusal is shown. The dialog the prompt was asked over is open again first.
     /// None while a prompt waits, where none did, or where the answer or the operation was refused. A dialog of its own
     /// answered, its change applied, hands its outcome on.
     pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
@@ -382,8 +369,8 @@ impl SetSession {
             return Some(Answered::Operation(outcome));
         }
         let mut state = self.prompt.take()?;
-        if let Some(files) = state.files.take() {
-            self.dialog = Some(OpenDialog::Files(files));
+        if let Some(under) = state.asked_over.take() {
+            self.dialog = Some(*under);
         }
         let after = reply.cursor_after();
         let answer = match state.answer(reply)? {
@@ -408,9 +395,6 @@ impl SetSession {
             }
             Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field), _) => {
                 Some(Answered::Field(field, answer, after))
-            }
-            Asking::Dropdown(Dropdown::Songs, _) => {
-                Some(Answered::Field(FieldId::CurrentSong, answer, after))
             }
             Asking::Dropdown(Dropdown::DialogField(dialog), _) => {
                 let Answer::Number(row) = answer else { return None };

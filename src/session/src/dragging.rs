@@ -30,7 +30,6 @@ use llamatron_model::objects::song::clipboard::{ArrangePlace, MOVE_CLIP};
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs::FX;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
@@ -203,7 +202,7 @@ impl SetSession {
         let Drag { carried, landing, .. } = self.drag.take()?;
         let landing = landing?;
         self.put_cursor_on(&landing.place);
-        let was_live = self.live_pages();
+        let before = self.shown_before_change();
         let edit = match landing.drop {
             DropAction::Edit(edit) => edit,
             DropAction::Choose(source, choice) => {
@@ -212,7 +211,7 @@ impl SetSession {
             }
         };
         let result = edit.and_then(|edit| self.edit(|scope, random| edit.apply(scope, random)));
-        let mut outcome = self.apply_result(result, &was_live)?;
+        let mut outcome = self.apply_result(result, &before)?;
         if let (DragPlace::Sidebar(_), Carried::Item { name, .. }) = (&landing.place, carried) {
             outcome.focus_after = Some(FocusAfter::SidebarRow(name));
         }
@@ -267,9 +266,8 @@ impl SetSession {
         };
         let answer = joining_answer(setlist, name, &group)?;
         let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
-        let is_playing = self.playback.transport().is_playing();
-        let target = Target::Listed { item, is_playing };
-        let edit = DropEdit::Operation(&PUT_IN_GROUP, Request { target, answers: vec![answer] });
+        let request = Request { target: self.listed_target(item), answers: vec![answer] };
+        let edit = DropEdit::Operation(&PUT_IN_GROUP, request);
         let place = DragPlace::Sidebar(Focus::Group(group));
         Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
@@ -310,8 +308,7 @@ impl SetSession {
             &Carried::Track(id) => {
                 let track = over.column_track()?;
                 let onto = ListedItem::Track(track);
-                let place = Focus::TrackHeader { track, half: TrackHalf::Track };
-                self.move_landing(ListedItem::Track(id), onto, place)
+                self.move_landing(ListedItem::Track(id), onto, Focus::TrackHeader(track))
             }
             &Carried::Clip { track, scene } => {
                 self.clip_landing(ArrangePlace::Cell { scene, track }, over)?
@@ -440,7 +437,7 @@ impl SetSession {
         let song = self.document.song();
         let rows = match place {
             Focus::Corner => SongRef.shared(),
-            &Focus::TrackHeader { track: id, .. } => TrackRef { id }.shared(),
+            &Focus::TrackHeader(id) => TrackRef { id }.shared(),
             &Focus::SceneHeader(scene) => SceneRef { index: song.scene_index(scene)? }.shared(),
             &Focus::Clip { track, scene } => {
                 ClipRef { scene: song.clip_scene(scene, track)?, track }.shared()

@@ -11,7 +11,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, Drag, DragPlace, Landing};
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
-use crate::description::arrange::{UiArrangeDescription, UiTrackHeader};
+use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiDetailsDescription;
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::list::UiListDescription;
@@ -94,8 +94,8 @@ fn arrange_block(carried: &Carried, arrange: &UiArrangeDescription) -> UiDragDes
         }
         Carried::Track(id) => {
             let header = arrange.tracks().find(|header| header.id == id);
-            let icon = header.map(UiTrackHeader::kind_icon);
-            (icon, header.map(|header| &header.name), header.map(UiTrackHeader::target))
+            let icon = header.map(|header| header.icon);
+            (icon, header.map(|header| &header.name), header.map(|header| header.target))
         }
         Carried::Clip { track, scene } => {
             let from = UiTargetTable::of(arrange.places()).target(&Focus::Clip { track, scene });

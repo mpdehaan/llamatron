@@ -51,7 +51,7 @@ impl UiPressOrigin {
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
-            &UiPressOrigin::Page(Focus::TrackHeader { track, .. }) => Some(Carried::Track(track)),
+            &UiPressOrigin::Page(Focus::TrackHeader(track)) => Some(Carried::Track(track)),
             &UiPressOrigin::Page(Focus::Clip { track, scene }) => {
                 Some(Carried::Clip { track, scene })
             }

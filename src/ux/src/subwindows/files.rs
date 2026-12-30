@@ -42,7 +42,6 @@ pub fn folder_subwindow(dialog: &FileDialog) -> UiSubwindowDescription {
             has_name_keys: dialog.place() == FilePlace::Name,
         }),
         line: None,
-        question: None,
     };
     let look = UiPageDescription::List(folder_rows(folder, dialog.marked()));
     let subwindow =

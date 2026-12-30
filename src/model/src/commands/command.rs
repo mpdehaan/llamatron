@@ -328,9 +328,13 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     ),
     (
         Command::SongSettings,
-        everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear), &Navigate(SongPage)),
+        everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Music), &Navigate(SongPage)),
     ),
-    (Command::Songs, everywhere(PageName::SONGS, Some(Icon::Music), &OpenModal(Songs))),
+    (
+        Command::Songs,
+        everywhere(PageName::SONGS, Some(Icon::Music), &OpenModal(Songs))
+            .in_dialog_when(Fact::SettingsWindowOpen),
+    ),
     (
         Command::Yes,
         everywhere(MSG_YES_BUTTON, None, &Answer(Yes))

@@ -483,10 +483,10 @@ fn a_taken_name_is_refused_and_other_capitals_update_the_device() {
     assert_eq!(listed_devices(&mut reader), [NONE, BASS_SYNTH, recased]);
 }
 
-/// Another of the set's songs chosen in the songs' dropdown, by its name.
+/// Another of the set's songs chosen in the window of the songs, by its name.
 pub(super) fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
     reader.send(choose(Command::Songs));
-    assert!(reader.click_subwindow_row(name), "the dropdown lists {name}");
+    assert!(reader.click_subwindow_row(name), "the window lists {name}");
 }
 
 /// Delete asks first, by the device's saved name, and changes nothing where the answer is NO or ESC.

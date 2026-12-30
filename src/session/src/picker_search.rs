@@ -12,7 +12,7 @@ use llamatron_model::fields::picker::FieldPicker;
 
 use crate::input::key::Key;
 use crate::open_dialog::{shown_rows, stepped_tab};
-use crate::prompts::{Dropdown, PromptState, Reply};
+use crate::prompts::{PromptState, Reply};
 use crate::set_session::SetSession;
 
 /// The fewest choices a picker lists for typing to search it: fewer are seen at a glance.
@@ -123,14 +123,11 @@ impl PromptState {
 
 impl SetSession {
     /// The search of the picker open, where typing searches it: in one that lists many choices, those of all its tabs
-    /// counted, but the songs' dropdown, where N and Bksp rename and delete a song, and a General MIDI sound's, where L
-    /// listens.
+    /// counted, but a General MIDI sound's, where L listens.
     pub fn picker_search(&self) -> Option<&PickerSearch> {
         let state = self.prompt()?;
-        let has_letter_keys =
-            state.dropdown() == Some(&Dropdown::Songs) || self.picked_sound_row().is_some();
         let (choices, _) = self.picker()?;
         let has_many = choices.choices.len() >= FEWEST_SEARCHED;
-        (has_many && !has_letter_keys).then_some(&state.search)
+        (has_many && self.picked_sound_row().is_none()).then_some(&state.search)
     }
 }

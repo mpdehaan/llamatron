@@ -4,19 +4,20 @@
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row lit and outlined with its mark, the chosen row lit with its dot, each row's light,
-// each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
-// group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's group of
-// rows, a line no cursor is on. A list of a page's own is in a box under its title, the box's heading, as a box
-// of settings does, and scrolls in it where it shows a fixed number of rows. A
-// column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
-// table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
-// do, each shown whole or hidden whole, a chevron at each end with more past it (3920). A row a drag touches takes its
-// marks, and the heavy bar of a drag landing before it or after it stands along that edge of the row.
+// each row's picture or button at the table's right edge, the table then as wide as its room, and the row that adds an
+// item; a group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's
+// group of rows, a line no cursor is on. A list of a page's own is in a box under its title, the box's heading, as a box
+// of settings does, and scrolls in it where it shows a fixed number of rows. A column whose heading says so has a line
+// at its left, as a settings page's column has, and starts a column of the table's own, further from the one before it
+// (3105): such columns are side by side as a column group's are, each shown whole or hidden whole, a chevron at each end
+// with more past it (3920). A row a drag touches takes its marks, and the heavy bar of a drag landing before it or after
+// it is along that edge of the row.
 import type {
   UiDragDescription,
   UiListDescription,
   UiListHeading,
   UiListRow,
+  UiRowButton,
   UiTargetId,
 } from '../generated/descriptions';
 import { UiGroupStyleValues } from '../generated/descriptions';
@@ -29,9 +30,14 @@ import { Light } from './Light';
 import { MarkedText } from './MarkedText';
 import { ScrollBox } from './ScrollBox';
 
-/** A cell's class: plain, or with a line at its column's left. */
+/** A cell's class. */
 const CELL_CLASS = 'cell';
-const RULED_CELL_CLASS = 'cell ruled';
+
+/** The class of a column's heading and cells: with a line at the column's left, or ending at its right as a number. */
+function cellClass(heading: UiListHeading | undefined): string {
+  return [CELL_CLASS, heading?.is_ruled && 'ruled', heading?.is_number && 'number'].filter(Boolean).join(' ');
+}
+
 /** The room a column with a line at its left adds to its measure: the line and the gap after it. */
 const RULED_ROOM = 'var(--ruled-column-room)';
 /** The gap between a table's columns, and between its own columns where it has several. */
@@ -91,7 +97,7 @@ function Row({
       {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
       {part.isFirst && <span class="cursor-mark" />}
       {row.cells.slice(part.start, part.end).map((cell, at) => (
-        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL_CLASS : CELL_CLASS}>
+        <span class={cellClass(headings[part.start + at])}>
           {part.start + at === 0 ? (
             <MarkedText text={cell} mark={row.mark?.text ?? null} target={row.mark?.target} />
           ) : (
@@ -105,7 +111,22 @@ function Row({
           <Icon icon={ICON_DRAWINGS[row.icon]} />
         </span>
       )}
+      {part.isLast && row.button && <RowButton button={row.button} />}
     </div>
+  );
+}
+
+/** The button at the end of a row, a word in a box, which a click presses in place of the row; greyed where it cannot be
+ * pressed. */
+function RowButton({ button }: { button: UiRowButton }) {
+  return (
+    <span
+      class={button.is_enabled ? 'row-button' : 'row-button greyed'}
+      data-target={button.target}
+      title={button.hint}
+    >
+      {button.title}
+    </span>
   );
 }
 
@@ -119,22 +140,23 @@ function GroupLine({ heading }: { heading: string }) {
   );
 }
 
-/** A part's columns as its rows' grid: the cursor's mark in the first, each column's measure in cells, with the room of
- * its line where it has one; and in the last the lights where a row has one, and the pictures where a row has one, in
- * the room left over, each at its right. A table with pictures is
- * as wide as its room, so its columns give way to its pictures where the room is narrower than their measures, a text
- * too long cut at its right, and the pictures never pushed out of the room. */
+/** A part's columns as its rows' grid: the cursor's mark in the first, but where the rows have buttons; each column's
+ * measure in cells, with the room of its line where it has one; and in the last the lights where a row has one, the
+ * pictures where a row has one, in the room left over, and the buttons where a row has one, each at its right. A table
+ * with pictures or buttons is as wide as its room, so its columns give way to them where the room is narrower than the
+ * columns' measures, a text too long cut at its right, and no picture or button pushed out of the room. */
 function partColumns(list: UiListDescription, part: UiTablePart): string[] {
-  const isRoomBound = hasIcons(list);
+  const isRoomBound = hasIcons(list) || hasButtons(list);
   const measures = list.headings.slice(part.start, part.end).map((heading) => {
     const room = [columnWidth(heading.cells), ...(heading.is_ruled ? [RULED_ROOM] : [])];
     const measure = `calc(${room.join(' + ')})`;
     return isRoomBound ? `minmax(0, ${measure})` : measure;
   });
-  const mark = part.isFirst ? ['var(--cursor-mark-width)'] : [];
+  const mark = part.isFirst && !hasButtons(list) ? ['var(--cursor-mark-width)'] : [];
   const lights = part.isLast && list.rows.some((row) => row.light !== null) ? ['var(--light-size)'] : [];
   const icons = part.isLast && hasIcons(list) ? ['minmax(var(--icon-size), 1fr)'] : [];
-  return [...mark, ...measures, ...lights, ...icons];
+  const buttons = part.isLast && hasButtons(list) ? ['var(--row-button-width)'] : [];
+  return [...mark, ...measures, ...lights, ...icons, ...buttons];
 }
 
 /** How wide a table of several parts is with every part shown: so that a dialog it stands in keeps one width whichever
@@ -149,6 +171,10 @@ function width(list: UiListDescription, every: UiTablePart[]): string {
 
 function hasIcons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.icon !== null);
+}
+
+function hasButtons(list: UiListDescription): boolean {
+  return list.rows.some((row) => row.button !== undefined);
 }
 
 /** The list, its cursor, the drag under way and whether it is in a box, as a table is drawn from them. */
@@ -175,7 +201,7 @@ function PartRows({ list, cursor, drag = null, isBoxed = false, part }: UiTableP
         <div class="table-row heading">
           {part.isFirst && <span class="cursor-mark" />}
           {headings.map((heading) => (
-            <span class={heading.is_ruled ? RULED_CELL_CLASS : CELL_CLASS}>{heading.title}</span>
+            <span class={cellClass(heading)}>{heading.title}</span>
           ))}
         </div>
       )}
@@ -189,7 +215,8 @@ export function GlassTable({ list, cursor, drag = null, isBoxed = false }: UiTab
   const every = parts(list.headings);
   const whole: UiTablePart = { start: 0, end: list.headings.length, isFirst: true, isLast: true };
   const isInParts = every.length > 1;
-  const classes = ['table', hasIcons(list) && 'with-icons', isInParts && 'in-parts'].filter(Boolean).join(' ');
+  const kinds = [hasIcons(list) && 'with-icons', hasButtons(list) && 'with-buttons', isInParts && 'in-parts'];
+  const classes = ['table', ...kinds].filter(Boolean).join(' ');
   const style = isInParts
     ? { '--table-width': width(list, every) }
     : { '--table-columns': partColumns(list, whole).join(' ') };

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings; and pictures of the songs dropped down, the window Global, Help's keys list, the
+//! with a stop showing its settings; and pictures of the windows Songs and Global, Help's keys list, the
 //! Export dialog and an export's progress, and stops on Arrange while the song plays. The parts are every kind's
 //! registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen
 //! in the first picker that offers it on a track of a kind: the tests' melodic track, and a track of each kind the
@@ -41,9 +41,9 @@ const HELP_KEY: &str = "F1";
 const ESCAPE: &str = "Escape";
 /// More presses of Right than Arrange has places along its tracks' names.
 const PAST_THE_LAST: usize = 40;
-/// The pictures' names of the songs dropped down, Help's keys list, the Export dialog and a drum voice's presets
+/// The pictures' names of the window of the songs, Help's keys list, the Export dialog and a drum voice's presets
 /// dropped down, and the stops' names of Arrange while the song plays, the cursor on the scene that plays and off it.
-const SONGS_PICTURE: &str = "Songs dropdown";
+const SONGS_PICTURE: &str = "Songs window";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
 /// The title of an export's progress, the file exported, and the longest the page may take to follow it to its end.
@@ -358,7 +358,7 @@ fn every_group_of_a_part_is_reached_in_the_least_window(tour: &mut UiTour, name:
     });
 }
 
-/// From Arrange: pictures of the songs dropped down, the Export dialog, each tab of the window Global and Help's keys
+/// From Arrange: pictures of the window of the songs, the Export dialog, each tab of the window Global and Help's keys
 /// list, each closed by ESC; and on each glass color, stops on Arrange while the song plays, the cursor on the scene
 /// that plays and then on the next, stopped after.
 fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour) {

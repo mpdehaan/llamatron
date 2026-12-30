@@ -16,7 +16,6 @@ use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::editing::GaugeField;
 use llamatron_session::input::key::Key;
@@ -84,17 +83,13 @@ impl UiWindow {
         }
     }
 
-    /// Store a field's answer: the choice of the row chosen in its dropdown, a song made current or added on the songs'
-    /// dropdown, where what is behind a piano roll's notes is from; or a text typed in its box, a setting's value or
-    /// the page's new name.
+    /// Store a field's answer: the choice of the row chosen in its dropdown, or where what is behind a piano roll's notes
+    /// is from; or a text typed in its box, a setting's value or the page's new name.
     pub(crate) fn answer_field(&mut self, id: &FieldId, answer: Answer) {
         let chosen = match &answer {
             Answer::Number(row) => usize::try_from(*row).ok(),
             _ => None,
         };
-        if let (FieldId::CurrentSong, Some(row)) = (id, chosen) {
-            return self.choose_song(row);
-        }
         if let (&FieldId::RollSource(source), Some(row)) = (id, chosen) {
             return self.session.choose_roll_source_at(source, row);
         }
@@ -199,15 +194,6 @@ impl UiWindow {
         }
     }
 
-    /// Make the song of a row of the set's songs by name current, or, on the row past them, add a song.
-    fn choose_song(&mut self, row: usize) {
-        if row < songs_by_name(self.session.document.setlist()).len() {
-            self.load_song(row);
-        } else {
-            self.add_song();
-        }
-    }
-
     /// A step through a field's values: a step of its own to undo, or, on a gauge or a setting whose steps join, part of
     /// the one step that those made until the cursor leaves the field make.
     fn step_field(&mut self, edit: &UiFieldSubject, by: i64) {
@@ -283,7 +269,6 @@ impl UiWindow {
             FieldId::Switch { .. }
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
-            | FieldId::CurrentSong
             | FieldId::RollSource(_)
             | FieldId::Button { .. }
             | FieldId::Size => return,
@@ -295,7 +280,8 @@ impl UiWindow {
     fn rename(&mut self, typed: &str) {
         if let Some(item) = self.page_item() {
             let answers = vec![Answer::Text(typed.to_string())];
-            self.run_operation(&RENAME, Request { target: self.listed_target(item), answers });
+            let target = self.session.listed_target(item);
+            self.run_operation(&RENAME, Request { target, answers });
         }
     }
 }

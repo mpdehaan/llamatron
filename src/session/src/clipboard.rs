@@ -73,7 +73,7 @@ impl SetSession {
 pub fn arranged(place: &Focus) -> Option<ArrangePlace> {
     match *place {
         Focus::SceneHeader(scene) => Some(ArrangePlace::Scene(scene)),
-        Focus::TrackHeader { track, .. } => Some(ArrangePlace::Track(track)),
+        Focus::TrackHeader(track) => Some(ArrangePlace::Track(track)),
         Focus::Clip { scene, track } => Some(ArrangePlace::Cell { scene, track }),
         _ => None,
     }

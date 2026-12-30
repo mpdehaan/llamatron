@@ -35,7 +35,7 @@ use ts_rs::{Config, TS};
 
 use crate::description::arrange::{
     UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
-    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHalf, UiTrackHeader,
+    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
 };
 use crate::description::boot::{UiBootDescription, UiBootTimes, UiShutdownTimes};
 use crate::description::button_bar::{UiBarButton, UiButtonFace};
@@ -50,7 +50,7 @@ use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
 use crate::description::list::{
-    UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowTint,
+    UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowButton, UiRowTint,
 };
 use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
@@ -182,12 +182,12 @@ const DECLARATIONS: [fn(&Config) -> String; 134] = [
     UiListHeading::decl,
     UiListRow::decl,
     UiRowTint::decl,
+    UiRowButton::decl,
     UiListMark::decl,
     UiArrangeDescription::decl,
     UiArrangeCorner::decl,
     UiTrackGroup::decl,
     UiTrackHeader::decl,
-    UiTrackHalf::decl,
     UiSceneRow::decl,
     UiAddSceneDrops::decl,
     UiSceneHeader::decl,

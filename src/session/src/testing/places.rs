@@ -10,7 +10,6 @@ use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs::FX;
-use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::dragging::{Carried, DragPlace};
 use crate::navigation::focus::Focus;
@@ -58,9 +57,7 @@ impl Place {
         let in_sidebar = |focus| Some(DragPlace::Sidebar(focus));
         Some(DragPlace::Page(match self {
             Place::Scene(scene) => Focus::SceneHeader(scene_id(scene)?),
-            Place::Track(track) => {
-                Focus::TrackHeader { track: track_id(track)?, half: TrackHalf::Track }
-            }
+            Place::Track(track) => Focus::TrackHeader(track_id(track)?),
             Place::Cell(track, scene) => {
                 Focus::Clip { track: track_id(track)?, scene: scene_id(scene)? }
             }
@@ -87,7 +84,7 @@ impl Place {
                 Carried::EffectBlock { owner: effect_owner(session)?, number }
             }
             (_, DragPlace::Page(Focus::SceneHeader(scene))) => Carried::Scene(scene),
-            (_, DragPlace::Page(Focus::TrackHeader { track, .. })) => Carried::Track(track),
+            (_, DragPlace::Page(Focus::TrackHeader(track))) => Carried::Track(track),
             (_, DragPlace::Page(Focus::Clip { track, scene })) => Carried::Clip { track, scene },
             (_, DragPlace::Page(Focus::Row(row))) => Carried::Row(row),
             _ => return None,

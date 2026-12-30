@@ -5,7 +5,6 @@
 //! page alone, where its tabs are.
 
 use llamatron_model::pages::artwork::Artwork;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     PageName, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_INFO_TAB, MSG_SONG_SETTINGS_TAB,
@@ -15,6 +14,7 @@ use crate::description::page::UiPageDescription;
 use crate::testing::live_pages::{every_tab, window_on_each_kind_of_page};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::typed_texts::open_song_tab;
 use crate::window::UiWindow;
 
 /// The picture and words the page shown prints under its glass; none on a page that is not a details page, or prints
@@ -45,11 +45,11 @@ fn each_kind_of_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
 }
 
 /// The set's page shows the current song's picture, a staff of sixteenth notes with "Song", on the song's two tabs, the
-/// first of which the gear opens, and none on the set's own.
+/// first of which the eighth notes on Arrange open, and none on the set's own.
 #[test]
 fn the_sets_page_shows_the_songs_picture_on_the_songs_tabs_alone() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
+    open_song_tab(&mut reader);
     let song = Some((Artwork::Staff, PageName::SONG.to_string()));
     for (tab, picture) in [
         (MSG_SONG_INFO_TAB, song.clone()),

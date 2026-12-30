@@ -44,7 +44,7 @@ use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::tests::choose;
+use crate::window::tests::{choose, ARRANGE_KEY};
 
 /// The FX slot the tests choose Plugin (VST3) in, and the slot after it, which has no effect on the tests' track, so
 /// that Plugin (VST3) chosen there starts at its own Mix.
@@ -392,7 +392,7 @@ fn a_tracks_notes_through_a_plugin_effect_are_sent_early_by_its_delay_and_a_span
 fn is_heard(reader: &mut UiDescriptionReader, track: &str) -> bool {
     assert!(reader.open_instrument(track), "{track}'s Instrument page opens");
     let is_heard = !loudest_bands_for(reader, HEARD_AFTER).is_empty();
-    reader.press(Key::Escape);
+    reader.press(ARRANGE_KEY);
     is_heard
 }
 

@@ -54,6 +54,7 @@ impl UiListDescription {
                 mark: None,
                 heading: None,
                 tint: None,
+                button: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -64,14 +65,20 @@ impl UiListDescription {
     pub fn adding(title: &str, names: Vec<String>, first: u32) -> UiListDescription {
         let mut rows: Vec<Vec<String>> = names.into_iter().map(|name| vec![name]).collect();
         rows.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
-        let mut list = UiListDescription::of_rows(rows, first);
-        let widest = list.headings.first().map_or(0, |heading| heading.cells);
-        let cells = widest.max(u32::try_from(title.chars().count()).unwrap_or(u32::MAX));
-        list.headings = vec![UiListHeading::new(title, cells)];
+        let mut list = UiListDescription::of_rows(rows, first).with_titles(&[title]);
         if let Some(new_row) = list.rows.last_mut() {
             new_row.is_new_item = true;
         }
         list
+    }
+
+    /// The list with its columns under titles, each column as wide as its title where that is wider than its cells.
+    pub fn with_titles(mut self, titles: &[&str]) -> UiListDescription {
+        for (heading, title) in self.headings.iter_mut().zip(titles) {
+            let title_cells = u32::try_from(title.chars().count()).unwrap_or(u32::MAX);
+            *heading = UiListHeading::new(title, heading.cells.max(title_cells));
+        }
+        self
     }
 
     /// The lines the list takes on a page: those above its first row, then its rows, or as many as its box shows.
@@ -123,20 +130,21 @@ impl UiListDescription {
     }
 }
 
-/// A column's heading, its width in character cells, the widest of its contents, and whether a line stands at the
-/// column's left, as at a settings page's column's (3105).
+/// A column's heading, its width in character cells, the widest of its contents, whether a line is at the column's
+/// left, as at a settings page's column's (3105), and whether its cells are numbers, each ending at the column's right.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListHeading {
     pub title: String,
     pub cells: u32,
     pub is_ruled: bool,
+    pub is_number: bool,
 }
 
 impl UiListHeading {
-    /// A heading with its title over a column as wide as a number of cells, with no line at its left.
+    /// A heading with its title over a column of texts as wide as a number of cells, with no line at its left.
     pub fn new(title: &str, cells: u32) -> UiListHeading {
-        UiListHeading { title: title.to_string(), cells, is_ruled: false }
+        UiListHeading { title: title.to_string(), cells, is_ruled: false, is_number: false }
     }
 }
 
@@ -144,8 +152,8 @@ impl UiListHeading {
 /// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
 /// the picture at its end, such as a pattern's kind, and the group of rows whose heading it is, its first cell the
 /// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it; the heading
-/// drawn over it, no place of the cursor's, where it is the first row of a group of a picker's; and the tint it is drawn
-/// in, where it takes one.
+/// drawn over it, no place of the cursor's, where it is the first row of a group of a picker's; the tint it is drawn in,
+/// where it takes one; and the button at its end, where it has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -161,6 +169,20 @@ pub struct UiListRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tint: Option<UiRowTint>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub button: Option<UiRowButton>,
+}
+
+/// The button at the end of a list's row, which a click presses in place of the row: its own target, its text, what it
+/// says under the pointer, and whether it can be pressed.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiRowButton {
+    pub target: UiTargetId,
+    pub title: String,
+    pub hint: String,
+    pub is_enabled: bool,
 }
 
 /// The tint of a list's row: that of a choice that cannot be taken where the cursor is, or of the row that adds an item

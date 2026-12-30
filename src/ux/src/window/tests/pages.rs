@@ -63,7 +63,7 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     assert_eq!(
         press_to_edge(&mut reader, Key::Up),
         Some(Focus::Corner),
-        "the gear tops the scenes"
+        "the song's square is over the scenes"
     );
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), reader.scene_header(first_scene));
@@ -100,8 +100,8 @@ fn walk_right(reader: &mut UiDescriptionReader) -> Vec<Focus> {
     }
 }
 
-/// The places of a row of Arrange's grid after its first, as the window describes them, the rows of the headers'
-/// upper and lower halves being the first two.
+/// The places of a row of Arrange's grid after its first, as the window describes them, the row of the headers being the
+/// first.
 fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
     let grid = match reader.page() {
         Some(UiPageDescription::Arrange(arrange)) => arrange.grid(),
@@ -111,9 +111,9 @@ fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
     places.map(|(_, place)| place).skip(1).collect()
 }
 
-/// On a set whose file lists its drum tracks first, Right from the first scene's header stands on each track's cell
-/// of the scene, the melodic tracks' "+" column, each drum track's cell and the drums' "+" column, as the text UI's
-/// cursor did on every row; from the corner it stands on the upper half of each track's header and both "+" (3262).
+/// On a set whose file lists its drum tracks first, Right from the first scene's header goes to each track's cell of
+/// the scene, the melodic tracks' "+" column, each drum track's cell and the drums' "+" column; from the song's square
+/// it goes to each track's header and both "+" (3262).
 #[test]
 fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_headers_where_the_drums_come_first(
 ) {
@@ -122,7 +122,7 @@ fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_header
         "/../../examples/by_genre/video_game/incoming_message.yml"
     );
     let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
-    let (headers, first_scene) = (0, TrackHalf::ALL.len());
+    let (headers, first_scene) = (0, 1);
     let scene = match reader.cursor() {
         Some(Focus::SceneHeader(scene)) => Some(scene),
         _ => None,
@@ -323,9 +323,7 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
     let mut problems = Vec::new();
     for (_, place) in arrange.places() {
         let address = match place {
-            Focus::TrackHeader { track, half: TrackHalf::Track } => {
-                PageAddress::Track { track, half: TrackHalf::Track }
-            }
+            Focus::TrackHeader(track) => PageAddress::Track { track, half: TrackHalf::Track },
             Focus::SceneHeader(scene) => PageAddress::Scene { scene },
             Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
                 PageAddress::Clip { track, scene }

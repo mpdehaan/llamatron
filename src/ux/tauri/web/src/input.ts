@@ -14,9 +14,7 @@
 // leaves the box, but for the box of a file's name, whose caret goes where Rust says. The system's Edit items Cut, Copy
 // and Paste reach the page as the web engine's clipboard events: they go to a text box, and anywhere else each goes to
 // Rust as llamatron's action of the same name, not greyed only where Rust says that action applies. The system's Delete
-// raises no event outside a text box. The pointer moving off both a dropdown marked to close so and the thing it opened
-// from, the gap between them counted as on them, sends the dropdown's closing action. The pointer's place during a
-// press is where a drag's block is drawn.
+// raises no event outside a text box. The pointer's place during a press is where a drag's block is drawn.
 import { lastAnswer, send } from './bridge';
 import { NAME_BOX } from './classNames';
 import {
@@ -35,7 +33,7 @@ import {
   UiUserInputKinds,
 } from './generated/descriptions';
 import { followPointer, startAtPointer } from './shell/DragBlock';
-import { SETTINGS_WINDOW, SHADE, anchorOf } from './shell/Subwindow';
+import { SETTINGS_WINDOW, SHADE } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
 import { dragRowsBar, scrollRowsByWheel } from './widgets/RowsBar';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
@@ -348,34 +346,7 @@ function onMouseDown(event: MouseEvent): void {
   }
 }
 
-/** The pointer moved off a dropdown that closes so and the thing it opened from, once it has been on them: the
- * dropdown's closing action sent, once. The gap between the two counts as on them, so that the pointer crossing it from
- * the one to the other leaves the dropdown open. */
-function closeLeftDropdown(event: PointerEvent): void {
-  const dropdown = document.querySelector<HTMLElement>('[data-leaving-closes]');
-  const closing = dropdown?.dataset.leavingCloses;
-  if (!dropdown || !isNameOf(CommandValues, closing) || dropdown.dataset.left !== undefined) {
-    return;
-  }
-  const anchor = dropdown.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
-  const boxes = [dropdown, anchor].flatMap((element) => (element ? [element.getBoundingClientRect()] : []));
-  const isOn =
-    event.clientX >= Math.min(...boxes.map((box) => box.left)) &&
-    event.clientX <= Math.max(...boxes.map((box) => box.right)) &&
-    event.clientY >= Math.min(...boxes.map((box) => box.top)) &&
-    event.clientY <= Math.max(...boxes.map((box) => box.bottom));
-  if (isOn) {
-    dropdown.dataset.entered = '';
-  }
-  if (isOn || dropdown.dataset.entered === undefined) {
-    return;
-  }
-  dropdown.dataset.left = '';
-  send({ kind: UiUserInputKinds.Action, action: closing });
-}
-
 function onPointerMove(event: PointerEvent): void {
-  closeLeftDropdown(event);
   markPointerOverHandle(event);
   if (!drag) {
     return;

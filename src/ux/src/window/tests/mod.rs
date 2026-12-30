@@ -90,7 +90,6 @@ mod tab_keys;
 mod tab_switches;
 mod tile_types;
 mod top_bar_play;
-mod track_halves;
 mod typed_texts;
 mod typed_texts_exported;
 mod undoing_choices;
@@ -108,7 +107,7 @@ use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
-use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
@@ -117,19 +116,18 @@ use llamatron_session::file_dialog::{FileAction, FileDialog};
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::labels::MSG_NAME_LABEL;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
+use llamatron_strings::text::window::ActionTitle;
 
 use self::adding::add_song;
 use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
-use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
-    NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
+    ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
 use crate::testing::{
-    click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
-    test_window, UiDescriptionReader,
+    box_input, click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke,
+    press_on, subwindow_rows, test_window, topmost, UiDescriptionReader,
 };
 use crate::window::input::UiChosenAction;
 
@@ -144,7 +142,7 @@ pub(super) fn key(key: Key) -> UiUserInput {
 }
 
 /// Arrange's upper-left cell is its first place, and names the current song, whose page it opens: the one a set opens
-/// on, the one added from the songs' dropdown, and after Undo the first again.
+/// on, the one added from the window of the songs, and after Undo the first again.
 #[test]
 fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
     let mut reader = UiDescriptionReader::new();
@@ -244,8 +242,7 @@ fn each_description_has_a_higher_revision_than_the_last() {
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.trail_mut().top_mut().cursor =
-        Some(Focus::TrackHeader { track, half: TrackHalf::Track });
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::TrackHeader(track));
     window.perform(key(Key::Enter));
     assert_eq!(
         window.session.navigation.trail().top().address,
@@ -303,14 +300,6 @@ fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
     matches!(reader.page(), Some(UiPageDescription::Arrange(_)))
 }
 
-/// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.
-fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
-    let UiSubwindowDescription::Dropdown { anchor, list, .. } = &window.subwindow() else {
-        return None;
-    };
-    Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
-}
-
 /// Up from the page's top goes on through the line to the top bar, Left and Right move along it, Down goes back by the
 /// same way, Up again to the button left, and ENTER presses it.
 #[test]
@@ -335,8 +324,7 @@ fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let cursor = top_bar(&mut window).cursor;
     assert_eq!(cursor, Some(Command::Songs), "Up returns to where the keys left");
     window.perform(key(Key::Enter));
-    let (songs, _) = dropdown(&window).expect("ENTER drops the songs down");
-    assert!(songs.iter().any(|song| song == window.session.document.current_song_name()));
+    assert!(window.session.songs_window().is_some(), "ENTER opens the window of the songs");
 }
 
 /// The power button is only a cosmetic simulation (3402 A): on a set with unsaved changes it asks nothing and only
@@ -407,24 +395,22 @@ fn the_close_button_while_the_box_is_off_switches_it_on_and_asks_about_unsaved_c
 }
 
 #[test]
-fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name() {
+fn the_songs_button_opens_the_songs_by_name_over_the_button_that_adds_one() {
     let mut window = test_window();
     window.perform(choose(Command::Songs));
-    let anchor = UiDropdownAnchor::SongButton;
     let songs = songs_by_name(window.session.document.setlist());
     let count = songs.len();
-    let rows = [songs.clone(), vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
-    assert_eq!(dropdown(&window), Some((rows, anchor)));
+    assert_eq!(subwindow_rows(&window.subwindow()), songs);
     for _ in 0..=count {
         window.perform(key(Key::Down));
     }
     window.perform(key(Key::Enter));
     window.perform(key(Key::Enter));
     let names = songs_by_name(window.session.document.setlist());
-    assert_eq!(names.len(), count + 1, "the last row asks a song's name, OK adding it");
+    assert_eq!(names.len(), count + 1, "the button asks a song's name, OK adding it");
     let current = window.session.document.current_song_name().to_string();
     assert!(!songs.contains(&current), "the song added is current: {current}");
-    assert_eq!(dropdown(&window), None);
+    assert!(!window.has_subwindow(), "the window of the songs closes on the new song");
 }
 
 #[test]
@@ -835,15 +821,16 @@ fn a_greyed_action_chosen_does_nothing() {
 
 /// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
 fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Command>)> {
-    let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = &window.subwindow()
+    let subwindow = window.subwindow();
+    let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = topmost(&subwindow)
     else {
         return None;
     };
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
-/// Backspace in the songs dropped down refuses the set's last song in the status, and asks first where there are more,
-/// NO doing nothing.
+/// Backspace in the window of the songs refuses the set's last song in the status, the window still open, and asks first
+/// where there are more, Cancel doing nothing.
 #[test]
 fn backspace_on_a_song_asks_first_and_refuses_the_last_song() {
     let mut window = test_window();
@@ -852,20 +839,21 @@ fn backspace_on_a_song_asks_first_and_refuses_the_last_song() {
     let song_count = window.session.document.setlist().song_names().len();
     assert_eq!(song_count, 1, "the set has one song");
     assert!(window.session.status().is_refusal, "the last song is refused in the status");
-    window.perform(key(Key::Escape));
-    window.add_song();
+    assert!(window.session.songs_window().is_some(), "the window of the songs is still open");
+    window.perform(key(ADD_KEY));
     type_and_answer(&mut window, TEST_TRACK);
     window.perform(choose(Command::Songs));
     let song = window.session.document.current_song_name().to_string();
     window.perform(key(Key::Backspace));
-    let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
-    assert!(title.contains(&song), "{title} names the song");
+    let lines = subwindow_rows(topmost(&window.subwindow()));
+    assert!(lines.iter().any(|line| line.contains(&song)), "{lines:?} name the song");
+    let (_, text, cursor) = confirmation(&window).expect("Delete asks first");
     assert_eq!((text, cursor), (None, Some(Command::Yes)));
     window.perform(key(Key::Right));
     assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(Command::No));
     window.perform(key(Key::Enter));
-    let is_refused = !window.has_subwindow() && window.session.status().text.is_empty();
-    assert!(is_refused, "NO refuses and does nothing");
+    assert!(window.session.status().text.is_empty(), "Cancel says nothing");
+    assert!(window.session.songs_window().is_some(), "the window of the songs is open again");
     assert!(window.session.document.setlist().song(&song).is_some(), "the song stays");
 }
 
@@ -1090,7 +1078,7 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
     };
     assert_eq!(title, llamatron_strings::text::errors::ERR_NO_INSTRUMENTS_TITLE);
     let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
-    assert_eq!(crate::testing::subwindow_rows(&window.subwindow()), vec![reason.to_string()]);
+    assert_eq!(subwindow_rows(&window.subwindow()), vec![reason.to_string()]);
     assert!(!window.is_playing());
 }
 
@@ -1119,7 +1107,7 @@ fn play_where_the_song_cannot_be_played_shows_the_plain_reason() {
         panic!("a dialog says why the song cannot play");
     };
     assert_eq!(title, llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE);
-    assert_eq!(crate::testing::subwindow_rows(&window.subwindow()), vec![reason]);
+    assert_eq!(subwindow_rows(&window.subwindow()), vec![reason]);
     assert!(!window.is_playing());
 }
 
@@ -1135,11 +1123,8 @@ fn click(window: &mut UiWindow, target: UiTargetId) {
 
 /// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
 pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
-        panic!("no dialog with a box is open: {:?}", window.subwindow());
-    };
-    let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+    let typed = box_input(&window.subwindow(), text).expect("a dialog with a box is open");
+    window.perform(typed);
     window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
 }
 

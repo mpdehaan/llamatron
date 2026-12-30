@@ -8,13 +8,13 @@ use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_MIDI_NO_NOTES;
 use llamatron_strings::importing::MSG_IMPORT_TITLE;
 use llamatron_strings::labels::MSG_NAME_LABEL;
 
 use super::damaged_midi::import;
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
+use super::typed_texts::open_song_tab;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -58,7 +58,7 @@ fn named_song_reader(song: &str) -> UiDescriptionReader {
         reader.press(RENAME_KEY);
         type_name(&mut reader, TRACK_NAME);
     }
-    assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
+    open_song_tab(&mut reader);
     assert!(reader.move_to(MSG_NAME_LABEL));
     reader.press(Key::Enter);
     type_name(&mut reader, song);

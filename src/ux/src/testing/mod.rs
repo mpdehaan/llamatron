@@ -26,7 +26,6 @@ use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -34,6 +33,7 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
+use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiClipSummary;
@@ -295,36 +295,23 @@ impl UiDescriptionReader {
     /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by; none where
     /// Arrange is not shown or shows no such track or scene.
     pub fn cell(&self, track: &str, scene: &str) -> Option<Focus> {
-        let Some(Focus::TrackHeader { track, .. }) = self.track_header(track) else { return None };
+        let Some(Focus::TrackHeader(track)) = self.track_header(track) else { return None };
         let Some(Focus::SceneHeader(scene)) = self.scene_header(scene) else { return None };
         Some(Focus::Clip { track, scene })
     }
 
-    /// The upper half of the header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no
-    /// such track.
+    /// The header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no such track.
     pub fn track_header(&self, name: &str) -> Option<Focus> {
-        self.header_half(name, TrackHalf::Track)
-    }
-
-    /// The lower half of the header of a track of Arrange, its instrument's, by the name Arrange shows the track by;
-    /// none where Arrange shows no such track.
-    pub fn instrument_header(&self, name: &str) -> Option<Focus> {
-        self.header_half(name, TrackHalf::Instrument)
-    }
-
-    /// A half of the header of a track of Arrange, by the name Arrange shows the track by; none where Arrange shows no
-    /// such track.
-    pub fn header_half(&self, name: &str, half: TrackHalf) -> Option<Focus> {
         let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
         let header = arrange.tracks().find(|header| header.name == name)?;
-        Some(Focus::TrackHeader { track: header.id, half })
+        Some(Focus::TrackHeader(header.id))
     }
 
-    /// Open a track's Instrument page from Arrange, by a double click on the lower half of its header; false where
-    /// Arrange shows no such track.
+    /// Open a track's Instrument page from Arrange, by a double click on its header and a click on its instrument on the
+    /// line over the page; false where Arrange shows no such track.
     pub fn open_instrument(&mut self, track: &str) -> bool {
-        let Some(lower) = self.instrument_header(track) else { return false };
-        self.click_place(&lower, UiClickCount::Double)
+        let Some(header) = self.track_header(track) else { return false };
+        self.click_place(&header, UiClickCount::Double) && self.click_context(PageName::INSTRUMENT)
     }
 
     /// The names of the tracks Arrange shows, in its order; none on another page.
@@ -1181,7 +1168,7 @@ impl UiDescriptionReader {
             _ => None,
         };
         let shown = match place {
-            Focus::TrackHeader { track, .. } => arrange
+            Focus::TrackHeader(track) => arrange
                 .and_then(|arrange| arrange.tracks().find(|header| header.id == *track))
                 .map(|header| header.name.as_str()),
             Focus::SceneHeader(id) => arrange
@@ -1413,11 +1400,9 @@ pub fn press_keys(window: &mut UiWindow, keys: &[Key]) {
 }
 
 /// The subwindow that the keys go to: the question over a dialog, where one is asked there, else the dialog itself.
-fn topmost(subwindow: &UiSubwindowDescription) -> &UiSubwindowDescription {
+pub fn topmost(subwindow: &UiSubwindowDescription) -> &UiSubwindowDescription {
     match subwindow {
-        UiSubwindowDescription::Open { files: Some(files), .. } => {
-            files.question.as_deref().unwrap_or(subwindow)
-        }
+        UiSubwindowDescription::Open { question: Some(question), .. } => question,
         _ => subwindow,
     }
 }
