@@ -20,7 +20,10 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - A name MUST be the ordinary word a Rust programmer would search for (error, index, default, label), one word for each idea and one idea for each word, never taken from these rules or the user's words.
 - A name MUST say what its thing is or does when read literally by a programmer who has not seen the code; a name that needs its comment to be understood, or that is a figure of speech, MUST be replaced.
 - A function that acts MUST be named a verb and its object; a getter a bare noun; a yes or no `is_`, `has_` or `can_`; a conversion `to_`, `into_` or `as_`.
-- A file MUST have one responsibility, stated in one sentence in its first comment.
+- A file MUST have one responsibility.
+- Each file MUST start with a short comment that says what the file does.
+- All other code has no comment by default. Claude MAY add a comment only to explain what is hard to see from the code: why it is done this way, how it works with other code, what a number means, or where a formula comes from.
+- Claude MUST delete any other comment that it finds in code that it changes.
 - A comment MUST describe only the file, type or function it is in, never the others of its kind: a kind's list is its registry.
 - Every text the program shows MUST be a named constant, in its registered component's own folder or else in `src/strings/src/text/`, and a list of several components' texts MUST be built by walking their registry.
 - Lengths and times MUST be rationals.
