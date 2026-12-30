@@ -21,6 +21,7 @@ import {
   type Command,
   CommandValues,
   KeyRegionValues,
+  type UiClickCount,
   UiClickCountValues,
   type UiDragPhase,
   UiDragPhaseValues,
@@ -248,6 +249,10 @@ function isSecondClick(event: PointerEvent): boolean {
   return event.detail >= DOUBLE_CLICK;
 }
 
+function clickCount(isDouble: boolean): UiClickCount {
+  return isDouble ? UiClickCountValues.Double : UiClickCountValues.Single;
+}
+
 /** Whether the element is a button, or the glass around a dialog, whose action the press sends. */
 function pressButton(element: Element, event: PointerEvent): boolean {
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
@@ -261,6 +266,10 @@ function pressButton(element: Element, event: PointerEvent): boolean {
   const action = pressedButton(element)?.dataset.action;
   if (!isNameOf(CommandValues, action)) {
     return false;
+  }
+  if (element.closest(`.${LEGEND_KEY}`)) {
+    send({ kind: UiUserInputKinds.Legend, action, clicks: clickCount(isSecondClick(event)) });
+    return true;
   }
   send({ kind: isSecondClick(event) ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action, action });
   return true;
@@ -310,8 +319,7 @@ function isButtonOnTarget(event: PointerEvent, target: Element): boolean {
  * click, since the button takes the double click. */
 function pressTarget(element: HTMLElement, event: PointerEvent, isOnButton = false): void {
   const button = event.button === SECONDARY_BUTTON ? UiPointerButtonValues.Secondary : UiPointerButtonValues.Main;
-  const isDouble = isSecondClick(event) && !isOnButton;
-  const clicks = isDouble ? UiClickCountValues.Double : UiClickCountValues.Single;
+  const clicks = clickCount(isSecondClick(event) && !isOnButton);
   const cell = gridCell(element, event);
   send({ kind: UiUserInputKinds.Pointer, target: targetId(element), button, clicks, cell });
 }

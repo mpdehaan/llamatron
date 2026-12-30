@@ -76,6 +76,8 @@ pub(super) fn taken_facts(takes: impl Fn(Key) -> bool) -> Vec<(Fact, bool)> {
         (Fact::CanAdjust, takes(Key::Character('[')) || takes(Key::Character(']'))),
         (Fact::CanClear, takes(Key::Backspace)),
         (Fact::CanEditCell, takes(Key::Space) || takes(Key::Enter)),
+        (Fact::CanToggleCell, takes(Key::Space)),
+        (Fact::CanOpenCell, takes(Key::Enter)),
     ]
 }
 
@@ -109,7 +111,8 @@ impl UiWindow {
 
     /// The facts of adding, copying and deleting an item where the keys go: whether a new one is made there; whether
     /// the key that makes one reaches there, as it does on every place of Arrange; that the key that copies one does;
-    /// and whether the key that deletes one does, on a page only what Arrange's cursor is on.
+    /// whether the key that deletes one does, on a page only what Arrange's cursor is on; and whether the set refuses to
+    /// delete the item that a dialog's cursor is on.
     fn item_facts(&self, keys_in: KeyScope) -> Vec<(Fact, bool)> {
         let can_add = self.adding(keys_in).is_some();
         let is_on_page = keys_in == KeyScope::Page;
@@ -119,6 +122,7 @@ impl UiWindow {
             (Fact::AddKeyReaches, can_add || is_on_arrange),
             (Fact::CopyKeyReaches, true),
             (Fact::DeleteKeyReaches, !is_on_page || self.edit_acts_on_page(UiEdit::Delete)),
+            (Fact::DeleteRefused, keys_in == KeyScope::Dialog && self.is_delete_refused()),
         ]
     }
 

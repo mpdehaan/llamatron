@@ -56,8 +56,8 @@ use crate::lights::UiLightReport;
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiModifiers,
-    UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiLegendClick,
+    UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::keyboard_keys::KeyMessage;
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -580,12 +580,14 @@ impl UiDescriptionReader {
     /// Click an entry of the page's legend by its title; false where the legend shows no such entry.
     pub fn click_legend(&mut self, title: &str) -> bool {
         let legend = self.legend.iter().flat_map(|legend| &legend.keys);
-        let Some(command) =
-            legend.into_iter().find(|key| key.title == title).map(|key| key.command)
+        let Some(action) = legend.into_iter().find(|key| key.title == title).map(|key| key.command)
         else {
             return false;
         };
-        self.click_button(KeyRegion::Page, command);
+        let click = UiLegendClick { action, clicks: UiClickCount::Single };
+        self.window.perform(UiUserInput::ButtonRegion(UiRegionClick { region: KeyRegion::Page }));
+        self.window.perform(UiUserInput::Legend(click));
+        self.read();
         true
     }
 

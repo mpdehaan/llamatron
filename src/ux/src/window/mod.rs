@@ -175,7 +175,8 @@ use crate::window::engine_request::UiEngineRequest;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
-    UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiGlassRoom, UiLegendClick, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
+    UiUserInput,
 };
 use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -349,6 +350,7 @@ impl UiWindow {
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::SecondClick(chosen) => self.act_on_second_click(chosen.action),
+            UiUserInput::Legend(click) => self.click_legend(&click),
             UiUserInput::Pointer(press) => self.point(&press),
             UiUserInput::Outside(press) => self.press_outside(&press),
             UiUserInput::Region(UiRegionClick { region })
@@ -1086,7 +1088,19 @@ impl UiWindow {
 
     fn act_on_second_click(&mut self, id: Command) {
         if self.can_act(id) {
-            perform_second_click(self, id);
+            perform_second_click(self, id, None);
+        }
+    }
+
+    /// A click on an entry of the legend does what its key does at that moment.
+    fn click_legend(&mut self, click: &UiLegendClick) {
+        if !self.can_act(click.action) {
+            return;
+        }
+        let key = self.dispatcher().legend_key(click.action);
+        match click.clicks {
+            UiClickCount::Single => perform(self, click.action, key),
+            UiClickCount::Double => perform_second_click(self, click.action, key),
         }
     }
 

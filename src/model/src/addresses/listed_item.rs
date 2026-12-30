@@ -77,6 +77,16 @@ impl ListedItem {
         }
     }
 
+    /// Whether the set refuses an edit that the item's list offers, as Delete on its only song.
+    pub fn is_refused(&self, scope: ReadScope<'_>, kind: ListActionKind) -> bool {
+        match self {
+            ListedItem::Named { section, name } => {
+                scope.setlist().refusal(section, kind, Some(name)).is_some()
+            }
+            ListedItem::Track(_) | ListedItem::Scene(_) => false,
+        }
+    }
+
     /// Renames the item, refused, nothing changed, where the name is: a named item's where it is empty, too long or
     /// another's of its section; a track's or a scene's where its Name setting refuses it. A track's patterns grouped
     /// under its name follow it, and so does the scope's song, renamed.

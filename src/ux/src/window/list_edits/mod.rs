@@ -122,6 +122,13 @@ impl UiWindow {
         self.offers_on(self.edited_item(ListActionKind::Delete), ListActionKind::Delete)
     }
 
+    /// Whether the set refuses to delete the item that Delete acts on here.
+    pub(crate) fn is_delete_refused(&self) -> bool {
+        let kind = ListActionKind::Delete;
+        let item = self.edited_item(kind);
+        item.is_some_and(|item| item.is_refused(self.session.document.scope(), kind))
+    }
+
     /// The name of the set's group of patterns whose heading the sidebar's list's cursor is on while the keys are in
     /// the list, nothing open over it; none on the heading of the patterns in no group and on anything else.
     pub(crate) fn group_under_cursor(&self) -> Option<String> {

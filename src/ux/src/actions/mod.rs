@@ -61,10 +61,10 @@ pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
     }
 }
 
-pub fn perform_second_click(window: &mut UiWindow, command: Command) {
+pub fn perform_second_click(window: &mut UiWindow, command: Command, key: Option<Key>) {
     match pattern_doing(command).filter(|_| command.second_click_action().is_some()) {
         Some(does) => does(window),
-        None => CommandDispatcher::perform_second_click(window, command),
+        None => CommandDispatcher::perform_second_click(window, command, key),
     }
 }
 

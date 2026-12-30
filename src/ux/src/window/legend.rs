@@ -6,12 +6,11 @@
 //! (LOOP-1.2).
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::commands::availability::CommandScope;
+use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::LEGEND_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_session::commands::dispatcher::CommandDispatcher;
-use llamatron_session::commands::keys::command_keys;
 
 use crate::actions::shown_keys;
 use crate::description::button_bar::bar_buttons;
@@ -47,12 +46,13 @@ pub(super) fn legend_of(dispatcher: &CommandDispatcher) -> Vec<UiLegendKey> {
     let is_pages = |scope: CommandScope| !GLOBAL_SCOPES.contains(&scope);
     let is_shown = |command: &Command| {
         let is_own = command.scope().is_some_and(is_pages) || dispatcher.is_of_dialog(*command);
-        is_own && !dispatcher.is_clicked(*command)
+        let is_idle = dispatcher.availability(*command) == Availability::Idle;
+        is_own && !is_idle && !dispatcher.is_clicked(*command)
     };
     let back = taking.iter().filter(|command| **command == Command::Back);
     let own = taking.iter().filter(|command| is_shown(command));
     let entry = |command: &Command| {
-        let keys = shown_keys(command_keys(*command))?;
+        let keys = shown_keys(&dispatcher.acting_keys(*command))?;
         Some(UiLegendKey { command: *command, keys, title: dispatcher.text(*command).to_string() })
     };
     back.chain(own).filter_map(entry).collect()

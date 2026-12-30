@@ -15,11 +15,12 @@ use crate::testing::live_pages::{details, every_tab, is_on_glass, live_addresses
 use crate::testing::{press_keys, test_window};
 use crate::window::legend::legend_of;
 
-/// The keys of a legend, each once, whatever its order.
+/// The entries of a legend by their titles, each once, whatever its order: an entry that names both of its keys has room
+/// for one of them.
 type UiLegendKeySet = BTreeSet<String>;
 
 fn keys_of(legend: &[UiLegendKey]) -> UiLegendKeySet {
-    legend.iter().map(|key| format!("{} {}", key.keys, key.title)).collect()
+    legend.iter().map(|key| key.title.clone()).collect()
 }
 
 fn rooms(window: &UiWindow) -> BTreeSet<UiLegendKeySet> {

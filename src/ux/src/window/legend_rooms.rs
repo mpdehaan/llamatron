@@ -97,7 +97,8 @@ const WORDS_SETTING: UiPlaceFacts = &[
     Fact::HasOtherTabs,
 ];
 
-/// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, and a cell of the Kit.
+/// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, and a cell of the Kit; each cell
+/// with both keys that edit one, whose room is wide enough for one of them alone.
 const ROLL_CELL: UiPlaceFacts = &[
     Fact::OnSteps,
     Fact::OnRoll,
@@ -105,6 +106,8 @@ const ROLL_CELL: UiPlaceFacts = &[
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::CanEditCell,
+    Fact::CanToggleCell,
+    Fact::CanOpenCell,
 ];
 const BOX_BUTTON: UiPlaceFacts = &[Fact::HasSections, Fact::OnSection];
 const KIT_CELL: UiPlaceFacts = &[
@@ -114,11 +117,13 @@ const KIT_CELL: UiPlaceFacts = &[
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::CanEditCell,
+    Fact::CanToggleCell,
+    Fact::CanOpenCell,
 ];
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 32] = [
+const OF_PLACES: [Fact; 34] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -148,6 +153,8 @@ const OF_PLACES: [Fact; 32] = [
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::CanEditCell,
+    Fact::CanToggleCell,
+    Fact::CanOpenCell,
     Fact::HasName,
     Fact::OnMovableRow,
     Fact::CarryingRow,

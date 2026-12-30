@@ -75,8 +75,8 @@ use crate::looks::measures::{
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiGlassRoom, UiGridCell,
-    UiKeyStroke, UiModifiers, UiOutsidePress, UiPointerButton, UiPointerPress, UiRegionClick,
-    UiRowsScroll, UiTextEntry, UiUserInput,
+    UiKeyStroke, UiLegendClick, UiModifiers, UiOutsidePress, UiPointerButton, UiPointerPress,
+    UiRegionClick, UiRowsScroll, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -89,7 +89,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 142] = [
+const DECLARATIONS: [fn(&Config) -> String; 143] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -220,6 +220,7 @@ const DECLARATIONS: [fn(&Config) -> String; 142] = [
     UiModifiers::decl,
     UiPointerPress::decl,
     UiGridCell::decl,
+    UiLegendClick::decl,
     UiOutsidePress::decl,
     UiRegionClick::decl,
     KeyRegion::decl,

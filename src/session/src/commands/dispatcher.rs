@@ -11,7 +11,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 
 use crate::commands::host::CommandHost;
-use crate::commands::keys::{command_keys, pressed_by};
+use crate::commands::keys::{acting_keys, command_keys, pressed_by};
 use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
@@ -131,6 +131,18 @@ impl CommandDispatcher {
         }
     }
 
+    /// The keys of a command that act where the person is, which the legend names.
+    pub fn acting_keys(&self, command: Command) -> Vec<Key> {
+        acting_keys(command, &self.context)
+    }
+
+    /// The key that a click on a command's entry of the legend presses: of those that act here the one that goes on, as
+    /// `]` steps a value up and Tab goes to the next tab.
+    pub fn legend_key(&self, command: Command) -> Option<Key> {
+        let keys = self.acting_keys(command);
+        keys.into_iter().rev().find(|key| step_by(Some(*key)) == ON_ONE)
+    }
+
     /// Whether a command's keys reach it from here, whether or not it waits for a dialog to close: its part of the
     /// program is shown, and there they press it.
     fn is_keyed(&self, command: Command) -> bool {
@@ -212,8 +224,10 @@ impl CommandDispatcher {
         Self::perform_action(host, command, command.action(), key);
     }
 
-    pub fn perform_second_click(host: &mut impl CommandHost, command: Command) {
-        Self::perform_action(host, command, command.second_click_action(), None);
+    /// Perform the second click of a double click on a command's button, or on its entry of the legend, which presses a
+    /// key.
+    pub fn perform_second_click(host: &mut impl CommandHost, command: Command, key: Option<Key>) {
+        Self::perform_action(host, command, command.second_click_action(), key);
     }
 
     /// Perform an action of a command, pressed with a key or chosen without one. A key of a mode of the sidebar goes to
@@ -276,8 +290,7 @@ impl CommandDispatcher {
             CommandAction::Redo => host.session().step_history(HistoryDirection::Redo),
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
             CommandAction::PressHere => {
-                // Chosen without a key, its last, the one that goes on, as `]` steps a value up.
-                if let Some(key) = key.or_else(|| command_keys(command).last().copied()) {
+                if let Some(key) = key {
                     host.press_under_cursor(key);
                 }
             }

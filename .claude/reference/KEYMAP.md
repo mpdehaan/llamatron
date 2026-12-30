@@ -223,8 +223,9 @@ dragged from the sidebar onto Compare with is chosen.
   asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too); Probability `Bksp`
   clears · `H` Hear voice. Mouse: a click does what `Space`
   does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
-- A click on an entry of the legend at the foot gives its command, one of two keys the second's: Adjust steps up, Next
-  tab goes on, Scroll goes down.
+- A click on an entry of the legend at the foot presses its key, of two keys the one that goes on: Adjust steps up, Next
+  tab goes on, Scroll goes down. An entry names only the keys that act where the cursor is: on a tension of a chord
+  `Space Edit`, since `ENTER` closes the window there.
 
 ## Dialogs
 

@@ -14,9 +14,9 @@ use crate::window::targets::UiTargetId;
 /// One input: a key, a click or a drag on a target, a press outside the window of settings open, sent before what the
 /// press does itself, a click on a region where nothing is to be clicked, the region of a button clicked, sent before
 /// the button's action, text typed into a target, an action chosen from the menu bar or a button, the second click of a
-/// double click on a button, its first having chosen its action, a file dropped on the window, the room the page's
-/// glass has for a drawing, the rows of a drawing scrolled by the wheel or by its scroll bar, or the window's close
-/// button.
+/// double click on a button, its first having chosen its action, a click on an entry of the legend, a file dropped on
+/// the window, the room the page's glass has for a drawing, the rows of a drawing scrolled by the wheel or by its scroll
+/// bar, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -29,6 +29,7 @@ pub enum UiUserInput {
     Text(UiTextEntry),
     Action(UiChosenAction),
     SecondClick(UiChosenAction),
+    Legend(UiLegendClick),
     Dropped(UiDroppedFile),
     Room(UiGlassRoom),
     Rows(UiRowsScroll),
@@ -74,6 +75,14 @@ pub struct UiRowsScroll {
 #[serde(deny_unknown_fields)]
 pub struct UiChosenAction {
     pub action: Command,
+}
+
+/// A click on an entry of the legend, or the second click of a double click on it.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiLegendClick {
+    pub action: Command,
+    pub clicks: UiClickCount,
 }
 
 /// A press of the pointer outside the window of settings open, with the action of the button it is on, where it is on

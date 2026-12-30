@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key table: the keys each command is pressed with (1675 A, 2261 A).
 
+use llamatron_model::commands::availability::{CommandContext, Fact};
 use llamatron_model::commands::command::Command;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -89,6 +90,21 @@ static KEY_TABLE: [(Command, &[Key]); 79] = [
     (Command::PreviousMode, &[Key::Character('[')]),
     (Command::NextMode, &[Key::Character(']')]),
 ];
+
+/// The keys that act only where a fact of their own is true, where another key of the command may act alone.
+static KEY_FACTS: [(Command, Key, Fact); 2] = [
+    (Command::EditCell, Key::Space, Fact::CanToggleCell),
+    (Command::EditCell, Key::Enter, Fact::CanOpenCell),
+];
+
+/// The keys of a command that act where the person is.
+pub fn acting_keys(command: Command, context: &CommandContext) -> Vec<Key> {
+    let acts = |key: &Key| {
+        let mut own = KEY_FACTS.iter().filter(|(of, named, _)| *of == command && named == key);
+        own.all(|(_, _, fact)| context.has(*fact))
+    };
+    command_keys(command).iter().copied().filter(acts).collect()
+}
 
 /// None for a command given only by its button or menu item.
 pub fn command_keys(command: Command) -> &'static [Key] {

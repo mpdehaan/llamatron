@@ -466,7 +466,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 100] = [
     (
         Command::Delete,
         everywhere(ActionTitle::DELETE, None, &Edit(EditRequest::Delete))
-            .when(ShownWhen(Fact::CanDelete))
+            .when(Decided(delete))
             .keyed_when(Fact::DeleteKeyReaches)
             .in_dialog_when(Fact::SongsOpen),
     ),
@@ -1087,6 +1087,18 @@ fn loops(context: &CommandContext) -> Availability {
         Availability::Active
     } else {
         Availability::enabled_if(context.has(Fact::OnLoopable))
+    }
+}
+
+/// Delete's availability: shown where there is something to delete, dim on what the set refuses to delete, where its key
+/// says why.
+fn delete(context: &CommandContext) -> Availability {
+    if !context.has(Fact::CanDelete) {
+        Availability::Hidden
+    } else if context.has(Fact::DeleteRefused) {
+        Availability::Idle
+    } else {
+        Availability::Enabled
     }
 }
 
