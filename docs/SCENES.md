@@ -37,9 +37,8 @@ the page plays the song from this scene.
 
 | Tab | What it is for |
 | --- | --- |
+| Fades | How the volume, the velocity and the tempo fade in and out. See [Fades](#fades). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
-
-The button Fades, under the settings, opens the window [Fades](#fades).
 
 ## Velocity
 
@@ -56,9 +55,9 @@ ignore velocity.
 
 ## Fades
 
-The button Fades, on the page of a scene or of a clip, opens the window Fades.
-It has a box for each thing that can fade in and out, with a graph of it at the
-right:
+Fades is a tab of the page of a scene. On the page of a clip, the button Fades
+opens it as a window. It has a box for each thing that can fade in and out, with
+a graph of it at the right:
 
 | Box | What fades |
 | --- | --- |
@@ -66,7 +65,7 @@ right:
 | Velocity | How hard each note plays |
 | Tempo | The tempo, on a scene only |
 
-![The window Fades of a scene](screenshots/scene_fades.png)
+![The tab Fades of a scene](screenshots/scene_fades.png)
 
 Each box has the same settings. In starts away from 100% and always reaches
 100%. Out leaves from 100%. Between them the scene plays as its other settings

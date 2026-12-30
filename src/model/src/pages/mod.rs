@@ -85,12 +85,10 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
-/// A scene's: its name above its own tabs, its Fades in a window.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
     PageHead::Name,
-    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)])
-        .with_windows(&[tabs::FADES]),
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)]),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 

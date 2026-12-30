@@ -8,7 +8,6 @@ use std::path::Path;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
@@ -25,9 +24,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
-    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
+    MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL,
+    MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -36,7 +35,6 @@ use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use llamatron_strings::{fill, named, shown};
 
-use super::choose;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
@@ -504,13 +502,13 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
 }
 
-/// A ramp's Over, in a scene's window Fades, steps from the length left out through the pattern's gate lengths up
+/// A ramp's Over, on a scene's tab Fades, steps from the length left out through the pattern's gate lengths up
 /// to 4 bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
 #[test]
 fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    reader.send(choose(Command::Fades));
+    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
     assert!(reader.move_to(MSG_OVER_RAMP_PART));
     // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;

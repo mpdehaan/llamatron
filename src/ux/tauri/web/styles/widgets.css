@@ -1564,7 +1564,7 @@
 }
 
 /* A box of settings with a graph at their right, its heading over both: no wider than its room, where the graph gives up
-   its own. */
+   its own, and is under the settings where its least width does not fit beside them. */
 .graphed-column {
   flex: 0 1 auto;
   min-width: 0;
@@ -1572,6 +1572,7 @@
 
 .settings-and-graph {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .settings-and-graph > .column {
@@ -1586,18 +1587,22 @@
 /* The graph of a ramp in and a ramp out: the numbers of its levels at its left and of its bars under it, each centered on
    its line. */
 .ramp-graph {
+  --numbers-room: calc(6 * var(--glass-cell));
+  --end-room: calc(2 * var(--glass-cell));
   display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: var(--glass-cell) calc(2 * var(--glass-cell)) calc(var(--glass-line) + var(--glass-cell) / 2)
-    calc(6 * var(--glass-cell));
+  flex: 1 1 calc(var(--ramp-graph-width) + var(--numbers-room) + var(--end-room));
+  box-sizing: border-box;
+  width: calc(var(--ramp-plot-width) + var(--numbers-room) + var(--end-room));
+  margin-top: calc(-1 * var(--hairline));
+  padding: var(--glass-cell) var(--end-room) calc(var(--glass-line) + var(--glass-cell) / 2) var(--numbers-room);
+  border-top: var(--box-rule);
   border-left: var(--box-rule);
 }
 
 .ramp-plot {
   position: relative;
-  flex: 0 1 var(--ramp-plot-width);
-  min-width: var(--ramp-graph-width);
+  flex: 1;
+  max-width: var(--ramp-plot-width);
   min-height: calc(var(--ramp-graph-lines) * var(--glass-line));
 }
 

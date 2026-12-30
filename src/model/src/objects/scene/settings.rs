@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's settings, each declared once as a key, and where they are: in the file's order, and on the tabs of the
-//! scene's page and of its window Fades, with the choices the set offers and the scale the song gives where the scene
-//! leaves it out. A clip stores the scene's loudness under the same words, through these.
+//! scene's page, with the choices the set offers and the scale the song gives where the scene leaves it out. A clip
+//! stores the scene's loudness under the same words, through these.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -255,7 +255,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         Scene { id: SceneId::default(), settings, clip_slots: Vec::new() }
     }
 
-    /// The scene's settings in the file's order, and its tabs: its page's, then its window's, Fades.
     fn layout() -> ObjectLayout<Scene, SceneContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
@@ -304,8 +303,8 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         let ramps = loudness_ramp_boxes().into_iter().chain([tempo_ramps_box()]);
         ObjectLayout::filed(entries)
             .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing)])
-            .with_tab(reset_draws_tab())
             .with_tab(fades_tab(ramps.collect()))
+            .with_tab(reset_draws_tab())
     }
 }
 

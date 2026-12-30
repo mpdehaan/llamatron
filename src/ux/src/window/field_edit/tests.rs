@@ -26,7 +26,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB,
+    MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB,
     MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
@@ -662,7 +662,7 @@ fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
     let on_ramp = || {
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-        reader.send(UiUserInput::Action(UiChosenAction { action: Command::Fades }));
+        assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
         reader
     };
     let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_ramp, MSG_OVER_RAMP_PART)];

@@ -255,7 +255,7 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- A window of settings (Chord, Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
+- A window of settings (Chord, a clip's Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
   click outside it closes it and cancels nothing, and what is clicked does its own work, but for the button that opened
   it, which only closes it · Play and Stop leave it open
 - Chord: arrows move along a list and between lists, and Down from a list's last row to the line of Omit, Bass and Bass

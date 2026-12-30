@@ -21,7 +21,6 @@ pub const TRACK_SETTINGS: TabName =
     TabName::new("track_settings", labels::MSG_TRACK_SETTINGS_TAB).with_icon(Icon::Wrench);
 pub const CC_LANES: TabName =
     TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB).with_icon(Icon::ChartLine);
-/// The one tab of a scene's and a clip's window Fades.
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
 pub const RESET_DRAWS: TabName =
     TabName::new("reset_draws", labels::MSG_RESET_DRAWS_TAB).with_icon(Icon::RotateLeft);

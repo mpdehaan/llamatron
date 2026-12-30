@@ -17,7 +17,7 @@ use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
+    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
     MSG_SONG_SETTINGS_TAB, MSG_TEMPO_LABEL, MSG_WORDS_LABEL,
 };
 
@@ -223,7 +223,7 @@ fn a_text_that_is_no_number_is_refused_and_the_number_stays() {
 fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    reader.send(choose(Command::Fades));
+    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
     assert_refuses(&mut reader, MSG_OVER_RAMP_PART, is_taken_number);
 }
 
@@ -232,17 +232,16 @@ fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
 fn a_length_of_many_digits_is_taken_and_the_song_plays() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
     let (three, many) = (3, 21);
     let near_a_third = format!("0.{}", three.to_string().repeat(many));
     let near_a_half = format!("{}/{}", i64::MAX / 2 + 1, i64::MAX);
     for (typed, shown) in [(near_a_third.as_str(), "1/3 bar"), (near_a_half.as_str(), "1/2 bar")] {
-        reader.send(choose(Command::Fades));
         assert!(reader.move_to(MSG_OVER_RAMP_PART));
         reader.press(Key::Enter);
         assert!(reader.type_in_box(typed), "ENTER opens the Over's box");
         reader.press(Key::Enter);
         assert_eq!(reader.value(MSG_OVER_RAMP_PART), Some(shown), "{typed} is taken");
-        reader.press(Key::Escape);
         let kind = ExportKind::Multitrack;
         let folder = empty_folder(DIGITS_FOLDER, kind);
         export_into(&mut reader, kind, &folder);

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A ramp's Over in a scene's window Fades as a person steps and types it: a gauge that `[` and `]` move through none
+//! A ramp's Over among a scene's Fades as a person steps and types it: a gauge that `[` and `]` move through none
 //! and the lengths in order, stopping at none and the longest, and a typed length in its place among them.
 
 use llamatron_math::Rational;
@@ -9,7 +9,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::labels::{MSG_OVER_RAMP_PART, MSG_VELOCITY_PERCENT_LABEL};
+use llamatron_strings::labels::{MSG_FADES_TAB, MSG_OVER_RAMP_PART, MSG_VELOCITY_PERCENT_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::shown;
 
@@ -38,7 +38,7 @@ fn bars(count: i64) -> String {
     shown::bars(Rational::whole(count.into()))
 }
 
-/// The box Velocity in the window Fades of the page shown.
+/// The box Velocity of the Fades shown.
 fn velocity_box(reader: &UiDescriptionReader) -> &UiColumnDescription {
     let details = reader.details().expect("the window shows its settings");
     details
@@ -49,23 +49,23 @@ fn velocity_box(reader: &UiDescriptionReader) -> &UiColumnDescription {
         .expect("the window has a box Velocity")
 }
 
-/// The Over of the velocity's ramp in, in the window Fades of the page shown.
+/// The Over of the velocity's ramp in, of the Fades shown.
 fn over_field(reader: &UiDescriptionReader) -> &UiFieldDescription {
     let over = velocity_box(reader).fields.iter().find(|field| field.label == MSG_OVER_RAMP_PART);
     over.expect("the box Velocity has an Over")
 }
 
-/// Open the window Fades of the page shown, with the cursor on the Over of the velocity's ramp in.
+/// Put the cursor on the Over of the velocity's ramp in, where the page's Fades are shown.
 fn go_to_over(reader: &mut UiDescriptionReader) {
-    reader.send(choose(Command::Fades));
     let over = Focus::Field(over_field(reader).id().expect("the Over is a setting").clone());
     assert!(reader.click_place(&over, UiClickCount::Single));
 }
 
-/// The reader in the test scene's window Fades with the cursor on the Over of its velocity's ramp in.
+/// The reader on the tab Fades of the test scene's page with the cursor on the Over of its velocity's ramp in.
 fn on_scenes_over() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
     go_to_over(&mut reader);
     reader
 }
@@ -131,16 +131,13 @@ fn segments(reader: &UiDescriptionReader) -> (u32, u32) {
 #[test]
 fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
     let own_over = |scene_over: Option<String>| {
-        let mut reader = UiDescriptionReader::new();
+        let mut reader = on_scenes_over();
         if let Some(length) = scene_over {
-            assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-            go_to_over(&mut reader);
             typed(&mut reader, &length);
-            // The first ESC closes the window, and the second the scene's page.
-            reader.press(Key::Escape);
-            reader.press(Key::Escape);
         }
+        reader.press(Key::Escape);
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+        reader.send(choose(Command::Fades));
         go_to_over(&mut reader);
         typed(&mut reader, HALF_TYPED);
         (over(&reader).0, segments(&reader))
