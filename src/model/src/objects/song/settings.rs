@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
 //! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's
-//! settings, and its author and description the set's, written under the same words; its wizard's choices and its mixers
-//! are stored as their data.
+//! settings, its follow action a clip's, and its author and description the set's, written under the same words; its
+//! wizard's choices and its mixers are stored as their data.
 
 use std::ops::RangeInclusive;
 
@@ -32,6 +32,7 @@ use crate::constants::tabs;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
+pub use crate::objects::clip::FOLLOW_ACTION;
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
@@ -124,7 +125,8 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
         let notes = vec![SCALE.id(), ENTRY_SIZE.id(), DEFAULT_VELOCITY.id()];
-        let performance = vec![LIVE_RESPONSIVENESS.id(), PREVIEW_INSTRUMENT.id()];
+        let performance =
+            vec![FOLLOW_ACTION.id(), LIVE_RESPONSIVENESS.id(), PREVIEW_INSTRUMENT.id()];
         ObjectLayout::filed(vec![
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
@@ -144,6 +146,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
                 .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
                 .not_cleared(),
             ObjectSetting::of(&DEFAULT_VELOCITY),
+            ObjectSetting::of(&FOLLOW_ACTION),
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
             ObjectSetting::of(&PREVIEW_INSTRUMENT)
                 .offering(tracks)

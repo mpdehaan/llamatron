@@ -59,11 +59,32 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>) -> Edited {
         }
         FieldEdit::Switch(name) if row.control == ControlKind::MultiPicker => switched(row, name),
         FieldEdit::Type(text) => typed(row, text),
-        FieldEdit::Clear if can_clear(row) && row.own != PlainValue::Nothing => {
-            Edited::Stores(None)
-        }
+        FieldEdit::Clear if can_clear(row) => cleared(row),
         FieldEdit::Flip | FieldEdit::Switch(_) | FieldEdit::Clear => Edited::Keeps,
     }
+}
+
+/// What `Bksp` stores: the value above that a new object copies, else nothing, the setting left out.
+fn cleared(row: &ResolvedRow) -> Edited {
+    let copied = row.value_to_copy.clone().and_then(PlainValue::into_data);
+    let value = copied.and_then(|value| unless_left_out(row, value));
+    if PlainValue::of(value.as_ref()) == row.own {
+        return Edited::Keeps;
+    }
+    Edited::Stores(value)
+}
+
+/// Stores in a new object each value above that its settings copy, the object being where a context puts it.
+pub(crate) fn copy_values_above<O, C>(object: &mut O, context: &C) -> Result<(), ValueError>
+where
+    O: HasLayout<C> + Clone + 'static,
+{
+    for entry in O::layout().into_settings() {
+        if let Some(value) = entry.value_to_copy(object, context) {
+            entry.value().store(object, &value)?;
+        }
+    }
+    Ok(())
 }
 
 /// The row of one of an object's settings, the object standing where a context puts it; None where it has no such

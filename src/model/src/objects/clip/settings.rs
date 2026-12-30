@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clip's settings, each declared once, and where they are: in the file's order, with the choices the set and the
-//! song offer, and the name, follow action and scale a clip takes from above where it leaves them out. A clip's
-//! loudness and its generators are the scene's settings, written under the same words.
+//! song offer, the name and the scale a clip takes from above where it leaves them out, and the follow action a new
+//! clip copies from its song. A clip's loudness and its generators are the scene's settings, written under the same
+//! words.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -22,7 +23,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 
@@ -39,7 +39,7 @@ use crate::objects::naming::rename_prompt;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene;
 pub use crate::objects::scene::{FADE_IN, FADE_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
-use crate::objects::setlist::{self, Setlist};
+use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
 use crate::schema::validation::{
@@ -109,12 +109,12 @@ pub static GRAB_TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     CheckedKind::by(check_grab_track),
 )
 .drawn(ControlKind::Chosen);
-/// What it does when it ends; the set's where it is left out.
-pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
+pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::new(
     ClipSlotWords::FOLLOW_ACTION,
     labels::MSG_FOLLOW_ACTION_LABEL,
     ChoiceKind::named(FOLLOW_ACTION_NAMES),
 )
+.defaulting_to(FollowAction::WithScene)
 .error_text(errors::ERR_BAD_FOLLOW_ACTION);
 /// The scale it plays in; its scene's, else its song's, where it is left out.
 pub static SCALE: Setting<CheckedKind<String>> =
@@ -179,7 +179,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .offering(other_tracks)
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_TRACKS),
-            ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
+            ObjectSetting::of(&FOLLOW_ACTION).copied_from(song_follow_action),
             ObjectSetting::of(&SCALE)
                 .when_in(plays_pitches)
                 .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
@@ -294,8 +294,8 @@ fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
     PlainValue::Text(clip.first_pattern_name())
 }
 
-fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    PlainValue::Text(around.set.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string())
+fn song_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    FOLLOW_ACTION.kind().to_plain(&around.song.get(&FOLLOW_ACTION))
 }
 
 /// The scene's scale, else the song's, else no scale.

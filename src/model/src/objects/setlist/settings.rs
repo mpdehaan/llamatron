@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::text_lines::TextLinesKind;
@@ -26,7 +25,6 @@ use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::octave::octave;
 use crate::kinds::step_length::StepLengthKind;
-use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note;
@@ -72,14 +70,6 @@ pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = entry_octave(
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
     note::DEFAULT_DRUM_OCTAVE,
 );
-/// What a clip does when it ends where it says nothing.
-pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::new(
-    SetlistWords::DEFAULT_FOLLOW_ACTION,
-    labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
-    ChoiceKind::named(FOLLOW_ACTION_NAMES),
-)
-.defaulting_to(FollowAction::WithScene)
-.error_text(errors::ERR_BAD_DEFAULT_FOLLOW_ACTION);
 pub static REAL_TIME: Setting<FlagKind> =
     Setting::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
         .error_text(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
@@ -122,12 +112,7 @@ impl HasLayout for Setlist {
     /// where they say nothing.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
-        let starting = vec![
-            DEFAULT_FOLLOW_ACTION.id(),
-            DEFAULT_DRUM_OCTAVE.id(),
-            DEFAULT_OCTAVE.id(),
-            STEP_SIZE.id(),
-        ];
+        let starting = vec![DEFAULT_DRUM_OCTAVE.id(), DEFAULT_OCTAVE.id(), STEP_SIZE.id()];
         let entries = vec![
             ObjectSetting::of(&VERSION),
             ObjectSetting::of(&NAME),
@@ -136,7 +121,6 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&STEP_SIZE),
             ObjectSetting::of(&DEFAULT_OCTAVE),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
-            ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),

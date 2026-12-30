@@ -85,7 +85,6 @@ Song Info.
 
 | Setting | What it does |
 | --- | --- |
-| Follow action | What happens after a clip plays live, unless the clip sets its own. The choices are "With Scene", "Next" and "Off". Exports ignore it. |
 | Drum octave | The octave a new drum note goes in. |
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
@@ -162,6 +161,7 @@ The tab beside Song Info has the settings that change the current song's music.
 
 | Setting | What it does |
 | --- | --- |
+| Follow action | The [Follow action](CLIPS.md#follow-action) that a new clip starts with: "With Scene", "Next" or "Off". A change here does not change the clips already in the song. Exports ignore it. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. A deleted scene always stops at once. |
 | Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |
 

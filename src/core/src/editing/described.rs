@@ -184,6 +184,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// Where the value comes from when the object leaves the setting out, the nearest place above first, the first that
     /// gives a value giving it; empty where it then plays its default.
     pub(crate) inherited: Vec<InheritedValue<O, C>>,
+    /// The value above that a new object copies and Bksp stores again, such as a clip's Follow action from its song; a
+    /// later change above changes no object that has copied it. None where a new object leaves the setting out.
+    pub(crate) copied_from: Option<fn(&O, &C) -> PlainValue>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub(crate) number: Option<usize>,
     /// The value the object plays where it leaves the setting out, worked out from the object where it stands, such as a
@@ -238,6 +241,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             can_clear: true,
             joins_steps: false,
             inherited: Vec::new(),
+            copied_from: None,
             number: None,
             default_by: None,
             unset_value: setting
@@ -455,6 +459,10 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         self
     }
 
+    pub fn copied_from(self, above: fn(&O, &C) -> PlainValue) -> ObjectSetting<O, C> {
+        ObjectSetting { copied_from: Some(above), ..self }
+    }
+
     /// The entry, one item's of several, its labels filled with the item's number, counted from 1.
     pub fn numbered(self, number: usize) -> ObjectSetting<O, C> {
         ObjectSetting { number: Some(number), ..self }
@@ -504,6 +512,13 @@ impl<O, C> ObjectSetting<O, C> {
     /// The setting's value, read and stored through the object.
     pub fn value(&self) -> ValueAccess<O> {
         (self.value)()
+    }
+
+    /// The value above that a new object copies, where it is; None where the setting copies none, or nothing above gives
+    /// one.
+    pub fn value_to_copy(&self, object: &O, context: &C) -> Option<PlainValue> {
+        let value = self.copied_from?(object, context);
+        (value != PlainValue::Nothing).then_some(value)
     }
 
     /// Whether the setting's row shows for the object as it is, where it stands.

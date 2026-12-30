@@ -11,18 +11,17 @@
 use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::{PatternPlays, PlayingPlace};
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::row_clock::RowClock;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::FollowActionWords;
+use llamatron_model::objects::choices::follow_action::FollowAction;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 
 use crate::realtime::timeline::{
@@ -86,7 +85,7 @@ pub struct PlayableSong {
     rows: Vec<Vec<PlayableSceneRepeat>>,
     events: HashMap<(usize, TrackId), Vec<TimelineEvent>>,
     loops: HashMap<(usize, TrackId), bool>,
-    follow_actions: HashMap<(usize, TrackId), String>,
+    follow_actions: HashMap<(usize, TrackId), FollowAction>,
     launches_together: Vec<bool>,
     repeats: HashMap<(usize, TrackId), Option<i64>>,
     /// How long a pass of each clip's patterns lasts, in whole notes.
@@ -96,8 +95,6 @@ pub struct PlayableSong {
     plays: HashMap<(usize, usize, TrackId), PatternPlays>,
     bar: f64,
     routes: Vec<(TrackId, TrackOutput)>,
-    /// What a clip does when it ends where it says nothing: the set's default.
-    default_action: String,
 }
 
 impl PlayableSong {
@@ -126,7 +123,6 @@ impl PlayableSong {
             plays: HashMap::new(),
             bar: song.get(&song::TIME_SIGNATURE).bar_length().to_float(),
             routes: routes.to_vec(),
-            default_action: setlist.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string(),
         };
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
@@ -141,9 +137,8 @@ impl PlayableSong {
         Ok(score)
     }
 
-    /// Read how each track's clip slot in a scene plays: whether it loops, its follow action, from the set's default
-    /// where it has none, how many times it repeats and how long a pass of its patterns lasts; an empty slot is done when
-    /// its scene is done and counts as With Scene, so the track below starts as the export has it start.
+    /// Read how each track's clip slot in a scene plays: whether it loops, its follow action, how many times it repeats
+    /// and how long a pass of its patterns lasts.
     fn read_clip_slots(
         &mut self,
         index: usize,
@@ -158,14 +153,11 @@ impl PlayableSong {
             let Some(clip_slot) = clip_slot else {
                 // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                 // the export has it start.
-                self.follow_actions.insert(key, FollowActionWords::WITH_SCENE.to_string());
+                self.follow_actions.insert(key, FollowAction::WithScene);
                 self.repeats.insert(key, None);
                 continue;
             };
-            let action =
-                clip_slot.own(&clip::FOLLOW_ACTION).map(|action| action.word().to_string());
-            let action = action.unwrap_or_else(|| self.default_action.clone());
-            self.follow_actions.insert(key, action);
+            self.follow_actions.insert(key, clip_slot.get(&clip::FOLLOW_ACTION));
             let repeats = (!clip_slot.get(&clip::LOOP)).then(|| clip_slot.get(&clip::REPEAT));
             self.repeats.insert(key, repeats);
             self.passes.insert(key, realizer.pass_length(clip_slot)?.to_float());
@@ -260,10 +252,8 @@ impl PlayableSong {
     }
 
     /// What a clip sends down when its scene is done.
-    pub(crate) fn follow_action(&self, scene: usize, track: TrackId) -> &str {
-        self.follow_actions
-            .get(&(scene, track))
-            .map_or(FollowActionWords::WITH_SCENE, String::as_str)
+    pub(crate) fn follow_action(&self, scene: usize, track: TrackId) -> FollowAction {
+        self.follow_actions.get(&(scene, track)).copied().unwrap_or(FollowAction::WithScene)
     }
 
     /// Whether a clip loops for as long as its scene lasts.
@@ -498,6 +488,7 @@ mod tests {
     use llamatron_model::addresses::addressed::SettingRows as _;
     use llamatron_model::addresses::{ClipRef, SceneRef};
     use llamatron_model::fields::field_edits::FieldEdit;
+    use llamatron_model::objects::setlist;
 
     use super::*;
     use crate::realtime::transport::routes;

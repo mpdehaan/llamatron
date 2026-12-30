@@ -142,8 +142,9 @@ Exports ignore it.
 | "Next" | The clip below starts as soon as this clip's repeats are done. |
 | "Off" | Nothing starts, and the track is silent until something is launched. |
 
-By default it comes from Follow action on the
-[Set Defaults](MODEL.md#set-defaults) tab, shown as `With Scene (from set)`.
+A new clip copies Follow action from the
+[Song Settings](MODEL.md#song-settings) tab. A later change there does not
+change the clip. `Bksp` copies it from the song again.
 
 A scene is done when every clip that does not loop has finished. A scene whose
 clips all loop plays until something else is launched. If the scene below has

@@ -72,7 +72,6 @@ pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
 pub const MSG_MORPH_DIRECTION_LABEL: &str = "Morph direction";
 pub const MSG_GRAB_TRACK_LABEL: &str = "Grab track";
 pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
-pub const MSG_DEFAULT_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
 pub const MSG_NO_FILE_CRUMB: &str = "(unsaved set)";
 pub struct PageName;

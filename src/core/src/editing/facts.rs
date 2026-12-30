@@ -47,6 +47,8 @@ pub struct ResolvedRow {
     pub range: Option<(i64, i64)>,
     /// Where the value comes from when the object leaves the setting out, and the value there.
     pub inherited: Option<(InheritedFrom, PlainValue)>,
+    /// The value above that Bksp stores, as a new object copies it; None where Bksp leaves the setting out.
+    pub value_to_copy: Option<PlainValue>,
     pub format: Format,
     pub control: ControlKind,
     /// Whether the row shows for the object as it is, where it stands.
@@ -155,6 +157,7 @@ impl ResolvedRow {
             unset_value: row.unset_value.clone(),
             range: range.map(|range| (*range.start(), *range.end())),
             inherited: row.inherited.iter().find_map(|above| above.value_for(object, context)),
+            value_to_copy: row.value_to_copy(object, context),
             format: row.format,
             control: row.control,
             is_visible: row.visibility.is_visible(object, context),

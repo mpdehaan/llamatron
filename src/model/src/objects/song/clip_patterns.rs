@@ -22,8 +22,9 @@ use crate::addresses::ClipRef;
 use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::fields::field_edits::copy_values_above;
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::clip::ClipSlot;
+use crate::objects::clip::{ClipContext, ClipSlot};
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::scene::new_scene::add_named_scene;
 use crate::objects::setlist::pattern_groups::BlankPattern;
@@ -131,14 +132,18 @@ fn clip_patterns(scope: ReadScope<'_>, index: usize, track: TrackId) -> Vec<Stri
     ClipRef { scene: index, track }.patterns(scope.song()).unwrap_or_default()
 }
 
-/// Puts a clip in a cell, by its scene's place, in place of the one there, or after the scene's others where there is
-/// none; refused, nothing changed, where the clip names something the set does not hold.
-fn put_clip(
+/// Puts a new clip of a pattern in a cell, by its scene's place, with the values that a new clip copies from its song;
+/// refused, nothing changed, where the set does not contain the pattern.
+fn put_new_clip(
     scope: &mut EditScope<'_>,
     index: usize,
     track: TrackId,
-    clip: ClipSlot,
+    pattern: &str,
 ) -> Result<(), Refused> {
+    let mut clip = ClipSlot::playing(pattern)?;
+    let Some(read) = scope.read_scope() else { return Ok(()) };
+    let (set, song) = (read.setlist(), read.song());
+    copy_values_above(&mut clip, &ClipContext { set, song, scene: index, track })?;
     let mut changed = scope.setlist.clone();
     if let Some(song) = changed.song_mut(&scope.song) {
         song.replace_or_add_clip(index, track, clip);
@@ -242,7 +247,7 @@ fn drop_pattern(
     let Some(index) = read.song().scene_index(scene) else { return Ok(Outcome::default()) };
     read.song().check_clip_kind(read.setlist(), &clip, track)?;
     if clip_patterns(read, index, track).is_empty() {
-        put_clip(scope, index, track, clip)?;
+        put_new_clip(scope, index, track, pattern)?;
     } else {
         write_clip_patterns(scope, index, track, vec![pattern.clone()])?;
     }
@@ -296,7 +301,7 @@ fn add_clip(
     };
     match request.answers.first() {
         Some(Answer::Name(pattern)) => {
-            put_clip(scope, index, track, ClipSlot::playing(pattern)?)?;
+            put_new_clip(scope, index, track, pattern)?;
             Ok(Outcome::default())
         }
         Some(_) => {
@@ -321,7 +326,7 @@ fn put_blank_clip(
     let steps = read.setlist().new_pattern_steps(read.song());
     let blank = BlankPattern { name: &name, steps, group: Some(&group), kind };
     scope.setlist.add_blank_pattern(&blank)?;
-    put_clip(scope, index, track, ClipSlot::playing(&name)?)?;
+    put_new_clip(scope, index, track, &name)?;
     Ok(name)
 }
 

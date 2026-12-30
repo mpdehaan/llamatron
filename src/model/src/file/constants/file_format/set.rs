@@ -29,7 +29,6 @@ impl SetlistWords {
     pub const STEP_SIZE: &'static str = "step_size";
     pub const DEFAULT_OCTAVE: &'static str = "default_octave";
     pub const DEFAULT_DRUM_OCTAVE: &'static str = "default_drum_octave";
-    pub const DEFAULT_FOLLOW_ACTION: &'static str = "default_follow_action";
     pub const REAL_TIME: &'static str = "real_time";
     pub const EMPTY_PATTERN_GROUPS: &'static str = "empty_pattern_groups";
     pub const PROTECTED: &'static str = "protected";

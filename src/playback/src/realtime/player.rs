@@ -19,7 +19,8 @@
 
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
+use llamatron_model::file::constants::file_format::LiveResponsivenessWords;
+use llamatron_model::objects::choices::follow_action::FollowAction;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
@@ -812,7 +813,7 @@ impl Player {
             let Some(clip_end) = self.score.clip_end(scene, track) else {
                 continue;
             };
-            let follows = self.score.follow_action(scene, track) == FollowActionWords::NEXT;
+            let follows = self.score.follow_action(scene, track) == FollowAction::Next;
             if follows && start + clip_end > now {
                 let done = Moment::of(start + clip_end, MomentKind::ClipDone, scene);
                 self.plan(done.on_tracks(vec![track]));
@@ -937,7 +938,7 @@ impl Player {
         let Some(clip_end) = self.score.clip_end(scene, track) else {
             return;
         };
-        if self.score.follow_action(scene, track) == FollowActionWords::NEXT {
+        if self.score.follow_action(scene, track) == FollowAction::Next {
             let done = Moment::of(at + clip_end, MomentKind::ClipDone, scene);
             self.plan(done.on_tracks(vec![track]));
         }
@@ -984,9 +985,8 @@ impl Player {
             })
             .collect();
         for (track, loops, alone, preview) in plays.iter().copied() {
-            let ends_here = done
-                && last_scene
-                && self.score.follow_action(scene, track) != FollowActionWords::OFF;
+            let ends_here =
+                done && last_scene && self.score.follow_action(scene, track) != FollowAction::Off;
             if loops && !ends_here {
                 let again = Launch { scene, track, at, alone, forever: true, preview };
                 self.start_play(out, &again);
@@ -995,9 +995,7 @@ impl Player {
         if done {
             let starts: Vec<TrackId> = plays
                 .iter()
-                .filter(|(track, ..)| {
-                    self.score.follow_action(scene, *track) != FollowActionWords::OFF
-                })
+                .filter(|(track, ..)| self.score.follow_action(scene, *track) != FollowAction::Off)
                 .map(|(track, ..)| *track)
                 .collect();
             self.send_starts(scene, at, starts);
