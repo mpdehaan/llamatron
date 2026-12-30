@@ -333,6 +333,7 @@ impl UiWindow {
             (Fact::SettingsWindowOpen, self.session.has_settings_window()),
             (Fact::OnPageInWindow, is_on_page_in_window),
             (Fact::HasNextPart, self.session.has_next_part()),
+            (Fact::KeyswitchSlotsOpen, self.is_on_keyswitch_slot()),
             (Fact::NotePickerOpen, dialog.is_some_and(OpenDialog::has_note_picker)),
             (Fact::HasFades, self.session.tab_window(tabs::FADES).is_some()),
         ]
@@ -412,21 +413,28 @@ impl UiWindow {
             Some(OpenDialog::Settings(dialog)) => field_under_cursor(dialog, document),
             _ => None,
         };
-        let is_slot_cleared = match self.session.dialog() {
-            Some(OpenDialog::KeyswitchMap(map)) => map.is_table_shown(),
-            _ => false,
-        };
+        let is_on_slot = self.is_on_keyswitch_slot();
         let can_adjust = field.as_ref().is_some_and(|(_, field)| can_step(field));
-        let can_clear = is_slot_cleared || field.as_ref().is_some_and(|(row, _)| can_clear(row));
+        let can_clear = is_on_slot || field.as_ref().is_some_and(|(row, _)| can_clear(row));
         let control = field.as_ref().map(|(_, field)| &field.control);
         vec![
             (Fact::HasOtherTabs, self.session.has_dialog_tabs()),
             (Fact::HasValues, can_adjust || can_clear),
             (Fact::CanAdjust, can_adjust),
             (Fact::CanClear, can_clear),
+            (Fact::CanEditCell, is_on_slot),
+            (Fact::CanOpenCell, is_on_slot),
             (Fact::ClickAdjusts, control.is_some_and(UiFieldControl::is_adjusted_by_click)),
             (Fact::ClickClears, control.is_some_and(UiFieldControl::is_list)),
         ]
+    }
+
+    /// Whether the keys go to the slots of the Keyswitch Map, nothing open over them.
+    fn is_on_keyswitch_slot(&self) -> bool {
+        match self.session.dialog() {
+            Some(OpenDialog::KeyswitchMap(map)) => map.is_table_shown(),
+            _ => false,
+        }
     }
 
     /// The facts of the values of the page: whether it has any, what the one under the cursor takes of the common

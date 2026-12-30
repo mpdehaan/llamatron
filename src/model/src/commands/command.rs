@@ -85,6 +85,7 @@ pub enum Command {
     StepNote,
     StepOctave,
     ChooseNote,
+    RenameSlot,
     Back,
     Jump,
     Home,
@@ -290,16 +291,14 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
         .in_dialog_when(Fact::HasValues)
 }
 
-/// A command of the note picker of the Keyswitch Map, whose key the picker takes.
-const fn on_note_picker(text: &'static str) -> CommandDefinition {
-    everywhere(text, None, &PressHere)
-        .when(ShownWhen(Fact::NotePickerOpen))
-        .in_dialog_when(Fact::NotePickerOpen)
+/// A command of a part of the Keyswitch Map, whose key the part takes while it is open.
+const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinition {
+    everywhere(text, None, &PressHere).when(ShownWhen(part_open)).in_dialog_when(part_open)
 }
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 106] = [
+static DEFINITIONS: [(Command, CommandDefinition); 107] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -396,9 +395,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 106] = [
             .when(ShownWhen(Fact::HasNextPart))
             .in_dialog_when(Fact::HasNextPart),
     ),
-    (Command::StepNote, on_note_picker(ActionTitle::NOTE)),
-    (Command::StepOctave, on_note_picker(ActionTitle::OCTAVE)),
-    (Command::ChooseNote, on_note_picker(ActionTitle::CHOOSE)),
+    (Command::StepNote, on_keyswitch_map(ActionTitle::NOTE, Fact::NotePickerOpen)),
+    (Command::StepOctave, on_keyswitch_map(ActionTitle::OCTAVE, Fact::NotePickerOpen)),
+    (Command::ChooseNote, on_keyswitch_map(ActionTitle::CHOOSE, Fact::NotePickerOpen)),
+    (Command::RenameSlot, on_keyswitch_map(ActionTitle::RENAME, Fact::KeyswitchSlotsOpen)),
     (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),

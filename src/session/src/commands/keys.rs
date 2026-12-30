@@ -9,7 +9,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::input::key::Key;
 
-static KEY_TABLE: [(Command, &[Key]); 84] = [
+static KEY_TABLE: [(Command, &[Key]); 85] = [
     (Command::About, &[Key::F3]),
     (Command::Quit, &[Key::Command('q')]),
     (Command::Open, &[Key::Control('o'), Key::Command('o')]),
@@ -22,6 +22,7 @@ static KEY_TABLE: [(Command, &[Key]); 84] = [
     (Command::StepNote, &[Key::Left, Key::Right]),
     (Command::StepOctave, &[Key::Up, Key::Down]),
     (Command::ChooseNote, &[Key::Enter]),
+    (Command::RenameSlot, &[Key::Character('n')]),
     (Command::LargerType, &[Key::Control('+'), Key::Command('+')]),
     (Command::SmallerType, &[Key::Control('-'), Key::Command('-')]),
     (Command::KeysList, &[Key::F1, Key::ShiftCommand('/')]),
