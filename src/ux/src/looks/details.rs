@@ -381,7 +381,9 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
 fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
     let count = |(row, facts): (&PageRow, Option<ResolvedRow>)| match (row, facts) {
         (PageRow::Setting { .. }, None) | (PageRow::Heading(_), _) => 0,
-        (_, Some(facts)) if facts.control == ControlKind::MultiPicker => switch_count(&facts),
+        (_, Some(facts)) if facts.control == ControlKind::MultiPicker => {
+            facts.choices.iter().flatten().count()
+        }
         (_, Some(facts)) => 1 + usize::from(facts.remark.is_some()),
         _ => 1,
     };
@@ -593,9 +595,7 @@ fn setting_field(
     UiFieldDescription { subject, ..field_of(facts, label, numbers.target()) }
 }
 
-/// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
-/// stores the name, as the draws a scene starts again; where it offers none, the row's word for that, as "No draws
-/// configured", standing alone.
+/// A row of several names: a switch for each name it offers, on where the object stores the name.
 fn switches_of(
     row: &ResolvedRow,
     (rows, setting): (&SharedRows, SettingId),
@@ -612,32 +612,7 @@ fn switches_of(
         let subject = UiFieldSubject { id, rows: Some(rows.clone()) };
         UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, subject)
     };
-    match unset_text_alone(row) {
-        Some(text) => {
-            let id = FieldId::NoSwitches { rows: rows.address(), setting };
-            vec![UiFieldDescription::fixed(numbers.target(), id, text.clone(), String::new())]
-        }
-        None => offered_switches(row).map(switch).collect(),
-    }
-}
-
-/// The names a row of switches offers that can be taken.
-fn offered_switches(row: &ResolvedRow) -> impl Iterator<Item = &LabeledChoice> {
-    row.choices.iter().flatten().filter(|choice| !row.unavailable.contains(&choice.value))
-}
-
-/// The row's word for offering no name, where it offers none and has such a word, which stands alone in its switches'
-/// place.
-fn unset_text_alone(row: &ResolvedRow) -> Option<&String> {
-    row.unset_text.as_ref().filter(|_| offered_switches(row).next().is_none())
-}
-
-/// How many fields a row of switches shows: a switch a name it offers, or its word for none standing alone.
-fn switch_count(row: &ResolvedRow) -> usize {
-    match unset_text_alone(row) {
-        Some(_) => 1,
-        None => offered_switches(row).count(),
-    }
+    row.choices.iter().flatten().map(switch).collect()
 }
 
 /// A row as its field shows it under a label, its value as the session shows it with its source apart, and how it is

@@ -267,7 +267,6 @@ impl UiWindow {
                 (Dialog::of_field(&row), area)
             }
             FieldId::Switch { .. }
-            | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::RollSource(_)
             | FieldId::Button { .. }

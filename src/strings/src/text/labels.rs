@@ -176,7 +176,6 @@ pub const MSG_LANES_HEADING: &str = "Lanes";
 pub const MSG_DRAWS_HEADING: &str = "Draws";
 pub const MSG_SLOTS_HEADING: &str = "Slots";
 pub const MSG_RESET_DRAWS_TAB: &str = "Reset Draws";
-pub const MSG_NO_DRAWS_CONFIGURED: &str = "No draws configured";
 pub const MSG_CC_LANES_TAB: &str = "MIDI CCs";
 pub const MSG_FADES_TAB: &str = "Fades";
 pub const MSG_ROUTING_HEADING: &str = "Routing";

@@ -212,23 +212,6 @@ fn resettable_draws(_scene: &Scene, _around: &SceneContext<'_>) -> Vec<LabeledCh
     DRAW_NAMES.iter().map(choice).collect()
 }
 
-/// The draws of a song that have no values, which there is nothing to start again of.
-fn draws_without_values(_scene: &Scene, around: &SceneContext<'_>) -> Vec<PlainValue> {
-    let empty = DRAW_NAMES.iter().filter(|name| !has_values(around.song, name));
-    empty.map(|name| PlainValue::Text(name.to_string())).collect()
-}
-
-/// What the draws a scene starts again show where no draw of the song has values.
-fn no_draws(_scene: &Scene, around: &SceneContext<'_>) -> Option<String> {
-    let none = DRAW_NAMES.iter().all(|name| !has_values(around.song, name));
-    none.then(|| labels::MSG_NO_DRAWS_CONFIGURED.to_string())
-}
-
-/// Whether the song's draw of a name holds values.
-fn has_values(song: &Song, name: &str) -> bool {
-    song.draws().iter().any(|(found, draw)| found == name && draw.has_filled_slot())
-}
-
 /// The tempo ramps in and out, by their place.
 const TEMPO_RAMPS: [&RampSettings<ExactKind>; 2] = [&TEMPO_IN, &TEMPO_OUT];
 const RAMP_IN: usize = 0;
@@ -295,12 +278,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         );
         entries.extend(tempo_ramp::<RAMP_IN>());
         entries.extend(tempo_ramp::<RAMP_OUT>());
-        entries.push(
-            ObjectSetting::of(&RESET_DRAWS)
-                .offering(resettable_draws)
-                .unavailable(draws_without_values)
-                .unset_label(no_draws),
-        );
+        entries.push(ObjectSetting::of(&RESET_DRAWS).offering(resettable_draws));
         entries.push(
             ObjectSetting::of(&GROOVE)
                 .offering(grooves)

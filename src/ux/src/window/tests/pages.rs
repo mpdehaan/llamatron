@@ -9,6 +9,7 @@ use std::path::Path;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -21,16 +22,16 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_NO_DRAWS_CONFIGURED,
-    MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_STEP_SIZE_LABEL,
+    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
+    MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_STEP_SIZE_LABEL,
     MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
-use llamatron_strings::shown;
 use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
+use llamatron_strings::{fill, named, shown};
 
 use super::choose;
 use crate::description::arrange::UiArrangeDescription;
@@ -750,14 +751,19 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     assert_eq!(*reader.window().page_address(), track_page, "a click there shows the track's page");
 }
 
-/// A scene's Reset Draws tab says there are no draws to start again where no draw of the song holds values, as the
-/// tests' set's draws hold none.
+/// The draws of the tests' set have no numbers.
 #[test]
-fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_values() {
+fn a_scenes_reset_draws_tab_has_a_switch_for_each_draw_that_space_turns_on() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     assert!(reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single));
-    assert!(reader.field(MSG_NO_DRAWS_CONFIGURED).is_some(), "{}", reader.details_text());
+    for name in DRAW_NAMES {
+        let label = named(MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
+        assert!(reader.move_to(&label), "{label}: {}", reader.details_text());
+        reader.press(Key::Space);
+        let control = reader.field(&label).map(|field| field.control.clone());
+        assert_eq!(control, Some(UiFieldControl::Toggle { is_on: true }), "{label}");
+    }
 }
 
 /// A clip with no name of its own shows its first pattern's name alone, also once the pattern is renamed; a name typed
