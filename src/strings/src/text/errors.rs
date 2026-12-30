@@ -288,7 +288,7 @@ pub const ERR_NO_NOTE_HERE: &str = "no note under the cursor";
 pub const ERR_NOTHING_TO_SPLIT: &str = "the knife splits a note at one of its held steps";
 pub const ERR_NO_NOTE_ON_STEP: &str = "no note on this step";
 pub const ERR_NO_ROOM_AFTER: &str = "no room after the note";
-pub const ERR_NOTE_IS_ONE_STEP: &str = "the drag stops at one step";
+pub const ERR_NOTE_IS_SHORTEST: &str = "Minimum note length reached";
 pub const ERR_SENDER_DID_NOT_START: &str =
     "real-time playback could not start: a MIDI port or the sound card could not be opened";
 pub const ERR_SENDER_COULD_NOT_START: &str = "real-time playback could not start: {problem}";

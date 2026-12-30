@@ -17,6 +17,7 @@ use llamatron_strings::text::fill;
 
 use crate::file::constants::file_format::{Accidental, PatternRowWords, PATTERN_ROWS};
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
+use crate::kinds::step_length::SHORTEST_LENGTH;
 use crate::objects::choices::step_dot::StepDot;
 use crate::objects::clip::ClipSlot;
 use crate::objects::ids::ClipId;
@@ -379,9 +380,21 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     place_note(pattern, note, placement)
 }
 
-/// Make a note a step longer, or one shorter than a step last the step: by a tie into a rest, or by its gate where the
-/// gate or its dot made it long or another note starts on the step it goes on into. Whether it had room in the steps it
-/// can last in, and the gate could hold its length.
+/// The parts of a step a note inside one step can last, shortest first.
+const STEP_PARTS: [Rational; 3] =
+    [Rational::from_lowest_terms(1, 4), Rational::from_lowest_terms(1, 2), Rational::whole(1)];
+
+/// The lengths a note inside one step steps through, shortest first: the parts of the step that are not shorter than the
+/// shortest length a page offers, and the whole step, however short it is.
+fn lengths_in_step(step_size: Rational) -> impl DoubleEndedIterator<Item = Rational> {
+    let lengths = STEP_PARTS.map(|part| step_size * part);
+    let is_long_enough = move |length: &Rational| *length >= SHORTEST_LENGTH.min(step_size);
+    lengths.into_iter().filter(is_long_enough)
+}
+
+/// Make a note a step longer, or one shorter than a step the next longer part of the step: by a tie into a rest, or by
+/// its gate where the gate or its dot made it long or another note starts on the step it goes on into. Whether it had
+/// room in the steps it can last in, and the gate could store its length.
 pub fn lengthen_note(
     pattern: &mut Pattern,
     room: &Range<usize>,
@@ -389,8 +402,8 @@ pub fn lengthen_note(
 ) -> Result<bool, Refused> {
     let start = room.start;
     let length = note_length(pattern, start, step_size);
-    if length < step_size {
-        set_note_length(pattern, start, step_size, step_size)?;
+    if let Some(longer) = lengths_in_step(step_size).find(|part| *part > length) {
+        set_note_length(pattern, start, longer, step_size)?;
         return Ok(true);
     }
     let end = start + note_span(pattern, start, step_size);
@@ -419,7 +432,8 @@ fn remove_ties(pattern: &mut Pattern, start: usize) -> EditResult {
     Ok(())
 }
 
-/// Make a note a step shorter, by its last tie or by its gate; whether it was longer than a step.
+/// Make a note a step shorter, by its last tie or by its gate, or one of a step or less the next shorter part of the
+/// step; whether it was longer than the shortest.
 pub fn shorten_note(
     pattern: &mut Pattern,
     start: usize,
@@ -427,7 +441,11 @@ pub fn shorten_note(
 ) -> Result<bool, Refused> {
     let length = note_length(pattern, start, step_size);
     if length <= step_size {
-        return Ok(false);
+        let shorter = lengths_in_step(step_size).rfind(|part| *part < length);
+        if let Some(shorter) = shorter {
+            set_note_length(pattern, start, shorter, step_size)?;
+        }
+        return Ok(shorter.is_some());
     }
     if is_tied(pattern, start) {
         let last = tied_end(pattern, start) - 1;
@@ -470,18 +488,29 @@ pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -
     Ok(())
 }
 
+/// Where a note is dragged to end: a step, and how far across it, from 0 at its start to 1 at its end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoteEnd {
+    pub step: usize,
+    pub across: Rational,
+}
+
 /// Lengthen or shorten a note a step at a time until it ends on a step, or as near to it as it can in the steps it can
-/// last in.
+/// last in; one that ends on the step it starts on, or before it, lasts the part of that step nearest the end.
 pub fn stretch_note(
     pattern: &mut Pattern,
     room: &Range<usize>,
-    last: usize,
+    end: NoteEnd,
     step_size: Rational,
 ) -> EditResult {
     let start = room.start;
+    if end.step <= start {
+        remove_ties(pattern, start)?;
+        return set_note_length(pattern, start, length_in_step(start, end, step_size), step_size);
+    }
     loop {
-        let end = start + note_span(pattern, start, step_size) - 1;
-        let changed = match end.cmp(&last.max(start)) {
+        let last = start + note_span(pattern, start, step_size) - 1;
+        let changed = match last.cmp(&end.step) {
             std::cmp::Ordering::Less => lengthen_note(pattern, room, step_size)?,
             std::cmp::Ordering::Greater => shorten_note(pattern, start, step_size)?,
             std::cmp::Ordering::Equal => false,
@@ -490,6 +519,14 @@ pub fn stretch_note(
             return Ok(());
         }
     }
+}
+
+/// The length of a note that ends on the step it starts on, the part of the step nearest its end, or that ends before
+/// it, the shortest.
+fn length_in_step(start: usize, end: NoteEnd, step_size: Rational) -> Rational {
+    let across = if end.step < start { Rational::ZERO } else { end.across };
+    let nearest = |part: &Rational| (*part - across * step_size).abs();
+    lengths_in_step(step_size).rev().min_by_key(nearest).unwrap_or(step_size)
 }
 
 pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {

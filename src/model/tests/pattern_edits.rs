@@ -135,13 +135,18 @@ fn every_edit_of_the_note_under_the_cursor_is_refused_off_a_note() {
 }
 
 #[test]
-fn a_one_step_note_is_neither_shortened_nor_split_and_is_lengthened_into_a_rest() {
+fn a_one_step_note_is_not_split_is_shortened_to_a_quarter_of_the_step_and_is_lengthened_into_a_rest(
+) {
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
     apply(&mut set, &PLACE_NOTE, note_at(FIRST_STEP, None), Vec::new()).expect(PUT);
     let on_note = || note_at(FIRST_STEP, Some(FIRST_STEP));
-    assert!(apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).is_err(), "one step");
     assert!(apply(&mut set, &SPLIT_NOTE, on_note(), Vec::new()).is_err(), "nothing to split");
-    apply(&mut set, &LENGTHEN_NOTE, on_note(), Vec::new()).expect(PUT);
+    apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).expect("a half of the step");
+    apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).expect("a quarter of the step");
+    assert!(apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).is_err(), "the shortest");
+    for longer in ["a half of the step", "the step", "two steps"] {
+        apply(&mut set, &LENGTHEN_NOTE, on_note(), Vec::new()).expect(longer);
+    }
 }
 
 #[test]

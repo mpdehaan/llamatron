@@ -4,7 +4,7 @@
 //! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
 //! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, grabbed, or dragged by the pointer.
 
-use std::ops::{Range, RangeInclusive};
+use std::ops::Range;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -18,7 +18,7 @@ use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::PatternRowWords;
-use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
+use crate::objects::pattern::notes::{self, value, NoteEnd, NoteMove, NoteSpan, StepNote};
 use crate::objects::pattern::roll::{self, Roll};
 use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
 
@@ -36,7 +36,7 @@ pub struct NotePlace {
 
 /// A note of a pattern dragged by the pointer, made on the pattern as it stood when the drag began, so that each step
 /// of the drag takes the place of the one before and a note passed over is left as it was: moved by its body to start
-/// on another step at another pitch, stretched by its right edge to end on another step, or drawn where none was.
+/// on another step at another pitch, stretched by its right edge to end elsewhere, or drawn where none was.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NoteDrag {
     pub name: String,
@@ -47,12 +47,12 @@ pub struct NoteDrag {
     pub is_new_pitch: bool,
 }
 
-/// How a dragged note changes: moved, stretched from the step it starts on to its last, or drawn from the step it
+/// How a dragged note changes: moved, stretched from the step it starts on to where it ends, or drawn from the step it
 /// starts on to its last, in place of what sounded there, the entry size long where the drag gives it no last step.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DragShape {
     Move(NoteMove),
-    Stretch { start: usize, last: usize },
+    Stretch { start: usize, end: NoteEnd },
     Draw { note: StepNote, start: usize, last: Option<usize> },
 }
 
@@ -86,13 +86,14 @@ pub static LENGTHEN_NOTE: Operation = Operation::immediate(
     }),
 );
 
-/// `[`: the note the cursor is on shortened by a step; refused where it is one step long.
+/// `[`: the note the cursor is on shortened by a step, or one of a step or less to a half and a quarter of the step;
+/// refused where it is as short as it goes.
 pub static SHORTEN_NOTE: Operation = Operation::immediate(
     ActionTitle::ADJUST,
     Change::Edit(|scope, request, _| {
         on_note(scope, request, |pattern, place, sizes| {
             let changed = notes::shorten_note(pattern, note_start(place)?, sizes.step);
-            reshape(changed, errors::ERR_NOTE_IS_ONE_STEP)
+            reshape(changed, errors::ERR_NOTE_IS_SHORTEST)
         })
     }),
 );
@@ -193,8 +194,8 @@ fn drag_note(
             notes::move_note(pattern, moved, sizes.step)?;
             Ok(Outcome::hearing(drag.is_new_pitch.then_some(moved.to)))
         }
-        DragShape::Stretch { start, last } => {
-            stretch_note(scope, &drag.name, *start..=*last, sizes.step)?;
+        DragShape::Stretch { start, end } => {
+            stretch_note(scope, (&drag.name, *start), *end, sizes.step)?;
             Ok(Outcome::default())
         }
         DragShape::Draw { note, start, last } => {
@@ -203,24 +204,25 @@ fn drag_note(
             let span = NoteSpan { step: *start, length, step_size: sizes.step };
             notes::draw_note(pattern, note.clone(), &span)?;
             // A chord on the step takes the note's pitch and leaves its own length, which the drag then changes.
-            if let Some(last) = last {
-                stretch_note(scope, &drag.name, *start..=*last, sizes.step)?;
+            if let Some(last) = *last {
+                let end = NoteEnd { step: last, across: Rational::whole(1) };
+                stretch_note(scope, (&drag.name, *start), end, sizes.step)?;
             }
             Ok(Outcome::default())
         }
     }
 }
 
-/// The note of a pattern that starts on the first of some steps made to end on the last, or as near to it as it can.
+/// The note of a pattern of a name that starts on a step made to end where it is dragged, or as near to it as it can.
 fn stretch_note(
     scope: &mut EditScope<'_>,
-    name: &str,
-    steps: RangeInclusive<usize>,
+    (name, start): (&str, usize),
+    end: NoteEnd,
     step_size: Rational,
 ) -> Result<(), Refused> {
-    let room = note_room(scope, name, *steps.start());
+    let room = note_room(scope, name, start);
     match (room, scope.setlist.pattern_mut(name)) {
-        (Some(room), Some(pattern)) => notes::stretch_note(pattern, &room, *steps.end(), step_size),
+        (Some(room), Some(pattern)) => notes::stretch_note(pattern, &room, end, step_size),
         _ => Ok(()),
     }
 }

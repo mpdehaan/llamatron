@@ -16,8 +16,8 @@ use llamatron_math::rational::Rational;
 
 use crate::schema::validation::length_up_to;
 
-/// The shortest length a page offers, in whole notes: the denominator of a sixty-fourth.
-const SHORTEST_PART: i128 = 64;
+/// The shortest length a page offers, a sixty-fourth of a whole note.
+pub(crate) const SHORTEST_LENGTH: Rational = Rational::from_lowest_terms(1, 64);
 /// How much longer each length offered is than the one before.
 const LENGTHENED: i128 = 2;
 /// The triplet lengths offered among the others, in whole notes: the denominators of a twelfth, a twenty-fourth and a
@@ -39,7 +39,7 @@ impl StepLengthKind {
     /// with the triplet lengths in order among them.
     pub fn lengths(&self) -> Vec<Rational> {
         let longest = Rational::whole(self.longest.into());
-        let mut lengths = vec![Rational::new(1, SHORTEST_PART)];
+        let mut lengths = vec![SHORTEST_LENGTH];
         while let Some(next) = lengths.last().map(|last| *last * Rational::whole(LENGTHENED)) {
             if next > longest {
                 break;
@@ -112,8 +112,7 @@ mod tests {
     /// refused.
     #[test]
     fn a_length_typed_past_the_longest_takes_the_longest_and_a_word_is_refused() {
-        let inside = Rational::new(1, SHORTEST_PART);
-        assert_eq!(STEP.typed(&inside.to_string()), Ok(inside));
+        assert_eq!(STEP.typed(&SHORTEST_LENGTH.to_string()), Ok(SHORTEST_LENGTH));
         let past = (LONGEST + 1).to_string();
         assert_eq!(STEP.typed(&past), Ok(Rational::whole(LONGEST.into())));
         let word = "long";

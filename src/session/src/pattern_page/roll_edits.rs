@@ -5,7 +5,7 @@
 //! the cursor is on, and a note dragged to another step and pitch or stretched.
 
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
-use llamatron_model::objects::pattern::notes::NoteMove;
+use llamatron_model::objects::pattern::notes::{NoteEnd, NoteMove};
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
@@ -13,12 +13,12 @@ use llamatron_model::pages::pattern_cursor::PatternCursor;
 use crate::pattern_page::{PatternPage, PatternShown};
 
 /// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
-/// step at another pitch, by its right edge, so that it ends on another step, or from an empty cell, which draws it from
-/// there to its last step, the entry size long where it has none.
+/// step at another pitch, by its right edge, so that it ends elsewhere, or from an empty cell, which draws it from there
+/// to its last step, the entry size long where it has none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RollDrag {
     Move { start: usize, to: usize, pitch: i64 },
-    Stretch { start: usize, last: usize },
+    Stretch { start: usize, end: NoteEnd },
     Draw { start: usize, pitch: i64, last: Option<usize> },
 }
 
@@ -66,7 +66,7 @@ impl RollDrag {
                 let note = roll.moved_note(before, start, pitch);
                 (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
             }
-            RollDrag::Stretch { start, last } => (DragShape::Stretch { start, last }, false),
+            RollDrag::Stretch { start, end } => (DragShape::Stretch { start, end }, false),
             RollDrag::Draw { start, pitch, last } => {
                 let note = roll.drawn_note(before, start, pitch);
                 (DragShape::Draw { note, start, last }, false)

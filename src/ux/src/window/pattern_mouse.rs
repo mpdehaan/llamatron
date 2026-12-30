@@ -5,15 +5,17 @@
 //! the session says what a press there does (its grids in session/pattern_page/grids.rs); a press on the Degree gauge
 //! and a drag up and down from it put the step's note at the degree under the pointer; on the roll a note pressed
 //! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
-//! column or the divider after it) ends on the step under the pointer, a step at a time, and a press on an empty cell and
-//! a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll bar move the rows
-//! on screen, and a click or a drag on the whole pattern drawn small over the roll the steps, the cursor staying.
+//! column or the divider after it) ends on the step under the pointer, or on a part of its first step, and a press on
+//! an empty cell and a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll
+//! bar move the rows on screen, and a click or a drag on the whole pattern drawn small over the roll the steps, the
+//! cursor staying.
 
 use llamatron_drawing::pattern::steps::StepsLine;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
+use llamatron_model::objects::pattern::notes::NoteEnd;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
@@ -66,7 +68,9 @@ impl UiRollPress {
                 to: spot.step.saturating_sub(self.offset),
                 pitch: spot.pitch,
             },
-            UiNoteDragKind::Stretch => RollDrag::Stretch { start, last: spot.step },
+            UiNoteDragKind::Stretch => {
+                RollDrag::Stretch { start, end: NoteEnd { step: spot.step, across: spot.across } }
+            }
             UiNoteDragKind::Draw { pitch } => {
                 let last = (spot.step > start).then_some(spot.step);
                 RollDrag::Draw { start, pitch, last }

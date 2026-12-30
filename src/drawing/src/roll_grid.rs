@@ -5,6 +5,7 @@
 //! and its lines, shaded rows, notes, drag handles, cursor and where the play head can be as shapes over the text.
 
 use llamatron_math::constants::units::PAIR;
+use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 
@@ -142,11 +143,13 @@ pub enum RollGrip {
     RightEdge,
 }
 
-/// The cell of the piano roll drawn under a character: its pitch, its step, and where on the cell the character is.
+/// The cell of the piano roll drawn under a dot: its pitch, its step, how far across the step the dot is, from 0 at the
+/// step's start to 1 at its end, and where on the cell it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RollSpot {
     pub pitch: i64,
     pub step: usize,
+    pub across: Rational,
     pub grip: RollGrip,
 }
 
@@ -157,8 +160,14 @@ impl RollGrid {
         let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
         let reach = self.drag_reach();
         let edge = self.notes_of(row).into_iter().find(|note| note.drag_span(reach).contains(&x));
+        let spot = |step: usize, grip: RollGrip| RollSpot {
+            pitch: row.pitch,
+            step,
+            across: self.part_across(step, x),
+            grip,
+        };
         if let Some(note) = edge {
-            return Some(RollSpot { pitch: row.pitch, step: note.last, grip: RollGrip::RightEdge });
+            return Some(spot(note.last, RollGrip::RightEdge));
         }
         let columns = self.columns();
         let spans = |step: &usize| {
@@ -166,7 +175,15 @@ impl RollGrid {
             left.is_some_and(|left| (left..left + columns.step_dots()).contains(&x))
         };
         let step = (self.first..self.last).find(spans)?;
-        Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
+        Some(spot(step, RollGrip::Body))
+    }
+
+    /// How far across a step a dot is, from 0 at its start and before it to 1 at its end and past it.
+    fn part_across(&self, step: usize, x: u32) -> Rational {
+        let columns = self.columns();
+        let left = columns.line_dot(step).unwrap_or_default();
+        let step_dots = columns.step_dots();
+        Rational::new(x.saturating_sub(left).min(step_dots).into(), step_dots.into())
     }
 
     /// The cell a drag of a note stands on at a line of the grid and a dot across: the cell drawn there, else on a
@@ -185,7 +202,8 @@ impl RollGrid {
         } else {
             return None;
         };
-        Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
+        let across = Rational::whole(1);
+        Some(RollSpot { pitch: row.pitch, step, across, grip: RollGrip::Body })
     }
 
     /// How far a drag of a note's length reaches from its right edge: a quarter step (3288).

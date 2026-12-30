@@ -213,7 +213,7 @@ The choice lasts while the set is open and is not saved in it.
 | Mouse wheel | Scrolls the rows, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `E` | Chooses how long new notes are |
-| `[`, `]` | Shorten or lengthen the note under the cursor by a step |
+| `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
 | `H` | Opens the [Chord dialog](#chord-dialog) for the note |
 | `.` | Makes the note sharp, flat or natural |
 | `X` | Splits the note at the cursor |
@@ -228,7 +228,7 @@ The choice lasts while the set is open and is not saved in it.
 | Double click on a note | Opens the Chord dialog for the note |
 | Right click | Erases the note |
 | Drag a note | Moves it to another step or pitch |
-| Drag a note's right edge | Makes it, or its whole chord, longer or shorter a step at a time, as `[` and `]` do |
+| Drag a note's right edge | Makes it, or its whole chord, longer or shorter, by the lengths of `[` and `]` |
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a note since the
 cursor came to it.

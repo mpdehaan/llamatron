@@ -140,7 +140,7 @@ fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
 
 /// The cell of a step at a pitch, on its body or its right edge.
 fn spot_cell(window: &mut UiWindow, pitch: i64, step: usize, grip: RollGrip) -> UiGridCell {
-    cell_where(window, |spot| spot == RollSpot { pitch, step, grip })
+    cell_where(window, |spot| (spot.pitch, spot.step, spot.grip) == (pitch, step, grip))
 }
 
 /// The first character of the body of each cell the roll draws, by its step and its pitch.
@@ -713,7 +713,7 @@ fn a_note_dragged_from_just_past_its_right_edge_stretches_it() {
 }
 
 /// A note's right edge dragged over the next note stops on the step before it, as `]` does, the whole drag one undo
-/// step; dragged back before the note's own start, it holds the note at one step.
+/// step; dragged back before the note's own start, the note stays inside its one step.
 #[test]
 fn a_note_dragged_by_its_right_edge_is_held_to_its_limits_as_one_undo_step() {
     let mut window = on_empty_roll();
@@ -737,7 +737,7 @@ fn a_note_dragged_by_its_right_edge_is_held_to_its_limits_as_one_undo_step() {
     let before_start = spot.step.saturating_sub(1);
     let back = spot_cell(&mut window, spot.pitch, before_start, RollGrip::Body);
     drag(&mut window, edge, &[back]);
-    assert_eq!(span(&window), 1, "held at one step");
+    assert_eq!(span(&window), 1, "inside its one step");
     window.session.step_history(HistoryDirection::Undo);
     window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "each drag is one undo step");
