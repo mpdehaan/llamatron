@@ -72,8 +72,8 @@ use crate::lights::{
     UiSoundingParts,
 };
 use crate::looks::measures::{
-    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
-    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, VALUE_GAP_CELLS,
+    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_INDENT_CELLS,
+    LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiGlassRoom, UiGridCell,
@@ -341,7 +341,6 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--value-gap", cells(VALUE_GAP_CELLS)),
         ("--marks-width", cells(MARKS_CELLS - VALUE_GAP_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),
-        ("--header-gap", cells(HEADER_GAP_CELLS)),
         ("--gauge-width", cells(GAUGE_CELLS)),
         ("--panel-gauge-width", cells(PANEL_GAUGE_CELLS)),
         ("--gauge-segments", GAUGE_SEGMENTS.to_string()),

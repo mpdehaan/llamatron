@@ -46,8 +46,8 @@ fn hold_the_ends(tour: &mut UiTour, width: u32, at: usize) {
     tour.name_look(&format!("Manipulate {width} wide tab {at}"));
 }
 
-/// On a pattern's page, in the window's least size: the page following rule 3, where its header's columns do not all
-/// fit; then Manipulate opened, stepped right to its last tab and left back to its first, its row of tabs following
+/// On a pattern's page, in the window's least size: the page following rule 3, where its fields need more lines than in a
+/// wide window; then Manipulate opened, stepped right to its last tab and left back to its first, its row of tabs following
 /// rule 24 at each; ESC closes it, and the window comes back to the pictures' size.
 pub(crate) fn a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(tour: &mut UiTour) {
     tour.at_least_size(a_patterns_page_and_manipulates_tabs_show_whole);

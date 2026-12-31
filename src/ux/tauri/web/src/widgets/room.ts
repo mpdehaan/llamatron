@@ -14,7 +14,9 @@ import { cellDots, linesClass, OVER_HANDLE_CLASS, roleClass } from './Drawing';
 import { fitAndWatch } from './fitting';
 
 /** The room last told to Rust, so that a size unchanged is told once. */
-let toldRoom: UiGlassRoom = { note_rows: 0, text_lines: 0, columns: 0 };
+let toldRoom: UiGlassRoom = { note_rows: 0, text_lines: 0, columns: 0, field_columns: 0 };
+/** How many characters of a field are measured together, as the width of one is no whole number of pixels. */
+const FIELD_CHARACTERS_MEASURED = 100;
 
 /** The size of one character of a drawing, measured by a character drawn inside the drawing, or beside it in its box as a
  * drawing with its kind of lines draws one. */
@@ -27,6 +29,22 @@ export function characterSize(box: HTMLElement, lineKind: LineKind = LineKindVal
   const cell = probe.getBoundingClientRect();
   probe.remove();
   return cell;
+}
+
+/** The width of a character of the values of the fields over a drawing. */
+function fieldCharacterWidth(box: HTMLElement): number {
+  const probe = document.createElement('div');
+  Object.assign(probe.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    fontFamily: 'var(--font-numbers)',
+    fontSize: 'var(--panel-type)',
+    width: `${FIELD_CHARACTERS_MEASURED}ch`,
+  });
+  box.append(probe);
+  const { width } = probe.getBoundingClientRect();
+  probe.remove();
+  return width / FIELD_CHARACTERS_MEASURED;
 }
 
 /** The character of a drawing under the pointer, by its line and column from the drawing's top left; none off a
@@ -116,11 +134,17 @@ function room(box: HTMLElement, lineKind: LineKind): UiGlassRoom {
     note_rows: Math.floor(height / noteRow),
     text_lines: Math.floor(height / textLine),
     columns: Math.floor(contentWidth / width),
+    field_columns: Math.floor(contentWidth / fieldCharacterWidth(box)),
   };
 }
 
 function isSameRoom(one: UiGlassRoom, other: UiGlassRoom): boolean {
-  return one.note_rows === other.note_rows && one.text_lines === other.text_lines && one.columns === other.columns;
+  return (
+    one.note_rows === other.note_rows &&
+    one.text_lines === other.text_lines &&
+    one.columns === other.columns &&
+    one.field_columns === other.field_columns
+  );
 }
 
 /** Tells Rust the room the tab box has for a drawing whenever it changes, the drawing's kind of lines and the number of

@@ -9,7 +9,7 @@ use llamatron_document::Document;
 use llamatron_drawing::pattern::room::PatternRoom;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::addresses::PatternRef;
-use llamatron_model::objects::pattern::GROUPING;
+use llamatron_model::objects::pattern::{GROUPING, MAX_STEPS};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::page::Page;
@@ -32,8 +32,8 @@ use crate::looks::bespoke::clip_patterns::pattern_row;
 use crate::looks::bespoke::roll_sources::source_fields;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{
-    cells, describe_sourced_page, header_groups, header_line, line_fields, UiDetailsNumbers,
-    UiHeaderRoom, UiLeastValueCells, UiSourcedPage,
+    cells, describe_sourced_page, header_group, header_line, joined_headers, line_fields,
+    UiDetailsNumbers, UiHeaderRoom, UiSourcedPage,
 };
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
@@ -137,7 +137,7 @@ fn describe(
     let mut described = describe_sourced_page(layout, tab, document)?;
     let mut numbers = UiDetailsNumbers::from_page(&described);
     let room = drawing_room(shown.room);
-    described.groups = lines_over_notes(&page, &header_room(room), &mut numbers);
+    described.groups = lines_over_notes(&page, &header_room(shown.room), &mut numbers);
     let drawn = drawing_of(&page, shown.scroll).body(room).drawing;
     let drawn = UiDrawing::new(Some(numbers.target()), drawn);
     described.grid = Some(UiDrawing { height: UiDrawingHeight::Room, ..drawn });
@@ -167,7 +167,8 @@ fn lines_over_notes(
         true => Vec::new(),
         false => source_fields(document, page.view.behind(), numbers),
     };
-    let mut groups = header_groups(top, sources, room);
+    let settings = header_group(top, room.least_value_cells);
+    let mut groups = joined_headers(vec![settings, header_line(sources, room)], room.cells);
     let in_one_line = |line: Vec<_>| line.into_iter().map(on_one_line).collect();
     groups.extend(lines.into_iter().map(|line| header_line(in_one_line(line), room)));
     groups
@@ -183,13 +184,23 @@ fn on_one_line(field: UiFieldDescription) -> UiFieldDescription {
     UiFieldDescription { control: UiFieldControl::Typed, value_text, ..field }
 }
 
-/// The room of the fields over the drawing: as wide as the drawing's, Grouping with room for the widest grouping of any
-/// time signature that Time lists.
-fn header_room(room: PatternRoom) -> UiHeaderRoom {
-    let groupings = Grouping::every_listed().map(|grouping| cells(&grouping.to_text()));
-    let widest = groupings.max().unwrap_or(0);
-    let least_values = vec![UiLeastValueCells { setting: GROUPING.id(), cells: widest }];
-    UiHeaderRoom { cells: room.width as u32, least_values }
+/// The room of the fields over the drawing, in the cells of their own type.
+fn header_room(room: Option<UiGlassRoom>) -> UiHeaderRoom {
+    let cells = room.map_or(BODY.width as u32, |room| room.field_columns.into());
+    UiHeaderRoom { cells, least_value_cells }
+}
+
+/// The least cells of a value over the drawing: of Steps the longest count's, and of Grouping those of the widest
+/// grouping of any time signature that Time lists.
+fn least_value_cells(field: &UiFieldDescription) -> u32 {
+    match field.subject.as_ref().map(|subject| &subject.id) {
+        Some(FieldId::Size) => cells(&MAX_STEPS.to_string()),
+        Some(FieldId::Setting { setting, .. }) if *setting == GROUPING.id() => {
+            let groupings = Grouping::every_listed().map(|grouping| cells(&grouping.to_text()));
+            groupings.max().unwrap_or(0)
+        }
+        _ => 0,
+    }
 }
 
 /// The pattern's count of steps, a field that Size changes.

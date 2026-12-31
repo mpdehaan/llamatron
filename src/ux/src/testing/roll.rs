@@ -30,7 +30,8 @@ const NOTE_ROWS: u16 = 2;
 
 /// A glass with room for so many of the Roll's rows and so many characters across.
 pub const fn glass_of(note_rows: u16, columns: u16) -> UiGlassRoom {
-    UiGlassRoom { note_rows, text_lines: note_rows * TEXT_LINES / NOTE_ROWS, columns }
+    let text_lines = note_rows * TEXT_LINES / NOTE_ROWS;
+    UiGlassRoom { note_rows, text_lines, columns, field_columns: columns }
 }
 
 /// The drawing of a pattern's grid, read.

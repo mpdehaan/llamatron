@@ -220,13 +220,14 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
   return [...region.querySelectorAll<HTMLElement>(selector)].filter((element) => !element.closest('[hidden]'));
 }
 
-/** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
-const SETTINGS_ROWS = '.column-row:not(.header)';
+const SETTINGS_ROWS = '.column-row';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
+/** The columns that show every value whole: not those of a line of fields over a drawing, which cuts a long name. */
+const WHOLE_COLUMNS = `${SETTINGS_ROWS}:not(.header) .column`;
 /** The columns of settings that a tile shows. */
 const TILE_COLUMNS = '.tile-columns > .column';
-const HEADER_COLUMNS = '.column-row.header .column';
-/** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
+/** The gap between a line of fields and the drawing under it, in pixels: none, since the drawing starts with a blank
+ * line of its own. */
 const HEADER_GAP = 0;
 
 /** A field where the cursor stands on it: its whole line. */
@@ -242,24 +243,16 @@ const NUMBERS: AlignedParts = {
   edge: 'right',
 };
 const UNITS: AlignedParts = { selector: '.value > .gauge-text > .unit', name: "gauges' units", edge: 'left' };
-const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
-  [`:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS})`, [LABELS, VALUES, NUMBERS, UNITS]],
-  [HEADER_COLUMNS, [LABELS]],
-];
+const ALIGNED_PARTS: AlignedParts[] = [LABELS, VALUES, NUMBERS, UNITS];
 
-/** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
- * value starts at one left edge; and every gauge's number ends at one right edge, and its unit starts at one left
- * edge. */
+/** Rule 1: every label in a column of settings starts at one left edge; every value starts at one left edge; and every
+ * gauge's number ends at one right edge, and its unit starts at one left edge. */
 function rowsAlign(glass: HTMLElement): string[] {
-  return ALIGNED_PARTS.flatMap(([columns, parts]) =>
-    all(glass, columns).flatMap((column, at) =>
-      parts
-        .filter(({ selector, edge }) => {
-          const aligned = lookedAt(RULE.RowsAlign, all(column, selector));
-          return !isOneEdge(aligned.map((element) => element.getBoundingClientRect()[edge]));
-        })
-        .map(({ name, edge }) => `1: the ${name} of column ${at + 1} have different ${edge} edges`),
-    ),
+  return all(glass, `:is(${SETTINGS_COLUMNS}, ${TILE_COLUMNS})`).flatMap((column, at) =>
+    ALIGNED_PARTS.filter(({ selector, edge }) => {
+      const aligned = lookedAt(RULE.RowsAlign, all(column, selector));
+      return !isOneEdge(aligned.map((element) => element.getBoundingClientRect()[edge]));
+    }).map(({ name, edge }) => `1: the ${name} of column ${at + 1} have different ${edge} edges`),
   );
 }
 
@@ -335,7 +328,7 @@ function isLabelClear(row: HTMLElement): boolean {
 /** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
  * the gap between them beside it, or less where its row is set closer, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
-  return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
+  return all(glass, WHOLE_COLUMNS).flatMap((column, at) => {
     const cell = cellWidth(column);
     const style = getComputedStyle(column);
     const cells = (part: string) => Number(style.getPropertyValue(`--${part}-cells`));

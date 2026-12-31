@@ -652,11 +652,12 @@
   fill: var(--artwork-ink);
 }
 
-/* The settings of a part, in the panel under the tiles or in a tile that shows its tab's settings, in the panel's type.
-   A row's text leaves the room of the line over it, so that every row is as tall and those of two columns are level. In a
-   small window the values are a cell nearer to their labels. */
+/* The settings of a part, in the panel under the tiles or in a tile that shows its tab's settings, and the fields in a
+   line over a drawing, in the panel's type. A row's text leaves the room of the line over it, so that every row is as
+   tall and those of two columns are level. In a small window the values are a cell nearer to their labels. */
 .part-panel,
-.tile-settings {
+.tile-settings,
+.header {
   --glass-size: var(--panel-type);
   --number-size: var(--panel-type);
   --setting-line: var(--panel-line);
@@ -882,18 +883,18 @@
   min-width: 0;
 }
 
-/* A panel's columns, and a tile's that shows its settings, are in no box, each row as wide as its column; the panel's
-   with a thin line before each after the first. */
-:is(.part-panel, .tile-settings) .column {
+/* The columns of a panel, of a tile that shows its settings and of a line of fields are in no box, each row as wide as its
+   column; a panel's and a line's have a thin line before each after the first. */
+:is(.part-panel, .tile-settings, .header) .column {
   --box-outlines: 0px;
   --box-paddings: 1.5ch;
 }
 
-.part-panel .column + .column {
+:is(.part-panel, .header) .column + .column {
   position: relative;
 }
 
-.part-panel .column + .column::before {
+:is(.part-panel, .header) .column + .column::before {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -902,16 +903,16 @@
   content: '';
 }
 
-:is(.part-panel, .tile-settings) .column > .field > .label {
+:is(.part-panel, .tile-settings, .header) .column > .field > .label {
   font-size: var(--panel-type);
 }
 
-:is(.part-panel, .tile-settings) .field .marks {
+:is(.part-panel, .tile-settings, .header) .field .marks {
   gap: var(--value-gap);
   width: auto;
 }
 
-:is(.part-panel, .tile-settings) .field .marks:empty {
+:is(.part-panel, .tile-settings, .header) .field .marks:empty {
   display: none;
 }
 
@@ -1051,8 +1052,7 @@
   margin-top: calc(var(--glass-line) / 2);
 }
 
-/* A pattern's drawing stands directly under its header, as the text UI drew them, the header taking only its own
-   lines: on every tab that draws, the drawing fills the rest of the tab box. */
+/* The lines of fields over a drawing take only their own height, so that the drawing fills the rest of the tab box. */
 .tab-body:has(> .column-row.header) {
   min-height: 0;
 }
@@ -1519,7 +1519,7 @@
 }
 
 .pattern-line + .tab-frame > .tab-box {
-  margin-top: calc(var(--box-gap-down) / 2);
+  margin-top: calc(var(--box-gap-down) / 2 + var(--panel-line));
 }
 
 .pattern-list-label {
@@ -1582,74 +1582,23 @@
   background: var(--hover-fill);
 }
 
-/* The fields over a pattern's drawing, in the drawing's type: each column as wide as its measure and the mark of a field
-   whose picker opens on it. */
+/* Fields in a line over a drawing: the first label, after the room at its field's left, is straight over the drawing's
+   own words. */
 .column-row.header {
   display: flow-root;
-  padding-left: var(--header-indent);
-  font-family: var(--font-grid);
-  font-size: var(--grid-size);
-  line-height: var(--value-box-height);
+  padding-left: calc(var(--header-indent) - 0.75ch);
 }
 
-/* The fields that a narrow window shows on a line of their own are directly under the header's other lines. */
+/* Two such lines are as near each other as the rows of a panel. */
 .column-row.header:has(+ .column-row.header) {
   margin-bottom: 0;
 }
 
 /* It cuts off what is past it, but for the outline around a field that a thing dragged would land on. */
 .column-row.header .columns {
-  gap: var(--header-gap);
   margin: calc(-1 * var(--landing-line));
   padding: var(--landing-line);
   overflow: hidden;
-}
-
-/* A header's column stands its fields one under another only while its row shows it, so that a column the row hides
-   where the glass is narrow stays hidden. */
-.column-row.header .column:not([hidden]) {
-  display: flex;
-}
-
-.column-row.header .column {
-  flex-direction: column;
-  width: calc(
-    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-word-spacing) + 3 * var(--value-gap) +
-      var(--picker-mark-size)
-  );
-}
-
-.column-row.header .field {
-  display: flex;
-  width: max-content;
-  max-width: 100%;
-  gap: var(--value-gap);
-}
-
-.column-row.header .field > * {
-  font: inherit;
-}
-
-.column-row.header .field > .label {
-  flex: none;
-}
-
-/* The box of a value whose list opens on it, which takes no room of its own: it is in the gaps beside the value, and
-   inside its line, clear of the box on the line under it. */
-.column-row.header .field > .value:has(.picker-mark) {
-  margin: 0 calc(var(--value-gap) / -3);
-  padding: 0 calc(var(--value-gap) / 3);
-  outline: var(--box-outline);
-  outline-offset: -2px;
-}
-
-.column-row.header .field .marks {
-  width: auto;
-  margin-left: var(--value-gap);
-}
-
-.column-row.header .field .marks > :not(.picker-mark) {
-  display: none;
 }
 
 .column-row .columns {
@@ -1894,13 +1843,13 @@
   white-space: pre;
 }
 
-.column:not(.header *) > .field {
+.column > .field {
   box-sizing: border-box;
   min-height: var(--setting-line);
   padding: 0 calc(var(--box-paddings) / 2);
 }
 
-.column:not(.header *) > :is(.field, .field-remark, .column-blank) + .field {
+.column > :is(.field, .field-remark, .column-blank) + .field {
   border-top: var(--row-rule);
 }
 

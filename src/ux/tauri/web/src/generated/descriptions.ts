@@ -250,6 +250,6 @@ export const UiDragPhaseValues = { Start: "Start", Move: "Move", End: "End", Can
 export type UiTextEntry = { target: UiTargetId, text: string, };
 export type UiChosenAction = { action: Command, };
 export type UiDroppedFile = { path: string, };
-export type UiGlassRoom = { note_rows: number, text_lines: number, columns: number, };
+export type UiGlassRoom = { note_rows: number, text_lines: number, columns: number, field_columns: number, };
 export type UiTopBarRoom = { has_program_buttons: boolean, };
 export type UiRowsScroll = { first: number, };

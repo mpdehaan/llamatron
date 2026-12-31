@@ -64,14 +64,15 @@ pub struct UiTopBarRoom {
 }
 
 /// The room the page's glass has for a drawing, such as the piano roll, in its cells: the rows of notes and the lines of
-/// text, each a height of its own, and the characters of a line that show without scrolling, measured by the page
-/// whenever they change.
+/// text, each a height of its own, and the characters of a line that show without scrolling; and the characters of a line
+/// of the fields over it, whose type is smaller where the type is large. The page measures them whenever they change.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct UiGlassRoom {
     pub note_rows: u16,
     pub text_lines: u16,
     pub columns: u16,
+    pub field_columns: u16,
 }
 
 /// The rows of the page's drawing scrolled by the wheel or by its scroll bar: the first row to show, counted from 0.

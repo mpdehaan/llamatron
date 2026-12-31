@@ -440,9 +440,8 @@ pub struct UiColumnGroupDescription {
     pub style: UiGroupStyle,
 }
 
-/// How a group's columns stand: as a settings page's, each field's label and value in tracks of their own; or as the
-/// text UI's header over a pattern's drawing, each field its label and value in the drawing's type, the columns lining
-/// up its lines' words.
+/// How a group's columns are placed: as boxes of settings or a panel's columns; or as a line of fields side by side, over
+/// a pattern's drawing. A field looks the same in the panel and in the line.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiGroupStyle {
     Columns,
