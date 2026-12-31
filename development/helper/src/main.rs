@@ -4,6 +4,7 @@
 //! llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file,
 //! measurement and chore of the work, listed when it is run with no arguments; each answers --help.
 
+mod check_runs;
 mod circuit_board;
 mod comparing;
 mod constants;
@@ -39,6 +40,7 @@ mod steps;
 mod style_checks;
 mod subcommands;
 mod test_plan;
+mod test_results;
 mod test_times;
 mod text;
 mod work_lanes;

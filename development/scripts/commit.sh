@@ -36,7 +36,7 @@ code=$(for file in "$@"; do
     done
 done)
 if [ -n "$code" ] && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] &&
-    ! src/target/commit-check/llamatron-helper passed; then
+    ! src/target/commit-check/llamatron-helper passed check; then
     echo 'commit: the check has not passed on these files as they are now: run make -f Makefile.dev check' >&2
     exit 1
 fi

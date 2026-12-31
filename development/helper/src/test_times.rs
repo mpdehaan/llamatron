@@ -20,9 +20,10 @@ use llamatron_synthesis::dsp::threads::cores_to_use;
 
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::program_output::output_of;
-use crate::record_names::RECORD_VARIABLE;
+use crate::record_names::{PICTURES_VARIABLE, RECORD_VARIABLE};
 use crate::recorded_passes::{delete_old_files, RunningTest};
 use crate::records::file_names;
+use crate::test_results::TestOutcome;
 use crate::text::{
     ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TIMES,
     MSG_TIMES_COLUMNS,
@@ -184,7 +185,7 @@ pub(crate) fn times_folder() -> PathBuf {
     WorkLanes::of_this_build().main().join(TEST_TIMES)
 }
 
-/// Run the test that a test program is given, its times and its pass recorded, or count it as passed where it has
+/// Run the test that a test program is given, its times and how it ended recorded, or count it as passed where it has
 /// passed on what its program reads; its exit code.
 fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     let test = given.iter().skip_while(|word| *word != "--exact").nth(1);
@@ -197,9 +198,12 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     if let Some(folder) = descriptions.transpose()?.flatten() {
         env::set_var(RECORD_VARIABLE, folder);
     }
+    if let Some(folder) = running.as_ref().and_then(RunningTest::pictures) {
+        env::set_var(PICTURES_VARIABLE, folder);
+    }
     let code = time_one_test(program, test, given)?;
-    if let Some(running) = running.filter(|_| code == 0) {
-        running.add_pass()?;
+    if let Some(running) = running {
+        running.add_result(TestOutcome::of_success(code == 0))?;
     }
     Ok(ExitCode::from(code))
 }

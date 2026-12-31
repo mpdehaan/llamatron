@@ -124,7 +124,7 @@ pub(crate) const MSG_SCRIPT_NOT_READ: &str =
     "{path} is not there to be read, so what it starts cannot be judged: save it first, and run it in a call of its own";
 pub(crate) const MSG_BUILT_PROGRAM: &str =
     "{name} is a built program, which make alone starts: make -f Makefile.dev \
-check TESTS='WORD ...' runs a test, make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release' a trial, and \
+check-changes runs the tests that what you changed needs, make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release' a trial, and \
 make -f Makefile.dev lists the other targets";
 pub(crate) const MSG_SCRIPT_BY_PATH: &str = "{name} is run by its path, so that its own first line names what runs it: \
 write bash scratch/scripts/NAME.sh or python3 scratch/scripts/NAME.py; a script of development/scripts/ is run by its \
@@ -185,7 +185,7 @@ pub(crate) const MSG_GIT_UNDO: &str =
 editing tool; git switch changes the branch";
 pub(crate) const MSG_CARGO: &str =
     "cargo would build everything a second time, beside the check's own build: run \
-make -f Makefile.dev check, with TESTS='WORD ...' for some tests, or make build; and for a crate of scratch/trials/ or \
+make -f Makefile.dev check-changes, or make build; and for a crate of scratch/trials/ or \
 scratch/throwaway/ make -f Makefile.dev run-trial TRIAL=FOLDER ARGUMENTS='run --release'";
 pub(crate) const MSG_CARGO_FORMAT: &str =
     "cargo fmt and rustfmt write files that are not yours: run make -f Makefile.dev \
@@ -230,7 +230,8 @@ pub(crate) const MSG_LANE_UNMERGED: &str =
 not and {more} file(s) not committed, which make -f Makefile.dev show-lane lists";
 pub(crate) const MSG_SHOW_LANE: &str = "Says the state of the open lane and of the main checkout, as a landing would \
 judge them: the commits that main has not, the files not committed, whether the whole check has passed on them, how much \
-the builds take, and what runs; and in its last line what may be done now. It changes nothing.";
+the builds take, what runs, and how often the check and its tests ran since the last merge; and in its last line what \
+may be done now. It changes nothing.";
 pub(crate) const MSG_NO_LANE_OPEN: &str =
     "no lane is open: make -f Makefile.dev open-lane ARGUMENTS=lane opens one";
 pub(crate) const MSG_OPEN_LANE_IS: &str = "open lane: {path}, on the branch {name}";
@@ -368,7 +369,7 @@ pub(crate) const MSG_RECORD_WINDOW_FOR_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]
 pub(crate) const MSG_RECORD_WINDOW_FOR: &str =
     "Takes the pictures of the walks of the window for one program: runs the walks, then the program with the folder that \
 contains pictures/ after its arguments, and deletes the folder; the check's own pictures stay.";
-pub(crate) const MSG_PICTURES_TAKEN: &str = "the pictures that the walks took are in ";
+pub(crate) const MSG_PICTURES_TAKEN: &str = "pictures of the tours: ";
 /// What the check says of the window beside main's.
 pub(crate) const MSG_WINDOW_SAME: &str = "the window shows the same as main in every test";
 pub(crate) const MSG_NO_RECORD_OF_MAIN: &str =
@@ -435,23 +436,24 @@ no window; run in a copy of the repository whose page's packages and browser mak
 
 pub(crate) const MSG_RUN_ARGUMENTS: &str = "STAGE|STEP";
 pub(crate) const MSG_RUN: &str =
-    "Runs a stage of development/test_plan.yml: check, everything that a change can affect; asked_tests, the tests \
-and walks whose names contain a word of the variable TESTS; land, a landing on main; push, on main; or one of the steps \
-it lists as run by hand, by its name.";
+    "Runs a stage of development/test_plan.yml: check_changes, what changed since it last passed can affect; check, \
+that and then the rest of the whole check; land, a landing on main; push, on main; or one of the steps it lists as run \
+by hand, by its name.";
 pub(crate) const MSG_EXPLAIN_ARGUMENTS: &str = "STAGE";
 pub(crate) const MSG_EXPLAIN: &str =
     "Says of each step of a stage of development/test_plan.yml which command it runs for the files as they are now, or \
 why it is left out, and starts none.";
+pub(crate) const MSG_PASSED_ARGUMENTS: &str = "STAGE";
 pub(crate) const MSG_PASSED: &str =
-    "Says, by its exit code, whether the whole check passed on the files as they are now, as the commit script asks on \
-main.";
+    "Says, by its exit code, whether check_changes or check, the STAGE named, passed on the files as they are now, as \
+the commit script asks.";
 pub(crate) const MSG_CHECK_STYLE: &str =
     "Every check of the code's style that the commit check runs, over the whole program, side by side on the \
 computer's cores; each that fails is named above its findings.";
 pub(crate) const MSG_CHECK_TEST_NAMES: &str =
-    "Each test marked #[ignore], and no other, is listed in development/test_plan.yml as run by hand, and each word of \
-the variable TESTS is in a test's name, by the list of tests that cargo-nextest prints as JSON, read from the standard \
-input.";
+    "Each test marked #[ignore], and no other, is listed in development/test_plan.yml as run by hand, by the list of \
+tests that cargo-nextest prints as JSON, read from the standard input. In a run of the check it also says how many tests \
+run and how many do not, and gives the run the list, by which it knows when every test of a program has passed.";
 /// What the list of a stage's steps says of one, after the step's name.
 pub(crate) const MSG_RUNS: &str = ": runs: ";
 pub(crate) const MSG_LEFT_OUT: &str = ": left out: ";
@@ -461,13 +463,30 @@ pub(crate) const MSG_NO_TEST_NEEDED: &str = "every test has passed on the same f
 pub(crate) const MSG_CHECK_WAITS: &str =
     "another check runs in this folder: this one starts when it ends";
 pub(crate) const MSG_EVERYTHING_PASSED: &str = "Everything has passed on these files ({time})";
-pub(crate) const MSG_ONLY_ASKED: &str = "not the whole check: only the walks, and the tests that have not passed on these files yet, with one of these words in their names: ";
-pub(crate) const MSG_NOTHING_CHANGED: &str = "changed since main: nothing";
-pub(crate) const MSG_CHANGED_FILES: &str = "changed since main: {count} files in {name}";
-pub(crate) const MSG_RUN_STEPS: &str = "runs: ";
-pub(crate) const MSG_TESTS_OF_CRATES: &str = "the tests of {count} crates";
-pub(crate) const MSG_ONLY_LINTS: &str = "only the lints and the build";
-pub(crate) const MSG_STEPS_PASSED: &str = "; passed on these files before: ";
+pub(crate) const MSG_CHANGED_SINCE_PASS: &str = "Files changed since check-changes last passed: ";
+pub(crate) const MSG_CHANGED_SINCE_MAIN: &str = "Files changed since the branch left main: ";
+pub(crate) const MSG_NO_FILE_CHANGED: &str = "none";
+pub(crate) const MSG_MORE_FILES: &str = "\n  ... ({count} more)";
+pub(crate) const MSG_RUN_STEPS: &str = "Runs: ";
+pub(crate) const MSG_ONLY_LINTS: &str = "only the steps that run every time";
+pub(crate) const MSG_STEPS_PASSED: &str = "; passed on the same files before: ";
+/// How many tests and tours the check runs, before their crates, and how many it does not.
+pub(crate) const MSG_TESTS_RUN: &str = "Runs {count} of {total} tests and {number} of {most} tours";
+pub(crate) const MSG_TESTS_NOT_RUN: &str =
+    "Not run: {count} tests and {number} tours, which passed on files that have not changed.";
+/// What show-lane says of the runs of the check since the last merge.
+pub(crate) const MSG_CHECK_RUN_COUNTS: &str =
+    "Since the last merge: check-changes ran {count}, the whole check {total}, and {number} of these runs failed.";
+pub(crate) const MSG_RUNS_UNFINISHED: &str = " {count} did not finish.";
+pub(crate) const MSG_TEST_RUN_COUNTS: &str = "Tests ran {count}, {total} different tests.";
+pub(crate) const MSG_NONE_REPEATED: &str = " None ran twice on the same files.";
+pub(crate) const MSG_REPEATED_TESTS: &str =
+    " A test ran again on files that had not changed {count}.";
+pub(crate) const MSG_UNRELIABLE_TESTS: &str =
+    "Unreliable: failed, then passed with no file changed: ";
+/// How often something happened.
+pub(crate) const MSG_ONCE: &str = "once";
+pub(crate) const MSG_TIMES_OFTEN: &str = "{count} times";
 /// What a run says of a step that failed, and how it ended.
 pub(crate) const MSG_STEP_FAILED: &str = "FAILED ";
 pub(crate) const MSG_STEP_EXIT_CODE: &str = "its exit code is ";
@@ -479,8 +498,7 @@ pub(crate) const MSG_SLOWEST_STEPS: &str = "slowest: ";
 pub(crate) const MSG_STEP_NOT_RUN: &str = "not run: {name}, which needs {other}";
 pub(crate) const MSG_RUN_PASSED: &str = "passed in {count} s";
 pub(crate) const MSG_RUN_FAILED: &str = "failed after {count} s";
-/// What is wrong with a word of tests' names, and with a test that is run by hand.
-pub(crate) const MSG_WORD_UNKNOWN: &str = "no test's name contains this: ";
+/// What is wrong with a test that is run by hand.
 pub(crate) const MSG_TEST_NOT_IGNORED: &str =
     "listed as run by hand, but no test marked #[ignore]: ";
 pub(crate) const MSG_TEST_IGNORED: &str = "marked #[ignore], but not listed as run by hand: ";

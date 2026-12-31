@@ -16,13 +16,13 @@ pub(crate) const DIGEST_LENGTH: usize = 16;
 /// The package whose tests write what the window describes, and the files of the page itself, whose change alone can
 /// change a picture and no description.
 pub(crate) const WINDOW_PACKAGE: &str = "llamatron-ux";
+/// The test program of the tours, which take the pictures, by its name for cargo-nextest.
+pub(crate) const TOURS_PROGRAM: &str = "llamatron-ux-tauri::end_to_end";
 pub(crate) const PAGE_FILES: &str = "src/ux/tauri";
 
-/// The folder of the pictures made for one program, and the folder in it, or in a run's own, that the walks write into.
+/// The folder of the pictures made for one program, and the folder in it that the walks write into.
 pub(crate) const PICTURES_FOR_PROGRAM: &str = "scratch/run/pictures_for_program";
 pub(crate) const TAKEN_PICTURES: &str = "pictures";
-/// The folder, in the copy of the repository they ran in, of the pictures of the walks that a person asked for last.
-pub(crate) const PICTURES_OF_ASKED_WALKS: &str = "scratch/run/pictures_of_asked_walks";
 /// How the walks of the page run by themselves.
 pub(crate) const RUN_WALKS: [&str; 2] = [RUN, "walks"];
 /// How far apart the web engine draws one color from run to run at most, in steps of a pixel's red, green and blue: it

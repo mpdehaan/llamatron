@@ -6,20 +6,33 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make -f Makefile.dev check                                 # everything that the changes can affect, and nothing that has passed on the same files
-make -f Makefile.dev check TESTS='gauge undo'              # only the tests and walks whose names contain gauge or undo
+make -f Makefile.dev check-changes                         # while you work: what your changes can affect, and nothing that has passed on the same files
+make -f Makefile.dev check                                 # the whole check: the same, and then the rest, before a landing
 make -f Makefile.dev check RECORD='wav midi'               # new answers of these comparisons of the exports, for a change of the music that was asked for
 make -f Makefile.dev commit FILES='a b' <<'MESSAGE'        # the repository's own check, a few seconds, then the commit
 make -f Makefile.dev land                                  # the only way onto main: the rebase, the check, and a quick build of the program
 ```
 
-The first is the one way to test, and there is nothing to choose: it finds by
-itself what the changes can affect. A step that fails prevents only the steps that
-need it. The run shows the last lines that each failed step printed, and its last
-lines name every failure of every step and every step that did not run. Started
-again with nothing changed, it says that everything has passed, in about a second.
-Started twice in one folder, the second waits for the first. Stopped by Ctrl+C or
-by a computer that shuts down, it leaves nothing to clean up: the next one uses the
+You do not say what to test. `check-changes` takes no file, no test and no
+variable: it compares the files with those that it last passed on, names what
+changed, and runs what that can affect. It then says how much that is:
+
+```
+Files changed since check-changes last passed: 1
+  src/ux/src/legend.rs  ux
+Runs: page types, rustfmt, style checks; passed on the same files before: licenses
+Runs 839 of 2881 tests and 33 of 33 tours: ux 839, ux-tauri 33
+Not run: 2042 tests and 0 tours, which passed on files that have not changed.
+```
+
+Which tests a file can affect is decided by its crate, so a change of `src/ux`
+runs all the tests of that crate and of the crates that use it.
+
+A step that fails prevents only the steps that need it. The run shows the last
+lines that each failed step printed, and its last lines name every failure and
+every step that did not run. Started again with nothing changed, it says when
+everything passed, in about a second. Started twice in one folder, the second
+waits for the first. You can stop it at any time: the next one does not repeat the
 tests that had passed.
 
 `development/test_plan.yml` says what each of these runs: every step with its
@@ -32,26 +45,27 @@ A run saves what each step prints in a folder of its own,
 `scratch/run/check_steps.*`, which is deleted once the run has passed, or else by the next check. It fails
 where a step fails, where a step is over its
 `clock_seconds_limit` both by the clock and in processor seconds, where the
-tests step compiles a crate that the build should have compiled, where `TESTS=`
-gives a word that no test's name contains, and where a test marked `#[ignore]` is
-missing from the file's `tests_run_by_hand`. A step over its limit by the clock
+tests step compiles a crate that the build should have compiled, and where a test
+marked `#[ignore]` is missing from the file's `tests_run_by_hand`. A step over its limit by the clock
 alone waited for other programs: the run says that it was not judged and goes on.
 A landing prints how the file differs from `main`'s before it starts.
 
-`make -f Makefile.dev check` first runs the checks that take seconds. It then
-builds every crate and every test program once, with the tests' features and
-the window's test door, and that one build serves the tests, the walks of the
-window's page, the helper's style checks and the comparisons. Clippy
+`check-changes` builds every crate and every test program once, with the tests'
+features and the window's test door, and that one build serves the tests, the
+tours of the window's page and the helper's style checks. Clippy
 builds into a folder of its own beside it. The short
 steps run one after another on one core beside the long ones: rustfmt, the
 licenses, the unused dependencies and the page's checks while the build
 runs. After the build, `llamatron-helper check-style` runs the checks of the
 code's style side by side on the computer's cores, among them the check that
-`docs/CREDITS.md` has the notices of every library in the Mac app, and the
-comparisons of the exports run one after another,
-each sharing the example sets among the cores. The tests and the window's walks
-run meanwhile. The tests that took the longest by the times recorded start first,
-so that no long test runs last by itself.
+`docs/CREDITS.md` has the notices of every library in the Mac app. The tests and
+the tours run meanwhile, each in a process of its own. Those that took the longest
+by the times recorded start first, so that no long test runs last by itself.
+
+The whole check runs `check-changes` first and stops where that fails. Then it
+checks what the repository's files promise, compiles the program without its
+tests, and runs the comparisons of the exports one after another, each sharing
+the example sets among the cores.
 
 The check, the landing and the push work out how many cores to use from the
 computer they run on: every core up to 8, and on a larger computer all but 3,
@@ -137,7 +151,11 @@ closes the lane and leaves its worktree and its branch as they are.
 
 `make -f Makefile.dev show-lane` says the state of the open lane and of the main
 checkout, as a landing would judge them, and in its last line what may be done
-now: the merge, or the one thing that prevents it. It changes nothing.
+now: the merge, or the one thing that prevents it. It also counts what the check
+did since the last landing: how often `check-changes` and the whole check ran, how
+many tests ran, and whether one ran twice on the same files. A test that failed
+and then passed with no file changed is unreliable, and is named. The counts are in
+the main checkout's `scratch/check_runs/`, a file a lane. It changes nothing.
 
 A hook (`llamatron-helper check-shell-command`) reads each of Claude's shell
 commands before it runs, with every script that the command starts, and each
@@ -372,14 +390,14 @@ description (`described.page.tabs[].label`) with how many tests differ there, or
 "the window shows the same as main in every test". A difference does not fail the
 check, since only a person knows whether it was meant.
 
-Where a file of the page itself (`src/ux/tauri/`) differs from `main`'s, the walks
+Where a file of the page itself (`src/ux/tauri/`) differs from `main`'s, the tours
 also take the pictures that two tables ask for, and the check says which of them
 differ from `main`'s and where. One table names the user guide's screenshots
 (`development/scripts/docs_site/screenshots.txt`), the other the looks that no
 screenshot shows (`src/ux/tauri/tests/end_to_end/looks.txt`), each with what it
 alone shows. A stop has a name, and its picture is taken where a table has that
 name; every other stop only checks the rules of the layout. A name in a table
-that no stop of its walk has is a problem that the walk reports. Any other change
+that no stop of its tour has is a problem that the tour reports. Any other change
 takes no picture: the page only draws
 what the window describes, so a picture then changes only where a description
 does. The comparison passes over the web engine's own rounding of a color, which
@@ -390,11 +408,8 @@ these differ. Any other picture is taken once nothing on the page moves. The
 pictures of `main` are those of the last landing that changed the page, and the
 check names their commit.
 
-The walks that `TESTS=` names take pictures under the same condition, into
-`scratch/run/pictures_of_asked_walks/`, a folder a walk, in place of the pictures
-there before. They are compared with nothing, and the next whole check takes its
-own. So `make -f Makefile.dev check TESTS='patterns_tabs'` gives the pictures of
-one walk.
+`check-changes` prints the folder that the tours save their pictures in, a folder
+a tour. The whole check compares them with `main`'s.
 
 What follows the time is not in the record: the lights and the clock while
 anything plays or blinks, that Play is lit, and what the window describes while

@@ -56,7 +56,8 @@ make build                                    # build llamatron after a change o
 make run SET=examples/learning/08_tie.yml     # the application on a set
 make build-site                               # the website
 make                                          # list every command for playing llamatron
-make -f Makefile.dev check                    # test everything that a change can affect
+make -f Makefile.dev check-changes            # test what your changes can affect
+make -f Makefile.dev check                    # the whole check, before a landing
 make -f Makefile.dev                          # list every command, those of development too, in groups
 ```
 
@@ -64,10 +65,10 @@ make -f Makefile.dev                          # list every command, those of dev
 optimized, with the program that runs each plugin and `llamatron-helper`. It
 compiles only what changed since the last build. After a landing
 (`make -f Makefile.dev land`) the same place has a quicker build of the code
-just landed, until the next `make build`. To try something quickly,
-`make -f Makefile.dev check TESTS='gauge undo'` runs only the tests whose names
-contain one of the words. A plain `cargo build` or `cargo test` would compile
-everything a second time.
+just landed, until the next `make build`. While you work,
+`make -f Makefile.dev check-changes` finds out what you changed and tests what it
+can affect. A plain `cargo build` or `cargo test` would compile everything a
+second time.
 
 Every job of building and developing is a target of `Makefile` or
 `Makefile.dev`, so the two lists show all there is. A target's name says what

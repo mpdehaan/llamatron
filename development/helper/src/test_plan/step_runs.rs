@@ -17,6 +17,7 @@ use llamatron_strings::text::fill;
 use super::plan::PlanStep;
 use crate::constants::shell_command::SHELL;
 use crate::constants::test_plan::TIMES_FILE;
+use crate::recorded_passes::RUN_FOLDER;
 use crate::test_times::{problem_at, take_times, RunTimes, TIME, TIMES_INTO};
 use crate::text::{
     MSG_RUN_FAILED, MSG_RUN_PASSED, MSG_SLOWEST_STEPS, MSG_STEP_COMPILED, MSG_STEP_EXIT_CODE,
@@ -214,6 +215,9 @@ impl StepRuns<'_> {
             Ok(code) => Some(format!("{MSG_STEP_EXIT_CODE}{code}")),
             Err(problem) => Some(problem.to_string()),
         };
+        if step.shows_output && !self.shows_output && problem.is_none() {
+            print!("{output}");
+        }
         Ended {
             name: step.name.clone(),
             times,
@@ -242,6 +246,7 @@ impl StepRuns<'_> {
         run.args(TIMES_INTO)
             .arg(measured)
             .args([SHELL, "-c", command])
+            .env(RUN_FOLDER, &self.folder)
             .current_dir(self.works_in)
             .stdin(Stdio::null());
         let mut child = run.stdout(output.try_clone()?).stderr(output).spawn()?;

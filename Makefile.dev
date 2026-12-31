@@ -122,11 +122,26 @@ $(PAGE_BROWSER): $(PAGE_PACKAGES)
 
 ##@ Checking, committing and landing
 
-.PHONY: check land commit check-compiles check-page-types check-page-lint check-page-layout format-page \
+.PHONY: check-changes check land commit check-compiles check-page-types check-page-lint check-page-layout format-page \
 	build-page-types check-repository test-boot-frames test-window measure-window
 
-check: build-check-helper  ## the one way to test: everything that what changed can affect, or only the tests and walks with a word of TESTS='gauge undo' in their names; RECORD='wav midi' writes new answers of these comparisons instead
-	@$(CHECK_HELPER) run $(if $(RECORD),new_answers,$(if $(TESTS),asked_tests,check))
+# Neither check is told what to test: what the files contain says it.
+ifneq ($(filter check check-changes,$(MAKECMDGOALS)),)
+ifneq ($(TESTS),)
+$(error no check takes TESTS=: make -f Makefile.dev check-changes finds out what changed and runs the tests that it needs)
+endif
+endif
+ifneq ($(filter check-changes,$(MAKECMDGOALS)),)
+ifneq ($(strip $(MAKEOVERRIDES) $(filter-out check-changes,$(MAKECMDGOALS))),)
+$(error check-changes takes no variable and runs with no other target: type make -f Makefile.dev check-changes)
+endif
+endif
+
+check-changes: build-check-helper  ## the way to test while you work: finds out what changed since it last passed, and runs the build and the checks, tests and tours that this can affect; it takes nothing
+	@$(CHECK_HELPER) run check_changes
+
+check: build-check-helper  ## the whole check: check-changes, and then what the repository's files promise, the program without its tests and the comparisons of the exports; RECORD='wav midi' writes new answers of these comparisons instead
+	@$(CHECK_HELPER) run $(if $(RECORD),new_answers,check)
 
 land: build-check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, the check, main moved to it, its quick build put in the place of make build's
 	@$(CHECK_HELPER) run land

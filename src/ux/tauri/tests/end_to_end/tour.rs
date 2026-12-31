@@ -468,11 +468,10 @@ fn a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs() {
     tour.finish();
 }
 
-/// The boot the window starts with, left alone, draws each frame within its budget and ends in the window. Its budget
-/// is the page's own time between frames, which every other test running beside it lengthens, as a loaded computer
-/// does every program's: a person runs it by hand, alone (`make -f Makefile.dev test-boot-frames`), and the tours
-/// beside the main paths leave it out.
+/// The boot the window starts with, left alone, draws each frame within its budget and ends in the window. The budget is
+/// the page's own time between frames, which any other test running beside it lengthens.
 #[test]
+#[ignore = "times the boot's frames, alone: run by make -f Makefile.dev test-boot-frames"]
 fn the_boot_left_alone_draws_each_frame_within_its_budget() {
     let smooth = boot::the_boot_left_alone_plays_smoothly_into_the_window;
     let timed = UiTour::start_after(test_window(), smooth);

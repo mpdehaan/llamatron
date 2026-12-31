@@ -12,7 +12,7 @@ use super::checked_files::{CheckedFile, CheckedFiles};
 use super::plan::{Plan, PlanStep};
 use super::workspace_crates::WorkspaceCrates;
 use crate::constants::shell_command::SHELL;
-use crate::constants::test_plan::EVERY;
+use crate::constants::test_plan::{CHECK_CHANGES, EVERY};
 use crate::digests::sha512_hex;
 use crate::program_output::output_of;
 use crate::recorded_passes::package_of;
@@ -52,9 +52,20 @@ impl<'plan> ReadDigests<'plan> {
         &self.files
     }
 
-    /// The digest of every file of the repository.
-    pub(super) fn of_everything(&self) -> String {
-        self.digest(&self.files.stamp, &[])
+    /// The digest of what a stage reads, as some files are: for check-changes the files that the check reads, and for the
+    /// whole check every file of the repository, whose documents it reads too.
+    pub(super) fn of_stage(&self, stage: &str, files: &CheckedFiles) -> String {
+        if stage == CHECK_CHANGES {
+            let read: Vec<&CheckedFile> = files.files.iter().collect();
+            self.digest(stage, &read)
+        } else {
+            self.digest(&files.stamp, &[])
+        }
+    }
+
+    /// The digest of a stage on the files that these digests are of.
+    pub(super) fn of_stage_now(&self, stage: &str) -> String {
+        self.of_stage(stage, &self.files)
     }
 
     /// The digest of a step; none where the plan does not say what it reads.

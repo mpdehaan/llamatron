@@ -6,6 +6,7 @@
 pub(crate) mod allowed_programs;
 pub(crate) mod board;
 pub(crate) mod builds;
+pub(crate) mod check_runs;
 pub(crate) mod commands;
 pub(crate) mod designs_folder;
 pub(crate) mod edits;

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The record of the window, by which the check says what a change changes of what a person sees: what the window's
-//! tests described, and the pictures the walks of its page took, each in a folder named for the digest of what its
+//! tests described, and the pictures the tours of its page took, each in a folder named for the digest of what its
 //! tests read; and which of the folders are main's.
 
 use std::collections::BTreeSet;
@@ -13,8 +13,8 @@ use std::{env, fs};
 use llamatron_checks::command_line::MISUSED;
 
 use crate::constants::records::{
-    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, PICTURES_OF_ASKED_WALKS,
-    RECORDS, RUN_WALKS, TAKEN_PICTURES,
+    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, RECORDS, RUN_WALKS,
+    TAKEN_PICTURES,
 };
 use crate::program_output::run_shown;
 use crate::record_comparison::{compare_descriptions, compare_pictures};
@@ -28,110 +28,68 @@ use crate::text::{
 use crate::work_lanes::WorkLanes;
 
 /// The record of the window as the files are now: the digest of what its tests read, and, where the page itself has
-/// changed, the folder of its pictures.
+/// changed, the digest of what the tours read, which then take pictures.
 pub(crate) struct WindowRecord {
     tests_digest: String,
-    pictures: Option<PictureFolder>,
-}
-
-/// Where the pictures that the walks take go. Those of asked walks are only some of the pictures, so they have a folder
-/// apart from the records, which a whole check takes as complete.
-pub(crate) enum PictureFolder {
-    TakenOnce(PathBuf),
-    ReplacedByEachRun(PathBuf),
-}
-
-impl PictureFolder {
-    pub(crate) fn of_record(walks_digest: &str) -> PictureFolder {
-        PictureFolder::TakenOnce(record_folder(PICTURES, walks_digest))
-    }
-
-    pub(crate) fn of_asked_walks(top: &Path) -> PictureFolder {
-        PictureFolder::ReplacedByEachRun(top.join(PICTURES_OF_ASKED_WALKS))
-    }
-
-    fn path(&self) -> &Path {
-        match self {
-            PictureFolder::TakenOnce(path) | PictureFolder::ReplacedByEachRun(path) => path,
-        }
-    }
-
-    fn lacks_pictures(&self) -> bool {
-        match self {
-            PictureFolder::TakenOnce(path) => !path.exists(),
-            PictureFolder::ReplacedByEachRun(_) => true,
-        }
-    }
+    tours_digest: Option<String>,
 }
 
 impl WindowRecord {
-    pub(crate) fn new(tests_digest: &str, pictures: Option<PictureFolder>) -> WindowRecord {
+    pub(crate) fn new(tests_digest: &str, tours_digest: Option<&str>) -> WindowRecord {
         WindowRecord {
             tests_digest: tests_digest.to_string(),
-            pictures,
+            tours_digest: tours_digest.map(str::to_string),
         }
     }
 
-    /// Make the folder that the window's tests write into. Where it is not there, no test counts as passed, so that
-    /// each writes what it describes.
-    pub(crate) fn make_folder(&self) -> Result<(), String> {
-        let folder = descriptions_folder(&self.tests_digest);
-        if !folder.exists() {
-            forget_passes(&self.tests_digest)?;
-            fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
+    /// Make the folders that the window's tests and the tours write into, and delete those of every record but main's and
+    /// this one. Where a folder is not there, none of its tests counts as passed, so that each writes into it.
+    pub(crate) fn make_folders(&self) -> Result<(), String> {
+        let descriptions = descriptions_folder(&self.tests_digest);
+        let pictures = self.tours_digest.as_ref();
+        let pictures = pictures.map(|digest| (digest, pictures_folder(digest)));
+        for (digest, folder) in pictures
+            .into_iter()
+            .chain([(&self.tests_digest, descriptions)])
+        {
+            if !folder.exists() {
+                forget_passes(digest)?;
+                fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
+            }
         }
-        Ok(())
+        MainRecord::read().map_or(Ok(()), |main| self.delete_replaced(&main))
     }
 
-    /// Whether the walks of this run are to take pictures.
-    pub(crate) fn lacks_pictures(&self) -> bool {
-        self.pictures
-            .as_ref()
-            .is_some_and(PictureFolder::lacks_pictures)
+    fn pictures(&self) -> Option<PathBuf> {
+        self.tours_digest.as_deref().map(pictures_folder)
     }
 
-    /// The variable, as a shell reads it, that gives the walks the folder in a run's own that they write pictures into.
-    pub(crate) fn picture_variable(&self, run_folder: &Path) -> String {
-        let folder = run_folder.join(TAKEN_PICTURES);
-        format!("'{PICTURES_VARIABLE}={}'", folder.display())
-    }
-
-    /// Move the pictures that the walks took in a run that passed into their folder, in place of those there.
-    pub(crate) fn take_pictures(&self, run_folder: &Path) -> Result<(), String> {
-        let taken = run_folder.join(TAKEN_PICTURES);
-        let Some(folder) = self.pictures.as_ref().filter(|_| taken.exists()) else {
-            return Ok(());
-        };
-        let path = folder.path();
-        if path.exists() {
-            fs::remove_dir_all(path).map_err(problem_at(path.display()))?;
+    /// Say where the tours of this run save their pictures.
+    pub(crate) fn say_pictures(&self) {
+        if let Some(folder) = self.pictures() {
+            println!("{MSG_PICTURES_TAKEN}{}", folder.display());
         }
-        fs::rename(&taken, path).map_err(problem_at(path.display()))?;
-        println!("{MSG_PICTURES_TAKEN}{}", path.display());
-        Ok(())
     }
 
-    /// Say what the window shows that main's does not, and delete the records that are neither main's nor this one.
-    pub(crate) fn compare_with_main(&self) -> Result<(), String> {
+    /// Say what the window shows that main's does not.
+    pub(crate) fn compare_with_main(&self) {
         let Some(main) = MainRecord::read() else {
             println!("{MSG_NO_RECORD_OF_MAIN}");
-            return Ok(());
+            return;
         };
         let (mains, own) = (main.descriptions(), descriptions_folder(&self.tests_digest));
         if mains == own || compare_descriptions(&mains, &own) {
             println!("{MSG_WINDOW_SAME}");
         }
-        if let Some(own) = &self.pictures {
-            main.compare_pictures(own.path());
+        if let Some(own) = self.pictures() {
+            main.compare_pictures(&own);
         }
-        self.delete_replaced(&main)
     }
 
-    /// Delete the folders of every record but main's and this one.
     fn delete_replaced(&self, main: &MainRecord) -> Result<(), String> {
         let mut needed = vec![main.descriptions(), descriptions_folder(&self.tests_digest)];
         needed.extend(main.pictures());
-        needed.extend(self.pictures.iter().map(|own| own.path().to_path_buf()));
+        needed.extend(self.pictures());
         let records = records_folder();
         for name in file_names(&records) {
             let folder = records.join(&name);
@@ -150,9 +108,8 @@ impl WindowRecord {
             let name = folder.file_name().unwrap_or_default();
             name.to_string_lossy().into_owned()
         };
-        let own = self.pictures.as_ref().map(PictureFolder::path);
-        let own = own.filter(|folder| folder.exists());
-        let own = own.map(|folder| (name_of(folder), commit.to_string()));
+        let own = self.pictures().filter(|folder| folder.exists());
+        let own = own.map(|folder| (name_of(&folder), commit.to_string()));
         let main = MainRecord {
             descriptions: name_of(&descriptions_folder(&self.tests_digest)),
             pictures: own.or_else(|| MainRecord::read()?.pictures),
@@ -243,6 +200,11 @@ fn records_folder() -> PathBuf {
 /// The folder that the window's tests write into while the files they read have a digest.
 pub(crate) fn descriptions_folder(tests_digest: &str) -> PathBuf {
     record_folder(DESCRIPTIONS, tests_digest)
+}
+
+/// The folder that the tours save their pictures into while the files they read have a digest.
+pub(crate) fn pictures_folder(tours_digest: &str) -> PathBuf {
+    record_folder(PICTURES, tours_digest)
 }
 
 fn record_folder(start: &str, digest: &str) -> PathBuf {

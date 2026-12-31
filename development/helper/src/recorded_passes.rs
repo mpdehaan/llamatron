@@ -5,14 +5,15 @@
 //! passed on the same files does not run again: a step's file says when it passed and in which lane, and a test
 //! program's names the tests that passed, and says where every one did.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 use std::{env, fs};
 
-use crate::constants::records::{DESCRIPTION_END, WINDOW_PACKAGE};
-use crate::constants::test_plan::{PASSED_TESTS, TEST_DIGESTS};
-use crate::records::{descriptions_folder, file_names};
+use crate::constants::records::{DESCRIPTION_END, TOURS_PROGRAM, WINDOW_PACKAGE};
+use crate::constants::test_plan::{TEST_DIGESTS, TEST_LIST};
+use crate::records::{descriptions_folder, file_names, pictures_folder};
+use crate::test_results::{TestOutcome, TestResult};
 use crate::test_times::{append_text, problem_at, time_now};
 use crate::work_lanes::WorkLanes;
 
@@ -20,8 +21,8 @@ use crate::work_lanes::WorkLanes;
 /// of that of the times stays.
 const PASSES: &str = "scratch/check_passes";
 const STAYS_FOR: Duration = Duration::from_hours(14 * 24);
-/// The variable that gives a test the folder of the run that started it, and the one in which cargo-nextest gives it
-/// the name of its test program.
+/// The variable that gives a step or a test the folder of the run that started it, and the one in which cargo-nextest
+/// gives a test the name of its program.
 pub(crate) const RUN_FOLDER: &str = "LLAMATRON_RUN_FOLDER";
 const TEST_PROGRAM: &str = "NEXTEST_BINARY_ID";
 /// What a test program's name has between its package and the rest, and a test's between its modules.
@@ -49,11 +50,6 @@ pub(crate) fn record_pass(digest: &str) -> Result<(), String> {
     record(digest, &format!("{}, {lane}\n", time_now()?))
 }
 
-/// Record that every test of a program passed, by the digest of what it reads.
-pub(crate) fn record_every_test(digest: &str) -> Result<(), String> {
-    record(digest, &format!("{EVERY_TEST}\n"))
-}
-
 /// Whether every test of a program has passed, by the digest of what it reads.
 pub(crate) fn has_every_test_passed(digest: &str) -> bool {
     recorded(digest).lines().any(|line| line == EVERY_TEST)
@@ -68,43 +64,122 @@ pub(crate) fn forget_passes(digest: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Give the tests of a run the digest of each test program, in the run's folder, which is made where there is none.
-pub(crate) fn write_test_digests(
-    run_folder: &Path,
-    digests: &BTreeMap<String, String>,
-) -> Result<(), String> {
-    let lines = digests
-        .iter()
-        .map(|(program, digest)| format!("{program} {digest}\n"));
-    fs::create_dir_all(run_folder).map_err(problem_at(run_folder.display()))?;
-    let file = run_folder.join(TEST_DIGESTS);
-    fs::write(&file, lines.collect::<String>()).map_err(problem_at(file.display()))
+/// The digests of what the test programs of a run read, by the name of a package or of a single program.
+pub(crate) struct RunDigests(BTreeMap<String, String>);
+
+impl RunDigests {
+    /// The digests that the run wrote; none where it uses no recorded pass.
+    fn from_run_folder(run_folder: &Path) -> Option<RunDigests> {
+        let written = fs::read_to_string(run_folder.join(TEST_DIGESTS)).ok()?;
+        let lines = written.lines().filter_map(|line| line.split_once(' '));
+        let named = lines.map(|(program, digest)| (program.to_string(), digest.to_string()));
+        Some(RunDigests(named.collect()))
+    }
+
+    /// Write digests in a run's folder, which is made where there is none.
+    pub(crate) fn write(
+        run_folder: &Path,
+        digests: &BTreeMap<String, String>,
+    ) -> Result<(), String> {
+        let lines = digests
+            .iter()
+            .map(|(program, digest)| format!("{program} {digest}\n"));
+        fs::create_dir_all(run_folder).map_err(problem_at(run_folder.display()))?;
+        let file = run_folder.join(TEST_DIGESTS);
+        fs::write(&file, lines.collect::<String>()).map_err(problem_at(file.display()))
+    }
+
+    /// The digest of a program: its own, or else its package's.
+    fn of_program(&self, program: &str) -> Option<&str> {
+        let own = self.0.get(program);
+        let digest = own.or_else(|| self.0.get(package_of(program)));
+        digest.map(String::as_str)
+    }
 }
 
-/// Record the tests that passed in a run on the files that the digests given are of, and remove the files of the record
-/// that are too old.
+/// A test that the check runs: its program and its own name.
+pub(crate) struct CheckedTest {
+    pub(crate) program: String,
+    pub(crate) name: String,
+}
+
+/// Write the list of all the tests there are into the folder of the run that started this program, by which the run
+/// decides whether every test of a program has passed; those that have not passed on the files as they are now. None
+/// outside a run.
+pub(crate) fn list_tests(tests: Vec<CheckedTest>) -> Result<Option<Vec<CheckedTest>>, String> {
+    let run_folder = env::var_os(RUN_FOLDER).map(PathBuf::from);
+    let Some((folder, digests)) =
+        run_folder.and_then(|folder| Some((folder.clone(), RunDigests::from_run_folder(&folder)?)))
+    else {
+        return Ok(None);
+    };
+    let mut lines = String::new();
+    let mut passed: BTreeMap<String, String> = BTreeMap::new();
+    let mut to_run = Vec::new();
+    for test in tests {
+        let digest = digests.of_program(&test.program).unwrap_or_default();
+        let named = format!("{} {}", test.program, test.name);
+        lines.push_str(&format!("{digest} {named}\n"));
+        let of_program = passed
+            .entry(digest.to_string())
+            .or_insert_with(|| recorded(digest));
+        if !of_program.lines().any(|line| line == named) {
+            to_run.push(test);
+        }
+    }
+    let file = folder.join(TEST_LIST);
+    fs::write(&file, lines).map_err(problem_at(file.display()))?;
+    Ok(Some(to_run))
+}
+
+/// Record the tests that passed in a run on the files that the digests given are of; and each program of which every
+/// test in the run's list has passed, in this run or before.
 pub(crate) fn record_test_passes(
+    results: &[TestResult],
     run_folder: &Path,
     digests: &BTreeMap<String, String>,
 ) -> Result<(), String> {
-    let mut passed: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    let lines = fs::read_to_string(run_folder.join(PASSED_TESTS)).unwrap_or_default();
-    for (digest, test) in lines.lines().filter_map(|line| line.split_once(' ')) {
-        passed.entry(digest).or_default().push(test);
+    let mut passed: BTreeMap<&str, String> = BTreeMap::new();
+    for result in results {
+        if result.outcome == TestOutcome::Passed {
+            let lines = passed.entry(&result.digest).or_default();
+            lines.push_str(&format!("{}\n", result.test));
+        }
     }
     passed.retain(|digest, _| digests.values().any(|current| current == digest));
     for (digest, tests) in passed {
-        record(digest, &format!("{}\n", tests.join("\n")))?;
+        record(digest, &tests)?;
     }
+    record_complete_programs(run_folder, digests)?;
     delete_old_files(&passes_folder())
+}
+
+/// Where the run wrote no list of the tests, no program counts as complete.
+fn record_complete_programs(
+    run_folder: &Path,
+    digests: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    let Ok(list) = fs::read_to_string(run_folder.join(TEST_LIST)) else {
+        return Ok(());
+    };
+    for digest in digests.values() {
+        let recorded = recorded(digest);
+        let passed: BTreeSet<&str> = recorded.lines().collect();
+        let mut tests = list
+            .lines()
+            .filter_map(|line| line.strip_prefix(digest.as_str())?.strip_prefix(' '));
+        if !passed.contains(EVERY_TEST) && tests.all(|test| passed.contains(test)) {
+            record(digest, &format!("{EVERY_TEST}\n"))?;
+        }
+    }
+    Ok(())
 }
 
 /// A test that a run of the check starts, by its program's name and its own, with the digest of what its program reads.
 pub(crate) struct RunningTest {
     run_folder: PathBuf,
     digest: String,
-    program: String,
-    test: String,
+    test: CheckedTest,
 }
 
 impl RunningTest {
@@ -112,23 +187,20 @@ impl RunningTest {
     pub(crate) fn from_variables(name: &str) -> Option<RunningTest> {
         let run_folder = PathBuf::from(env::var_os(RUN_FOLDER)?);
         let program = env::var(TEST_PROGRAM).ok()?;
-        let digests = fs::read_to_string(run_folder.join(TEST_DIGESTS)).ok()?;
-        let digest_of = |named: &str| {
-            let mut lines = digests.lines().filter_map(|line| line.split_once(' '));
-            lines.find_map(|(program, digest)| (program == named).then_some(digest))
-        };
-        let digest = digest_of(&program).or_else(|| digest_of(package_of(&program)))?;
+        let digests = RunDigests::from_run_folder(&run_folder)?;
         Some(RunningTest {
-            digest: digest.to_string(),
-            program,
-            test: name.to_string(),
+            digest: digests.of_program(&program)?.to_string(),
+            test: CheckedTest {
+                program,
+                name: name.to_string(),
+            },
             run_folder,
         })
     }
 
     /// The test as the record names it.
     fn name(&self) -> String {
-        format!("{} {}", self.program, self.test)
+        format!("{} {}", self.test.program, self.test.name)
     }
 
     /// Whether the test has passed on what its program reads.
@@ -140,11 +212,11 @@ impl RunningTest {
     /// The folder that the test writes what the window describes into, where it is one of the window's, what an earlier
     /// run of it wrote there deleted.
     pub(crate) fn descriptions(&self) -> Result<Option<PathBuf>, String> {
-        if package_of(&self.program) != WINDOW_PACKAGE {
+        if package_of(&self.test.program) != WINDOW_PACKAGE {
             return Ok(None);
         }
         let folder = descriptions_folder(&self.digest);
-        let file = self.test.replace(AFTER_PACKAGE, ".") + DESCRIPTION_END;
+        let file = self.test.name.replace(AFTER_PACKAGE, ".") + DESCRIPTION_END;
         let file = folder.join(file);
         if file.exists() {
             fs::remove_file(&file).map_err(problem_at(file.display()))?;
@@ -152,10 +224,20 @@ impl RunningTest {
         Ok(Some(folder))
     }
 
-    /// Say that the test passed, which its run records at its end.
-    pub(crate) fn add_pass(&self) -> Result<(), String> {
-        let line = format!("{} {}\n", self.digest, self.name());
-        append_text(&self.run_folder.join(PASSED_TESTS), &line)
+    /// The folder that the test saves its pictures into, where it is a tour and the run takes pictures.
+    pub(crate) fn pictures(&self) -> Option<PathBuf> {
+        let folder = pictures_folder(&self.digest);
+        (self.test.program == TOURS_PROGRAM && folder.exists()).then_some(folder)
+    }
+
+    /// Say how the test ended, which its run records at its end.
+    pub(crate) fn add_result(&self, outcome: TestOutcome) -> Result<(), String> {
+        let result = TestResult {
+            digest: self.digest.clone(),
+            outcome,
+            test: self.name(),
+        };
+        result.add_to(&self.run_folder)
     }
 }
 

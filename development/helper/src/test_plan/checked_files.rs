@@ -63,6 +63,14 @@ impl CheckedFiles {
         Ok(found)
     }
 
+    /// Whether any of them was written after another file, which may be missing.
+    pub(super) fn has_changed_since(&self, top: &Path, other: &Path) -> bool {
+        let written = |path: &Path| fs::metadata(path).and_then(|file| file.modified()).ok();
+        let other = written(other);
+        let is_newer = |file: &CheckedFile| written(&top.join(&file.path)) > other;
+        self.files.iter().any(is_newer)
+    }
+
     /// The files directly in a folder.
     pub(super) fn directly_in(&self, folder: &str) -> Vec<&CheckedFile> {
         let is_in = |file: &&CheckedFile| Path::new(&file.path).parent() == Some(Path::new(folder));

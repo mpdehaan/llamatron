@@ -16,7 +16,8 @@ use super::plan::Plan;
 use super::read_digests::ReadDigests;
 use super::run_lock::is_taken;
 use super::{time_of_pass, with_plan_of};
-use crate::constants::test_plan::{CHECK_LOCK, COMMITS_ABOVE_MAIN, LANDING_LOCK};
+use crate::check_runs::CheckRuns;
+use crate::constants::test_plan::{CHECK, CHECK_LOCK, COMMITS_ABOVE_MAIN, LANDING_LOCK};
 use crate::constants::worktrees::FILES_NOT_COMMITTED;
 use crate::fresh::newer_than_build;
 use crate::program_output::git;
@@ -42,6 +43,7 @@ pub(crate) fn show_lane(_: &[String]) -> ExitCode {
     with_plan_of(&lanes.worktree(&lane), |worktree, plan| {
         let state = OpenLaneState::from_disk(lanes.main(), worktree, plan)?;
         println!("{}", state.text(lanes.main(), worktree)?);
+        println!("{}", CheckRuns::of_lane(lanes.main(), &lane).counts());
         println!("{}", state.next_step());
         Ok(ExitCode::SUCCESS)
     })
@@ -66,7 +68,7 @@ impl<'folders> OpenLaneState<'folders> {
         worktree: &'folders Path,
         plan: &Plan,
     ) -> Result<OpenLaneState<'folders>, String> {
-        let everything = ReadDigests::new(plan, worktree)?.of_everything();
+        let everything = ReadDigests::new(plan, worktree)?.of_stage_now(CHECK);
         let size = MadeSize::from_disk(main, worktree)?;
         let refusal = refuse_unready(worktree, plan).and_then(|()| size.refuse_too_large());
         let runs = if is_taken(main, LANDING_LOCK) {

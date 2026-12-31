@@ -17,6 +17,7 @@ site	.cache/docs_site	each	build	the site of the documents, with its packages
 records	scratch/records	main	tool	what the window showed
 test-times	scratch/test_times	main	tool	how long the tests and the builds took
 check-passes	scratch/check_passes	main	tool	what the check has passed
+check-runs	scratch/check_runs	main	tool	what the check ran in each lane since its last merge
 run	scratch/run	each	temporary	the temporary files of the tools and of a run
 tests	scratch/tests	each	temporary	the files that the tests write
 trials	scratch/trials	each	trials	small programs that try something

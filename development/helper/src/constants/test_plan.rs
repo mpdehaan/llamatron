@@ -37,7 +37,8 @@ pub(crate) const READS_CRATES: &str = "reads_crates";
 pub(crate) const CLOCK_SECONDS_LIMIT: &str = "clock_seconds_limit";
 pub(crate) const COMPILES_NOTHING: &str = "compiles_nothing";
 pub(crate) const RUNS_IN_MAIN_CHECKOUT: &str = "runs_in_main_checkout";
-pub(crate) const STEP: [&str; 10] = [
+pub(crate) const SHOWS_OUTPUT: &str = "shows_output";
+pub(crate) const STEP: [&str; 11] = [
     COMMAND,
     EACH,
     STAGES,
@@ -48,6 +49,7 @@ pub(crate) const STEP: [&str; 10] = [
     CLOCK_SECONDS_LIMIT,
     COMPILES_NOTHING,
     RUNS_IN_MAIN_CHECKOUT,
+    SHOWS_OUTPUT,
 ];
 
 /// What a command names besides, which the helper works out for each run.
@@ -55,18 +57,16 @@ pub(crate) const HELPER: &str = "helper";
 pub(crate) const TESTS: &str = "tests";
 pub(crate) const TIME_EACH_TEST: &str = "time_each_test";
 pub(crate) const NEXTEST_CONFIG: &str = "nextest_config";
-pub(crate) const TAKE_PICTURES: &str = "take_pictures";
 
-/// The stages: the whole check, the tests a person asks for, what a landing does besides the check, the push, and the
-/// steps that run by their names.
+pub(crate) const CHECK_CHANGES: &str = "check_changes";
+/// The whole check runs its own steps after those of check_changes.
 pub(crate) const CHECK: &str = "check";
-pub(crate) const ASKED_TESTS: &str = "asked_tests";
+/// What a landing does besides the check.
 pub(crate) const LAND: &str = "land";
 pub(crate) const PUSH: &str = "push";
+/// The steps that run by their names.
 pub(crate) const BY_HAND: &str = "by_hand";
 
-/// The variable in which a person asks for tests by words of their names.
-pub(crate) const ASKED_WORDS: &str = "TESTS";
 /// The variable that says how many tests cargo-nextest runs side by side.
 pub(crate) const TEST_THREADS: &str = "NEXTEST_TEST_THREADS";
 
@@ -77,10 +77,11 @@ pub(crate) const LANDING_LOCK: &str = "landing.lock";
 
 /// The ending of the file that the system's time program writes while a step runs, beside the step's output.
 pub(crate) const TIMES_FILE: &str = "times";
-/// The files of a run's folder that its tests read and write: the digest of each test program, and a line for each test
-/// that passed, after its digest.
+/// The files of a run's folder that its tests read and write: the digest of each test program, a line for each test that
+/// ran, and a line for each test there is.
 pub(crate) const TEST_DIGESTS: &str = "test_digests";
-pub(crate) const PASSED_TESTS: &str = "passed_tests";
+pub(crate) const TEST_RESULTS: &str = "test_results";
+pub(crate) const TEST_LIST: &str = "test_list";
 /// What a step's line in the record of the times says in the place of a test program, and what the table of the
 /// tests' times calls each of its rows.
 pub(crate) const TIMED_STEP: &str = "step";

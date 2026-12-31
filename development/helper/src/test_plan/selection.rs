@@ -12,16 +12,18 @@ use std::{env, fs};
 use super::plan::{placeholder, Plan, PlanStep};
 use super::read_digests::ReadDigests;
 use super::NEXTEST_CONFIG;
+use crate::check_runs::CheckRuns;
 use crate::constants::made_paths::RUN_FILES;
 use crate::constants::subcommands::TIME_TEST;
 use crate::constants::test_plan::{
-    self as keys, ASKED_TESTS, ASKED_WORDS, RUST_COMPILER, TEST_THREADS,
+    self as keys, RUST_COMPILER, TEST_DIGESTS, TEST_RESULTS, TEST_THREADS,
 };
 use crate::program_output::{is_running, output_of};
 use crate::recorded_passes::{
-    has_every_test_passed, package_of, record_test_passes, recorded_pass, RUN_FOLDER,
+    has_every_test_passed, package_of, record_test_passes, recorded_pass,
 };
 use crate::records::{file_names, WindowRecord};
+use crate::test_results::TestResult;
 use crate::test_times::{problem_at, time_now, CORES, STARTED};
 use crate::text::{MSG_NO_TEST_NEEDED, MSG_PASSED_BEFORE};
 
@@ -96,7 +98,6 @@ impl<'plan> StageRun<'plan> {
             (keys::NEXTEST_CONFIG, NEXTEST_CONFIG.to_string()),
             (keys::TIME_EACH_TEST, self.test_timer()?),
             (keys::TESTS, tests.clone()),
-            (keys::TAKE_PICTURES, self.picture_variable()),
         ];
         let mut choices = Vec::new();
         for step in steps {
@@ -104,7 +105,6 @@ impl<'plan> StageRun<'plan> {
             let digest = passes.map(|passes| passes.digests.of_step(step));
             let digest = digest.transpose()?.flatten();
             let passed = digest.as_deref().and_then(recorded_pass);
-            let passed = passed.filter(|_| !self.has_pictures_to_take(step));
             let command = if let Some(passed) = passed {
                 Err(format!("{MSG_PASSED_BEFORE}{passed}"))
             } else if step.is_given(keys::TESTS) && tests.is_empty() {
@@ -121,39 +121,16 @@ impl<'plan> StageRun<'plan> {
         Ok(choices)
     }
 
-    /// Whether a step takes pictures of the window that the record needs and does not have.
-    fn has_pictures_to_take(&self, step: &PlanStep) -> bool {
-        let passes = self.passes.as_ref();
-        step.is_given(keys::TAKE_PICTURES)
-            && passes.is_some_and(|passes| passes.window.lacks_pictures())
-    }
-
-    /// The variable that gives the walks of the page the folder their pictures go into, where they take any.
-    fn picture_variable(&self) -> String {
-        let window = self.passes.as_ref().map(|passes| &passes.window);
-        let taking = window.filter(|window| window.lacks_pictures());
-        let variable = taking.map(|window| window.picture_variable(&self.folder));
-        variable.unwrap_or_default()
-    }
-
-    /// The tests this run starts, as a filter of cargo-nextest: those with a word asked for in their names, or those of
-    /// the programs with a test that has not passed; empty where there is none.
+    /// The tests this run starts, as a filter of cargo-nextest: those of the programs with a test that has not passed;
+    /// empty where there is none.
     fn tests_to_run(&self) -> String {
-        let filters: Vec<String> = if self.stage == ASKED_TESTS {
-            let words = asked_words();
-            words.iter().map(|word| format!("test(~{word})")).collect()
-        } else {
-            let programs = self.needed_programs();
-            programs
-                .iter()
-                .map(|program| program_filter(program))
-                .collect()
-        };
-        filters.join(" | ")
+        let programs = self.needed_programs();
+        let filters = programs.iter().map(|program| program_filter(program));
+        filters.collect::<Vec<_>>().join(" | ")
     }
 
     /// The variables under which every test runs through the helper's time-test, which records how long it took, and
-    /// that it passed: cargo's name for what starts a target's programs is made of this computer's own target.
+    /// how it ended: cargo's name for what starts a target's programs is made of this computer's own target.
     fn test_timer(&self) -> Result<String, String> {
         let compiler = output_of(Command::new(RUST_COMPILER).arg("-vV"))?;
         let target = compiler
@@ -165,9 +142,8 @@ impl<'plan> StageRun<'plan> {
         let cores = env::var(TEST_THREADS).map_err(problem_at(TEST_THREADS))?;
         let helper = self.top.join(helper_of(self.plan));
         let runner = format!("{} {TIME_TEST}", helper.display());
-        let folder = self.folder.display();
         Ok(format!(
-            "'CARGO_TARGET_{target}_RUNNER={runner}' '{STARTED}={started}' {CORES}={cores} '{RUN_FOLDER}={folder}'"
+            "'CARGO_TARGET_{target}_RUNNER={runner}' '{STARTED}={started}' {CORES}={cores}"
         ))
     }
 }
@@ -189,19 +165,32 @@ fn program_filter(name: &str) -> String {
     }
 }
 
-/// The words of the tests a person asks for.
-pub(super) fn asked_words() -> Vec<String> {
-    let words = env::var(ASKED_WORDS).unwrap_or_default();
-    words.split_whitespace().map(str::to_string).collect()
-}
-
 /// llamatron-helper as the check builds it, from the top folder.
 pub(super) fn helper_of(plan: &Plan) -> String {
     format!("src/target/{}/llamatron-helper", plan.profile)
 }
 
-/// Delete the folder of each run that has ended without deleting it, once the tests that passed in it on the files as
-/// they are now are recorded.
+/// Record, once, how the tests of a run ended: each in the lane's record of its runs, and those that passed as passes,
+/// but not where a checked file changed during the run, since what the tests then ran on is not known.
+pub(super) fn record_results(
+    run_folder: &Path,
+    digests: &ReadDigests<'_>,
+    has_changed: bool,
+) -> Result<(), String> {
+    let results = TestResult::all_of(run_folder);
+    CheckRuns::of_this_build().add_results(&results)?;
+    if !has_changed {
+        record_test_passes(&results, run_folder, digests.of_test_programs())?;
+    }
+    let file = run_folder.join(TEST_RESULTS);
+    if file.exists() {
+        fs::remove_file(&file).map_err(problem_at(file.display()))?;
+    }
+    Ok(())
+}
+
+/// Delete the folder of each run that has ended without deleting it, once how its tests ended is recorded: that of a run
+/// that was stopped, and that of a run that failed, whose results are recorded already.
 pub(super) fn clean_left_folders(top: &Path, digests: &ReadDigests<'_>) -> Result<(), String> {
     let run_files = top.join(RUN_FILES);
     for name in file_names(&run_files) {
@@ -210,7 +199,10 @@ pub(super) fn clean_left_folders(top: &Path, digests: &ReadDigests<'_>) -> Resul
             .and_then(|rest| rest.rsplit(BETWEEN_PARTS).next());
         if process.is_some_and(|process| !is_running(process)) {
             let folder = run_files.join(&name);
-            record_test_passes(&folder, digests.of_test_programs())?;
+            let has_changed = digests
+                .files()
+                .has_changed_since(top, &folder.join(TEST_DIGESTS));
+            record_results(&folder, digests, has_changed)?;
             fs::remove_dir_all(&folder).map_err(problem_at(folder.display()))?;
         }
     }

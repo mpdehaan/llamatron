@@ -55,6 +55,8 @@ pub(super) struct PlanStep {
     pub(super) clock_seconds_limit: Option<i64>,
     pub(super) compiles_nothing: bool,
     pub(super) runs_in_main_checkout: bool,
+    /// The run shows what it printed also where it passed.
+    pub(super) shows_output: bool,
 }
 
 impl PlanStep {
@@ -154,6 +156,7 @@ fn read_steps(name: &str, data: &Data) -> Result<Vec<PlanStep>, String> {
         clock_seconds_limit: entry.whole(keys::CLOCK_SECONDS_LIMIT)?,
         compiles_nothing: entry.is_true(keys::COMPILES_NOTHING)?,
         runs_in_main_checkout: entry.is_true(keys::RUNS_IN_MAIN_CHECKOUT)?,
+        shows_output: entry.is_true(keys::SHOWS_OUTPUT)?,
     };
     if entry.get(keys::EACH).is_none() {
         return Ok(vec![step]);
