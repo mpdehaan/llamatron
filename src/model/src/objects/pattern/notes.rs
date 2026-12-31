@@ -12,8 +12,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 
 use crate::file::constants::file_format::{PatternRowWords, PATTERN_ROWS};
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
@@ -21,8 +19,7 @@ use crate::kinds::step_length::SHORTEST_LENGTH;
 use crate::objects::choices::step_dot::StepDot;
 use crate::objects::clip::ClipSlot;
 use crate::objects::ids::ClipId;
-use crate::objects::instrument::owner::instrument_label;
-use crate::objects::instrument::{previews, Instrument};
+use crate::objects::instrument::previews;
 use crate::objects::pattern::gate_dots::{dotted_gate, gate_lasting};
 use crate::objects::pattern::playing_clips::{clip_scale, PlayingClips};
 use crate::objects::pattern::rows::MAX_GATE;
@@ -148,19 +145,6 @@ fn opened_clip_scale(song: &Song, name: &str, opened: ClipId) -> Option<String> 
     let scene = song.scenes().get(song.scene_index(opened.scene)?)?;
     let clip = scene.clip_slot(opened.track).filter(|clip| clip_plays(clip, name))?;
     clip_scale(song, scene, clip)
-}
-
-/// The scale an instrument's preview plays in: its own, or the hidden chromatic scale on C, or none for drums.
-pub(super) fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
-    let held = setlist.instrument(instrument);
-    let preview = held.and_then(Instrument::preview);
-    if preview.is_some_and(Pattern::is_drum) {
-        return Vec::new();
-    }
-    if held.and_then(Instrument::preview_scale).is_some() {
-        return vec![previews::preview_scale_key(instrument)];
-    }
-    vec![previews::PREVIEW_SCALE_KEY.to_string()]
 }
 
 /// The scales a pattern plays in, each once.
@@ -535,14 +519,4 @@ pub fn toggle_accidental(pattern: &mut Pattern, start: usize, accidental: &str) 
     let current = value(pattern, PatternRowWords::ACCIDENTAL, start).and_then(Data::as_str);
     let toggled = (current != Some(accidental)).then(|| Data::text(accidental));
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, start, toggled)
-}
-
-pub fn shown_pattern_name(setlist: &Setlist, name: &str) -> String {
-    match previews::preview_instrument(name) {
-        Some(instrument) => named(
-            llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
-            &[(fill::INSTRUMENT, instrument_label(setlist, instrument).into())],
-        ),
-        None => name.to_string(),
-    }
 }

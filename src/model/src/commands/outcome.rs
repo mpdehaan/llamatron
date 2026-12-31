@@ -71,7 +71,6 @@ pub enum FocusAfter {
     NewRow(String),
     GroupHeading(String),
     Arrange,
-    Pattern(String),
     PageRow(ListRowId),
 }
 

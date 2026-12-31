@@ -10,6 +10,7 @@ use llamatron_model::objects::generators::accompaniment::{
     MSG_CHORDS_HEADING, MSG_PLAYING_STYLE_HEADING, MSG_STROKES_HEADING,
 };
 use llamatron_session::input::key::Key;
+use llamatron_strings::labels::PageName;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
@@ -20,6 +21,8 @@ use crate::description::details::UiDetailsDescription;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::context_bar::open_row;
+use crate::window::tests::context_bar::test_names::PATTERN;
 use crate::window::tests::instrument_page::RESET_PART_KEY;
 use crate::window::tests::presets::choose_in;
 
@@ -48,8 +51,7 @@ const FIRST_SETTINGS: [(&str, &str); 2] = [(HARDWARE, "Mode"), (STYLE, "Played w
 /// A number of each tab, and a preset with other settings than the first.
 const NUMBERS: [(&str, &str); 2] = [(HARDWARE, "Tone"), (STYLE, "Hardness")];
 const OTHER_PRESET: &str = "Electric: Bridge, light strings";
-/// The keys that open the preview pattern's page, lower a number and undo.
-const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
+/// The keys that lower a number and undo.
 const STEP_DOWN: Key = Key::Character('[');
 const UNDO_KEY: Key = Key::Control('z');
 
@@ -142,7 +144,7 @@ fn up_and_down_stop_on_the_name_of_the_tab_shown_between_the_fields_over_and_und
 fn the_tab_shown_stays_from_page_to_page_and_preset_to_preset_and_goes_with_its_type() {
     let mut reader = on_guitar();
     show(&mut reader, STYLE);
-    reader.press(PREVIEW_PATTERN_KEY);
+    open_row(&mut reader, PageName::PATTERNS, PATTERN);
     assert_ne!(reader.chosen_tab(), Some(STYLE), "another page opens over it");
     reader.press(Key::Escape);
     assert_eq!(reader.chosen_tab(), Some(STYLE), "another page and back");

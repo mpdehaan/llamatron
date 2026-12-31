@@ -56,7 +56,7 @@ use crate::file::set_file::{NEW_SET, QUIT};
 use crate::objects::global::glass_color::NEXT_GLASS_COLOR;
 use crate::objects::global::legend::TOGGLE_LEGEND;
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
-use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
+use crate::objects::instrument::previews::ASK_PREVIEW_WORDS;
 use crate::objects::midi_devices::operations::{DELETE_DEVICE, SAVE_DEVICE, START_DEVICE};
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
@@ -98,7 +98,6 @@ pub enum Command {
     Copy,
     Paste,
     Delete,
-    PreviewPattern,
     PreviewWords,
     Play,
     Listen,
@@ -317,7 +316,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 115] = [
+static DEFINITIONS: [(Command, CommandDefinition); 114] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -510,15 +509,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 115] = [
             .when(Decided(delete))
             .keyed_when(Fact::DeleteKeyReaches)
             .in_dialog_when(Fact::SongsOpen),
-    ),
-    (
-        Command::PreviewPattern,
-        everywhere(
-            ActionTitle::PREVIEW_PATTERN,
-            Some(Icon::PlayCircle),
-            &Operation(&OPEN_PREVIEW, ShownInstrument),
-        )
-        .when(Decided(preview_pattern)),
     ),
     (
         Command::PreviewWords,
@@ -1113,17 +1103,6 @@ fn play(context: &CommandContext) -> Availability {
 fn listen(context: &CommandContext) -> Availability {
     if context.has(Fact::Listens) {
         Availability::active_if(context.has(Fact::Listening))
-    } else {
-        Availability::Hidden
-    }
-}
-
-/// Preview pattern's availability: shown where the page has a sound of its own and was not opened from a clip, which Play
-/// plays there, but for a sound that says words, which has its Preview words in its place.
-fn preview_pattern(context: &CommandContext) -> Availability {
-    let is_previewed = context.has(Fact::HasOwnSound) && !context.has(Fact::OpenedFromClip);
-    if is_previewed && !context.has(Fact::SaysWords) {
-        Availability::Enabled
     } else {
         Availability::Hidden
     }

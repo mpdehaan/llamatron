@@ -22,7 +22,6 @@ use crate::file::constants::file_format::DRAW_NAMES;
 use crate::objects::groove::choice::groove_label;
 use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
-use crate::objects::pattern::notes::shown_pattern_name;
 use crate::objects::song::draw_settings::slot_values_setting;
 use crate::objects::track_type::TrackType;
 use crate::pages::own_editors::EditedSetting;
@@ -173,12 +172,9 @@ impl PageObject {
                 Some(scope.song().track_name(track.id))
             }
             PageObject::Scene(scene) => Some(scope.song().scene_name(scene.index)),
-            PageObject::Pattern(PatternRef { name }) => {
-                Some(shown_pattern_name(scope.setlist(), name))
-            }
-            PageObject::Scale(ScaleRef { name }) | PageObject::Draw(DrawRef { name }) => {
-                Some(name.clone())
-            }
+            PageObject::Pattern(PatternRef { name })
+            | PageObject::Scale(ScaleRef { name })
+            | PageObject::Draw(DrawRef { name }) => Some(name.clone()),
             PageObject::Groove(GrooveRef { name }) => Some(groove_label(name).to_string()),
             PageObject::Mixer(place) => Some(place.label()),
             PageObject::Holder(GeneratorOwner::Clip(_))

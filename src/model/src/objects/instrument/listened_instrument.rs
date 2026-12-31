@@ -9,7 +9,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use crate::addresses::scope::ReadScope;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
-use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::setlist::Setlist;
@@ -88,9 +87,6 @@ pub(crate) fn listened_among(
     opened_track: Option<TrackId>,
 ) -> ListenInstrument {
     let pattern = clips.pattern();
-    if let Some(instrument) = preview_instrument(pattern) {
-        return ListenInstrument::Held(instrument.to_string());
-    }
     let opened = opened_track.filter(|track| scope.song().track(*track).is_some());
     let track = opened
         .or_else(|| clips.first_track(scope))

@@ -15,8 +15,8 @@ on the line over the page is the track, which opens the Track page.
 
 | Key | What it does |
 | --- | --- |
-| `L` | Listens to the preview pattern, over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
-| `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
+| `L` | [Listens to the instrument](#listening), over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
+| `P` | On Speech, asks for the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the part that the cursor is in to how its type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
 
@@ -183,7 +183,7 @@ or to change.
 | Preset | The whole sound. Each synth's page lists its presets, the plain sound first. It is blank once you change any setting of the sound. |
 
 A preset loads at once. Press `L` and step through the presets with `[` and `]`
-to hear each through the preview pattern, or play a MIDI keyboard.
+to hear each one, or play a MIDI keyboard.
 
 A preset replaces the oscillators, the envelopes, the filter, the Amp, the
 effects, the modulators, the Mod Matrix and Volume. Mixer No., Pan, the track's
@@ -197,37 +197,33 @@ part's tile (see [Synthesizers](SYNTHS.md#choosing-a-synth)).
 
 A drum voice track is offered single drums, and a drum kit track whole kits.
 
-## Preview Pattern
+## Listening
 
-`L` on the Instrument page plays a short preview pattern, for designing the
-sound before there is any music. By default it is a run up and down C major
-from middle C. For a synth made for chords it is the chords C, F, G and C. For
-a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
-heard while it plays. Nothing plays when the Engine is Off.
+`L`, or Play at the top, plays the instrument over and over, so that a sound can
+be designed while it is heard. Edits are heard while it plays. Nothing plays
+when the Engine is Off.
 
-Play at the top plays the preview pattern too, on an instrument opened from its
-track's header. On an instrument reached from a clip, Play plays the clip over
-and over, and `L` the preview pattern.
+| How the page was reached | What plays |
+| --- | --- |
+| From a clip | The clip |
+| From a pattern of the sidebar | The pattern |
+| From the track's header | A short built-in pattern: a run up and down C major from middle C, an octave lower for a bass; the chords C, F, G and C for a synth made for chords; a hit on each quarter note for a drum; a beat for a kit |
 
-With a drum of a kit chosen, `L` plays that drum alone, once for each press. To
-hear the beat, choose another tile, such as Output.
+With a drum of a kit chosen, on a page reached from the track's header, `L` and
+Play play that drum alone, once for each press. To hear the beat, choose another
+tile, such as Output.
 
-`P` on the Instrument page, or the Preview pattern button at its top, opens
-the preview pattern in the pattern editor, to write it as any
-pattern is written. There `L` plays it through the instrument, and `ESC` goes
-back to the Instrument page.
-
-The buttons beside Engine are Preview pattern, or Preview words on Speech, and
-Keyswitch map. A track set to Use from other track has no
-sound of its own, so it offers none of them.
+The buttons beside Engine are Preview words, on Speech alone, and Keyswitch map.
+A track set to Use from other track has no sound of its own, so it offers
+neither.
 
 ### Preview Words
 
-A [Speech](synths/oscillators/SPEECH.md) instrument has preview words in place
-of a preview pattern. `P`, or the Preview words button, asks for them in a box,
-a line to each row, written as a pattern's Words are. `L` and the keys of a
-MIDI keyboard say them. By default they are "danger danger will robinson".
-Cleared, they say nothing.
+`L` and the keys of a MIDI keyboard say the preview words of a
+[Speech](synths/oscillators/SPEECH.md) instrument. `P`, or the Preview words
+button, asks for them in a box, a line to each row, written as a pattern's Words
+are. By default they are "danger danger will robinson". Cleared, they say
+nothing.
 
 ## Keyswitches
 

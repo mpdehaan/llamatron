@@ -7,7 +7,9 @@ use llamatron_synthesis::instrument_spec::CENTER_PAN;
 use llamatron_synthesis::synth::oscillators::guitar;
 
 use super::*;
-use crate::file::constants::file_format::{FileLayout, SoundEngineWords, KEYSWITCH_SLOT_COUNT};
+use crate::file::constants::file_format::{
+    FileLayout, InstrumentWords, SoundEngineWords, KEYSWITCH_SLOT_COUNT,
+};
 use crate::objects::instrument::named_keyswitch::NAME;
 
 /// A piano on an outside device, its Pan set or left alone, built as the file's data.

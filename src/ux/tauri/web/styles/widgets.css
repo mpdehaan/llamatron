@@ -268,7 +268,7 @@
 }
 
 @container tiled-page (width < 75em) {
-  .above-tabs :is([data-action='PreviewPattern'], [data-action='KeyswitchMap']) > .button-word {
+  .above-tabs [data-action='KeyswitchMap'] > .button-word {
     display: none;
   }
 }

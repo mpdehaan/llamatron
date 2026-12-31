@@ -173,9 +173,9 @@ Slots and a click on a slot go.
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
 - A track's Instrument page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
   modulator, route or drum, or Volume alone) ·
-  `L` Listen through the preview pattern, or to the drum of a kit whose tile is chosen, once · `P` Preview pattern (the pattern editor on the instrument's own preview
-  pattern, made the first time; `ESC` back), or for a Speech instrument Preview words (a box of several lines, what
-  the keys and `L` say) · on the GM sound's picker, `L` tries the sound under the cursor once (C
+  `L` Listen to the clip or the pattern that the page was reached from, else to the instrument, or to the drum of a kit
+  whose tile is chosen, once · `P` for a Speech instrument Preview words (a box of several lines, what the keys and `L`
+  say) · on the GM sound's picker, `L` tries the sound under the cursor once (C
   major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`
   Keyswitch map (also its button): Up and Down move over the ten slots, Left and Right between a slot's name and
   note · `N` types the slot's name in a box (`ENTER` or `ESC` gives it to the slot) · `ENTER` opens the note picker on

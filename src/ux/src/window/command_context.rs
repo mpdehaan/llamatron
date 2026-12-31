@@ -244,10 +244,6 @@ impl UiWindow {
                 (Fact::ToggleKeyReaches, self.tab_under_cursor().is_none()),
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
-                (
-                    Fact::OpenedFromClip,
-                    self.session.navigation.trail().on_glass().context.clip().is_some(),
-                ),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
                 (Fact::PlaysMidiDevice, self.session.is_on_saved_device()),
@@ -293,7 +289,7 @@ impl UiWindow {
         let on_glass = &self.session.navigation.trail().on_glass().address;
         let is_from_scene = matches!(on_glass, PageAddress::Arrange | PageAddress::Scene { .. });
         vec![
-            (Fact::Listens, self.session.is_listened_to()),
+            (Fact::Listens, on_glass.is_listened_to()),
             (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
             (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
             (Fact::PlayKeyReaches, is_from_scene && !self.is_cursor_on_switch()),

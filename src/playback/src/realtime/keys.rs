@@ -216,13 +216,11 @@ pub(crate) struct KeyWords {
 }
 
 impl KeyWords {
-    /// The Words an instrument's preview pattern says, as it is tried; none where it has none, or the instrument says
-    /// none.
+    /// An instrument's Preview words; none where it has none, or its sound says none.
     pub(crate) fn of(setlist: &Setlist, instrument: &Instrument) -> Option<KeyWords> {
         let cue = Sound::of(instrument).speech_cue();
         let places = setlist.preview_words_lines(instrument);
-        let tried = instrument.tried_preview();
-        let lines = tried.map(|preview| preview.get(&WORDS)).unwrap_or_default();
+        let lines = instrument.spoken_preview()?.get(&WORDS);
         let pieces: Vec<String> = cue.pieces(&lines).into_iter().map(str::to_string).collect();
         (!places.is_empty()).then_some(KeyWords { cue, pieces, first: places.start })
     }

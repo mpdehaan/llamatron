@@ -32,7 +32,7 @@ use llamatron_model::objects::instrument::listened_instrument::{
 };
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::{
-    preview_kind, preview_scale, starting_preview,
+    preview_kind, preview_pattern, preview_scale,
 };
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::Instrument;
@@ -40,7 +40,6 @@ use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::plugin_places::PluginPlace;
-use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song, LIVE_RESPONSIVENESS};
 use llamatron_model::objects::track::Track;
@@ -83,12 +82,10 @@ const TRIAL_LOWEST_NOTE: i64 = 48;
 /// The built-in synth of Listen's engine a key on no track plays.
 const KEYS_SYNTH: usize = 0;
 
-/// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, a scale, a
-/// pattern's note, a General MIDI sound being tried, or a kit's voice hit, each by what tells it from another.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PreviewSource {
     Pattern(PatternToHear),
-    /// An instrument's preview pattern through the instrument, by its key.
+    /// The built-in preview of an instrument, by its key.
     Instrument(String),
     /// A scale played once on the way up, by its name.
     Scale(String),
@@ -203,7 +200,7 @@ impl PatternPreview {
         self.stop();
         let pattern = run_pattern(&scale_run(document.setlist(), scale), BEAT_STEP_SIZE);
         let setting = instrument_setting(instrument);
-        let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
+        let one = one_clip_copy(document, &pattern, &setting)?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, instrument, one.track))?;
         let source = PreviewSource::Scale(scale.to_string());
         self.now_playing(source, instrument.key(), Some(scale.to_string()));
@@ -285,7 +282,7 @@ impl PatternPreview {
         self.stop();
         let setting = instrument_setting(instrument);
         let pattern = one_hit_pattern(sound, velocity);
-        let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
+        let one = one_clip_copy(document, &pattern, &setting)?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, instrument, one.track))?;
         self.now_playing(PreviewSource::Voice(sound), instrument.key(), None);
         Ok(())
@@ -367,8 +364,8 @@ impl PatternPreview {
         refusal.map(Refused::said)
     }
 
-    /// Play an instrument's preview pattern, or the one it would start with, through the instrument, again and again until
-    /// stopped, an edit to the instrument or the pattern heard on the next pass.
+    /// Play the built-in preview of an instrument again and again until stopped, an edit to the instrument heard on the
+    /// next pass.
     pub fn play_instrument(
         &mut self,
         document: &Document,
@@ -600,48 +597,27 @@ fn pattern_copy(
     Ok(OneClip { copy, track, scale })
 }
 
-/// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
-/// through the instrument made ready to be tried: a drum pattern under no scale, any other under the preview's scale.
+/// A copy of the set that plays the built-in preview of an instrument, or its Preview words, through the instrument on a
+/// track of its own.
 fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, PlaybackError> {
-    let mut ready = document.setlist().clone();
-    ready.change_instrument(name, |held| {
-        held.prepare_to_try();
-        Ok(())
-    })?;
-    let document = &document.copy_with_set(ready);
-    let held = instrument(document, name).ok_or_else(|| PlaybackError::not_found(name))?;
-    let pattern = match held.preview() {
-        Some(preview) => preview.to_data(),
-        None => starting_preview(
-            preview_kind(document.setlist(), name).ok_or_else(|| PlaybackError::not_found(name))?,
-        ),
+    let not_found = || PlaybackError::not_found(name);
+    let held = instrument(document, name).ok_or_else(not_found)?;
+    let pattern = match held.spoken_preview() {
+        Some(spoken) => spoken.to_data(),
+        None => preview_pattern(preview_kind(document.setlist(), name).ok_or_else(not_found)?),
     };
     let setting = instrument_setting(&ListenInstrument::Held(name.to_string()));
-    let chromatic = TrialPattern::chromatic(&pattern, &setting);
-    let trial = TrialPattern { scale: held.preview_scale().or(chromatic.scale), ..chromatic };
-    one_clip_copy(document, &trial)
+    one_clip_copy(document, &pattern, &setting)
 }
 
-/// A pattern's data to play through an instrument, in a scale unless it is of drums.
-#[derive(Clone, Copy)]
-struct TrialPattern<'a> {
-    pattern: &'a Data,
-    instrument: &'a Instrument,
-    scale: Option<&'a NamedScale>,
-}
-
-impl<'a> TrialPattern<'a> {
-    /// A pattern in the hidden chromatic scale on C.
-    fn chromatic(pattern: &'a Data, instrument: &'a Instrument) -> TrialPattern<'a> {
-        TrialPattern { pattern, instrument, scale: preview_scale() }
-    }
-}
-
-/// A copy of the set whose current song holds one scene, a trial's pattern on a track made for it: the pattern added
-/// under a name of its own, a drum pattern under no scale and any other under a copy of the trial's scale; an edit heard
-/// at the pattern's next pass.
-fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneClip, PlaybackError> {
-    let TrialPattern { pattern, instrument, scale: preview_scale } = *trial;
+/// A copy of the set whose current song contains one scene, a pattern on a track made for it: the pattern added under a
+/// name of its own, a drum pattern under no scale and any other under the chromatic scale on C; an edit heard at the
+/// pattern's next pass.
+fn one_clip_copy(
+    document: &Document,
+    pattern: &Data,
+    instrument: &Instrument,
+) -> Result<OneClip, PlaybackError> {
     let setlist = document.setlist();
     let held = Pattern::from_data(pattern)?;
     let kind = held.get(&TRACK_TYPE);
@@ -652,12 +628,12 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
     let mut copy = setlist.clone();
     copy.add_item(SetSectionWords::PATTERNS, &pattern_name, Item::Pattern(held))?;
     let mut scale = None;
-    if let (false, Some(preview_scale)) = (kind.is_drum(), preview_scale) {
+    if let (false, Some(chromatic)) = (kind.is_drum(), preview_scale()) {
         let name = unique_name(
             names::MSG_PREVIEW_SCALE_NAME,
             &item_names(setlist, SetSectionWords::SCALES),
         );
-        copy.add_item(SetSectionWords::SCALES, &name, Item::Scale(preview_scale.clone()))?;
+        copy.add_item(SetSectionWords::SCALES, &name, Item::Scale(chromatic.clone()))?;
         scale = Some(name);
     }
     let track = preview_track_name(document);
@@ -758,7 +734,7 @@ fn sound_trial(
 ) -> Result<(OneClip, TrackOutput), PlaybackError> {
     let pattern = run_pattern(&sound_run(), TRIAL_STEP_SIZE);
     let setting = instrument_setting(&ListenInstrument::Held(instrument.to_string()));
-    let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
+    let one = one_clip_copy(document, &pattern, &setting)?;
     let route = instrument_route(&one.copy, instrument, one.track);
     Ok((one, TrackOutput { program: Some(sound - MIN_GM_SOUND), ..route }))
 }
@@ -849,10 +825,9 @@ mod tests {
     use llamatron_model::file::constants::file_format::ChordQualityWords;
     use llamatron_model::objects::choices::sound_engine::SoundEngine;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
-    use llamatron_model::objects::instrument::previews::{preview_key, PreviewKind};
     use llamatron_model::objects::instrument::sound::Sound;
     use llamatron_model::objects::instrument::{DEVICE, PREVIEW_WORDS, SOUND, SOUND_ENGINE};
-    use llamatron_model::objects::pattern::load_pattern_over;
+    use llamatron_model::objects::scale::NamedScale;
     use llamatron_model::objects::setlist::Item;
     use llamatron_strings::synths::MSG_PREVIEW_WORDS;
     use llamatron_synthesis::constants::spec;
@@ -893,42 +868,6 @@ mod tests {
             copy.song().scenes()[PREVIEW_SCENE].clip_slot(track).is_some(),
             "a pattern's preview"
         );
-    }
-
-    #[test]
-    fn a_pattern_loaded_over_a_preview_plays_in_its_own_scale() {
-        let (tune, c_major) = ("tune", "c_major");
-        let mut document = Document::new(read_set("pages/clip_of_two_patterns.yml"), None);
-        let track = track_named(document.song(), LEAD).expect("the lead");
-        let lead = InstrumentOwner { song: document.current_song_name(), track }.key();
-        document.change_set(|setlist| {
-            let made = setlist.change_instrument(&lead, |held| {
-                held.make_preview(PreviewKind::Melody);
-                Ok(())
-            });
-            made.expect("the instrument takes a preview");
-        });
-        let preview = preview_key(&lead);
-        let played_scale = |document: &Document| {
-            let OneClip { copy, scale, .. } = instrument_copy(document, &lead).expect("the copy");
-            let scale = scale.expect("a scale of notes");
-            copy.setlist().named_scale(&scale).cloned()
-        };
-        assert_eq!(played_scale(&document).as_ref(), preview_scale());
-        let loaded = document.change_whole_set(|scope, _| {
-            load_pattern_over(scope.setlist, &preview, tune, Some(c_major))
-        });
-        loaded.expect("the tune loads");
-        let setlist = document.setlist();
-        let major = setlist.named_scale(c_major).cloned();
-        assert_eq!(played_scale(&document), major);
-        let [key] = &scales_of_pattern(setlist, document.song(), &preview)[..] else {
-            panic!("the preview plays in one scale");
-        };
-        assert_eq!(setlist.named_scale(key).cloned(), major);
-        let reopened = Setlist::from_data(&setlist.to_data()).expect("the set reads back");
-        let reopened = Document::new(reopened, None);
-        assert_eq!(played_scale(&reopened), major);
     }
 
     fn listened(pattern: &str) -> PatternToHear {
@@ -1030,8 +969,7 @@ mod tests {
         let pattern = run_pattern(&scale_run(document.setlist(), scale), BEAT_STEP_SIZE);
         let setting = instrument_setting(&instrument);
         let OneClip { copy, track, .. } =
-            one_clip_copy(&document, &TrialPattern::chromatic(&pattern, &setting))
-                .expect("the scale's copy");
+            one_clip_copy(&document, &pattern, &setting).expect("the scale's copy");
         let route = pattern_route(&copy, &instrument, track);
         let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
             .expect("the copy renders");
@@ -1047,12 +985,8 @@ mod tests {
         assert!(!playback.preview().is_playing(), "Stop ends it");
     }
 
-    /// Every engine a track's instrument can sound through is heard alike (the user: every instrument type works with
-    /// preview patterns and Listen): Listen on a pattern the track plays, Listen on its Instrument side and its Preview
-    /// pattern each play through the instrument the song itself plays the track through, the pattern's every note sent
-    /// there; an engine that plays nothing in the song is left out.
     #[test]
-    fn every_engine_is_heard_through_its_instrument_by_listen_and_the_preview_pattern() {
+    fn every_engine_is_heard_through_its_instrument_by_listen_on_a_pattern_and_on_the_track() {
         let pattern = "shared tune";
         let mut walked = Vec::new();
         for engine in SoundEngine::ALL.iter().copied() {
@@ -1087,13 +1021,7 @@ mod tests {
             assert_eq!(notes as i128, steps, "{engine:?}: every note of the pattern");
             let side = instrument_copy(&document, &key).expect("the instrument's preview");
             let route = instrument_route(&side.copy, &key, side.track);
-            assert_eq!(heard(&route), heard(played), "{engine:?}: the Instrument side's Listen");
-            let preview = PatternToHear { pattern: preview_key(&key), opened_track: None };
-            assert_eq!(
-                preview.instrument(&document),
-                ListenInstrument::Held(key.clone()),
-                "{engine:?}: the Preview pattern's Listen"
-            );
+            assert_eq!(heard(&route), heard(played), "{engine:?}: the track's Listen");
             walked.push(engine);
         }
         assert!(walked.len() > 1, "the walk heard the engines that sound: {walked:?}");

@@ -12,10 +12,8 @@ use crate::addresses::scope::ReadScope;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::listened_instrument::instrument_key;
-use crate::objects::instrument::{previews, Instrument};
-use crate::objects::pattern::notes::{
-    scale_half_steps, scales_of_preview, DEGREE_LIMIT_WITHOUT_A_SCALE,
-};
+use crate::objects::instrument::Instrument;
+use crate::objects::pattern::notes::{scale_half_steps, DEGREE_LIMIT_WITHOUT_A_SCALE};
 use crate::objects::scene::Scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -92,12 +90,8 @@ impl<'a> PlayingClips<'a> {
         self.clips.iter().filter_map(PlacedClip::scale)
     }
 
-    /// The scales the pattern plays in, each once: its clips', or a song's where no clip plays it; an instrument's
-    /// preview its own.
+    /// The scales the pattern plays in, each once: its clips', or a song's where no clip plays it.
     pub fn unique_scales(&self, song: &Song) -> Vec<String> {
-        if let Some(instrument) = previews::preview_instrument(self.pattern) {
-            return scales_of_preview(self.setlist, instrument);
-        }
         let mut unique: Vec<String> = Vec::new();
         let unplayed = song.own(&song::SCALE).filter(|_| self.clips.is_empty());
         for scale in self.scales().chain(unplayed) {
@@ -164,9 +158,6 @@ impl<'a> PlayingClips<'a> {
     pub fn say_words(&self) -> bool {
         let says_words =
             |key: &str| self.setlist.instrument(key).is_some_and(Instrument::says_words);
-        if let Some(previewed) = previews::preview_instrument(self.pattern) {
-            return says_words(previewed);
-        }
         let of_track =
             |placed: &PlacedClip<'_>| instrument_key(self.setlist, placed.song_name, placed.track);
         self.clips.iter().filter_map(of_track).any(|key| says_words(&key))

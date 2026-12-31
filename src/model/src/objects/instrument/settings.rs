@@ -267,8 +267,8 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
     around.song.track_choices(|track| usable.contains(&track.id()))
 }
 
-/// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
-/// tabs: what each Engine that plays no built-in sound adds, and the Output's.
+/// An instrument's settings in the file's order, and its page's tabs: what each Engine that plays no built-in sound adds,
+/// and the Output's.
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let lead =
         limited_prompt(messages::MSG_KEYSWITCH_LEAD_PROMPT, MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD);

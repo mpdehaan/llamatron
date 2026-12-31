@@ -331,8 +331,6 @@ pub const ERR_INSTRUMENT_PLAYS_NOTHING: &str =
     "instrument ({name}) plays nothing: switch on its MIDI or its Synth";
 pub const ERR_BAD_LATENCY: &str =
     "latency must be a whole number of milliseconds from {lowest} to {highest}, got {value!r}";
-pub const ERR_PREVIEW_KEEPS_ITS_NAME: &str =
-    "a preview pattern goes by its instrument's name, and cannot be renamed or split";
 pub const ERR_MORPH_LENGTHS_DIFFER: &str = "a morph's patterns last {total} and {other}";
 pub const ERR_NO_SUCH_SCALE_TYPE: &str = "no scale type called {kind}";
 pub const ERR_NO_SUCH_CHORD_SYMBOL: &str = "no chord called {symbol}";

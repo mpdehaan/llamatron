@@ -62,9 +62,8 @@ use crate::file::constants::file_format::{
     PatternRowWords, PatternWords, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
 };
 use crate::objects::generators::constants::generators;
-use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::pattern::kit_hits::{HitPlace, KitHit, KitHits};
-use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name, value};
+use crate::objects::pattern::notes::value;
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
@@ -76,7 +75,6 @@ use crate::objects::pattern::whole_pattern::{
     change_pattern, choose_pattern, patterns_to_load_over, WholePattern,
 };
 use crate::objects::setlist::uses::counted;
-use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::values::grouping::Grouping;
 
@@ -895,16 +893,15 @@ fn apply_size(
 fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let setlist = scope.setlist();
     let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
-    let shown = shown_pattern_name(setlist, name);
     match request.answers.as_slice() {
         [] => {
             let title =
-                named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
+                named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, name.as_str().into())]);
             choose_pattern(&title, patterns_to_load_over(setlist, name)).map(Some)
         }
         [Answer::Name(other)] => {
             let has_notes = setlist.pattern(name).is_some_and(Pattern::has_note_steps);
-            let words = [(fill::NAME, shown.as_str().into()), (fill::OTHER, other.as_str().into())];
+            let words = [(fill::NAME, name.as_str().into()), (fill::OTHER, other.as_str().into())];
             let title = || named(messages::MSG_LOAD_OVER_QUESTION, &words);
             Ok(has_notes.then(|| Dialog::yes_no(title(), Vec::new())))
         }
@@ -912,7 +909,6 @@ fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Di
     }
 }
 
-/// The pattern chosen loaded over the pattern, a preview taking the scale the other plays in.
 fn apply_load_over(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -922,39 +918,12 @@ fn apply_load_over(
     else {
         return Ok(Outcome::default());
     };
-    let scale = scope.read_scope().and_then(|read| {
-        let is_drum = read.setlist().pattern(other).is_some_and(Pattern::is_drum);
-        let scales = scales_of_pattern(read.setlist(), read.song(), other);
-        scales.into_iter().next().filter(|_| !is_drum)
-    });
-    load_pattern_over(scope.setlist, &target.name, other, scale.as_deref())?;
-    Ok(Outcome::default())
-}
-
-/// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
-pub fn load_pattern_over(
-    setlist: &mut Setlist,
-    name: &str,
-    other: &str,
-    scale: Option<&str>,
-) -> Result<(), Refused> {
-    let Some(mut copy) = setlist.pattern(other).cloned() else {
-        let words = [(fill::NAME, other.into())];
+    let Some(copy) = scope.setlist.pattern(other).cloned() else {
+        let words = [(fill::NAME, other.as_str().into())];
         return Err(Refused::said(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &words)));
     };
-    if let Some(instrument) = preview_instrument(name) {
-        let scale = scale.and_then(|scale| setlist.named_scale(scale).cloned());
-        // A preview pattern is in no group.
-        copy.unset(&GROUP);
-        // A preview pattern is no setting the instrument refuses.
-        let _ = setlist.change_instrument(instrument, |held| {
-            held.set_preview(copy, scale);
-            Ok(())
-        });
-        return Ok(());
-    }
-    if let Some(pattern) = setlist.pattern_mut(name) {
+    if let Some(pattern) = scope.setlist.pattern_mut(&target.name) {
         *pattern = copy;
     }
-    Ok(())
+    Ok(Outcome::default())
 }

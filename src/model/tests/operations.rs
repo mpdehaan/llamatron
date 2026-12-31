@@ -6,7 +6,6 @@
 
 use std::sync::LazyLock;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::addresses::listed_item::ListedItem;
@@ -18,20 +17,15 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
 use llamatron_model::file::set_file::{SetFile, OPEN, QUIT, SAVE};
 use llamatron_model::objects::global::GlobalSettings;
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_GROUP, ADD_PATTERN, DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_NAME_RESERVED;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
-
-use crate::list_operations::add_track;
 
 pub(crate) const SONG: &str = "a song";
 /// The global settings every test's scope reads, as they start.
@@ -268,23 +262,4 @@ fn quit_and_open_with_nothing_unsaved_ask_nothing() {
     let asked = first_prompt(&set, &OPEN, unsaved_set()).expect("not refused");
     let is_question = asked.is_some_and(|dialog| dialog.input().is_none());
     assert!(is_question, "Open asks over unsaved changes");
-}
-
-/// Preview pattern on each kind of track: the instrument given a starting preview pattern of its track's kind, a drum's
-/// on a drum track and a kit's on a kit track, its page opened; opened again, the preview stays as it is.
-#[test]
-fn preview_pattern_makes_a_preview_of_the_tracks_kind_once_and_opens_it() {
-    let mut set = one_song_set().expect("a set of one song");
-    for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
-        let track = add_track(&mut set, kind).expect("a track added");
-        let key = InstrumentOwner { song: SONG, track }.key();
-        let target = || Target::Instrument(key.clone());
-        let outcome = apply(&mut set, &OPEN_PREVIEW, target(), Vec::new()).expect("not refused");
-        let preview = preview_key(&key);
-        assert_eq!(outcome.focus_after, Some(FocusAfter::Pattern(preview.clone())), "{kind:?}");
-        let made = set.pattern(&preview).cloned().expect("a preview pattern made");
-        assert_eq!(made.get(&TRACK_TYPE), kind, "of the track's kind");
-        apply(&mut set, &OPEN_PREVIEW, target(), Vec::new()).expect("opened again");
-        assert_eq!(set.pattern(&preview), Some(&made), "{kind:?}: opened again, it stays");
-    }
 }

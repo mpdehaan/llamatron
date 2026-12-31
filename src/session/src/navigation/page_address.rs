@@ -105,11 +105,13 @@ impl PageAddress {
         song.clip_scene(scene, track).map(|_| PageAddress::Clip { track, scene })
     }
 
-    /// Whether the page has something of its own to listen to, so that Play listens to it, as Listen does:
-    /// a clip's, a pattern's and a scale's.
     pub fn is_listened_to(&self) -> bool {
-        let is_scale = matches!(self, PageAddress::Item { mode: SidebarMode::Scales, .. });
-        matches!(self, PageAddress::Clip { .. }) || self.is_pattern() || is_scale
+        matches!(
+            self,
+            PageAddress::Clip { .. }
+                | PageAddress::Track { .. }
+                | PageAddress::Item { mode: SidebarMode::Patterns | SidebarMode::Scales, .. }
+        )
     }
 
     /// The setting whose own editor is on the page: the setting a field's ENTER opened, a groove's cells, or a draw's

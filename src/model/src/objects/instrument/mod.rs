@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument of a set: its settings, reached through their declarations (`instrument.get(&PAN)`,
-//! `instrument.set(&DEVICE, value)`), its preview pattern, and what its settings come to for whoever plays it, its pan,
+//! `instrument.set(&DEVICE, value)`), and what its settings come to for whoever plays it, its pan,
 //! its keyswitches and what it plays through.
 
 pub mod gm_sounds;
@@ -42,12 +42,12 @@ use llamatron_synthesis::synth::oscillators::{NotePlacer, Polyphony};
 use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
-use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
+use crate::file::constants::file_format::KEYSWITCH_SLOT_COUNT;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::gm_sound_name;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
-use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
+use crate::objects::instrument::previews::spoken_preview;
 use crate::objects::instrument::settings::{instrument_layout, DEVICE_CHANGES, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
     InstrumentContext, COMPONENT_STATE, CONTROLLER_STATE, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
@@ -58,7 +58,6 @@ use crate::objects::midi_devices::changes::DeviceChanges;
 use crate::objects::midi_devices::settings::NAME;
 use crate::objects::midi_devices::{MidiDevice, MidiDevices};
 use crate::objects::pattern::Pattern;
-use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::{drum_key, named_in};
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
@@ -79,13 +78,9 @@ fn kit_voice_place(key: i64, voice_count: usize) -> usize {
     }
 }
 
-/// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instrument {
     settings: Settings,
-    preview: Option<Pattern>,
-    /// The scale that the preview plays in, if it is not the hidden chromatic one.
-    preview_scale: Option<NamedScale>,
 }
 
 impl Instrument {
@@ -96,17 +91,7 @@ impl Instrument {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let written = |name: &str| data.get(name).filter(|value| !value.is_null());
-        let preview = match written(InstrumentWords::PREVIEW) {
-            Some(preview) => Some(Pattern::from_data(preview)?),
-            None => None,
-        };
-        let preview_scale = match written(InstrumentWords::PREVIEW_SCALE) {
-            Some(scale) => Some(NamedScale::from_data(scale)?),
-            None => None,
-        };
-        let settings = Instrument::settings_layout().settings_of(data);
-        let mut instrument = Instrument { settings, preview, preview_scale };
+        let mut instrument = Instrument::of(Instrument::settings_layout().settings_of(data));
         // The file's base64 text read once into one block each, which every copy of the set then shares (3957 A).
         for state in [&COMPONENT_STATE, &CONTROLLER_STATE] {
             let block = instrument.own(state);
@@ -201,69 +186,19 @@ impl Instrument {
         instrument
     }
 
-    pub fn preview(&self) -> Option<&Pattern> {
-        self.preview.as_ref()
-    }
-
-    /// The preview pattern, to change, or None until one is made.
-    pub(crate) fn preview_mut(&mut self) -> Option<&mut Pattern> {
-        self.preview.as_mut()
-    }
-
-    pub fn preview_scale(&self) -> Option<&NamedScale> {
-        self.preview_scale.as_ref()
-    }
-
-    /// Replace the preview pattern with another and the scale it plays in, or None for the hidden chromatic scale.
-    pub fn set_preview(&mut self, pattern: Pattern, scale: Option<NamedScale>) {
-        self.preview = Some(pattern);
-        self.preview_scale = scale;
-    }
-
-    /// Give the instrument its starting preview pattern, unless it has one.
-    pub fn make_preview(&mut self, kind: PreviewKind) {
-        if self.preview.is_none() {
-            let data = starting_preview(kind);
-            // A test holds that every starting preview reads.
-            self.preview = Pattern::from_data(&data).ok();
+    /// The pattern that says its Preview words, which Listen and a MIDI keyboard's keys play it with; none where its
+    /// sound says no Words.
+    pub fn spoken_preview(&self) -> Option<Pattern> {
+        if !self.says_words() {
+            return None;
         }
-    }
-
-    /// Makes a copy of an instrument ready to be tried, by a MIDI keyboard's keys or by Listen: where its sound says
-    /// Words, with a preview that says its Preview words.
-    pub fn prepare_to_try(&mut self) {
-        if self.says_words() {
-            self.preview = self.spoken_preview();
-            self.preview_scale = None;
-        }
-    }
-
-    /// The preview pattern the instrument is tried with, by a MIDI keyboard's keys or by Listen: where its sound says
-    /// Words, one that says its Preview words; else its own preview pattern, where it has one.
-    pub fn tried_preview(&self) -> Option<Cow<'_, Pattern>> {
-        match self.says_words() {
-            true => self.spoken_preview().map(Cow::Owned),
-            false => self.preview.as_ref().map(Cow::Borrowed),
-        }
-    }
-
-    /// A preview pattern that says the instrument's Preview words.
-    fn spoken_preview(&self) -> Option<Pattern> {
         let cue = Sound::of(self).speech_cue();
         // A test checks that the spoken preview reads.
         spoken_preview(&self.get(&PREVIEW_WORDS), cue).ok()
     }
 
-    /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
-        let mut pairs = Instrument::settings_layout().written(&self.settings);
-        if let Some(preview) = &self.preview {
-            pairs.push((Data::text(InstrumentWords::PREVIEW), preview.to_data()));
-        }
-        if let Some(scale) = &self.preview_scale {
-            pairs.push((Data::text(InstrumentWords::PREVIEW_SCALE), scale.to_data()));
-        }
-        Data::Map(pairs)
+        Data::Map(Instrument::settings_layout().written(&self.settings))
     }
 }
 
@@ -597,9 +532,8 @@ impl HasSettings for Instrument {
 }
 
 impl<'a> HasLayout<InstrumentContext<'a>> for Instrument {
-    /// An instrument set to the settings, with no preview pattern.
     fn of(settings: Settings) -> Instrument {
-        Instrument { settings, preview: None, preview_scale: None }
+        Instrument { settings }
     }
 
     fn layout() -> ObjectLayout<Instrument, InstrumentContext<'a>> {

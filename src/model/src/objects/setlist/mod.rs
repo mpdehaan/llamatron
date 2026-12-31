@@ -45,7 +45,6 @@ use crate::objects::groove::factory::is_factory_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::{SongId, TrackId};
 use crate::objects::instrument::owner::InstrumentOwner;
-use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::Instrument;
 use crate::objects::named_list::sort_named;
 use crate::objects::naming::is_taken;
@@ -251,21 +250,14 @@ impl Setlist {
         self.section(section)?.get(name)
     }
 
-    /// The pattern of a name, or an instrument's preview pattern by its key, to change.
     pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
-        if let Some(instrument) = crate::objects::instrument::previews::preview_instrument(name) {
-            let held = InstrumentOwner::of_key(instrument)?;
-            let track = self.song_mut(held.song)?.track_mut(held.track)?;
-            return track.instrument_mut().preview_mut();
-        }
         match self.item_mut(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
     }
 
-    /// The type of track a pattern plays on, by its name, or an instrument's preview pattern by its key; None where the
-    /// set holds no such pattern.
+    /// The type of track a pattern plays on; none where the set has no pattern of the name.
     pub fn pattern_type(&self, name: &str) -> Option<TrackType> {
         Some(self.pattern(name)?.get(&TRACK_TYPE))
     }
@@ -568,25 +560,14 @@ impl Setlist {
         }
     }
 
-    /// The pattern of a name, or an instrument's preview pattern by its key, None until one is made.
     pub fn pattern(&self, name: &str) -> Option<&Pattern> {
-        if let Some(instrument) = crate::objects::instrument::previews::preview_instrument(name) {
-            return self.instrument(instrument)?.preview();
-        }
         match self.item(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
     }
 
-    /// The scale of a name, or the hidden chromatic scale on C a tonal preview pattern plays under, by its key.
     pub fn named_scale(&self, name: &str) -> Option<&NamedScale> {
-        if name == crate::objects::instrument::previews::PREVIEW_SCALE_KEY {
-            return crate::objects::instrument::previews::preview_scale();
-        }
-        if let Some(instrument) = preview_scale_instrument(name) {
-            return self.instrument(instrument)?.preview_scale();
-        }
         match self.item(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,

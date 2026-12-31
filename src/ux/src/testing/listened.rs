@@ -132,12 +132,11 @@ impl UiDescriptionReader {
         };
         let session = self.window.session();
         let setlist = session.document.setlist();
-        let Some(mut tried) = setlist.instrument(&key).cloned() else {
+        let Some(instrument) = setlist.instrument(&key) else {
             return Vec::new();
         };
-        tried.prepare_to_try();
-        let lines = setlist.words_lines(&tried);
-        let pieces = Sound::of(&tried).speech_cue().pieces(&lines);
+        let lines = setlist.words_lines(instrument);
+        let pieces = Sound::of(instrument).speech_cue().pieces(&lines);
         let said = session.playback.keys().said_lines();
         said.iter().map(|said| pieces[usize::from(said.line)].to_string()).collect()
     }

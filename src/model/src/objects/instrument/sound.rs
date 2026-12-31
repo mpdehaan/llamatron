@@ -36,7 +36,6 @@ impl Sound {
         &self.synth
     }
 
-    /// What the instrument's starting preview pattern is for.
     pub fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
         if !instrument.is_built_in() {
             return PreviewKind::Melody;

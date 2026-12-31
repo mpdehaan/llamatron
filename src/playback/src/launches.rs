@@ -23,7 +23,6 @@ use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, scale_instrument, ListenInstrument,
 };
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
-use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::midi_devices::MidiDevice;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::STEP_SIZE;
@@ -609,18 +608,14 @@ impl Playback {
         named(messages::MSG_CLIP_ON_TRACK, &words)
     }
 
-    /// Listen to a pattern on its own, again and again, as every front end's Listen does: an instrument's preview pattern
-    /// through its instrument, any other through the instrument it is heard on, in place of the song where it plays;
-    /// answered with what to say.
+    /// Listen to a pattern on its own, again and again, through the instrument it is heard on, in place of the song where
+    /// it plays; answered with what to say.
     pub fn listen_to_pattern(
         &mut self,
         document: &Document,
         listened: &PatternToHear,
     ) -> Result<String, Refused> {
         let pattern = listened.pattern.as_str();
-        if let Some(instrument) = preview_instrument(pattern) {
-            return self.listen_to_instrument(document, instrument);
-        }
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
@@ -690,7 +685,7 @@ impl Playback {
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
-    /// Listen to an instrument, by its key, through its preview pattern, again and again, in place of the song where it
+    /// Listen to an instrument, by its key, through its built-in preview, again and again, in place of the song where it
     /// plays; answered with what to say.
     pub fn listen_to_instrument(
         &mut self,

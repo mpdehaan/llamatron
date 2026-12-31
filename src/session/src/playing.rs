@@ -138,12 +138,6 @@ impl SetSession {
         self.page_instrument().is_some_and(Instrument::says_words)
     }
 
-    /// Whether the page shown has something of its own that L listens to: a clip's, a pattern's, a scale's, or a track's
-    /// Instrument page with a sound of its own.
-    pub fn is_listened_to(&self) -> bool {
-        self.navigation.trail().on_glass().address.is_listened_to() || self.has_own_sound()
-    }
-
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
     /// Listen plays; Play and Loop while anything does.
     pub fn is_on(&self, request: PlaybackRequest) -> bool {
@@ -160,7 +154,7 @@ impl SetSession {
     /// Play what the page shows: on Arrange, the song from the scene the cursor is on, or the clip the cursor is on, once
     /// on its own, or the song from its first scene; on a scene's page, the song from that scene; on a page reached from
     /// a clip, that clip looped; on a pattern's or a scale's page of its own, the pattern looped or the scale once; on a
-    /// page reached from a track, the track's preview pattern; and on any other, the song from its first scene.
+    /// track's page, or one reached from it, what Listen plays there; and on any other, the song from its first scene.
     pub fn play(&mut self) -> Started {
         let visit = self.navigation.trail().on_glass();
         match (visit.address.clone(), visit.context.clone()) {
@@ -176,7 +170,7 @@ impl SetSession {
                 Some(self.playback.listen_to_scale(&self.document, &name))
             }
             (PageAddress::Track { track, .. }, _) | (_, PageContext::Track(track)) => {
-                self.listen_to_instrument_of(track)
+                self.listen_on_track(track)
             }
             _ => self.play_from_first_scene(),
         }
@@ -198,7 +192,8 @@ impl SetSession {
     /// Listen to what the page shows, as L does: with an instrument's sound picker open, the sound under its cursor
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
-    /// the way up; on a track's Instrument page, its instrument, or the one drum of it chosen; nothing on any other page.
+    /// the way up; on a track's page, the clip or the pattern that it was reached from, else its instrument; nothing on
+    /// any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
@@ -210,9 +205,7 @@ impl SetSession {
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
                 Some(self.playback.listen_to_scale(&self.document, &name))
             }
-            PageAddress::Track { track, half: TrackHalf::Instrument } => {
-                self.listen_to_instrument_of(track)
-            }
+            PageAddress::Track { track, .. } => self.listen_on_track(track),
             _ => None,
         }
     }
@@ -233,8 +226,20 @@ impl SetSession {
         Some(self.playback.listen_to_pattern(&self.document, &listened))
     }
 
-    /// Listen to the instrument that a track plays through: the drum of a kit whose tab is shown, once; else its preview
-    /// pattern, again and again. Nothing where the track has no instrument.
+    /// Listen to the clip or the pattern that the page shown was reached from, else to the instrument of a track.
+    fn listen_on_track(&mut self, track: TrackId) -> Started {
+        match self.navigation.trail().on_glass().context.clone() {
+            PageContext::Clip(clip) => self.listen_to_clip(clip),
+            PageContext::Row { mode: SidebarMode::Patterns, name: pattern } => {
+                let listened = PatternToHear { pattern, opened_track: Some(track) };
+                Some(self.playback.listen_to_pattern(&self.document, &listened))
+            }
+            _ => self.listen_to_instrument_of(track),
+        }
+    }
+
+    /// Listen to the instrument that a track plays through: the drum of a kit whose tab is shown, once; else its built-in
+    /// preview, again and again. Nothing where the track has no instrument.
     fn listen_to_instrument_of(&mut self, track: TrackId) -> Started {
         let document = &self.document;
         let instrument = instrument_key(document.setlist(), document.current_song_name(), track)?;

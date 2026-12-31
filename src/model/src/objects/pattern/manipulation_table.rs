@@ -21,7 +21,6 @@ use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
-use crate::objects::instrument::previews::is_preview;
 use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
 use crate::objects::pattern::notes::{covering_notes, pattern_chord_scale, value};
 use crate::objects::pattern::voice_leading::apply_voice_leading;
@@ -99,8 +98,6 @@ enum Need {
     StepBefore,
     /// Two steps or more.
     TwoSteps,
-    /// A pattern of the set's own, not an instrument's preview.
-    OwnPattern,
 }
 
 /// What a manipulation asks before it is made: nothing; a whole number between bounds, the box showing a first one
@@ -244,10 +241,7 @@ pub static MANIPULATIONS: [Manipulation; 37] = [
         )
     },
     Manipulation {
-        needs: &[
-            (Need::OwnPattern, errors::ERR_PREVIEW_KEEPS_ITS_NAME),
-            (Need::TwoSteps, errors::ERR_ONE_STEP),
-        ],
+        needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
         asks: Asks::Number {
             title: messages::MSG_SPLIT_PROMPT,
             range: |target| WholeRange { lowest: MIN_ROLL, highest: last_step(target) },
@@ -531,7 +525,6 @@ impl Need {
             Need::StepAfter => target.step < last_step(target) as usize,
             Need::StepBefore => target.step > 0,
             Need::TwoSteps => target.steps >= MIN_STEPS_TO_REORDER,
-            Need::OwnPattern => !is_preview(&target.name),
         }
     }
 }

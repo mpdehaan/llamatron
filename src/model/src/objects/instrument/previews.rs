@@ -1,23 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's preview pattern: a pattern of its own for designing
-//! its sound before any music exists, which the Instrument page's Preview pattern button opens and Listen plays.
-//!
-//! Each instrument holds its own preview, written inside it under `preview`, so that it is renamed, copied and deleted with
-//! the instrument, and it is never one of the set's patterns, so that no list of patterns, or picker shows one. The
-//! pattern editor reaches one by a key made from the instrument's name, which only the set's pattern lookups resolve, so
-//! that every edit, manipulation and undo works on it as on any pattern. A tonal instrument's preview plays under a
-//! hidden chromatic scale on C, reached by a key of its own, so that any note can be written without choosing a key; a
-//! drum instrument's under none.
+//! The built-in patterns that Listen plays an instrument with where no clip or pattern is there to play: one for each kind
+//! of sound, and one that says a speech instrument's Preview words. A melodic one plays in the chromatic scale on C.
 
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
@@ -26,9 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
-use crate::addresses::scope::EditScope;
-use crate::commands::operation::{Change, Operation, Request, Target};
-use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::operation::Operation;
 use crate::file::constants::file_format::{
     ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
 };
@@ -39,13 +28,6 @@ use crate::objects::scale::NamedScale;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
 
-/// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
-/// is ever taken for a preview.
-const PREVIEW_MARK: char = '\u{1}';
-/// What the key of an instrument's own preview scale starts with, which no name holds either.
-const PREVIEW_SCALE_MARK: char = '\u{2}';
-/// The key of the hidden chromatic scale on C a tonal preview plays under.
-pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
 const PREVIEW_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
 /// The octave a melody's preview plays in, middle C's, which a scale listened to starts from too.
@@ -78,32 +60,7 @@ const PREVIEW_CHORDS: [PreviewChord; 4] = [
     PreviewChord { degree: 1, octave: PREVIEW_OCTAVE, symbol: ChordSymbol::MAJOR },
 ];
 
-/// The key the pattern editor reaches an instrument's preview pattern by, in place of a pattern's name.
-pub fn preview_key(instrument: &str) -> String {
-    format!("{PREVIEW_MARK}{instrument}")
-}
-
-/// The instrument whose preview a key reaches, or None for a pattern's name.
-pub fn preview_instrument(key: &str) -> Option<&str> {
-    key.strip_prefix(PREVIEW_MARK).filter(|_| key != PREVIEW_SCALE_KEY)
-}
-
-/// The key that an instrument's own preview scale is reached by, in place of a scale's name.
-pub fn preview_scale_key(instrument: &str) -> String {
-    format!("{PREVIEW_SCALE_MARK}{instrument}")
-}
-
-/// The instrument whose own preview scale a key reaches, or None for a scale's name.
-pub fn preview_scale_instrument(key: &str) -> Option<&str> {
-    key.strip_prefix(PREVIEW_SCALE_MARK)
-}
-
-/// Whether a pattern's name is a preview's key rather than a pattern of the set's.
-pub fn is_preview(key: &str) -> bool {
-    preview_instrument(key).is_some()
-}
-
-/// The hidden chromatic scale on C a tonal preview plays under, read once; a test holds that it reads.
+/// The chromatic scale on C, read once; a test checks that it reads.
 pub fn preview_scale() -> Option<&'static NamedScale> {
     static SCALE: OnceLock<Option<NamedScale>> = OnceLock::new();
     let scale = SCALE.get_or_init(|| {
@@ -116,7 +73,6 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
     scale.as_ref()
 }
 
-/// What a new preview pattern is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewKind {
     Drum,
@@ -126,8 +82,7 @@ pub enum PreviewKind {
     Chords,
 }
 
-/// What an instrument's starting preview is for, by the instrument's key: a kit's beat on a kit track, a drum's on a
-/// drum track, else what its sound plays; none where the set holds no such instrument.
+/// By the instrument's key; none where the set has no such instrument.
 pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
     let instrument = setlist.instrument(key)?;
     let (song, track) = setlist.instrument_track(key)?;
@@ -138,38 +93,11 @@ pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
     })
 }
 
-/// The Instrument page's Preview pattern: the instrument's preview pattern opened in the pattern editor, given its
-/// starting one first where it has none, which is one undo step.
-pub static OPEN_PREVIEW: Operation =
-    Operation::immediate(ActionTitle::PREVIEW_PATTERN, Change::Edit(open_preview));
-
-/// The Instrument page's Preview words, on an instrument that says Words, in place of its preview pattern: what it says
-/// as it is tried, typed as a pattern's Words are.
 pub static ASK_PREVIEW_WORDS: Operation =
     Operation::asks_field(ActionTitle::PREVIEW_WORDS, PREVIEW_WORDS.id());
 
-/// The preview pattern of the instrument a request names, made where it has none, its page opened; nothing where the
-/// set holds no such instrument.
-fn open_preview(
-    scope: &mut EditScope<'_>,
-    request: &Request,
-    _: &mut MersenneTwister,
-) -> Result<Outcome, Refused> {
-    let Target::Instrument(key) = &request.target else { return Ok(Outcome::default()) };
-    let Some(kind) = preview_kind(scope.setlist, key) else { return Ok(Outcome::default()) };
-    let made = scope.setlist.change_instrument(key, |instrument| {
-        instrument.make_preview(kind);
-        Ok(())
-    });
-    made?;
-    Ok(Outcome::at(FocusAfter::Pattern(preview_key(key))))
-}
-
-/// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, a beat of a kit's kick,
-/// snare and closed hat, or a sixteenth-note run up
-/// and down C major on the chromatic scale, an octave lower for a bass, a quarter note of each chord, or a quarter-note
-/// C on each beat saying a line of a countdown.
-pub fn starting_preview(kind: PreviewKind) -> Data {
+/// The data of the pattern that a kind of sound is listened to with.
+pub fn preview_pattern(kind: PreviewKind) -> Data {
     match kind {
         PreviewKind::Drum => drum_preview(),
         PreviewKind::Kit => kit_preview(),
@@ -190,7 +118,7 @@ fn spoken_steps(lines: &[String], cue: SpeechCue) -> usize {
     steps.clamp(1, MAX_STEPS as usize)
 }
 
-/// A preview pattern that says some lines of Words on one pitch, the C of a melody's preview: a half note for each word,
+/// A pattern that says some lines of Words on one pitch, the C of a melody's preview: a half note for each word,
 /// so that a line is said at its own speed over the pattern, and under Note trigger a word on each note.
 pub(crate) fn spoken_preview(
     lines: &[String],
@@ -298,7 +226,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_starting_preview_has_sixteen_steps() {
+    fn every_built_in_preview_has_sixteen_steps() {
         for kind in [
             PreviewKind::Drum,
             PreviewKind::Kit,
@@ -306,10 +234,10 @@ mod tests {
             PreviewKind::Bass,
             PreviewKind::Chords,
         ] {
-            let preview = Pattern::from_data(&starting_preview(kind)).expect("it reads");
+            let preview = Pattern::from_data(&preview_pattern(kind)).expect("it reads");
             assert_eq!(preview.step_count(), PREVIEW_STEPS as i128, "{kind:?}");
         }
-        let chords = Pattern::from_data(&starting_preview(PreviewKind::Chords)).expect("it reads");
+        let chords = Pattern::from_data(&preview_pattern(PreviewKind::Chords)).expect("it reads");
         let sounding: Vec<usize> =
             (0..PREVIEW_STEPS).filter(|step| chords.has_sound(*step)).collect();
         let each_chord_starts_at = [0, 4, 8, 12];
@@ -321,7 +249,7 @@ mod tests {
         assert!(preview_scale().is_some());
         for kind in [PreviewKind::Drum, PreviewKind::Melody, PreviewKind::Bass, PreviewKind::Chords]
         {
-            assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
+            assert!(Pattern::from_data(&preview_pattern(kind)).is_ok());
         }
     }
 

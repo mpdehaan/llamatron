@@ -23,8 +23,8 @@ Play in the top bar plays what the page shows, and the page stays open:
 | Arrange | What `Space` plays there |
 | A scene | The song from that scene |
 | A clip, and the instrument, track, scene or pattern reached from it | The clip, over and over; on the scene's page, the song from the scene |
-| A track or an instrument opened from the track's header | The instrument's [preview pattern](INSTRUMENTS.md#preview-pattern), over and over |
-| A pattern opened from the sidebar | The pattern, over and over |
+| A track or an instrument opened from the track's header | The [instrument](INSTRUMENTS.md#listening), over and over |
+| A pattern opened from the sidebar, and the track or instrument reached from it | The pattern, over and over |
 | A scale | The scale, once on the way up |
 | Any other page | The song from the first scene |
 

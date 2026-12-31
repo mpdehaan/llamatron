@@ -102,10 +102,6 @@ impl UiWindow {
                 return self.put_sidebar_cursor(heading);
             }
             FocusAfter::Arrange => return self.show_arrange_of_song(),
-            FocusAfter::Pattern(name) => {
-                self.open_with_keys(PageAddress::pattern(&name));
-                return;
-            }
             FocusAfter::ClipPage { scene, track } => {
                 self.open_with_keys(PageAddress::Clip { track, scene });
                 return;

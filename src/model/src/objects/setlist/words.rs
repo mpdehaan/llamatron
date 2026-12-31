@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The lines a speech synth's sound holds: every pattern's Words in the set's order, then its instrument's own preview
-//! pattern's; and where among them, or among their words under Note trigger, each pattern's start, which a note's
-//! line or word counts from, and a key's stands.
+//! The lines that a speech synth's sound can say: every pattern's Words in the set's order, then its instrument's Preview
+//! words; and where each pattern's lines start among them, or its words under Note trigger.
 
 use std::ops::Range;
 
@@ -12,7 +11,6 @@ use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use super::{Item, Setlist};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::{Pattern, WORDS};
@@ -26,25 +24,17 @@ impl Setlist {
         })
     }
 
-    /// Every line an instrument's sound can be sent: each pattern's Words in the set's order, then those of the preview
-    /// pattern it is tried with (`Instrument::tried_preview`), its Preview words; none where its sound says none.
+    /// Every line an instrument's sound can be sent: each pattern's Words in the set's order, then its Preview words; none
+    /// where its sound says none.
     pub fn words_lines(&self, instrument: &Instrument) -> Vec<String> {
-        if !instrument.says_words() {
-            return Vec::new();
-        }
-        let mut lines: Vec<String> =
-            self.patterns_in_order().flat_map(|(_, pattern)| pattern.get(&WORDS)).collect();
-        if let Some(preview) = instrument.tried_preview() {
-            lines.extend(preview.get(&WORDS));
-        }
-        lines
+        let Some(preview) = instrument.spoken_preview() else { return Vec::new() };
+        let of_patterns = self.patterns_in_order().flat_map(|(_, pattern)| pattern.get(&WORDS));
+        of_patterns.chain(preview.get(&WORDS)).collect()
     }
 
-    /// Where a pattern's first piece stands among the pieces a cue makes of `words_lines`, by its name or a preview
-    /// pattern's key: the pieces of the patterns before it, or every pattern's for a preview, which comes after them all.
+    /// How many pieces a cue makes of the lines before those of a pattern among `words_lines`.
     pub fn first_words_line(&self, pattern: &str, cue: SpeechCue) -> usize {
-        let is_preview = preview_instrument(pattern).is_some();
-        self.count_pieces(cue, |name| is_preview || name != pattern)
+        self.count_pieces(cue, |name| name != pattern)
     }
 
     /// How many pieces a cue makes of the Words of the patterns before the first that is not counted.
@@ -58,13 +48,13 @@ impl Setlist {
         self.pattern(pattern).map_or(0, |found| pieces_of(found, cue))
     }
 
-    /// Where the pieces an instrument's own preview pattern says stand among the pieces its sound's cue makes of
-    /// `words_lines`; no place where the preview holds no Words, or the sound says none.
+    /// The places of the pieces of an instrument's Preview words among the pieces its sound's cue makes of
+    /// `words_lines`; empty where it has no Preview words, or its sound says none.
     pub fn preview_words_lines(&self, instrument: &Instrument) -> Range<usize> {
         let cue = Sound::of(instrument).speech_cue();
         let first = self.count_pieces(cue, |_| true);
-        let preview = instrument.tried_preview().filter(|_| instrument.says_words());
-        first..first + preview.map_or(0, |preview| pieces_of(&preview, cue))
+        let count = instrument.spoken_preview().map_or(0, |preview| pieces_of(&preview, cue));
+        first..first + count
     }
 }
 

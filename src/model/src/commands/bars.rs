@@ -113,9 +113,7 @@ pub static CANCEL_FIRST_BUTTONS: Bar = Bar::new(&[&[Command::No, Command::Yes]])
 pub static WRITE_FILE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewFolder], &[Command::No, Command::Yes]]);
 
-/// The buttons under a track's Instrument page: Preview pattern, or Preview words in its place, and Keyswitch map.
-pub static INSTRUMENT_BUTTONS: Bar =
-    Bar::new(&[&[Command::PreviewPattern, Command::PreviewWords, Command::KeyswitchMap]]);
+pub static INSTRUMENT_BUTTONS: Bar = Bar::new(&[&[Command::PreviewWords, Command::KeyswitchMap]]);
 
 /// The buttons at the foot of a plugin's settings on its track's Instrument page: Open, which opens the plugin's own
 /// window.

@@ -11,6 +11,7 @@ use llamatron_strings::text::window::{
 };
 use llamatron_strings::{fill, named};
 
+use super::context_bar::test_names::{CLIP, PATTERN, SCALE};
 use super::context_bar::{
     on_clip, on_clips_instrument, on_scene, on_sidebars_pattern, on_sidebars_scale, on_track,
 };
@@ -21,6 +22,7 @@ use crate::testing::{UiDescriptionReader, UiReaderOpening};
 
 /// The scene the song starts from.
 const FIRST_SCENE: usize = 0;
+const LISTEN_KEY: Key = Key::Character('l');
 
 /// Click a button of the top bar, which must stand there and act.
 fn click_top_bar(reader: &mut UiDescriptionReader, command: Command) {
@@ -45,6 +47,12 @@ fn playing_scenes(reader: &UiDescriptionReader) -> BTreeSet<usize> {
 fn on_tracks_instrument() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
+    reader
+}
+
+fn on_patterns_instrument() -> UiDescriptionReader {
+    let mut reader = on_sidebars_pattern();
+    reader.click_context(PageName::INSTRUMENT);
     reader
 }
 
@@ -77,25 +85,24 @@ fn space_on_the_mixers_page_starts_nothing_and_plays_hint_names_it_only_where_it
     assert_eq!(hint(&UiDescriptionReader::new()), Some(with_key), "on Arrange its key");
 }
 
-/// Play plays what the page shows, lit while it plays, the clock saying what under the time where that is not the song: a
-/// clip on its page and on its instrument's; the preview on a track's two pages opened from its header, on a pattern of
-/// the sidebar and on a scale; and the song on Arrange, a scene and a mixer. Stop stops each, Play dark and the clock at
-/// the length of the song again.
+/// Each page with the words under the clock's time while Play plays there, and the name that the status gives of what
+/// Play and L both play.
 #[test]
-fn play_plays_what_the_page_shows_and_the_clock_says_what() {
+fn play_and_listen_play_what_the_page_shows_and_the_clock_says_what() {
     let song = "";
-    let cases: Vec<(&str, UiReaderOpening, &str)> = vec![
-        ("Arrange", UiDescriptionReader::new, song),
-        ("a clip", on_clip, MSG_WINDOW_CLIP_PLAYS),
-        ("a clip's instrument", on_clips_instrument, MSG_WINDOW_CLIP_PLAYS),
-        ("a track", on_track, MSG_WINDOW_PREVIEW_PLAYS),
-        ("a track's instrument", on_tracks_instrument, MSG_WINDOW_PREVIEW_PLAYS),
-        ("a pattern of the sidebar", on_sidebars_pattern, MSG_WINDOW_PREVIEW_PLAYS),
-        ("a scale of the sidebar", on_sidebars_scale, MSG_WINDOW_PREVIEW_PLAYS),
-        ("a scene", on_scene, song),
-        ("a mixer", on_first_mixer, song),
+    let cases: Vec<(&str, UiReaderOpening, &str, Option<&str>)> = vec![
+        ("Arrange", UiDescriptionReader::new, song, None),
+        ("a clip", on_clip, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
+        ("a clip's instrument", on_clips_instrument, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
+        ("a track", on_track, MSG_WINDOW_PREVIEW_PLAYS, Some(TEST_TRACK)),
+        ("a track's instrument", on_tracks_instrument, MSG_WINDOW_PREVIEW_PLAYS, Some(TEST_TRACK)),
+        ("a pattern", on_sidebars_pattern, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
+        ("a pattern's instrument", on_patterns_instrument, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
+        ("a scale", on_sidebars_scale, MSG_WINDOW_PREVIEW_PLAYS, Some(SCALE)),
+        ("a scene", on_scene, song, None),
+        ("a mixer", on_first_mixer, song, None),
     ];
-    for (name, open, what) in cases {
+    for (name, open, what, listened) in cases {
         let mut reader = open();
         let shown = reader.window().page_address().clone();
         let song_length = reader.frame().clock;
@@ -103,9 +110,18 @@ fn play_plays_what_the_page_shows_and_the_clock_says_what() {
         assert_eq!(reader.frame().clock.what_text, what, "{name}");
         assert_eq!(play_state(&reader), Some(Availability::Active), "{name}: Play is lit");
         assert_eq!(*reader.window().page_address(), shown, "{name}: the page stays shown");
+        let is_said = |reader: &UiDescriptionReader, listened: &str| {
+            reader.status().is_some_and(|status| status.text.contains(listened))
+        };
+        assert!(listened.is_none_or(|listened| is_said(&reader, listened)), "{name}: Play");
         click_top_bar(&mut reader, Command::Stop);
         assert_eq!(reader.frame().clock, song_length, "{name}: Stop stops it");
         assert_eq!(play_state(&reader), Some(Availability::Enabled), "{name}: Play is dark");
+        if let Some(listened) = listened {
+            reader.press(LISTEN_KEY);
+            assert_eq!(reader.frame().clock.what_text, what, "{name}: L");
+            assert!(is_said(&reader, listened), "{name}: L");
+        }
     }
 }
 

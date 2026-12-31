@@ -33,7 +33,7 @@ impl<'k> InstrumentOwner<'k> {
     }
 }
 
-/// What a person sees an instrument called: its track's name, else the key as it is, such as a preview instrument's.
+/// What a person sees an instrument called: its track's name, else the key as it is.
 pub fn instrument_label(setlist: &Setlist, key: &str) -> String {
     let owner = InstrumentOwner::of_key(key);
     let track = owner.and_then(|owner| setlist.song(owner.song)?.track(owner.track));

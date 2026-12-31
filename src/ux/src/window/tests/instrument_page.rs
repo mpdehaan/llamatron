@@ -2,20 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the parts of a track's Instrument page show and do: a kit's drum's Name, typed and given back; the Mod Matrix's
-//! table; Reset part putting back the part under the cursor after asking; Preview pattern opening the instrument's own
-//! preview pattern, or Preview words asking those a Speech instrument is tried with.
+//! table; Reset part putting back the part under the cursor after asking; what Listen plays there; and the Preview words
+//! of a Speech instrument.
 
 use std::time::Duration;
 
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{
@@ -36,18 +34,15 @@ use crate::testing::constants::{
 use crate::testing::{headed_fields, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WORDS};
-use crate::window::tests::choose;
-use crate::window::tests::context_bar::on_clips_instrument;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
 pub(super) const RESET_PART_KEY: Key = Key::Character('r');
-/// The keys of Preview pattern, or Preview words in its place, and of Listen.
-const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
+const PREVIEW_WORDS_KEY: Key = Key::Character('p');
 const LISTEN_KEY: Key = Key::Character('l');
 const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
-/// The clock's steps while a kit is listened to, enough for a bar of its preview pattern, and how far apart they are.
+/// The clock's steps while a kit is listened to, enough for a bar of its beat, and how far apart they are.
 const HEARD_STEPS: usize = 30;
 const HEARD_STEP: Duration = Duration::from_millis(100);
 
@@ -81,10 +76,8 @@ fn drums_listened_to(reader: &mut UiDescriptionReader, clock: &TestClock) -> Vec
     struck.map(|event| event.number).collect()
 }
 
-/// L on a kit's drum plays that drum once, and again at the next press; on another tile it plays the preview pattern,
-/// again and again until it is pressed again.
 #[test]
-fn listen_on_a_drums_tile_plays_that_drum_once_and_elsewhere_the_preview_pattern() {
+fn listen_on_a_drums_tile_plays_that_drum_once_and_elsewhere_the_kits_beat_until_pressed_again() {
     let (clock, mut window) = (TestClock::default(), test_window());
     window.session.playback.use_test_clock(&clock);
     let mut reader = UiDescriptionReader::of(window);
@@ -289,67 +282,11 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
     );
 }
 
-/// The key of the preview pattern of the instrument a track's Instrument page shown plays through.
-fn shown_preview(reader: &UiDescriptionReader) -> String {
-    let instrument = reader.window().session.sounding_instrument();
-    preview_key(&instrument.expect("an Instrument page is shown"))
-}
-
-/// Whether the set holds a preview pattern by its key.
-fn has_preview(reader: &UiDescriptionReader, key: &str) -> bool {
-    reader.window().session.document.setlist().pattern(key).is_some()
-}
-
-/// Preview pattern, its button under a track's Instrument page, opens the pattern editor on the instrument's own preview
-/// pattern, given its starting one first, which is one undo step; there Listen plays it; ESC comes back to the
-/// Instrument page; P opens it again, changing nothing.
 #[test]
-fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
-    let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
-    let side = reader.window().page_address().clone();
-    let preview = shown_preview(&reader);
-    assert!(!has_preview(&reader, &preview), "the instrument starts with no preview pattern");
-
-    let buttons = reader.details().map(|page| page.buttons.clone()).unwrap_or_default();
-    let first = buttons.first().map(|button| button.action);
-    assert_eq!(first, Some(Command::PreviewPattern), "Preview pattern stands first under the page");
-    reader.send(choose(Command::PreviewPattern));
-    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&preview), "its page opens");
-    assert!(has_preview(&reader, &preview), "the starting preview pattern is made");
-    reader.press(LISTEN_KEY);
-    assert!(reader.window().is_playing(), "Listen plays the preview pattern");
-    reader.press(Key::Escape);
-    assert_eq!(*reader.window().page_address(), side, "ESC comes back to the Instrument page");
-
-    reader.press(PREVIEW_PATTERN_KEY);
-    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&preview), "P opens it");
-    reader.press(Key::Escape);
-    reader.press(UNDO_KEY);
-    assert!(!has_preview(&reader, &preview), "one undo takes away the preview pattern made");
-}
-
-/// Preview pattern is under an Instrument page opened from its track's header, and not under one opened from a clip,
-/// where Play plays the clip.
-#[test]
-fn preview_pattern_is_under_an_instrument_page_with_no_clip() {
-    let reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
-    assert!(reader.page_buttons().contains(&Command::PreviewPattern));
-    assert!(!on_clips_instrument().page_buttons().contains(&Command::PreviewPattern));
-}
-
-/// On a Speech instrument's page Preview words is where another instrument has Preview pattern, and opens a box with the
-/// words said now, in an area of several lines as a pattern's Words have.
-#[test]
-fn preview_words_stand_in_place_of_preview_pattern_on_a_speech_instrument() {
+fn preview_words_on_a_speech_instrument_opens_a_box_with_the_words_said_now() {
     let reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
-    let offers = |reader: &UiDescriptionReader| {
-        let bar = reader.page_buttons();
-        [Command::PreviewPattern, Command::PreviewWords].map(|command| bar.contains(&command))
-    };
-    assert_eq!(offers(&reader), [true, false], "another synth's");
+    assert!(!reader.page_buttons().contains(&Command::PreviewWords), "another synth has none");
     let mut reader = on_speech();
-    assert_eq!(offers(&reader), [false, true], "Speech's");
-
     reader.click_button(KeyRegion::PageButtons, Command::PreviewWords);
     assert_eq!(reader.subwindow_title(), Some(MSG_PREVIEW_WORDS_LABEL));
     assert_eq!(reader.box_text(), Some(MSG_PREVIEW_WORDS), "the words said now");
@@ -375,9 +312,9 @@ fn preview_words_typed_are_stored_as_one_undo_step_and_refused_where_speech_cann
     assert_eq!(preview_words(&mut reader).as_deref(), Some(""), "cleared");
 }
 
-/// The words the box P opens holds, OK leaving them as they are.
+/// The words in the box that P opens, OK leaving them as they are.
 fn preview_words(reader: &mut UiDescriptionReader) -> Option<String> {
-    reader.press(PREVIEW_PATTERN_KEY);
+    reader.press(PREVIEW_WORDS_KEY);
     let text = reader.box_text().map(str::to_string);
     reader.press(Key::Enter);
     text
@@ -401,18 +338,14 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     assert_eq!(reader.value(ENGINE_FIELD), MSG_OFF_ENGINE, "the Engine stays as it was");
 }
 
-/// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no
-/// Preview pattern and Keyswitch map, and K opens no Keyswitch Map (G-105a).
+/// Such a track has no sound of its own (G-105a).
 #[test]
-fn a_track_playing_another_tracks_instrument_offers_no_preview_or_keyswitch_map() {
-    let own_sound = [Command::PreviewPattern, Command::KeyswitchMap];
+fn a_track_playing_another_tracks_instrument_offers_no_keyswitch_map() {
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
-    let offered = reader.page_buttons();
-    assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");
+    assert!(reader.page_buttons().contains(&Command::KeyswitchMap));
     reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE);
-    let offered = reader.page_buttons();
-    assert!(own_sound.iter().all(|action| !offered.contains(action)), "{offered:?}");
+    assert!(!reader.page_buttons().contains(&Command::KeyswitchMap));
     reader.press(KEYSWITCH_MAP_KEY);
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }

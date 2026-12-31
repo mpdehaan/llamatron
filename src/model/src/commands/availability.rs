@@ -86,7 +86,6 @@ pub enum Fact {
     OnAddScene,
     OnTrack,
     OnInstrumentPage,
-    OpenedFromClip,
     HasOwnSound,
     SaysWords,
     PlaysMidi,

@@ -23,7 +23,7 @@ pub(super) mod test_names {
     pub(super) const PATTERN_TRACK: &str = "bass";
     pub(super) const PATTERN_INSTRUMENT: &str = "Basic";
     pub(super) const OTHER_PATTERN: &str = "drive";
-    pub(super) const SCALE: &str = "G Major";
+    pub(in crate::window::tests) const SCALE: &str = "G Major";
 }
 use test_names::{
     CLIP, INSTRUMENT, OTHER_PATTERN, PATTERN, PATTERN_INSTRUMENT, PATTERN_TRACK, SCALE,
@@ -49,7 +49,7 @@ struct UiLineCase {
 }
 
 /// The page of a row of the sidebar's list, opened from there by a click.
-fn open_row(reader: &mut UiDescriptionReader, mode: &str, row: &str) {
+pub(super) fn open_row(reader: &mut UiDescriptionReader, mode: &str, row: &str) {
     reader.show_mode(mode);
     reader.click(row, UiClickCount::Single);
 }

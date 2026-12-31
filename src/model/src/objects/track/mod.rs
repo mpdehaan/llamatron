@@ -107,8 +107,8 @@ impl Track {
         &self.instrument
     }
 
-    /// The track's own instrument, to change unchecked: the model's own reading and its preview pattern alone, since
-    /// every other change goes through the song's `change_instrument`.
+    /// The track's own instrument, to change unchecked as the model reads a set, since every other change goes through
+    /// the song's `change_instrument`.
     pub(crate) fn instrument_mut(&mut self) -> &mut Instrument {
         &mut self.instrument
     }
