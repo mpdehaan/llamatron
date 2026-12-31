@@ -18,37 +18,29 @@ use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
-    Accidental, ChordSymbol, DrawUse, GateModifier, PatternRowWords, DRAW_NOTE_ROWS,
+    Accidental, ChordSymbol, GateModifier, PatternRowWords,
 };
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
-use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
-use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
-use llamatron_model::pages::row_sections::RowSection;
 use llamatron_playback::realtime::test_clock::TestClock;
-use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::prompts::Reply;
-use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::PageName;
+use llamatron_strings::labels::{
+    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_AD_NOTE_PATTERN_ROW_LABEL, MSG_DRAWS_SECTION_NAME,
+    MSG_VELOCITY_PATTERN_ROW_LABEL, MSG_VELOCITY_SECTION_NAME,
+};
 use llamatron_strings::text::errors::ERR_NOTHING_TO_SPLIT;
 use llamatron_strings::text::marks::MSG_REGISTER_SUBTRACTS;
 
-use super::*;
-use crate::description::subwindow::UiSubwindowDescription;
-use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::constants::{BORROWED_SCALES, LISTEN_KEY, REDO_KEY, UNDO_KEY};
 use crate::testing::listened::UiSentNote;
 use crate::testing::roll::{glass_of, UiShownNote};
-use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
+use crate::testing::{box_areas, cell_dropdown, window_on, UiDescriptionReader};
 use crate::window::drum_roll_tests::{self, HIT_BEAT, VOICED_BEAT};
-use crate::window::input::{UiDragPhase, UiGlassRoom, UiModifiers, UiUserInput};
-use crate::window::kit_keys_tests::{kit, lane_values, to_lane};
-use crate::window::pattern_edits_tests::{down_into_drawing, press, set, type_and_answer};
-use crate::window::pattern_keys_tests::{cursor_row, in_box};
+use crate::window::input::{UiClickCount, UiGlassRoom, UiGridCell, UiPointerButton};
+use crate::window::kit_keys_tests::{kit, lane_values};
+use crate::window::pattern_edits_tests::type_and_answer;
+use crate::window::pattern_keys_tests::{on_box_button, on_velocity_row};
 use crate::window::roll_keys_tests::{cursor_cell, roll_of, roll_on_clock, roll_with, UiStepValue};
 use crate::window::tests::roll_and_sound::{drawn, heard, TALL_ROOM};
 
@@ -960,204 +952,114 @@ fn a_secondary_click_on_a_note_takes_it_away_as_bksp_does() {
     assert_eq!(notes(&reader), [], "the secondary click takes the note away");
 }
 
-/// The target of the page's drawing.
-fn drawing(window: &mut UiWindow) -> UiTargetId {
-    let _ = window.description();
-    let grid = window.live_page().and_then(|page| page.grid);
-    grid.and_then(|grid| grid.target).expect("the page's drawing")
-}
-
-/// Every character of the page's drawing, line by line.
-fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
-    let grid = window.live_page().and_then(|page| page.grid).expect("the page's drawing");
-    (0..)
-        .zip(&grid.drawing.lines)
-        .flat_map(|(line, text)| {
-            (0..text.chars().count() as u32).map(move |column| UiGridCell::new(line, column))
-        })
-        .collect()
-}
-
-/// A press of a button on a character of a target.
-fn pressed_by(
-    target: UiTargetId,
-    cell: UiGridCell,
-    button: UiPointerButton,
-    clicks: UiClickCount,
-) -> UiUserInput {
-    UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) })
-}
-
-/// The target and the character of a row's cell on a step, in the box open under the notes.
-fn step_cell(window: &mut UiWindow, row: &str, step: usize) -> (UiTargetId, UiGridCell) {
-    let target = drawing(window);
-    let shown = window.shown_pattern().expect("a pattern");
-    let page = shown.page(&window.session.document);
-    let is_wanted = |at: CellPlace| {
-        let section = page.open_box().filter(|_| at.is_in_box);
-        let found = section.and_then(|section| page.rows().box_line_at(section, at.cursor.row));
-        at.cursor.step == step
-            && found.is_some_and(|line| matches!(line, BoxLine::Steps(name) if name == row))
-    };
-    let is_drawn_at =
-        |cell: &UiGridCell| window.cell_under(&shown, None, *cell).is_some_and(&is_wanted);
-    (target, drawn_cells(window).into_iter().find(is_drawn_at).expect("a cell drawn"))
-}
-
-/// A press of the main button on a row's cell on a step, once or a second time, let go where pressed.
-fn click_step(window: &mut UiWindow, row: &str, step: usize, clicks: UiClickCount) {
-    let (target, cell) = step_cell(window, row, step);
-    window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
-    let (modifiers, phase) = (UiModifiers::default(), UiDragPhase::End);
-    let (fraction, over, cell) = (0.0, Some(target), Some(cell));
-    let let_go = UiDragStep { target, phase, fraction, over, modifiers, cell };
-    window.perform(UiUserInput::Drag(let_go));
-}
-
-/// The window on a melodic pattern's Roll, the box Velocity open under the notes, and the first step that plays a note.
-fn on_velocity_box() -> (UiWindow, String, usize) {
-    let (window, name) = in_box(RowSection::Velocity);
-    let document = &window.session.document;
-    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
-    let page = shown.page(document);
-    let step = (0..page.step_count()).find(|step| page.rows().is_note(*step));
-    (window, name, step.expect("the pattern plays a note"))
-}
-
-/// The value a step of a pattern has on a row.
-fn value_on(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<Data> {
-    let pattern = window.session.document.setlist().pattern(name)?;
-    value(pattern, row, step).cloned()
-}
-
-/// Whether a dialog asking a text in its box is open.
-fn is_box_open(window: &UiWindow) -> bool {
-    matches!(window.subwindow(), UiSubwindowDescription::Open { text_box: Some(_), .. })
-}
-
-/// The window with its cursor put by the keys on a row's cell of a step, as the click put another window's.
-fn by_keys_on(window: &UiWindow) -> UiWindow {
-    let mut by_keys = on_velocity_box().0;
-    by_keys.session.navigation.trail_mut().top_mut().pattern =
-        window.session.navigation.trail().top().pattern.clone();
-    by_keys
+/// What a cell of the box open under the notes shows.
+fn cell_text(reader: &UiDescriptionReader, row: &str, step: usize) -> Option<String> {
+    reader.pattern_grid().cell_text(row, step)
 }
 
 /// One click on a toggle away from the cursor flips it as Space does there, as one undo step, and moves the cursor
 /// onto it (3374 A).
 #[test]
 fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there() {
-    let (mut window, name, step) = on_velocity_box();
-    let accent = PatternRowWords::ACCENT;
-    assert!(value_on(&window, &name, accent, step).is_none_or(|on| !on.is_true()), "off to begin");
-    let steps = window.session.document.undo_step_count();
-    click_step(&mut window, accent, step, UiClickCount::Single);
-    assert_eq!(cursor_row(&window), (Some(accent), step), "the cursor moves there");
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
-    let mut by_keys = by_keys_on(&window);
-    press(&mut by_keys, &[SPACE_KEY]);
-    assert_eq!(set(&window), set(&by_keys), "the click flips the toggle as Space does");
-    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+    let accent = MSG_ACCENT_PATTERN_ROW_LABEL;
+    let (mut by_keys, step) = on_velocity_row(accent);
+    let mut reader = on_box_button(MSG_VELOCITY_SECTION_NAME);
+    let (before, off) = (reader.saved_set(), cell_text(&reader, accent, step));
+    by_keys.press(SPACE_KEY);
+    reader.click_step(accent, step, UiClickCount::Single);
+    assert_eq!(cursor_cell(&reader), (accent.to_string(), step), "the cursor moves there");
+    assert_ne!(cell_text(&reader, accent, step), off, "the accent is turned");
+    assert_eq!(reader.saved_set(), by_keys.saved_set(), "as Space does");
+    assert_undone(&mut reader, &before);
 }
 
 /// One click on a row of choices away from the cursor opens its choices in the dropdown under the cell, changing
 /// nothing, and moves the cursor onto it (3373 B); the choice clicked is written to the step.
 #[test]
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell() {
-    let mut window = on_draws_box();
-    let before = set(&window);
-    click_step(&mut window, DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
-    assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    assert_eq!(cursor_row(&window), (Some(DRAW_ROW), UNUSED_STEP), "the cursor moves there");
-    choose_shown(&mut window, MSG_REGISTER_SUBTRACTS);
-    let subtracts = Some(Data::whole(DrawUse::SUBTRACT));
-    assert_eq!(value_on(&window, TUNE, DRAW_ROW, UNUSED_STEP), subtracts);
-    assert!(window.session.prompt().is_none(), "the picker closes once chosen");
+    let mut reader = on_draws_box();
+    let before = reader.saved_set();
+    reader.click_step(DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
+    assert_eq!(reader.saved_set(), before, "nothing changes until a choice is made");
+    let cursor = (DRAW_ROW.to_string(), UNUSED_STEP);
+    assert_eq!(cursor_cell(&reader), cursor, "the cursor moves there");
+    assert!(cell_dropdown(reader.window()).is_some(), "the picker is under the cell");
+    reader.click_subwindow_row(MSG_REGISTER_SUBTRACTS);
+    let shown = cell_text(&reader, DRAW_ROW, UNUSED_STEP);
+    assert_eq!(shown.as_deref(), Some(MSG_REGISTER_SUBTRACTS));
+    assert!(!reader.is_subwindow_open(), "the picker closes once chosen");
 }
 
-/// The first draw's row of notes, and the steps of the set's tune, counted from 0, where the draw adds and where it is
-/// not used.
-const DRAW_ROW: &str = DRAW_NOTE_ROWS[0].1;
-const ADDS_STEP: usize = 0;
-const UNUSED_STEP: usize = 2;
+/// The first draw's row of notes, and the steps of the set's tune where the draw adds and where it is not used.
+const DRAW_ROW: &str = MSG_AD_NOTE_PATTERN_ROW_LABEL;
+const ADDS_STEP: usize = FIRST;
+const UNUSED_STEP: usize = THIRD;
 
-/// The window on a tune whose first draw adds, subtracts and is not used, its Roll shown with the box Draws open.
-fn on_draws_box() -> UiWindow {
+/// The page of a tune whose first draw adds, subtracts and is not used, the box Draws open under its notes.
+fn on_draws_box() -> UiDescriptionReader {
     let document = Document::new(read_set("pages/draw_uses.yml"), None);
-    let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(PageAddress::pattern(TUNE)), "the tune's page opens");
-    down_into_drawing(&mut window);
-    let visit = window.session.navigation.trail_mut().top_mut();
-    visit.cursor = Some(Focus::BoxButton(RowSection::Draws));
-    press(&mut window, &[SPACE_KEY]);
-    window
-}
-
-/// A choice of the dropdown open under a cell chosen by its words.
-fn choose_shown(window: &mut UiWindow, words: &str) {
-    let rows = cell_dropdown(window).expect("the picker is under the cell");
-    let place = rows.iter().position(|row| row.iter().any(|cell| cell == words));
-    let place = place.unwrap_or_else(|| panic!("{words} in {rows:?}"));
-    let (choices, _) = window.session.picker().expect("the picker is open");
-    let chosen = choices.keys[place].clone();
-    window.answer_prompt(Reply::Choice(chosen));
+    let mut reader = UiDescriptionReader::of(window_on(document));
+    reader.open_pattern(TUNE);
+    reader.click(MSG_DRAWS_SECTION_NAME, UiClickCount::Single);
+    reader
 }
 
 #[test]
 fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
-    let (mut window, name, step) = on_velocity_box();
-    let velocity = PatternRowWords::VELOCITY;
-    click_step(&mut window, velocity, step, UiClickCount::Single);
-    click_step(&mut window, velocity, step, UiClickCount::Double);
-    assert!(is_box_open(&window), "two clicks ask the velocity in a box");
+    let velocity = MSG_VELOCITY_PATTERN_ROW_LABEL;
+    let (mut reader, step) = on_velocity_row(velocity);
+    reader.click_step(velocity, step, UiClickCount::Single);
+    reader.click_step(velocity, step, UiClickCount::Double);
     let answered = 64;
-    type_and_answer(&mut window, &answered.to_string());
-    assert_eq!(value_on(&window, &name, velocity, step), Some(Data::whole(answered)));
+    type_and_answer(&mut reader, &answered.to_string());
+    assert_eq!(cell_text(&reader, velocity, step), Some(answered.to_string()));
 }
 
 /// Two clicks on a row of choices leave its picker open under the cell, the second click let be.
 #[test]
 fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
-    let mut window = on_draws_box();
-    let before = set(&window);
-    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Single);
-    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Double);
-    assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    assert!(cell_dropdown(&window).is_some(), "the picker is open under the cell");
+    let mut reader = on_draws_box();
+    let before = reader.saved_set();
+    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Single);
+    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Double);
+    assert_eq!(reader.saved_set(), before, "nothing changes until a choice is made");
+    assert!(cell_dropdown(reader.window()).is_some(), "the picker is open under the cell");
 }
 
 /// OK in the picker of a row that the step does not use, on the choice it opened on, leaves the set as it was, so that
 /// the next undo takes back the edit made before.
 #[test]
 fn ok_with_nothing_changed_in_a_rows_picker_leaves_the_last_edit_to_undo() {
-    let mut window = on_draws_box();
-    let before = set(&window);
-    click_step(&mut window, DRAW_ROW, ADDS_STEP, UiClickCount::Single);
-    choose_shown(&mut window, MSG_REGISTER_SUBTRACTS);
-    let edited = set(&window);
+    let mut reader = on_draws_box();
+    let before = reader.saved_set();
+    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_REGISTER_SUBTRACTS);
+    let edited = reader.saved_set();
     assert_ne!(edited, before, "the draw subtracts");
-    click_step(&mut window, DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
-    assert!(window.session.picker().is_some(), "the picker opens");
-    press(&mut window, &[Key::Down, Key::Up, Key::Enter]);
-    assert!(window.session.prompt().is_none(), "the picker is answered");
-    assert_eq!(set(&window), edited);
-    window.session.step_history(HistoryDirection::Undo);
-    assert_eq!(set(&window), before, "one undo takes back the choice made before");
+    reader.click_step(DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
+    let opened_on = reader.list_cursor().expect("the picker opens on the step's choice");
+    let below = reader.subwindow_rows().into_iter().skip_while(|row| *row != opened_on).nth(1);
+    reader.move_to_subwindow_row(&below.expect("a choice below it"));
+    reader.move_to_subwindow_row(&opened_on);
+    reader.press(Key::Enter);
+    assert!(!reader.is_subwindow_open(), "the picker is answered");
+    assert_eq!(reader.saved_set(), edited);
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.saved_set(), before, "one undo takes back the choice made before");
 }
 
 #[test]
 fn a_secondary_click_on_a_cell_clears_it_as_bksp_does() {
-    let (mut window, name, step) = on_velocity_box();
-    let velocity = PatternRowWords::VELOCITY;
-    click_step(&mut window, velocity, step, UiClickCount::Single);
-    press(&mut window, &[LONGER_KEY]);
-    assert!(value_on(&window, &name, velocity, step).is_some(), "a velocity to clear");
-    let mut by_key = by_keys_on(&window);
-    press(&mut by_key, &[LONGER_KEY, Key::Backspace]);
-    let (target, cell) = step_cell(&mut window, velocity, step);
-    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
-    assert_eq!(value_on(&window, &name, velocity, step), None, "the secondary click clears it");
-    assert_eq!(set(&window), set(&by_key), "as Bksp does");
+    let velocity = MSG_VELOCITY_PATTERN_ROW_LABEL;
+    let (mut reader, step) = on_velocity_row(velocity);
+    let mut by_key = on_velocity_row(velocity).0;
+    reader.press(LONGER_KEY);
+    let louder = reader.saved_set();
+    by_key.press(LONGER_KEY);
+    by_key.press(Key::Backspace);
+    reader.click_step_with_secondary(velocity, step);
+    assert_ne!(reader.saved_set(), louder, "the secondary click clears it");
+    assert_eq!(reader.saved_set(), by_key.saved_set(), "as Bksp does");
 }
 
 /// One click on a kit's Accent lane, the cursor on the drum above it, flips the hit's accent and moves the cursor onto
@@ -1170,7 +1072,7 @@ fn a_click_on_a_kits_accent_lane_away_from_the_cursor_flips_the_accent() {
     let step = cursor_cell(&reader).1;
     let mut by_key = kit();
     by_key.press(SPACE_KEY);
-    to_lane(&mut by_key, KitLane::Accent);
+    by_key.move_to_grid_row(accent);
     by_key.press(SPACE_KEY);
     for clicks in [UiClickCount::Single, UiClickCount::Double] {
         reader.click_step(accent, step, clicks);

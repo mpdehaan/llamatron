@@ -4,19 +4,19 @@
 //! A kit pattern's grid by keys, on a new set: a hit put, its velocity stepped and taken away, each one
 //! undo step; H plays the drum; and the lanes under the drums, which show the hits of one drum.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_drawing::drawn::Role;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
-use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::KeyRegion;
+use llamatron_strings::labels::{MSG_DEFAULT_VELOCITY_LABEL, MSG_SONG_SETTINGS_TAB};
+use llamatron_strings::text::window::ActionTitle;
 
 use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
 use super::roll_keys_tests::cursor_cell;
-use super::UiWindow;
 use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -24,8 +24,6 @@ use crate::window::input::UiClickCount;
 const HEAR_DRUM_KEY: Key = Key::Character('h');
 const LOUDER_KEY: Key = Key::Character(']');
 const QUIETER_KEY: Key = Key::Character('[');
-/// The most rows Down passes from the highest drum of a kit to the last of its lanes.
-const MOST_ROWS_DOWN: usize = 128;
 /// How far below the highest velocity a hit is that one step of `]` takes to it.
 const LESS_THAN_A_STEP: i64 = 2;
 /// Two velocities a song's Default velocity is set to, each quieter than the one before.
@@ -35,12 +33,17 @@ const QUIETEST: i64 = 32;
 /// The Kit of a blank pattern made by ENTER on the first cell of a new set's kit track, the cursor on the lowest drum.
 /// What plays is on a clock that stays where it is.
 pub(super) fn kit() -> UiDescriptionReader {
+    kit_on_clock(&TestClock::default())
+}
+
+/// The same Kit, what plays on a clock that the test moves on by hand.
+pub(super) fn kit_on_clock(clock: &TestClock) -> UiDescriptionReader {
     let document = fixtures::empty_set();
     let song = document.song();
     let tracks = song.shown_tracks();
     let kit = tracks.into_iter().find(|track| song.track_type(track.id()) == TrackType::Kit);
     let track = kit.expect("a new set has a kit track").name();
-    let mut reader = UiDescriptionReader::from_document_on_clock(document, &TestClock::default());
+    let mut reader = UiDescriptionReader::from_document_on_clock(document, clock);
     let scene = reader.scene_names()[0].clone();
     reader.click_cell(&track, &scene, UiClickCount::Single);
     for key in BLANK_PATTERN_KEYS {
@@ -48,17 +51,6 @@ pub(super) fn kit() -> UiDescriptionReader {
     }
     assert!(reader.is_cursor_in_drawing(), "the new pattern's Kit opens");
     reader
-}
-
-/// Down pressed until the cursor is in a lane under the drums.
-pub(super) fn to_lane(reader: &mut UiDescriptionReader, lane: KitLane) {
-    for _ in 0..MOST_ROWS_DOWN {
-        if cursor_cell(reader).0 == lane.label() {
-            return;
-        }
-        reader.press(Key::Down);
-    }
-    panic!("Down never reaches {lane:?}");
 }
 
 /// What each lane shows on a step.
@@ -104,13 +96,13 @@ fn h_plays_the_drum() {
     assert!(reader.is_heard());
 }
 
-/// Set the current song's Default velocity.
-pub(super) fn set_default_velocity(window: &mut UiWindow, velocity: i64) {
-    let song = window.session.document.current_song_name().to_string();
-    window.session.document.change_set(|set| {
-        let song = set.song_mut(&song).expect("the current song");
-        song.set(&DEFAULT_VELOCITY, Some(velocity)).expect("a velocity MIDI allows");
-    });
+/// The song's Default velocity typed on the page of its settings, which ESC then leaves for the page before it.
+pub(super) fn set_default_velocity(reader: &mut UiDescriptionReader, velocity: i64) {
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
+    reader.click(MSG_DEFAULT_VELOCITY_LABEL, UiClickCount::Single);
+    answer_velocity(reader, velocity);
+    reader.press(Key::Escape);
 }
 
 /// The velocity H plays at: a step with no hit at the song's Default velocity, and a hit at its own, which the song's
@@ -122,13 +114,10 @@ fn h_plays_a_hit_at_its_velocity_and_a_step_with_none_at_the_songs_default_veloc
         reader.press(HEAR_DRUM_KEY);
         reader.heard_velocity()
     };
-    let set_default = |reader: &mut UiDescriptionReader, velocity| {
-        reader.change_window(|window| set_default_velocity(window, velocity));
-    };
-    set_default(&mut reader, QUIETER);
+    set_default_velocity(&mut reader, QUIETER);
     assert_eq!(heard(&mut reader), QUIETER, "no hit plays at the song's");
     reader.press(Key::Space);
-    set_default(&mut reader, QUIETEST);
+    set_default_velocity(&mut reader, QUIETEST);
     assert_eq!(heard(&mut reader), QUIETER, "a hit plays at the velocity it was put at");
     reader.press(Key::Backspace);
     assert_eq!(heard(&mut reader), QUIETEST, "no hit plays at the song's as it is now");
@@ -140,7 +129,7 @@ fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
     let (mut reader, mut plain) = (kit(), kit());
     let cell = cursor_cell(&reader);
     plain.press(Key::Space);
-    to_lane(&mut reader, KitLane::Velocity);
+    reader.move_to_grid_row(KitLane::Velocity.label());
     assert_eq!(hits(&reader), [], "the step has no hit");
     reader.press(LOUDER_KEY);
     assert_eq!(hits(&reader), [cell]);
@@ -152,7 +141,7 @@ fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
 fn a_velocity_stepped_to_the_highest_and_back_is_the_one_the_hit_had() {
     let mut reader = kit();
     reader.press(Key::Space);
-    to_lane(&mut reader, KitLane::Velocity);
+    reader.move_to_grid_row(KitLane::Velocity.label());
     let (_, highest) = KitLane::Velocity.range();
     let first = highest - LESS_THAN_A_STEP;
     answer_velocity(&mut reader, first);
@@ -190,11 +179,12 @@ fn down_from_the_lowest_drum_reaches_the_lanes_and_up_comes_back() {
 fn the_lanes_show_the_drum_a_hit_was_last_put_on() {
     let mut reader = kit();
     let (lowest, step) = cursor_cell(&reader);
-    reader.press(Key::Up);
-    let put = cursor_cell(&reader).0;
-    assert_ne!(put, lowest, "the drum above the lowest one");
+    let drums = reader.pattern_grid().rows();
+    let above = drums.iter().rfind(|(drum, _)| *drum != lowest);
+    let put = above.expect("the drum above the lowest one").0.clone();
+    reader.arrow_to(Key::Up, (put.as_str(), step));
     reader.press(Key::Space);
-    to_lane(&mut reader, KitLane::Velocity);
+    reader.move_to_grid_row(KitLane::Velocity.label());
     assert_eq!(reader.pattern_grid().marked_row(), Some(put), "the mark is at the drum");
     let [velocity_before, accent_before, chance_before] = lane_values(&reader, step);
     assert!(velocity(&reader).is_some(), "the lanes reach the hit put");
@@ -212,7 +202,7 @@ fn the_lanes_show_the_drum_a_hit_was_last_put_on() {
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut reader = kit();
     reader.press(Key::Space);
-    to_lane(&mut reader, KitLane::Velocity);
+    reader.move_to_grid_row(KitLane::Velocity.label());
     let first = velocity(&reader).expect("a hit");
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_title(), Some(KitLane::Velocity.title()));
@@ -238,7 +228,7 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
 fn a_hit_shows_its_bar_and_its_velocity_and_space_on_a_lane_puts_one() {
     let quiet_kit = || {
         let mut reader = kit();
-        reader.change_window(|window| set_default_velocity(window, QUIETER));
+        set_default_velocity(&mut reader, QUIETER);
         reader
     };
     let mut reader = quiet_kit();
@@ -247,11 +237,11 @@ fn a_hit_shows_its_bar_and_its_velocity_and_space_on_a_lane_puts_one() {
     assert_eq!(hits(&reader), [(drum.clone(), step)], "the hit's bar under the cursor");
     assert_eq!(velocity(&reader), Some(QUIETER));
     let plain = lane_values(&reader, step);
-    reader.press(Key::Right);
+    reader.arrow_to(Key::Right, (drum.as_str(), step + 1));
     assert_eq!(hits(&reader), [(drum.clone(), step)], "the hit's bar off the cursor");
     for lane in LANES {
         let mut reader = quiet_kit();
-        to_lane(&mut reader, lane);
+        reader.move_to_grid_row(lane.label());
         reader.press(Key::Space);
         assert_eq!(hits(&reader), [(drum.clone(), step)], "Space on {lane:?} puts a hit");
         for (shown, value) in LANES.into_iter().zip(lane_values(&reader, step)) {

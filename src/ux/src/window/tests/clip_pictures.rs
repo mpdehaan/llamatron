@@ -244,15 +244,19 @@ fn a_note_changed_in_a_pattern_changes_its_clips_picture_and_no_other_is_brought
 fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
     let mut reader = UiDescriptionReader::new();
     assert!(!reader.brought_pictures().is_empty(), "the first description brings the pictures");
-    for arrow in [Key::Down, Key::Right, Key::Left, Key::Up] {
-        reader.press(arrow);
+    reader.click_track(TEST_TRACK, UiClickCount::Single);
+    let first_scene = reader.scene_names()[0].clone();
+    let (clip, header) =
+        (reader.cell(TEST_TRACK, &first_scene), reader.track_header(TEST_TRACK));
+    for (arrow, place) in [(Key::Down, clip), (Key::Up, header)] {
+        reader.arrow_to(arrow, place);
         assert!(reader.brought_pictures().is_empty(), "{arrow:?} brings none");
     }
     reader.click(TEST_TRACK, UiClickCount::Double);
     reader.move_to(MSG_ACCENT_LABEL);
-    let steps = reader.window().session.document.undo_step_count();
+    let before = reader.value(MSG_ACCENT_LABEL).to_string();
     reader.press(STEP_UP);
-    assert!(reader.window().session.document.undo_step_count() > steps, "the setting changes");
+    assert_ne!(reader.value(MSG_ACCENT_LABEL), before, "the setting changes");
     reader.press(Key::Escape);
     assert!(!reader.track_names().is_empty(), "Arrange shows again");
     assert!(reader.brought_pictures().is_empty(), "a setting changed brings none");

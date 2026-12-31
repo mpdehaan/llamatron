@@ -55,7 +55,10 @@ impl<'a> UiPatternGridShown<'a> {
 
     /// The rows on screen of the box under the grid, each by its name and its line.
     pub fn box_rows(&self) -> Vec<(String, u32)> {
-        self.named_lines(self.row_lines().end..self.drawing.lines.len() as u32)
+        let has_cells = |line: u32| self.drawing.centered.iter().any(|cell| cell.line == line);
+        let mut rows = self.named_lines(self.row_lines().end..self.drawing.lines.len() as u32);
+        rows.retain(|(_, line)| has_cells(*line));
+        rows
     }
 
     /// The names of the rows of the grid and of the box.
@@ -125,6 +128,19 @@ impl<'a> UiPatternGridShown<'a> {
     pub fn step_middle(&self, step: usize) -> Option<u32> {
         let (_, column) = self.steps().into_iter().find(|(number, _)| *number == step)?;
         Some(number_middle(step, column))
+    }
+
+    /// The step on screen that a dot across is in, such as the play head's.
+    pub fn step_at(&self, across: f64) -> Option<usize> {
+        let step_width = self.step_dots() / DOTS_ACROSS;
+        let is_in = |(step, column): &(usize, usize)| {
+            let beside = step_width as usize - EDGE_WIDTH - step.to_string().len();
+            // The time of a step starts at the line on the left of its cell.
+            let left = (*column - beside / 2 - EDGE_WIDTH) as u32;
+            let dots = f64::from(left * DOTS_ACROSS)..f64::from((left + step_width) * DOTS_ACROSS);
+            dots.contains(&across)
+        };
+        self.steps().into_iter().find(is_in).map(|(step, _)| step)
     }
 
     /// The character in the middle of a step's cell on a row of the grid or of the box under it; none where either is off

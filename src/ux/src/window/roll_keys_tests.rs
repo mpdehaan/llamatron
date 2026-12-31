@@ -272,6 +272,11 @@ fn the_rolls_rows_scroll_with_the_cursor_staying_until_a_key_moves_it() {
 fn the_roll_scrolls_only_as_its_cursor_leaves_the_view_and_then_by_a_pitch() {
     let mut reader = roll_of(&[]);
     let (before, step) = (rows_shown(&reader), cursor_cell(&reader).1);
+    let mut taller = roll_of(&[]);
+    taller.resize_glass(TALL_ROOM);
+    let rows = rows_shown(&taller);
+    let under = rows.iter().skip_while(|row| before.last() != Some(row)).nth(1);
+    let under = under.expect("a taller glass shows the row under the view");
     let below = before.iter().skip_while(|row| *row != DEFAULT_ROOT).skip(1);
     let below: Vec<&String> = below.collect();
     assert!(!below.is_empty(), "the cursor starts inside the view, not at its foot");
@@ -279,8 +284,8 @@ fn the_roll_scrolls_only_as_its_cursor_leaves_the_view_and_then_by_a_pitch() {
         reader.arrow_to(Key::Down, (row.as_str(), step));
         assert_eq!(rows_shown(&reader), before, "Down to {row} leaves the roll where it was");
     }
-    reader.press(Key::Down);
+    reader.arrow_to(Key::Down, (under.as_str(), step));
     let after = rows_shown(&reader);
     assert_eq!(after[..after.len() - 1], before[1..], "Down from the foot moves it by one pitch");
-    assert_eq!(after.last(), Some(&cursor_cell(&reader).0), "the cursor is on the last row");
+    assert_eq!(after.last(), Some(under), "the cursor is on the last row");
 }

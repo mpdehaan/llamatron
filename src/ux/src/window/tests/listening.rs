@@ -28,7 +28,6 @@ use llamatron_session::input::key::Key;
 use super::*;
 use crate::testing::click_sidebar_row;
 use crate::testing::constants::KEYSWITCH_NAME;
-use crate::window::pattern_edits_tests::down_into_drawing;
 
 /// The keys these tests press, each by what it does here.
 const PUT_NOTE_KEY: Key = Key::Space;
@@ -76,6 +75,19 @@ pub(super) fn play_through_device(
 ) -> Result<(), ValueError> {
     instrument.set(&SOUND_ENGINE, Some(SoundEngine::Midi))?;
     instrument.set(&DEVICE, Some(device.to_string()))
+}
+
+/// The most fields that a walk down from the tab passes before the pattern's drawing.
+const MOST_FIELDS_DOWN: usize = 8;
+
+/// The cursor moved by Down into the pattern's drawing.
+fn down_into_drawing(window: &mut UiWindow) {
+    for _ in 0..MOST_FIELDS_DOWN {
+        if window.session.navigation.trail().top().cursor == Some(Focus::GridCell) {
+            return;
+        }
+        window.perform(key(Key::Down));
+    }
 }
 
 impl UiPlayedPattern {

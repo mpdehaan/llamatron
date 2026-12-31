@@ -72,10 +72,7 @@ fn a_drum_voice_rolls_rows_are_every_half_step_named_by_letter_with_no_degree() 
 fn space_on_a_drum_voice_roll_puts_the_rows_note_one_step_long_where_the_hit_rings_out() {
     for (name, last) in [(HIT_BEAT, EMPTY_STEP), (VOICED_BEAT, EMPTY_STEP + 1)] {
         let mut reader = roll(name);
-        reader.press(Key::Down);
-        while cursor_cell(&reader).1 < EMPTY_STEP {
-            reader.press(Key::Right);
-        }
+        reader.move_to_cell((UNDER_LOWEST, EMPTY_STEP));
         reader.press(Key::Space);
         let put = (UNDER_LOWEST.to_string(), EMPTY_STEP, last);
         let notes = reader.pattern_grid().notes(Role::Note);
@@ -124,8 +121,6 @@ const LOWEST_NOTE: &str = "C1";
 /// The note under it, and the note over the octave's highest.
 const UNDER_LOWEST: &str = "B0";
 const OVER_HIGHEST: &str = "C2";
-/// The steps of each beat.
-const STEPS_OF_A_BEAT: usize = 8;
 /// The label of a pattern's field for how long an entered note is.
 const ENTRY_SIZE: &str = "Entry size";
 /// The tab of a pattern's settings.
@@ -159,9 +154,7 @@ fn a_drum_voice_roll_opens_with_c1_its_lowest_row_and_scrolls_on_from_there() {
 fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
     let mut reader = roll(HIT_BEAT);
     reader.resize_glass(TALL_ROOM);
-    for _ in 0..HALF_STEPS_PER_OCTAVE {
-        reader.press(Key::Up);
-    }
+    reader.move_to_grid_row(OVER_HIGHEST);
     let shaded_boxes = |reader: &UiDescriptionReader| {
         let drawing = reader.drawing();
         drawing.map(|drawing| box_areas(drawing, Role::OutsideRow)).unwrap_or_default()
@@ -195,22 +188,16 @@ fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
 /// how long the whole note is, and that a step inside a note is empty.
 #[test]
 fn the_line_under_a_drum_voice_roll_says_a_notes_length_only_where_its_drum_plays_it() {
-    for (name, line) in [
-        (HIT_BEAT, "Step 1: C1"),
-        (HIT_BEAT, "Step 6: empty"),
-        (VOICED_BEAT, "Step 1: C1, length 1/8"),
-        (VOICED_BEAT, "Step 2: empty"),
+    let (first, inside_the_note, after_the_note) = (1, 2, 6);
+    for (name, step, line) in [
+        (HIT_BEAT, first, "Step 1: C1"),
+        (HIT_BEAT, after_the_note, "Step 6: empty"),
+        (VOICED_BEAT, first, "Step 1: C1, length 1/8"),
+        (VOICED_BEAT, inside_the_note, "Step 2: empty"),
     ] {
         let mut reader = roll(name);
-        let is_said = |reader: &UiDescriptionReader| {
-            reader.details_text().lines().any(|shown| shown.trim() == line)
-        };
-        for _ in 0..STEPS_OF_A_BEAT {
-            if is_said(&reader) {
-                break;
-            }
-            reader.press(Key::Right);
-        }
-        assert!(is_said(&reader), "{name}: {line} in {}", reader.details_text());
+        reader.move_to_step(step);
+        let shown = reader.details_text();
+        assert!(shown.lines().any(|shown| shown.trim() == line), "{name}: {line} in {shown}");
     }
 }

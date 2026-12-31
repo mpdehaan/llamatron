@@ -6,22 +6,20 @@
 
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
-use crate::window::UiWindow;
+use crate::window::pattern_edits_tests::{melodic_pattern, on_pattern};
+use crate::window::roll_keys_tests::cursor_cell;
 
 /// A clip of the tests' set, by its track and scene.
 const CLIP_TRACK: &str = TEST_TRACK;
 const CLIP_SCENE: &str = TEST_SCENE;
-/// The presses along a drawing's steps.
-const ALONG_STEPS: [Key; 2] = [Key::Right, Key::Right];
-/// A pattern's first step.
-const FIRST_STEP: usize = 0;
+/// A pattern's first step, and one after it.
+const FIRST_STEP: usize = 1;
+const LATER_STEP: usize = 4;
 
 /// On Arrange, Home from a clip puts the cursor on the corner, and the legend does not show Home.
 #[test]
@@ -30,27 +28,17 @@ fn home_on_arrange_puts_the_cursor_on_the_corner() {
     reader.click_cell(CLIP_TRACK, CLIP_SCENE, UiClickCount::Single);
     assert_eq!(reader.cursor(), Some(reader.cell(CLIP_TRACK, CLIP_SCENE)), "on the clip");
     reader.press(Key::Home);
-    assert_eq!(reader.cursor(), Some(Focus::Corner));
+    assert_eq!(reader.cursor(), Some(reader.corner()));
     assert!(!reader.is_shown(ActionTitle::HOME), "the legend leaves Home to the keys list");
-}
-
-/// Where a pattern's step is under the cursor.
-fn cursor_step(window: &UiWindow) -> Option<usize> {
-    let shown = window.shown_pattern()?;
-    Some(shown.page(&window.session.document).note_place().step)
 }
 
 /// In a pattern's piano roll, Home from a later step puts the cursor on the first step, still in the roll.
 #[test]
 fn home_in_the_piano_roll_puts_the_cursor_on_the_first_step() {
-    let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window);
-    let mut reader = UiDescriptionReader::of(window);
-    for key in ALONG_STEPS {
-        reader.press(key);
-    }
-    assert_ne!(cursor_step(reader.window()), Some(FIRST_STEP), "the cursor is further on");
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
+    reader.move_to_step(LATER_STEP);
+    let (row, _) = cursor_cell(&reader);
     reader.press(Key::Home);
-    assert_eq!(cursor_step(reader.window()), Some(FIRST_STEP));
-    assert_eq!(reader.cursor(), Some(Focus::GridCell), "the cursor stays in the roll");
+    assert_eq!(cursor_cell(&reader), (row, FIRST_STEP));
+    assert!(reader.is_cursor_in_drawing(), "the cursor stays in the roll");
 }

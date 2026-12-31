@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Clicks and drags in a pattern's drawing, each cell found by its row's name and its step.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 
 use super::finding::expect_shown;
@@ -13,6 +14,9 @@ use crate::window::input::{
     UiPointerPress, UiRowsScroll, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
+
+/// The most strokes of an arrow that a move to a cell takes, more than the MIDI notes.
+const MOST_STROKES: usize = 150;
 
 /// A cell of a pattern's drawing: its row's name, and its step, counted from 1.
 pub type UiNamedCell<'a> = (&'a str, usize);
@@ -31,10 +35,98 @@ impl UiDescriptionReader {
         expect_shown(shown, "grid of a pattern", "", || self.tab_titles())
     }
 
+    /// The words of the button under the notes whose box is open.
+    pub fn open_box(&self) -> Option<&str> {
+        let open = self.details()?.box_buttons.iter().find(|button| button.is_open);
+        open.map(|button| button.label.as_str())
+    }
+
     #[track_caller]
     pub fn step_cell(&self, (row, step): UiNamedCell<'_>) -> UiGridCell {
         let grid = self.pattern_grid();
         expect_shown(grid.cell(row, step), "cell of the drawing", row, || grid.cell_names())
+    }
+
+    /// Press Down until the cursor is in the page's drawing.
+    #[track_caller]
+    pub fn move_into_drawing(&mut self) {
+        for _ in 0..MOST_STROKES {
+            if self.is_cursor_in_drawing() {
+                return;
+            }
+            self.press(Key::Down);
+        }
+        assert!(self.is_cursor_in_drawing(), "Down goes into the drawing");
+    }
+
+    /// Press Up until the cursor leaves the page's drawing by its top.
+    #[track_caller]
+    pub fn move_over_drawing(&mut self) {
+        for _ in 0..MOST_STROKES {
+            if !self.is_cursor_in_drawing() {
+                return;
+            }
+            self.press(Key::Up);
+        }
+        assert!(!self.is_cursor_in_drawing(), "Up leaves the drawing");
+    }
+
+    #[track_caller]
+    pub fn move_to_cell(&mut self, (row, step): UiNamedCell<'_>) {
+        self.move_to_step(step);
+        self.move_to_grid_row(row);
+    }
+
+    /// Move the cursor by the arrows along its row to a step, counted from 1.
+    #[track_caller]
+    pub fn move_to_step(&mut self, step: usize) {
+        for _ in 0..MOST_STROKES {
+            match self.pattern_grid().cursor() {
+                Some((_, at)) if at < step => self.press(Key::Right),
+                Some((_, at)) if at > step => self.press(Key::Left),
+                _ => break,
+            };
+        }
+        let at = self.pattern_grid().cursor().filter(|(_, at)| *at == step);
+        expect_shown(at, "step the arrows reach", &step.to_string(), || {
+            self.pattern_grid().steps().iter().map(|(step, _)| step.to_string()).collect()
+        });
+    }
+
+    /// Move the cursor by the arrows to a row of the drawing or of the box under it, on the step it is on, from the drawing
+    /// or from a button under it.
+    #[track_caller]
+    pub fn move_to_grid_row(&mut self, row: &str) {
+        if !self.is_cursor_in_drawing() {
+            self.press(Key::Up);
+        }
+        let is_above = {
+            let grid = self.pattern_grid();
+            let names = grid.cell_names();
+            let place = |row: &str| names.iter().position(|name| name == row);
+            let on = grid.cursor().and_then(|(on, _)| place(&on));
+            place(row).is_some_and(|at| on.is_some_and(|on| at < on))
+        };
+        let keys = if is_above { [Key::Up, Key::Down] } else { [Key::Down, Key::Up] };
+        let has_moved = keys.into_iter().any(|key| self.move_along_rows(row, key));
+        expect_shown(has_moved.then_some(()), "row the arrows reach", row, || {
+            self.pattern_grid().cell_names()
+        });
+    }
+
+    /// Press an arrow until the cursor is on a row or leaves the drawing; whether it got there.
+    fn move_along_rows(&mut self, row: &str, key: Key) -> bool {
+        if !self.is_cursor_in_drawing() {
+            self.press(key);
+        }
+        for _ in 0..MOST_STROKES {
+            match self.pattern_grid().cursor() {
+                Some((on, _)) if on == row => return true,
+                Some(_) if self.is_cursor_in_drawing() => self.press(key),
+                _ => return false,
+            };
+        }
+        false
     }
 
     /// The right edge of the note whose last step a cell is.

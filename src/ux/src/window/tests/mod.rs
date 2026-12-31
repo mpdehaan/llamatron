@@ -29,7 +29,7 @@ mod export_progress;
 mod exporting;
 pub(super) mod fluidsynth_full;
 mod fracture;
-mod global_window;
+pub(super) mod global_window;
 mod guitar_presets;
 mod guitar_tab;
 mod guitar_tunings;
@@ -716,7 +716,7 @@ pub(super) const MODE_KEYS: [Key; 5] =
     [Key::Control('p'), Key::Control('l'), Key::Control('m'), Key::Control('d'), Key::Control('r')];
 pub(super) const ARRANGE_KEY: Key = Key::Control('a');
 /// The sidebar's lists in their buttons' order.
-const LIST_TITLES: [&str; 5] =
+pub(super) const LIST_TITLES: [&str; 5] =
     [PageName::PATTERNS, PageName::SCALES, PageName::MIXERS, PageName::DRAWS, PageName::GROOVES];
 
 /// The sidebar's modes are Patterns first, shown as the window opens, then Scales, Mixers, Draws and Grooves last,

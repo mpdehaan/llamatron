@@ -36,7 +36,7 @@ const AUDITION_VELOCITY: i64 = 100;
 const STEP_UP: char = ']';
 
 /// The window Global opened by the gear, on its MIDI tab.
-pub(super) fn open_midi_settings(reader: &mut UiDescriptionReader) {
+pub(in crate::window) fn open_midi_settings(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::GlobalSettings));
     reader.click(MSG_MIDI_TAB, UiClickCount::Single);
 }

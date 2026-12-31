@@ -28,7 +28,7 @@ use llamatron_strings::text::labels::{
 use super::*;
 use crate::testing::roll::glass_of;
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
+use crate::window::input::{UiClickCount, UiGlassRoom};
 use crate::window::UiWindow;
 
 /// A name that the wizard's song has no pattern of.
@@ -311,7 +311,7 @@ fn on_one_bar_patterns(
         pattern.set_steps(bar_steps as i128).expect("a bar's steps");
     };
     let (mut reader, names) = on_patterns_edited(edit_song, one_bar, SIXTEENTHS);
-    reader.send(UiUserInput::Room(WIDE));
+    reader.resize_glass(WIDE);
     open_pattern(&mut reader, &names[0]);
     reader
 }

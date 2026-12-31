@@ -38,7 +38,6 @@ use crate::testing::constants::TEST_TRACK;
 use crate::testing::roll::UiPatternGridShown;
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiGlassRoom};
-use crate::window::pattern_edits_tests::down_into_drawing;
 use crate::window::tests::roll_and_sound::TALL_ROOM;
 use crate::window::tests::ARRANGE_KEY;
 
@@ -75,7 +74,7 @@ fn on_tune_over_chords(document: Document, scene: &str) -> UiDescriptionReader {
     let mut reader = on_clips_roll(document, TUNES, scene);
     reader.resize_glass(WIDE_ROOM);
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({scene})"));
-    reader.change_window(down_into_drawing);
+    reader.move_into_drawing();
     reader
 }
 

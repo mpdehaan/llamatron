@@ -2,14 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's whole-pattern edits by keys on the wizard's song: every manipulation, compared with the
-//! session's own, and Steps and Load over, each read back from the set and undone as one step.
+//! session's own, and Steps and Load over, each read back from the page or the set and undone as one step.
 
 use std::slice::from_ref;
 
-use llamatron_document::testing::fixtures::wizard_song;
+use llamatron_document::testing::fixtures::{with_fixed_random, wizard_song};
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
-use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::manipulation_table::{
     Manipulation, ManipulationInput, MANIPULATIONS,
@@ -18,29 +18,24 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::uses::clips_playing;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel};
+use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel, MSG_STEPS_SHORT_LABEL};
 
-use super::*;
 use crate::testing::constants::{
     MANIPULATED_STEP, MANIPULATE_KEY, MANIPULATION_NUMBER, SIZED_STEPS, UNDO_KEY,
 };
-use crate::testing::{
-    box_input, click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target,
-    subwindow_tabs, UiDescriptionReader,
-};
+use crate::testing::{subwindow_tabs, UiDescriptionReader};
+use crate::window::input::UiClickCount;
 
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
 
 /// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
-pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let typed = box_input(&window.subwindow(), text).expect("a dialog with a box is open");
-    window.perform(typed);
-    window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
+pub(super) fn type_and_answer(reader: &mut UiDescriptionReader, text: &str) {
+    reader.type_in_box(text);
+    reader.press(Key::Enter);
 }
 
 /// A melodic pattern of the wizard's song that more than one clip plays, that has a note on the step the tests'
@@ -64,84 +59,38 @@ fn melodic_track(document: &Document) -> TrackId {
     melodic.next().map(|track| track.id()).unwrap_or_default()
 }
 
-/// The window on the wizard's song, a pattern's page open on it, the cursor on the tests' step.
-pub(super) fn on_pattern(name: &str) -> UiWindow {
-    let mut window = UiWindow::new(SetSession::new(wizard_song()));
-    assert!(window.open(PageAddress::pattern(name)));
-    window.session.navigation.trail_mut().top_mut().pattern.go_to_step(MANIPULATED_STEP);
-    window
+/// The page of a pattern of the wizard's song opened from the sidebar, the cursor in its drawing on the tests' step.
+/// What plays is on a clock that stays where it is.
+pub(super) fn on_pattern(name: &str) -> UiDescriptionReader {
+    on_pattern_on_clock(name, &TestClock::default())
 }
 
-/// The most of the pattern's fields that a walk down from Steps passes before its drawing.
-const MOST_FIELDS_DOWN: usize = 8;
+/// The same page, what plays on a clock that the test moves on by hand.
+pub(super) fn on_pattern_on_clock(name: &str, clock: &TestClock) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::from_document_on_clock(wizard_song(), clock);
+    reader.open_pattern(name);
+    reader.move_to_step(MANIPULATED_STEP + 1);
+    reader
+}
 
-/// The cursor put in the pattern's drawing by Down from Steps, the first of the fields over it.
-pub(super) fn down_into_drawing(window: &mut UiWindow) {
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(FieldId::Size));
-    for _ in 0..MOST_FIELDS_DOWN {
-        if window.session.navigation.trail().top().cursor == Some(Focus::GridCell) {
-            return;
+/// The row of the open picker with some words chosen by ENTER, on the first of its tabs that lists it.
+fn choose_listed(reader: &mut UiDescriptionReader, words: &str) {
+    let is_listed =
+        |reader: &UiDescriptionReader| reader.subwindow_rows().iter().any(|row| row == words);
+    for title in shown_tabs(reader).0 {
+        if is_listed(reader) {
+            break;
         }
-        press(window, &[Key::Down]);
+        reader.click_subwindow_tab(&title);
     }
+    reader.move_to_subwindow_row(words);
+    reader.press(Key::Enter);
 }
 
-pub(super) fn press(window: &mut UiWindow, keys: &[Key]) {
-    for key in keys {
-        window.perform(UiUserInput::Key(key_stroke(*key)));
-    }
-}
-
-pub(super) fn set(window: &UiWindow) -> Setlist {
-    window.session.document.setlist().clone()
-}
-
-/// The set as the model's operation, run by a session of its own on a copy of the window's set, leaves it.
-pub(super) fn operated(
-    window: &UiWindow,
-    operation: &'static Operation,
-    target: Target,
-) -> Setlist {
-    let mut expected = SetSession::new(Document::new(set(window), None));
-    let _ = expected.run(operation, Request::new(target));
-    expected.document.setlist().clone()
-}
-
-/// The open picker's row whose first cell is a text chosen as a person finds it: Right through the picker's tabs until
-/// the tab shown lists it, Down until the cursor is on it, then ENTER; whether it was found.
-pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
-    while let Some(subwindow) = picker_shown(window) {
-        let rows = subwindow_rows(&subwindow);
-        if rows.iter().any(|row| row == text) {
-            go_to_row(window, text, rows.len());
-            press(window, &[Key::Enter]);
-            return true;
-        }
-        press(window, &[Key::Right]);
-        if picker_shown(window) == Some(subwindow) {
-            return false;
-        }
-    }
-    false
-}
-
-/// The subwindow the open picker shows, where one is open.
-fn picker_shown(window: &UiWindow) -> Option<UiSubwindowDescription> {
-    window.session.picker().map(|_| window.subwindow())
-}
-
-/// To the top of the open picker of so many rows, then down it until its cursor is on the row whose first cell is a text.
-fn go_to_row(window: &mut UiWindow, text: &str, rows: usize) {
-    for _ in 0..rows {
-        press(window, &[Key::Up]);
-    }
-    for _ in 0..rows {
-        let cursor = picker_shown(window).and_then(|open| subwindow_marks(&open).0);
-        if cursor.as_deref() == Some(text) {
-            return;
-        }
-        press(window, &[Key::Down]);
-    }
+/// The titles of the open dialog's tabs, and the one shown.
+#[track_caller]
+fn shown_tabs(reader: &UiDescriptionReader) -> (Vec<String>, Option<String>) {
+    subwindow_tabs(reader.subwindow().expect("a dialog is open"))
 }
 
 /// The answer the walk gives a manipulation's dialog: the tests' number, or the first other pattern.
@@ -152,6 +101,28 @@ fn answer_of(dialog: &Dialog) -> Option<Answer> {
         None => Some(Answer::Yes),
         Some(DialogInput::Field { .. }) => None,
     }
+}
+
+/// A set as the model's manipulation of a pattern leaves it, or why it refuses, with the answer given to its dialog.
+struct UiManipulated {
+    document: Document,
+    answer: Option<Answer>,
+    refusal: Option<String>,
+}
+
+/// The wizard's song as the model's manipulation of a pattern leaves it, what it draws at random being what the window
+/// draws.
+fn manipulated(name: &str, manipulation: &Manipulation) -> UiManipulated {
+    let mut document = with_fixed_random(wizard_song());
+    let target = WholePattern::new(document.scope(), name, MANIPULATED_STEP).expect("the pattern");
+    let prompt = manipulation.prompt(document.setlist(), &target);
+    let answer = prompt.as_ref().ok().and_then(Option::as_ref).and_then(answer_of);
+    let mut random = document.random().clone();
+    let input = ManipulationInput::new(&target, answer.as_ref());
+    let made =
+        document.change_whole_set(|scope, _| manipulation.make(scope, input, &mut random));
+    let refusal = made.err().map(|refused| refused.lines.concat());
+    UiManipulated { document, answer, refusal }
 }
 
 /// Every manipulation of the session's list, chosen by M on a pattern's page and answered as asked, leaves the set as
@@ -166,44 +137,30 @@ fn every_manipulation_from_the_window_leaves_the_set_as_the_sessions_manipulatio
     let mut changed = 0;
     for manipulation in manipulations.iter().copied() {
         let label = manipulation.label;
-        let mut expected = wizard_song();
-        let target =
-            WholePattern::new(expected.scope(), &name, MANIPULATED_STEP).expect("the pattern");
-        let prompt = manipulation.prompt(expected.setlist(), &target);
-        let answer = prompt.as_ref().ok().and_then(Option::as_ref).and_then(answer_of);
-        let mut window = on_pattern(&name);
-        let mut random = window.session.document.random().clone();
-        let made = expected
-            .change_whole_set(|scope, _| {
-                manipulation.make(
-                    scope,
-                    ManipulationInput::new(&target, answer.as_ref()),
-                    &mut random,
-                )
-            })
-            .map_err(|refused| refused.lines.concat());
-        let before = set(&window);
-        press(&mut window, &[MANIPULATE_KEY]);
-        assert!(pick(&mut window, label), "{label} is in Manipulate's list");
+        let UiManipulated { document: expected, answer, refusal } = manipulated(&name, manipulation);
+        let mut reader = on_pattern(&name);
+        let before = reader.saved_set();
+        reader.press(MANIPULATE_KEY);
+        choose_listed(&mut reader, label);
         match &answer {
-            Some(Answer::Number(number)) => type_and_answer(&mut window, &number.to_string()),
-            Some(Answer::Name(other)) => {
-                assert!(pick(&mut window, other.as_str()), "{label} lists {other}");
-            }
+            Some(Answer::Number(number)) => type_and_answer(&mut reader, &number.to_string()),
+            Some(Answer::Name(other)) => choose_listed(&mut reader, other),
             _ => {}
         }
-        assert_eq!(&set(&window), expected.setlist(), "{label}");
-        match made {
-            Ok(_) if set(&window) != before => {
-                changed += 1;
-                assert!(window.session.document.undo().is_some(), "{label} is an undo step");
-                assert_eq!(set(&window), before, "{label} is one undo step");
+        let after = reader.saved_set();
+        assert_eq!(after, expected.file_text(), "{label}");
+        if let Some(refusal) = refusal {
+            let status = reader.status().expect("a message");
+            assert!(status.is_refusal, "{label} is refused");
+            assert_eq!(status.text, refusal, "{label}");
+        } else if after != before {
+            changed += 1;
+            if reader.is_subwindow_open() {
+                // A manipulation that makes patterns lists them in a message.
+                reader.press(Key::Escape);
             }
-            Ok(_) => {}
-            Err(refusal) => {
-                assert!(window.session.status().is_refusal, "{label} is refused");
-                assert_eq!(window.session.status().text, refusal, "{label}");
-            }
+            reader.press(UNDO_KEY);
+            assert_eq!(reader.saved_set(), before, "{label} is one undo step");
         }
     }
     assert!(changed * 2 > manipulations.len(), "most manipulations change the pattern: {changed}");
@@ -213,27 +170,30 @@ fn every_manipulation_from_the_window_leaves_the_set_as_the_sessions_manipulatio
 /// manipulations in the order of the alphabet, whatever their letters' case, so that every manipulation is listed once.
 #[test]
 fn manipulate_shows_its_manipulations_in_tabs_each_in_the_order_of_the_alphabet() {
-    let name = melodic_pattern(&wizard_song());
-    let mut window = on_pattern(&name);
-    press(&mut window, &[MANIPULATE_KEY]);
-    let opened = picker_shown(&window).expect("Manipulate is open");
-    let (titles, _) = subwindow_tabs(&opened);
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
+    reader.press(MANIPULATE_KEY);
+    let (titles, opened) = shown_tabs(&reader);
     let mut alphabetical = titles.clone();
     alphabetical.sort_by_key(|title| title.to_lowercase());
     assert_eq!(titles, alphabetical);
-    let mut listed = 0;
+    assert_eq!(opened.as_ref(), titles.first());
+    let mut listed = Vec::new();
     for title in &titles {
-        let subwindow = picker_shown(&window).expect("Manipulate is open");
-        assert_eq!(subwindow_tabs(&subwindow).1.as_ref(), Some(title));
-        let rows = subwindow_rows(&subwindow);
+        reader.click_subwindow_tab(title);
+        let rows = reader.subwindow_rows();
         let mut sorted = rows.clone();
         sorted.sort_by_key(|row| row.to_lowercase());
         assert!(!rows.is_empty(), "{title} lists manipulations");
         assert_eq!(rows, sorted, "{title}");
-        listed += rows.len();
-        press(&mut window, &[Key::Right]);
+        listed.push(rows);
     }
-    assert_eq!(listed, MANIPULATIONS.len(), "every manipulation is listed once");
+    let count: usize = listed.iter().map(Vec::len).sum();
+    assert_eq!(count, MANIPULATIONS.len(), "every manipulation is listed once");
+    reader.click_subwindow_tab(&titles[0]);
+    for (title, rows) in titles.iter().zip(&listed).skip(1) {
+        reader.arrow_to(Key::Right, rows[0].as_str());
+        assert_eq!(shown_tabs(&reader).1.as_ref(), Some(title));
+    }
 }
 
 /// Tab shows a dialog's next tab, after the last the first, in Help (F1) and in Manipulate, a picker in tabs, the
@@ -242,18 +202,15 @@ fn manipulate_shows_its_manipulations_in_tabs_each_in_the_order_of_the_alphabet(
 fn tab_shows_a_dialogs_next_tab_and_after_the_last_the_first() {
     let name = melodic_pattern(&wizard_song());
     for opener in [Key::F1, MANIPULATE_KEY] {
-        let mut window = on_pattern(&name);
-        press(&mut window, &[opener]);
-        let shown_tabs = |window: &mut UiWindow| {
-            subwindow_tabs(&window.description().subwindow.expect("the dialog is open"))
-        };
-        let (titles, opened) = shown_tabs(&mut window);
+        let mut reader = on_pattern(&name);
+        reader.press(opener);
+        let (titles, opened) = shown_tabs(&reader);
         assert!(titles.len() > 1, "{opener:?} shows tabs");
         let at = titles.iter().position(|title| Some(title) == opened.as_ref());
         let at = at.expect("a tab is shown");
         for title in titles.iter().cycle().skip(at + 1).take(titles.len()) {
-            press(&mut window, &[Key::Tab]);
-            assert_eq!(shown_tabs(&mut window).1.as_ref(), Some(title), "{opener:?}");
+            reader.press(Key::Tab);
+            assert_eq!(shown_tabs(&reader).1.as_ref(), Some(title), "{opener:?}");
         }
     }
 }
@@ -263,70 +220,60 @@ fn tab_shows_a_dialogs_next_tab_and_after_the_last_the_first() {
 #[test]
 fn a_manipulation_chosen_from_a_clicked_tab_is_made() {
     let name = melodic_pattern(&wizard_song());
-    let mut window = on_pattern(&name);
-    let before = set(&window);
-    let manipulation =
-        Manipulation::named(ManipulationLabel::ROLL_LEFT_AT_CURSOR).expect("the manipulation");
-    let mut expected = wizard_song();
-    let target = WholePattern::new(expected.scope(), &name, MANIPULATED_STEP).expect("the pattern");
-    let mut random = window.session.document.random().clone();
-    let made = expected.change_whole_set(|scope, _| {
-        manipulation.make(scope, ManipulationInput::new(&target, None), &mut random)
-    });
-    assert!(made.is_ok(), "the manipulation is made");
-    press(&mut window, &[MANIPULATE_KEY]);
-    let opened = picker_shown(&window).expect("Manipulate is open");
-    let roll = subwindow_tab_target(&opened, ManipulationTabLabel::ROLL).expect("a Roll tab");
-    click_on(&mut window, roll, UiClickCount::Single);
-    let shown = picker_shown(&window).expect("Manipulate is open");
-    assert_eq!(subwindow_tabs(&shown).1.as_deref(), Some(ManipulationTabLabel::ROLL));
-    assert!(pick(&mut window, manipulation.label), "the Roll tab lists {}", manipulation.label);
-    assert_eq!(&set(&window), expected.setlist());
-    assert_ne!(set(&window), before, "the pattern is rolled");
-    assert!(window.session.document.undo().is_some());
-    assert_eq!(set(&window), before, "one undo step");
+    let label = ManipulationLabel::ROLL_LEFT_AT_CURSOR;
+    let manipulation = Manipulation::named(label).expect("the manipulation");
+    let expected = manipulated(&name, manipulation);
+    assert_eq!(expected.refusal, None, "the manipulation is made");
+    let mut reader = on_pattern(&name);
+    let before = reader.saved_set();
+    reader.press(MANIPULATE_KEY);
+    reader.click_subwindow_tab(ManipulationTabLabel::ROLL);
+    assert_eq!(shown_tabs(&reader).1.as_deref(), Some(ManipulationTabLabel::ROLL));
+    reader.move_to_subwindow_row(label);
+    reader.press(Key::Enter);
+    assert_eq!(reader.saved_set(), expected.document.file_text());
+    assert_ne!(reader.saved_set(), before, "the pattern is rolled");
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.saved_set(), before, "one undo step");
 }
 
 /// Manipulate's clear all, clicked on its Clear tab over the Roll the pattern's page opens on, takes away every note of
 /// the pattern at once, Manipulate closing, its length unchanged, as one undo step.
 #[test]
 fn manipulates_clear_all_clicked_on_the_roll_takes_away_every_note_and_leaves_the_length() {
-    let name = melodic_pattern(&wizard_song());
-    let mut reader = UiDescriptionReader::of(on_pattern(&name));
-    let pattern = |reader: &UiDescriptionReader| {
-        reader.window().session.document.setlist().pattern(&name).cloned().expect("the pattern")
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
+    let shown = |reader: &UiDescriptionReader| {
+        let notes = reader.pattern_grid().notes(Role::Note);
+        (notes, reader.value(MSG_STEPS_SHORT_LABEL).to_string())
     };
-    let before = pattern(&reader);
-    assert!(!note_steps(&before).is_empty(), "the pattern has notes");
+    let (notes, steps) = shown(&reader);
+    assert!(!notes.is_empty(), "the pattern has notes");
+    let before = reader.saved_set();
     reader.press(MANIPULATE_KEY);
     reader.click_subwindow_tab(ManipulationTabLabel::CLEAR);
     reader.click_subwindow_row(ManipulationLabel::CLEAR_ALL);
     assert!(!reader.is_subwindow_open(), "the click chooses the row, closing Manipulate");
-    let after = pattern(&reader);
-    assert!(note_steps(&after).is_empty(), "no note is left");
-    assert_eq!(after.step_count(), before.step_count(), "the length is unchanged");
+    let (left, steps_left) = shown(&reader);
+    assert!(left.is_empty(), "no note is left");
+    assert_eq!(steps_left, steps, "the length is unchanged");
     reader.press(UNDO_KEY);
-    assert_eq!(pattern(&reader), before, "one undo step brings the notes back");
+    assert_eq!(reader.saved_set(), before, "one undo step brings the notes back");
 }
 
 /// ENTER on the field Steps sizes the pattern to the steps typed, asking first where steps that contain anything would
 /// go; one undo step.
 #[test]
 fn enter_on_steps_sizes_a_pattern_asking_before_cutting_steps_that_contain_anything() {
-    let name = melodic_pattern(&wizard_song());
-    let mut window = on_pattern(&name);
-    let before = set(&window);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(FieldId::Size));
-    press(&mut window, &[Key::Enter]);
-    type_and_answer(&mut window, &SIZED_STEPS.to_string());
-    if window.has_answer() {
-        press(&mut window, &[Key::Enter]);
-    }
-    let steps =
-        window.session.document.setlist().pattern(&name).map(|pattern| pattern.step_count());
-    assert_eq!(steps, Some(SIZED_STEPS as i128));
-    assert!(window.session.document.undo().is_some());
-    assert_eq!(set(&window), before);
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
+    let before = reader.saved_set();
+    reader.click(MSG_STEPS_SHORT_LABEL, UiClickCount::Single);
+    reader.press(Key::Enter);
+    type_and_answer(&mut reader, &SIZED_STEPS.to_string());
+    assert!(reader.is_subwindow_open(), "steps with notes are cut only once it is confirmed");
+    reader.press(Key::Enter);
+    assert_eq!(reader.value(MSG_STEPS_SHORT_LABEL), SIZED_STEPS.to_string());
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.saved_set(), before);
 }
 
 /// O lists the patterns of its kind, and loads the one chosen over the pattern, asking first where it has notes.
@@ -335,20 +282,20 @@ fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let document = wizard_song();
     let name = melodic_pattern(&document);
     let others = patterns_to_load_over(document.setlist(), &name);
-    let other = others.first().cloned().expect("another pattern of its kind");
-    let mut window = on_pattern(&name);
-    let before = set(&window);
-    press(&mut window, &[LOAD_OVER_KEY]);
-    assert!(pick(&mut window, &other));
-    if window.has_answer() {
-        press(&mut window, &[Key::Enter]);
-    }
-    let setlist = window.session.document.setlist();
-    assert_eq!(setlist.pattern_type(&name), setlist.pattern_type(&other));
-    assert_eq!(
-        setlist.pattern(&name).map(|held| held.step_count()),
-        setlist.pattern(&other).map(|held| held.step_count())
-    );
-    assert!(window.session.document.undo().is_some());
-    assert_eq!(set(&window), before);
+    let mut reader = on_pattern(&name);
+    let before = reader.saved_set();
+    reader.press(LOAD_OVER_KEY);
+    assert_eq!(reader.subwindow_rows(), others, "the patterns of its kind");
+    choose_listed(&mut reader, &others[0]);
+    assert!(reader.is_subwindow_open(), "a pattern with notes is loaded over once it is confirmed");
+    reader.press(Key::Enter);
+    let shown = |reader: &UiDescriptionReader| {
+        let notes = reader.pattern_grid().notes(Role::Note);
+        (notes, reader.value(MSG_STEPS_SHORT_LABEL).to_string())
+    };
+    let loaded = shown(&reader);
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.saved_set(), before);
+    reader.open_pattern(&others[0]);
+    assert_eq!(shown(&reader), loaded, "its notes and its steps are the other's");
 }

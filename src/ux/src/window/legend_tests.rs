@@ -5,51 +5,39 @@
 //! that acts on the cursor's step, Insert step, and one on the whole pattern, Manipulate.
 
 use llamatron_document::testing::fixtures::wizard_song;
-use llamatron_session::input::key::Key;
+use llamatron_math::Rational;
+use llamatron_strings::labels::MSG_STEPS_SHORT_LABEL;
 use llamatron_strings::text::window::ActionTitle;
 
-use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, set};
-use crate::testing::constants::MANIPULATE_KEY;
+use super::pattern_edits_tests::{melodic_pattern, on_pattern};
+use crate::testing::constants::{INSERT_STEP_KEY, MANIPULATE_KEY};
 use crate::testing::UiDescriptionReader;
 
-/// The keys this file presses, each by what it does here.
-const INSERT_STEP_KEY: Key = Key::Character('i');
-/// Along the steps to the next step.
-const TO_A_STEP: [Key; 1] = [Key::Right];
-
-/// A reader of the window on a melodic pattern's Roll, the cursor on one of its steps, and the pattern's name.
-fn on_a_step() -> (UiDescriptionReader, String) {
-    let name = melodic_pattern(&wizard_song());
-    let mut window = on_pattern(&name);
-    down_into_drawing(&mut window);
-    let mut reader = UiDescriptionReader::of(window);
-    for key in TO_A_STEP {
-        reader.press(key);
-    }
-    (reader, name)
+/// The page of a melodic pattern, the cursor on a later step of its Roll.
+fn on_a_step() -> UiDescriptionReader {
+    on_pattern(&melodic_pattern(&wizard_song()))
 }
 
-/// The pattern's count of steps as the window's set holds it.
-fn step_count(reader: &UiDescriptionReader, name: &str) -> Option<i128> {
-    reader.window().session.document.setlist().pattern(name).map(|pattern| pattern.step_count())
+/// The pattern's count of steps.
+pub(super) fn step_count(reader: &UiDescriptionReader) -> i64 {
+    Rational::parse_whole(reader.value(MSG_STEPS_SHORT_LABEL)).expect("a count of steps")
 }
 
 #[test]
 fn a_click_on_insert_step_in_the_legend_puts_a_step_in_where_the_key_does_leaving_the_cursor() {
-    let (mut pressed, name) = on_a_step();
-    let (mut clicked, _) = on_a_step();
-    let (cursor, steps) = (clicked.cursor(), step_count(&clicked, &name));
+    let (mut pressed, mut clicked) = (on_a_step(), on_a_step());
+    let (cursor, steps) = (clicked.pattern_grid().cursor(), step_count(&clicked));
     pressed.press(INSERT_STEP_KEY);
     clicked.click_legend(ActionTitle::INSERT_STEP);
-    assert_eq!(step_count(&clicked, &name), steps.map(|steps| steps + 1));
-    assert_eq!(set(clicked.window()), set(pressed.window()));
-    assert_eq!(clicked.cursor(), cursor, "a click on the legend leaves the cursor");
+    assert_eq!(step_count(&clicked), steps + 1);
+    assert_eq!(clicked.saved_set(), pressed.saved_set());
+    let after = clicked.pattern_grid().cursor();
+    assert_eq!(after, cursor, "a click on the legend leaves the cursor");
 }
 
 #[test]
 fn a_click_on_manipulate_in_the_legend_opens_its_window_as_the_key_does_leaving_the_cursor() {
-    let (mut pressed, _) = on_a_step();
-    let (mut clicked, _) = on_a_step();
+    let (mut pressed, mut clicked) = (on_a_step(), on_a_step());
     pressed.press(MANIPULATE_KEY);
     clicked.click_legend(ActionTitle::MANIPULATE);
     assert!(clicked.is_subwindow_open(), "Manipulate opens its window");

@@ -80,6 +80,15 @@ impl UiDescriptionReader {
         self.choose_action(action)
     }
 
+    /// Click a region's button twice by the title it shows: the page sends the first click as any, then the second as one
+    /// of two.
+    #[track_caller]
+    pub fn double_click_titled(&mut self, region: KeyRegion, title: &str) {
+        let action = self.titled_button(region, title).action;
+        self.click_titled(region, title);
+        self.send(UiUserInput::SecondClick(UiChosenAction { action }));
+    }
+
     /// Click the square of the keys list, at the bottom right of the glass.
     #[track_caller]
     pub fn click_help_square(&mut self) {

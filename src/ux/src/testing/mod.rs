@@ -31,6 +31,8 @@ use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::part_drawing::PartDrawing;
+#[cfg(test)]
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -169,7 +171,8 @@ impl UiDescriptionReader {
         reader
     }
 
-    /// A reader of a window on an open set, whose song plays on a clock that the test moves on by hand.
+    /// A reader of a window on an open set, whose song plays on a clock that the test moves on by hand, what it chooses at
+    /// random as it plays the same in every run.
     #[cfg(test)]
     pub(crate) fn from_document_on_clock(
         document: Document,
@@ -177,6 +180,7 @@ impl UiDescriptionReader {
     ) -> UiDescriptionReader {
         let mut session = SetSession::new(with_fixed_random(document));
         session.playback.use_test_clock(clock);
+        session.playback.seed_plays(TEST_SEED);
         UiDescriptionReader::of(UiWindow::new(session))
     }
 
@@ -774,6 +778,11 @@ impl UiDescriptionReader {
     /// The names of a clip's patterns, in the order of their row; none where the page shows no such row.
     pub fn clip_patterns(&self) -> Vec<String> {
         self.placed_patterns().map(|pattern| pattern.name.clone()).collect()
+    }
+
+    /// The places of the names in the row of a clip's patterns, two of which may be of one pattern.
+    pub fn clip_pattern_places(&self) -> Vec<Focus> {
+        self.placed_patterns().filter_map(|pattern| pattern.row.clone().map(Focus::Row)).collect()
     }
 
     /// How many times each of a clip's patterns plays, as their row shows it.

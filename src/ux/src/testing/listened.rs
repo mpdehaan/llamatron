@@ -5,10 +5,15 @@
 
 use core::time::Duration;
 
+use llamatron_core::data::Data;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_playback::launches::Playback;
+use llamatron_playback::realtime::keys::{KeyEngine, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::timeline::TimelineEvent;
 use llamatron_session::commands::host::CommandHost as _;
@@ -47,8 +52,9 @@ impl UiDescriptionReader {
         self.click_button(KeyRegion::TopBar, Command::Stop);
         let name = self.window.shown_pattern().expect("a page with a pattern").name;
         let step_size = Roll::of(self.window.session().document.scope(), &name).context.step_size;
-        let first = sent.first().expect("the pattern is heard").tag.clone();
         let is_kind = |kind: i64, wanted: u8| kind == i64::from(wanted);
+        let first = sent.iter().find(|event| is_kind(event.kind, NOTE_ON));
+        let first = first.expect("the pattern is heard").tag.clone();
         let starts = sent.iter().filter(|event| event.tag == first && is_kind(event.kind, NOTE_ON));
         let notes = starts.map(|start| {
             let end = sent.iter().find(|event| {
@@ -69,6 +75,71 @@ impl UiDescriptionReader {
         let sent = self.previewed_events();
         let last = sent.iter().rfind(|event| event.kind == i64::from(NOTE_ON));
         last.expect("a note is heard").value
+    }
+
+    /// The step, counted from 1, of the pattern shown that a person hears now; none while it does not play.
+    pub(crate) fn heard_step(&mut self) -> Option<usize> {
+        let name = self.window.shown_pattern()?.name;
+        let place = self.window.session().playback.playing_place(&name)?;
+        Some(place.step + 1)
+    }
+
+    /// The keys of a MIDI keyboard that sound now, each by its note and how hard it sounds.
+    pub(crate) fn sounding_keys(&mut self) -> Vec<SoundingKey> {
+        self.window.session().playback.keys().sounding()
+    }
+
+    /// The instrument that a key of a MIDI keyboard sounds where the cursor is; none where a key sounds nothing.
+    pub(crate) fn keys_instrument(&mut self) -> Option<ListenInstrument> {
+        self.window.session().keys_instrument()
+    }
+
+    /// The engines that the keys sounding went into, all of them running.
+    pub(crate) fn running_key_engines(&mut self) -> Vec<KeyEngine> {
+        let playback = &self.window.session().playback;
+        let mut engines = playback.keys().engines();
+        engines.retain(|engine| playback.is_key_engine_running(*engine));
+        engines
+    }
+
+    /// The song's engine stopped, as a failing backend stops it.
+    pub(crate) fn stop_songs_engine(&mut self) {
+        self.window.session().playback.stop_key_sender(KeyEngine::Song);
+    }
+
+    /// How many times the song's engine was sent the start of a note by a MIDI keyboard's key.
+    pub(crate) fn keys_sent_to_song(&mut self, note: u8) -> usize {
+        let engine = self.window.session().playback.key_transport(KeyEngine::Song);
+        let is_keys_start = |event: &&TimelineEvent| {
+            let is_start = event.kind == i64::from(NOTE_ON) && event.tag.is_keys();
+            is_start && event.number == i64::from(note)
+        };
+        engine.sent_events().iter().filter(is_keys_start).count()
+    }
+
+    /// The sound of the keys' instrument as the song's engine was last sent it.
+    pub(crate) fn sent_keys_sound(&mut self) -> Option<Data> {
+        let instrument = self.keys_instrument()?;
+        let track = InstrumentOwner::of_key(instrument.key()?)?.track;
+        let engine = self.window.session().playback.key_transport(KeyEngine::Song);
+        engine.sent_sound(track).cloned()
+    }
+
+    /// The pieces of Words that the keys sounding say, a line or a word each; none where their instrument says none.
+    pub(crate) fn said_words(&mut self) -> Vec<String> {
+        let Some(ListenInstrument::Held(key)) = self.keys_instrument() else {
+            return Vec::new();
+        };
+        let session = self.window.session();
+        let setlist = session.document.setlist();
+        let Some(mut tried) = setlist.instrument(&key).cloned() else {
+            return Vec::new();
+        };
+        tried.prepare_to_try();
+        let lines = setlist.words_lines(&tried);
+        let pieces = Sound::of(&tried).speech_cue().pieces(&lines);
+        let said = session.playback.keys().said_lines();
+        said.iter().map(|said| pieces[usize::from(said.line)].to_string()).collect()
     }
 
     fn previewed_events(&mut self) -> Vec<TimelineEvent> {

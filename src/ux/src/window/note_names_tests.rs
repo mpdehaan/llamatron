@@ -14,30 +14,28 @@ use llamatron_document::Document;
 use llamatron_drawing::SPACE;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords, SongWords};
-use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_DEFAULTS_TAB};
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{messages, named};
 
 use super::tests::roll_and_sound::TALL_ROOM;
-use super::tests::{choose, ARRANGE_KEY};
+use super::tests::ARRANGE_KEY;
 use super::UiWindow;
 use crate::testing::constants::LISTEN_KEY;
 use crate::testing::{self, UiDescriptionReader};
-use crate::window::input::{UiClickCount, UiUserInput};
+use crate::window::input::UiClickCount;
 
 /// The set of drum voice tracks and a melodic one, and the pattern of the first, whose first step is the kick's note.
 const DRUM_VOICES: &str = "pages/drum_voices.yml";
 const HIT_BEAT: &str = "hit beat";
-/// The most rows a walk down a pattern's page passes, past its fields and every row of its steps.
-const MOST_ROWS_DOWN: usize = 60;
 /// The highest letter, whose note in the highest octave is above every MIDI note.
 const B_LETTER: &str = "B";
 
@@ -82,7 +80,7 @@ const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     let document = Document::new(set, None);
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
-    reader.send(choose(Command::SongSettings));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
     reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
     reader
 }
@@ -92,20 +90,6 @@ fn go_to_drawing(reader: &mut UiDescriptionReader, pattern: &str) {
     reader.click_mode(PageName::PATTERNS);
     reader.click(pattern, UiClickCount::Double);
     assert!(reader.is_cursor_in_drawing());
-}
-
-/// Down pressed until the page is as asked.
-fn press_down_until(
-    reader: &mut UiDescriptionReader,
-    is_reached: impl Fn(&UiDescriptionReader) -> bool,
-) {
-    for _ in 0..MOST_ROWS_DOWN {
-        if is_reached(reader) {
-            return;
-        }
-        reader.press(Key::Down);
-    }
-    panic!("Down never reaches it: {}", reader.details_text());
 }
 
 /// The words of a line of a drawing, such as a row's label and the values of its steps.
@@ -146,7 +130,7 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
     let kick_octave = KICK_OCTAVE.to_string();
     assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), kick_octave);
     go_to_drawing(&mut reader, HIT_BEAT);
-    let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
+    let sounded = reader.listened_notes().first().map(|note| note.number);
     assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
     assert!(cursor_line(&reader).starts_with(&[KICK_NAME]), "its row is {KICK_NAME}");
     let text = reader.details_text();
@@ -186,7 +170,7 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
         scale.set(&KIND, Some(kind.to_string())).expect("a kind");
     }
     let mut reader = on_set_defaults(set);
-    reader.send(UiUserInput::Room(TALL_ROOM));
+    reader.resize_glass(TALL_ROOM);
     go_to_drawing(&mut reader, TUNE);
     reader
 }
@@ -198,8 +182,6 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
 fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() {
     for (root, kind, notes) in SPELLED_SCALES {
         let mut reader = on_tune_in(root, kind);
-        let document = &reader.window().session.document;
-        let scales = document.setlist().names_of(SetSectionWords::SCALES);
         let expected: BTreeSet<&str> = words(notes).into_iter().collect();
         let rows = roll_rows(&reader);
         let named: BTreeSet<&str> = rows.iter().map(|note| name_and_octave(note).0).collect();
@@ -211,16 +193,16 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() 
             let octaves = i64::from(is_over_a_b);
             assert_eq!(above - below, octaves, "{upper} over {lower} in {root} {kind}");
         }
-        for _ in &expected {
-            reader.press(Key::Down);
-            let row = cursor_line(&reader).first().expect("the cursor's row").to_string();
-            if !is_described(&reader, &row) {
+        for row in rows.iter().take(expected.len()) {
+            reader.move_to_grid_row(row);
+            if !is_described(&reader, row) {
                 reader.press(Key::Space);
             }
-            assert!(is_described(&reader, &row), "{row} drawn in {root} {kind}");
+            assert!(is_described(&reader, row), "{row} drawn in {root} {kind}");
         }
         reader.click_mode(PageName::SCALES);
-        reader.click(&scales[0], UiClickCount::Double);
+        let scale = reader.sidebar_rows()[0].clone();
+        reader.click(&scale, UiClickCount::Double);
         let text = reader.details_text();
         assert!(text.contains(notes), "{notes} in {text}");
     }
@@ -232,12 +214,10 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() 
 fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
     for (root, kind, outside) in NOTES_OUTSIDE {
         let mut reader = on_tune_in(root, kind);
-        let is_on_root = |reader: &UiDescriptionReader| {
-            let line = cursor_line(reader);
-            line.first().is_some_and(|note| name_and_octave(note).0 == root)
-        };
-        press_down_until(&mut reader, is_on_root);
-        let root_row = cursor_line(&reader).first().expect("the cursor's row").to_string();
+        let rows = roll_rows(&reader);
+        let root_row = rows.into_iter().find(|note| name_and_octave(note).0 == root);
+        let root_row = root_row.expect("a row of the root is on screen");
+        reader.move_to_grid_row(&root_row);
         if !is_described(&reader, &root_row) {
             reader.press(Key::Space);
         }
