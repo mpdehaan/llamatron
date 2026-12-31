@@ -45,7 +45,7 @@ pub enum Edited {
     Refused(String),
 }
 
-/// What an edit of a row's field stores; the value of a row that is locked or switched off does not change.
+/// What an edit of a row's field stores. The value of a row that cannot be changed stays.
 pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>) -> Edited {
     if !row.can_be_changed() {
         return Edited::Keeps;

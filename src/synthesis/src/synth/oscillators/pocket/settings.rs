@@ -53,6 +53,20 @@ pub(crate) struct PocketOscillators {
     settings: Settings,
 }
 
+impl PocketOscillators {
+    fn plays_pulse(&self) -> bool {
+        self.get(&CHIP_VOICE) == ChipChannel::Pulse
+    }
+
+    fn plays_wave(&self) -> bool {
+        self.get(&CHIP_VOICE) == ChipChannel::Wave
+    }
+
+    fn plays_noise(&self) -> bool {
+        self.get(&CHIP_VOICE) == ChipChannel::Noise
+    }
+}
+
 impl HasSettings for PocketOscillators {
     fn settings(&self) -> &Settings {
         &self.settings
@@ -68,13 +82,12 @@ impl HasLayout for PocketOscillators {
         PocketOscillators { settings }
     }
 
-    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Direction, Pace and Step, then its Tune and Fine.
     fn layout() -> ObjectLayout<PocketOscillators> {
         let mut entries = vec![
             ObjectSetting::of(&CHIP_VOICE),
-            ObjectSetting::of(&DUTY),
-            ObjectSetting::of(&WAVE_SHAPE),
-            ObjectSetting::of(&NOISE),
+            ObjectSetting::of(&DUTY).used_while(PocketOscillators::plays_pulse),
+            ObjectSetting::of(&WAVE_SHAPE).used_while(PocketOscillators::plays_wave),
+            ObjectSetting::of(&NOISE).used_while(PocketOscillators::plays_noise),
             ObjectSetting::of(&SWEEP_PACE),
             ObjectSetting::of(&SWEEP_DIRECTION),
             ObjectSetting::of(&SWEEP_STEP),

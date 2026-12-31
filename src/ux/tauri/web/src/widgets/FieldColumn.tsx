@@ -62,7 +62,7 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
         {shownHeading}
         <div class="settings-and-graph">
           <div class="column">{column.fields.map(field)}</div>
-          <RampGraph picture={graph} isGreyed={column.fields.every((each) => each.is_switched_off)} />
+          <RampGraph picture={graph} isGreyed={column.fields.every((each) => each.has_no_effect)} />
         </div>
       </div>
     );

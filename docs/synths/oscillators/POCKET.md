@@ -20,6 +20,8 @@ outside it also play.
 | Tune | Tunes it in cents, from -2400 to +2400. A few cents make it beat against another track. |
 | Fine | Tunes it in tenths of a cent |
 
+Settings that the chosen Voice does not use are gray.
+
 A sweep up that goes out of range stops the note. Each sweep moves the Wave
 farther than the Pulse on the same note, so a sweep up can stop a high Wave note
 at once, before any rise is heard. A higher Sweep step moves it less each time.

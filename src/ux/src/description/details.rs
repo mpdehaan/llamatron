@@ -534,8 +534,8 @@ pub struct UiFieldDescription {
     pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
-    /// Whether a switch turns the field off, which is then gray, with its value, and which no cursor goes to.
-    pub is_switched_off: bool,
+    /// Whether the settings beside the field leave it without effect. It is then gray, and no cursor goes to it.
+    pub has_no_effect: bool,
     /// The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -595,7 +595,7 @@ impl UiFieldDescription {
             control,
             source_text: None,
             is_locked: false,
-            is_switched_off: false,
+            has_no_effect: false,
             remark: None,
             heading_above: None,
             subject: None,
@@ -610,7 +610,7 @@ impl UiFieldDescription {
 
     /// The field's target with the place it is; none on a field that no cursor goes to.
     pub(crate) fn place(&self) -> Option<(UiTargetId, Focus)> {
-        let id = self.id().filter(|_| !self.is_switched_off)?;
+        let id = self.id().filter(|_| !self.has_no_effect)?;
         Some((self.target, Focus::Field(id.clone())))
     }
 

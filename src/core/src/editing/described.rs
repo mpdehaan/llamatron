@@ -138,6 +138,7 @@ pub struct ObjectSetting<O, C = ()> {
     value: MakeValueAccess<O>,
     pub(crate) visibility: Visibility<O, C>,
     switches: Vec<SettingSwitch<O, C>>,
+    used_while: Option<fn(&O) -> bool>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
     pub(crate) line: Option<CellLine>,
     /// The measure the format's second field shows, worked out from the object where it stands, such as the tempo a
@@ -225,6 +226,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             value: Box::new(move || key_value(setting, set.clone())),
             visibility: Visibility::Always,
             switches: Vec::new(),
+            used_while: None,
             line: None,
             measured: None,
             heard_by: None,
@@ -289,6 +291,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// track.
     pub fn when_in(self, shows: fn(&O, &C) -> bool) -> ObjectSetting<O, C> {
         ObjectSetting { visibility: Visibility::WhenIn(shows), ..self }
+    }
+
+    /// The entry, gray and unchangeable while the object does not use it, such as the width of a pulse on another wave.
+    pub fn used_while(self, is_used: fn(&O) -> bool) -> ObjectSetting<O, C> {
+        ObjectSetting { used_while: Some(is_used), ..self }
     }
 
     /// The entry a second time on the object's page, separate from its first and shown and locked by rules of its own.
@@ -530,12 +537,12 @@ impl<O, C> ObjectSetting<O, C> {
         self.visibility.is_visible(object, context)
     }
 
-    /// Whether a switch turns the setting off for the object as it is, where it is.
-    pub(crate) fn is_switched_off(&self, object: &O, context: &C) -> bool
+    pub(crate) fn has_no_effect(&self, object: &O, context: &C) -> bool
     where
         O: HasSettings,
     {
-        self.switches.iter().any(|switch| switch.is_off(object, context))
+        self.used_while.is_some_and(|is_used| !is_used(object))
+            || self.switches.iter().any(|switch| switch.is_off(object, context))
     }
 
     /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.
@@ -791,12 +798,12 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         switches.into_iter().any(|(switch, _)| shows(switch) && object.get(switch))
     }
 
-    /// The object's settings as it plays, without those that are switched off.
+    /// The object's settings as it plays, without those that have no effect.
     pub fn played_settings(&self, object: &O, context: &C) -> Settings {
-        let is_off = |entry: &&ObjectSetting<O, C>| entry.is_switched_off(object, context);
-        let off: Vec<&str> =
-            self.entries.iter().filter(is_off).map(ObjectSetting::file_key).collect();
-        object.settings().clone().without(&off)
+        let has_no_effect = |entry: &&ObjectSetting<O, C>| entry.has_no_effect(object, context);
+        let unused: Vec<&str> =
+            self.entries.iter().filter(has_no_effect).map(ObjectSetting::file_key).collect();
+        object.settings().clone().without(&unused)
     }
 
     /// How the object's data saves its settings and the tabs its page places them on, with none of what depends on the
@@ -1199,6 +1206,10 @@ mod tests {
         assert_eq!(locked.locked, Some(PANEL_LABEL));
         assert_eq!(locked.unavailable, LEVELS_OFFERED.map(PlainValue::Whole));
         assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).can_clear);
+        let used = |is_used| resolved(ObjectSetting::of(&LEVEL).used_while(is_used), &shallow);
+        for (row, is_used) in [(used(|_| true), true), (used(|_| false), false)] {
+            assert_eq!((row.is_visible, row.can_be_changed()), (true, is_used));
+        }
     }
 
     #[test]

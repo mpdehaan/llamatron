@@ -63,20 +63,18 @@ impl HasLayout for PowerCartOscillators {
         PowerCartOscillators { settings }
     }
 
-    /// Two columns: the chip, its Duty only on the pulse and its Noise only on the noise; and the sweep, only on the
-    /// pulse.
     fn layout() -> ObjectLayout<PowerCartOscillators> {
         type Cart = PowerCartOscillators;
         let voice = vec![
             ObjectSetting::of(&VOICE),
-            ObjectSetting::of(&DUTY).when(Cart::plays_pulse),
-            ObjectSetting::of(&NOISE).when(Cart::plays_noise),
+            ObjectSetting::of(&DUTY).used_while(Cart::plays_pulse),
+            ObjectSetting::of(&NOISE).used_while(Cart::plays_noise),
         ];
         let sweep = vec![
-            ObjectSetting::of(&PACE).when(Cart::plays_pulse),
-            ObjectSetting::of(&DIRECTION).when(Cart::plays_pulse),
-            ObjectSetting::of(&STEP).when(Cart::plays_pulse),
-            ObjectSetting::of(&CHANNEL).when(Cart::plays_pulse),
+            ObjectSetting::of(&PACE).used_while(Cart::plays_pulse),
+            ObjectSetting::of(&DIRECTION).used_while(Cart::plays_pulse),
+            ObjectSetting::of(&STEP).used_while(Cart::plays_pulse),
+            ObjectSetting::of(&CHANNEL).used_while(Cart::plays_pulse),
         ];
         let mut tone = vec![ObjectSetting::of(&CHIP_TUNING), ObjectSetting::of(&CONSOLE_TONE)];
         tone.extend(tuning::entries());

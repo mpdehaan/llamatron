@@ -57,8 +57,8 @@ pub struct ResolvedRow {
     pub is_visible: bool,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
-    /// Whether a switch of the object turns the setting off, which then shows its value and cannot be changed.
-    pub is_switched_off: bool,
+    /// Whether the object's other settings leave this one without effect. Its value then shows and cannot be changed.
+    pub has_no_effect: bool,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
     pub unset_text: Option<String>,
     /// What a text typed into the row's box may hold.
@@ -175,7 +175,7 @@ impl ResolvedRow {
             control: row.control,
             is_visible: row.visibility.is_visible(object, context),
             locked: row.locked.and_then(|locked| locked(object, context)),
-            is_switched_off: row.is_switched_off(object, context),
+            has_no_effect: row.has_no_effect(object, context),
             unset_text: row.unset_text.and_then(|text| text(object, context)),
             text_limit: row.text_limit(object, context),
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
@@ -236,9 +236,8 @@ impl ResolvedRow {
         }
     }
 
-    /// Whether a person can change the setting: it is neither locked nor switched off.
     pub fn can_be_changed(&self) -> bool {
-        self.locked.is_none() && !self.is_switched_off
+        self.locked.is_none() && !self.has_no_effect
     }
 
     /// Whether a switch is on where the object stands, as it plays.

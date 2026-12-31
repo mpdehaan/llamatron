@@ -24,6 +24,8 @@ outside it also play.
 | Tune | Tunes it in cents, from -2400 to +2400 |
 | Fine | Tunes it in tenths of a cent |
 
+Settings that the chosen Voice does not use are gray.
+
 PowerCart is designed to use the envelope
 [Chip Steps](../envelopes/CHIP_STEPS.md).
 

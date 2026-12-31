@@ -686,7 +686,7 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         control: control_of(row, text),
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
-        is_switched_off: row.is_switched_off,
+        has_no_effect: row.has_no_effect,
         remark: row.remark.clone(),
         heading_above: None,
         subject: None,

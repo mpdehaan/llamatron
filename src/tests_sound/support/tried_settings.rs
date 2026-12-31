@@ -297,7 +297,7 @@ pub struct TriedRow {
 
 impl TriedRow {
     /// A setting of a type of part, named by its part, type and setting, with the settings it needs to be heard; an
-    /// error naming it where its page shows no row for it there, and None for a type no object edits.
+    /// error naming it where its page shows no row for it there, or a gray one, and None for a type no object edits.
     pub fn of(
         part: &'static str,
         part_type: &str,
@@ -315,6 +315,9 @@ impl TriedRow {
         let Some(row) = rows.into_iter().find(|row| row.facts.setting == Some(setting)) else {
             return Some(Err(format!("{part} {part_type} {setting}: not shown")));
         };
+        if row.facts.has_no_effect {
+            return Some(Err(format!("{part} {part_type} {setting}: gray")));
+        }
         Some(Ok(TriedRow { base, part, held, row, editor }))
     }
 

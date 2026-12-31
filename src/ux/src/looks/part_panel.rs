@@ -84,7 +84,7 @@ fn named_groups(
             if let Some(name) = heading.clone().or(first_name) {
                 let switch = column.switch.iter().filter(|_| at == 0);
                 let mut from_heading = switch.chain(&column.fields[at..]);
-                let first = from_heading.find(|each| !each.is_switched_off).unwrap_or(field);
+                let first = from_heading.find(|each| !each.has_no_effect).unwrap_or(field);
                 groups.push(UiPanelGroup { name, target: next_target(), first: first.target });
             }
         }

@@ -183,9 +183,9 @@ gauge_text: UiGaugeTextCells, };
 export type UiGaugeTextCells = { number: number, unit: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
 /**
- * Whether a switch turns the field off, which is then gray, with its value, and which no cursor goes to.
+ * Whether the settings beside the field leave it without effect. It is then gray, and no cursor goes to it.
  */
-is_switched_off: boolean, 
+has_no_effect: boolean, 
 /**
  * The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
  */

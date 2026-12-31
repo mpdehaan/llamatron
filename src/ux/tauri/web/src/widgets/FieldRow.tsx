@@ -169,7 +169,7 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
       </>
     );
   }
-  const ownMarks = [isCursor && CURSOR, field.is_switched_off && GREYED];
+  const ownMarks = [isCursor && CURSOR, field.has_no_effect && GREYED];
   const marks = [...ownMarks, ...dragMarks(field.target, drag)].filter(Boolean);
   const beside = landingBeside(field.target, drag);
   return (

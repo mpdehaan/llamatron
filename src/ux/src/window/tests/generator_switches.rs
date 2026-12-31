@@ -29,7 +29,7 @@ fn shown_values(reader: &UiDescriptionReader, switch: &str) -> Vec<(String, Stri
 /// Whether every field that a switch turns off, or none of them, is off.
 fn are_fields_off(reader: &UiDescriptionReader, switch: &str) -> Option<bool> {
     let fields = reader.switched_fields(switch);
-    let off = fields.iter().filter(|field| field.is_switched_off).count();
+    let off = fields.iter().filter(|field| field.has_no_effect).count();
     (off == 0 || off == fields.len()).then_some(off > 0)
 }
 
