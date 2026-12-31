@@ -7,7 +7,7 @@ use llamatron_math::Rational;
 
 use crate::addresses::scope::ReadScope;
 use crate::objects::pattern::kit_hits::KitHit;
-use crate::objects::pattern::kit_rows::{fixed_kit_rows, kit_rows, KitRow};
+use crate::objects::pattern::kit_rows::{fixed_kit_rows, kit_rows, rows_from_highest, KitRow};
 use crate::objects::pattern::roll_notes::RollNote;
 use crate::objects::pattern::Pattern;
 
@@ -43,7 +43,7 @@ impl<'a> KitGrid<'a> {
 
     /// The numbers of the rows, from the highest.
     pub fn rows(&self) -> Vec<i64> {
-        (0..self.drums.len() as i64).rev().collect()
+        rows_from_highest(&self.drums).map(|(number, _)| number).collect()
     }
 
     /// A row's drum, the highest row's for a number past it.

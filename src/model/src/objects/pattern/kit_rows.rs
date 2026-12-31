@@ -27,6 +27,11 @@ pub struct KitRow {
     pub name: String,
 }
 
+/// Some rows as a page lists them from the top, each with its number, which counts from the lowest.
+pub fn rows_from_highest(rows: &[KitRow]) -> impl Iterator<Item = (i64, &KitRow)> {
+    rows.iter().enumerate().rev().map(|(number, row)| (number as i64, row))
+}
+
 /// What General MIDI calls a drum sound, or its number if it has no name.
 fn gm_name(sound: i64) -> String {
     lookup(MSG_DRUM_NAMES, &sound).map_or(sound.to_string(), |name| capitalized(name))

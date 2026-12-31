@@ -5,6 +5,7 @@
 //! for a kit a line with its name and a row for each drum that it plays.
 
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::pattern::kit_rows::rows_from_highest;
 
 use crate::drawn::{Dot, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::fit;
@@ -63,7 +64,7 @@ impl DrumStrips<'_> {
         shapes.extend(drum_track_name(track, self.columns, top + ROW_DOTS / PAIR as u32));
         let first_row = top + name_line_dots(track) + ROW_DOTS / PAIR as u32;
         let left = NAME_LEFT + DOTS_ACROSS;
-        shapes.extend((0..).zip(&track.drums).map(|(row, drum)| {
+        shapes.extend((0..).zip(rows_from_highest(&track.drums)).map(|(row, (_, drum))| {
             let name = fit(&drum.name, self.columns.drum_name_columns());
             plain_name(name.trim_end(), Dot { x: left, y: first_row + row * ROW_DOTS })
         }));
@@ -75,7 +76,7 @@ impl DrumStrips<'_> {
         let mut boxes = NoteBoxes::new(1);
         let rows: Vec<Option<i64>> = match track.drums.is_empty() {
             true => vec![None],
-            false => track.drums.iter().map(|drum| Some(drum.sound)).collect(),
+            false => rows_from_highest(&track.drums).map(|(_, drum)| Some(drum.sound)).collect(),
         };
         for (row, sound) in (0..).zip(rows) {
             let is_on_row = |pitch: i64| sound.is_none_or(|sound| sound == pitch);

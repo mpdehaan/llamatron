@@ -37,7 +37,7 @@ impl TrackColor {
 }
 
 /// A track that plays notes in a scene: its name, its color, its notes, their times from the scene's start, and for a
-/// kit the drums it plays.
+/// kit the drums it plays, from the lowest row.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneTrack {
     pub name: String,
