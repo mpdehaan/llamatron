@@ -14,7 +14,6 @@ use llamatron_model::file::constants::file_format::GeneratorKind;
 use llamatron_model::objects::choices::ramp::RampPair;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
@@ -25,12 +24,11 @@ use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
-use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange, Glides};
 use crate::clip_loudness::ClipVelocity;
 use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{ClipFade, ClipSpan, FadePair};
-use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
+use crate::generators::accompaniment::guitar::{Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
@@ -329,12 +327,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(Some(generator))
     }
 
-    /// An Accompaniment step's generator, as its Mode says: a guitar; nothing that changes the notes for one that
-    /// strums, since the chords are strummed at the very end; or the keys/band figures, over the chords the track
-    /// Chords from names unless the clip plays drums.
     fn accompaniment_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {
         let signature = self.realizer.time_signature();
         let generator = match Technique::of(&step.settings) {
+            // The chords are strummed after every generator, at the very end.
             Technique::Strum => Generator::Unchanged,
             Technique::Guitar => self.guitar_of(step, index)?,
             Technique::KeysBand => {
@@ -343,15 +339,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     beat: signature.beat_length(),
                     seed: None,
                 };
-                let chords = self.chords_named_by(step)?;
-                Generator::KeysBand(KeysBand::from_settings(&step.settings, &place, chords))
+                Generator::KeysBand(KeysBand::from_settings(&step.settings, &place))
             }
         };
         Ok(generator)
     }
 
-    /// An Accompaniment step's guitar, with its seed along the clip's generators, over the chords the track Chords from
-    /// names unless the clip plays drums.
     fn guitar_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {
         let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
         let placer = self.clip_slot.note_placer(self.realizer.track(self.track)?);
@@ -361,17 +354,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             seed,
             instrument: placer.map(|placer| placer.hand()),
         };
-        let guitar = Guitar::of(&step.settings, &place)?;
-        Ok(Generator::Guitar(ChordedGuitar { guitar, chords: self.chords_named_by(step)? }))
-    }
-
-    /// The chords of the track a step's Chords from names, or None where it names none or the clip plays drums.
-    fn chords_named_by(&self, step: &GeneratorStep) -> Rendered<Option<ChordSource>> {
-        if self.realizer.plays_drums(self.scene, self.track) {
-            return Ok(None);
-        }
-        let chords_from = step.settings.own(&CHORDS_FROM);
-        self.realizer.chords_followed(self.scene, self.track, chords_from)
+        Ok(Generator::Guitar(Guitar::of(&step.settings, &place)?))
     }
 
     /// The clip, which plays until a time, with its notes as loud as the clip, its scene and its track play them.

@@ -26,9 +26,7 @@ use crate::objects::choices::figure::{
 };
 use crate::objects::generators::accompaniment::{plays_keys_band, STYLE};
 use crate::objects::generators::figures::{figure_of, FigurePart, StyleFigure, STYLE_CHOICES};
-use crate::objects::generators::{
-    GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, FOLLOW_BY,
-};
+use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, FOLLOW_BY};
 
 const TWO_BARS: i64 = 2;
 const FOUR_BARS: i64 = 4;
@@ -129,14 +127,14 @@ pub(crate) fn figure_settings() -> Vec<SettingId> {
 
 /// The box of the chords.
 pub(crate) fn chord_settings() -> Vec<SettingId> {
-    vec![CHORDS_FROM.id(), CHORD_NOTES.id(), VOICING.id(), FOLLOW_BY.id()]
+    vec![CHORD_NOTES.id(), VOICING.id(), FOLLOW_BY.id()]
 }
 
 pub(crate) fn style_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&STYLE).offering(|_, _| STYLE_CHOICES.clone()).when(plays_keys_band)
 }
 
-/// Every setting but Style and Chords from, in the order of the file. A setting that the style does not use is gray and
+/// Every setting but Style, in the order of the file. A setting that the style does not use is gray and
 /// not hidden: the page works out the room of its boxes from every choice that hides a row, which takes long with as
 /// many styles as there are.
 pub(crate) fn entries() -> Vec<ObjectSetting<GeneratorSettings, GeneratorSettingsContext>> {

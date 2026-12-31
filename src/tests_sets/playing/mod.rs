@@ -7,7 +7,6 @@ mod a_clip_plays_in_its_scale;
 mod a_clip_runs_through_its_generators;
 mod a_pattern_played_again;
 mod a_wandering_pattern_with_an_ending;
-mod accompaniment_guitar;
 mod accompaniment_keys_band;
 mod arranged_length;
 #[cfg(target_os = "macos")]

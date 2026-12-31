@@ -133,7 +133,7 @@ fn each_setting_changes_the_notes_of_a_figure() {
     for row in SETTING_ROWS {
         let mut settings = style_settings(Some(row.style));
         (row.set)(&mut settings);
-        let keys_band = KeysBand::from_settings(&settings, &place(), None);
+        let keys_band = KeysBand::from_settings(&settings, &place());
         let clip = keys_band.generate(&clip_written(row.written)).expect("the clip plays");
         assert_eq!(heard(&parts_of(&clip.sounds)), above_middle_c(row.expected), "{}", row.name);
     }

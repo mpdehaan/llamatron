@@ -29,7 +29,7 @@ pub(crate) struct GeneratorContext {
 pub(crate) enum Generator {
     Chords(chords::ChordsGenerator),
     Arp(Box<arp::Arp>),
-    Guitar(accompaniment::guitar::ChordedGuitar),
+    Guitar(accompaniment::guitar::Guitar),
     KeysBand(accompaniment::keys_band::KeysBand),
     Timing(timing::TimingGenerator),
     /// A generator whose settings change no notes in the clip's generators.

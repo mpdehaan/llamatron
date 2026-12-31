@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Style generator in keys/band mode. Each chord of a clip plays as the figure of the style, built on the chords of
-//! the track in Chords from, or else on the clip's own. In a clip without chords, the figure plays wherever nothing is
-//! written while a chord of that track sounds. Single notes play as written, and the figure goes on after them.
+//! The Style generator in keys/band mode. Each chord of a clip plays as the figure of the style. Single notes play as
+//! written, and the figure continues after them.
 
 mod chord_span;
 mod chord_tones;
@@ -43,14 +42,12 @@ pub(crate) struct KeysBand {
     follow_by: FollowBy,
     bar: Rational,
     beat: Rational,
-    chords: Option<ChordSource>,
 }
 
 impl KeysBand {
     pub(crate) fn from_settings(
         settings: &GeneratorSettings,
         place: &GeneratorContext,
-        chords: Option<ChordSource>,
     ) -> KeysBand {
         KeysBand {
             figure: LaidFigure::from_settings(settings),
@@ -59,42 +56,22 @@ impl KeysBand {
             follow_by: settings.get(&FOLLOW_BY),
             bar: place.bar,
             beat: place.beat,
-            chords,
         }
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let own_chords;
-        let (chords, filled) = match &self.chords {
-            Some(chords) => (chords, chords.filling(clip)?),
-            None => {
-                own_chords = ChordSource::of(clip)?;
-                (&own_chords, clip.clone())
-            }
-        };
-        let first_bars = if self.figure.is_first_bars {
-            notes_before(&filled, self.figure.length(self.bar))?
-        } else {
-            Vec::new()
-        };
+        // The first bars of a clip that are the figure themselves play as they are written.
+        let figured_from =
+            if self.figure.is_first_bars { self.figure.length(self.bar) } else { Rational::ZERO };
         let player = FigurePlayer {
             settings: self,
             scale: clip.scale.as_ref(),
-            chords,
-            figured_from: self.figured_from(),
-            first_bars,
+            chords: ChordSource::of(clip)?,
+            figured_from,
+            first_bars: notes_before(clip, figured_from)?,
         };
-        let played = player.play(&clip_parts(clip, self.beat, self.chords.as_ref())?);
+        let played = player.play(&clip_parts(clip, self.beat)?);
         Ok(Clip { sounds: played.iter().flat_map(ClipEvent::sounds).collect(), ..clip.clone() })
-    }
-
-    /// When the figure begins. Where the clip's first bars are both the figure and the chords, they play as written.
-    fn figured_from(&self) -> Rational {
-        if self.figure.is_first_bars && self.chords.is_none() {
-            self.figure.length(self.bar)
-        } else {
-            Rational::ZERO
-        }
     }
 }
 
@@ -108,7 +85,7 @@ fn notes_before(clip: &Clip, time: Rational) -> Rendered<Vec<ClipEvent>> {
 struct FigurePlayer<'c> {
     settings: &'c KeysBand,
     scale: Option<&'c Scale>,
-    chords: &'c ChordSource,
+    chords: ChordSource,
     figured_from: Rational,
     first_bars: Vec<ClipEvent>,
 }
@@ -151,8 +128,7 @@ impl FigurePlayer<'_> {
     }
 
     fn is_figured(&self, part: &ClipPart) -> bool {
-        matches!(part.role, PartRole::Chord | PartRole::Filled)
-            && part.event.start >= self.figured_from
+        part.role == PartRole::Chord && part.event.start >= self.figured_from
     }
 
     /// A part cut wherever the chord under it changes.

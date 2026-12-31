@@ -89,9 +89,9 @@ pub(super) fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSett
     settings
 }
 
-/// What a keys/band Accompaniment in a style plays over a clip of sounds, its chords the clip's own.
+/// What a keys/band Accompaniment in a style plays over a clip of sounds.
 fn played(style: AccompanimentStyle, sounds: Vec<Playable>) -> Vec<Heard> {
-    let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place(), None);
+    let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place());
     let clip = keys_band.generate(&clip_of(sounds)).expect("the figure plays");
     heard(&parts_of(&clip.sounds))
 }
@@ -456,7 +456,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
 #[test]
 fn every_figure_fills_each_written_chord_exactly() {
     for &style in AccompanimentStyle::ALL {
-        let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place(), None);
+        let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place());
         let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
         assert_eq!(total_length(&clip.sounds), bar() + bar(), "{style:?}");
     }
@@ -464,7 +464,7 @@ fn every_figure_fills_each_written_chord_exactly() {
 
 #[test]
 fn a_style_left_out_plays_short_beat_chords() {
-    let keys_band = KeysBand::from_settings(&style_settings(None), &place(), None);
+    let keys_band = KeysBand::from_settings(&style_settings(None), &place());
     let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
     assert_eq!(
         heard(&parts_of(&clip.sounds)),

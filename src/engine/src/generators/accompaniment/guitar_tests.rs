@@ -23,8 +23,7 @@ use llamatron_synthesis::synth::note_details::{LanePlace, PickStroke};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::{FrettingHand, OpenTuning};
 use llamatron_synthesis::synth::oscillators::guitar::{TechniqueSlots, PALM_MUTE};
 
-use crate::chord_source::ChordSource;
-use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
+use crate::generators::accompaniment::guitar::{Guitar, GuitarPlace};
 use crate::generators::accompaniment::testing::{
     c_in, clip_written, Written, C_TRIAD, F_TRIAD, MIDDLE_OCTAVE, SIXTEENTHS, WRITTEN_LOUDNESS,
 };
@@ -35,27 +34,17 @@ use crate::units::PERCENT;
 const TEMPO: i64 = 120;
 const SEED: i128 = 1;
 /// The notes of a power chord, in half steps above a C.
-pub(super) const POWER: &[i64] = &[0, 7];
+const POWER: &[i64] = &[0, 7];
 
 /// The strokes of the bars, as they are written in the tables.
-pub(super) const N: GuitarStroke = GuitarStroke::Nothing;
-pub(super) const D: GuitarStroke = GuitarStroke::Down;
-pub(super) const U: GuitarStroke = GuitarStroke::Up;
+const N: GuitarStroke = GuitarStroke::Nothing;
+const D: GuitarStroke = GuitarStroke::Down;
+const U: GuitarStroke = GuitarStroke::Up;
 const S: GuitarStroke = GuitarStroke::Stab;
 
 /// A note that is heard: its start and its length in sixteenths, its half steps above a C, and its loudness as a
 /// percentage of the written note's.
-pub(super) type Heard = (i128, i128, i64, i64);
-
-/// A guitar with some settings, over the chords of a clip where it follows one.
-pub(super) fn guitar_over(
-    guitar: &GeneratorSettings,
-    followed: Option<&[Written]>,
-) -> ChordedGuitar {
-    let chords =
-        followed.map(|clip| ChordSource::of(&clip_written(clip)).expect("the followed clip's"));
-    ChordedGuitar { guitar: guitar_through(guitar, None), chords }
-}
+type Heard = (i128, i128, i64, i64);
 
 /// A guitar with some settings, on a track whose instrument a hand frets where one is given.
 fn guitar_through(guitar: &GeneratorSettings, instrument: Option<FrettingHand>) -> Guitar {
@@ -69,13 +58,13 @@ fn guitar_through(guitar: &GeneratorSettings, instrument: Option<FrettingHand>) 
 }
 
 /// What a guitar plays of a clip.
-fn played(guitar: &ChordedGuitar, written: &[Written]) -> Vec<ClipEvent> {
+fn played(guitar: &Guitar, written: &[Written]) -> Vec<ClipEvent> {
     let played = guitar.generate(&clip_written(written)).expect("the guitar plays");
     parts_of(&played.sounds).into_iter().filter(ClipEvent::is_note).collect()
 }
 
 /// The notes a guitar plays of a clip, in the order they start, the lowest first.
-pub(super) fn heard(guitar: &ChordedGuitar, written: &[Written]) -> Vec<Heard> {
+fn heard(guitar: &Guitar, written: &[Written]) -> Vec<Heard> {
     let c = c_in(MIDDLE_OCTAVE).midi;
     let count = |time: Rational| (time * Rational::whole(SIXTEENTHS)).round();
     let percentage = |velocity: i64| {
@@ -94,7 +83,7 @@ pub(super) fn heard(guitar: &ChordedGuitar, written: &[Written]) -> Vec<Heard> {
 }
 
 /// A guitar whose bar is some strokes in eighth notes, those at some places accented, its strings struck together.
-pub(super) fn guitar_of(bar: &[GuitarStroke], accented: &[usize]) -> GeneratorSettings {
+fn guitar_of(bar: &[GuitarStroke], accented: &[usize]) -> GeneratorSettings {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
     let strokes = bar.iter().map(|stroke| Data::text(stroke.word())).collect();
     let accents = (0..bar.len()).map(|place| Data::Bool(accented.contains(&place))).collect();
@@ -107,10 +96,10 @@ pub(super) fn guitar_of(bar: &[GuitarStroke], accented: &[usize]) -> GeneratorSe
 }
 
 /// The settings of a guitar beside its bar.
-pub(super) type OwnSettings = fn(&mut GeneratorSettings);
+type OwnSettings = fn(&mut GeneratorSettings);
 
 /// A guitar with nothing set beside its bar.
-pub(super) const NOTHING_ELSE: OwnSettings = |_| {};
+const NOTHING_ELSE: OwnSettings = |_| {};
 /// A guitar that makes an octave of each single note.
 const OCTAVES: OwnSettings = |guitar| {
     guitar.set(&CHORDS_SWITCH, Some(true)).expect("shaped chords");
@@ -135,7 +124,7 @@ fn assert_heard(rows: &[StrokesRow]) {
     for row in rows {
         let mut guitar = guitar_of(row.bar, row.accented);
         (row.own)(&mut guitar);
-        assert_eq!(heard(&guitar_over(&guitar, None), row.written), row.heard, "{}", row.name);
+        assert_eq!(heard(&guitar_through(&guitar, None), row.written), row.heard, "{}", row.name);
     }
 }
 
@@ -382,7 +371,7 @@ fn a_single_note_is_struck_as_the_cell_that_it_starts_in_says() {
     assert_eq!(listed, GuitarStroke::ALL, "every stroke has its row");
     let (above, lasts) = (4, 6);
     for (stroke, pick, is_muted, loudness) in SINGLE_NOTE_STROKES {
-        let guitar = guitar_over(&guitar_of(&[stroke], &[]), None);
+        let guitar = guitar_through(&guitar_of(&[stroke], &[]), None);
         let written = [Written::Note(above, lasts)];
         assert_eq!(heard(&guitar, &written), [(0, lasts, above, loudness)], "{stroke:?}");
         let style = played(&guitar, &written)[0].notes()[0].marks.style;
@@ -396,7 +385,7 @@ const A_NOTE_IN_EACH_CELL: [Written; 2] = [Written::Note(0, 2), Written::Note(2,
 
 #[test]
 fn a_single_note_is_accented_by_its_cell_in_a_bar_with_accents() {
-    let notes = played(&guitar_over(&guitar_of(&[D, D], &[0]), None), &A_NOTE_IN_EACH_CELL);
+    let notes = played(&guitar_through(&guitar_of(&[D, D], &[0]), None), &A_NOTE_IN_EACH_CELL);
     let accents: Vec<bool> = notes.iter().map(|part| part.notes()[0].marks.accent).collect();
     assert_eq!(accents, [true, false]);
 }
@@ -503,7 +492,7 @@ const CHORDS_AND_A_TUNE: [Written; 14] = [
 #[test]
 fn every_ready_made_style_plays_each_written_chord_and_each_single_note() {
     for style in READY_BARS {
-        let guitar = guitar_over(&guitar_in_style(style), None);
+        let guitar = guitar_through(&guitar_in_style(style), None);
         let starts: Vec<Rational> =
             played(&guitar, &CHORDS_AND_A_TUNE).iter().map(|part| part.start).collect();
         let mut start = Rational::ZERO;

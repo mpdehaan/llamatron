@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chords a finished clip plays, by when each starts, which a Follow Chords reads from the track it follows.
+//! The chords a finished clip plays, by when each starts, for a generator that plays over chords.
 
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::generators::parts::{parts_of, ClipEvent};
 use crate::positions::{latest_started, notes_of};
 use crate::sound::{struck_sounds, NoteSound, Playable};
 
@@ -46,9 +44,6 @@ pub(crate) fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
 
 pub(crate) struct ChordSource {
     chords: Vec<(Rational, StruckChord)>,
-    /// The first note the followed clip strikes, the lowest of its first chord: what a follower with no notes of its
-    /// own holds over its length, so that it plays its figure over these chords (3545 A).
-    first_note: Option<NoteSound>,
 }
 
 impl ChordSource {
@@ -57,41 +52,16 @@ impl ChordSource {
         let sounds = clip.resolved_sounds()?;
         let end = clip.total_length()?;
         let mut chords: Vec<(Rational, StruckChord)> = Vec::new();
-        let mut first_note = None;
         for (time, sound) in struck_sounds(&sounds, end) {
-            first_note = first_note.or_else(|| lowest_note(sound));
             chords.push((time, StruckChord { heard: chord_of(sound), end: time + sound.place() }));
         }
         chords.sort_by_key(|(time, _)| *time);
-        Ok(ChordSource { chords, first_note })
+        Ok(ChordSource { chords })
     }
 
     /// Every chord, a note alone among them, in the order they are struck.
     pub(crate) fn chords(&self) -> impl Iterator<Item = &HeardChord> {
         self.chords.iter().map(|(_, chord)| &chord.heard)
-    }
-
-    /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
-    /// none holding the followed clip's first note over its whole length, which the Accompaniment then cuts at each
-    /// chord as it cuts a written note (3545 A). It takes none of that note's marks, which are the followed clip's.
-    pub(crate) fn filling(&self, clip: &Clip) -> Rendered<Clip> {
-        let sounds = clip.resolved_sounds()?;
-        let has_notes = parts_of(&sounds).iter().any(ClipEvent::is_note);
-        let Some(first) = self.first_note().filter(|_| !has_notes) else {
-            return Ok(Clip { sounds, ..clip.clone() });
-        };
-        let held = NoteSound { length: Some(clip.total_length()?), ..first };
-        Ok(Clip { sounds: vec![Playable::Note(held)], ..clip.clone() })
-    }
-
-    /// The first note the followed clip strikes, with none of its marks; None where it strikes none.
-    pub(crate) fn first_note(&self) -> Option<NoteSound> {
-        self.first_note.map(|note| NoteSound { marks: NoteMarks::default(), ..note })
-    }
-
-    /// Whether a chord is struck at a time.
-    pub(crate) fn is_struck_at(&self, time: Rational) -> bool {
-        self.chords.iter().any(|(start, _)| *start == time)
     }
 
     /// The chord most recently started at or before a time, or None before the first; a chord goes on through the rests after it.
@@ -105,35 +75,11 @@ impl ChordSource {
         (time < chord.end).then_some(&chord.heard)
     }
 
-    /// The spans between two times in which a chord sounds, as long as its own notes last; chords that follow one
-    /// another with no gap are one span.
-    pub(crate) fn sounding_between(
-        &self,
-        start: Rational,
-        end: Rational,
-    ) -> Vec<(Rational, Rational)> {
-        let mut spans: Vec<(Rational, Rational)> = Vec::new();
-        for (struck, chord) in &self.chords {
-            let (from, until) = ((*struck).max(start), chord.end.min(end));
-            match spans.last_mut() {
-                _ if from >= until => {}
-                Some((_, last)) if from <= *last => *last = until.max(*last),
-                _ => spans.push((from, until)),
-            }
-        }
-        spans
-    }
-
     /// The first chord that starts after a time, with when it starts, or None where no chord starts later.
     pub(crate) fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
         self.chords.get(started).map(|(start, chord)| (*start, &chord.heard))
     }
-}
-
-/// The lowest note of a note or a chord struck; none for anything else.
-fn lowest_note(sound: &Playable) -> Option<NoteSound> {
-    notes_of(sound).into_iter().min_by_key(|note| note.midi)
 }
 
 fn chord_of(sound: &Playable) -> HeardChord {

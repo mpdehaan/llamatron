@@ -15,7 +15,6 @@ use llamatron_model::objects::generators::accompaniment::{
     MSG_STRINGS_LABEL, MSG_STROKES_HEADING, MSG_TAB_LABEL, MSG_TUNING_LABEL,
     MSG_UPSTROKE_STRINGS_LABEL, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING,
 };
-use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
@@ -131,8 +130,7 @@ const SETUPS: [(&str, &str); 22] = [
     (MSG_DADGAD_STRUM, "DADGAD, open, 6, leave, is on, 14 ms, 20"),
 ];
 /// The settings that no preset sets.
-const LEFT_ALONE: [&str; 6] = [
-    MSG_CHORDS_FROM_LABEL,
+const LEFT_ALONE: [&str; 5] = [
     MSG_CAPO_LABEL,
     MSG_COLOR_LABEL,
     MSG_LOOSE_TIMING_LABEL,

@@ -12,20 +12,11 @@ walking bass line. Any instrument can play the result.
 Open [Style](../GENERATORS.md#using-a-generator) on a clip or a track, and turn on
 the switch in the heading of a box there. In guitar mode, Style: Chords and Style: Strokes each have a
 switch, and choosing one of the [Presets](#presets) turns them on. Everything
-is off by default. Write the chords in the clip. A Style that is on in a clip
-plays in place of the track's.
-
-Chords from names another track whose chords the Style follows, in
-guitar and keys/band mode. A chord in the clip then plays as the other track's
-chord, and a single note plays as you wrote it. If the clip has any chord in
-it, its chords say where the Style plays, and its rests are silent. If
-the clip has no chord, only single notes or nothing at all, the Style
-plays wherever nothing is written while a chord of the other track is down: a
-guitar strums that chord with its bar, and a keys/band style plays its figure.
-So an empty bass clip set to a walking bass walks through the chords of the
-track it follows, and a guitar clip with only a lick in it is strummed around
-the lick. The notes of an empty clip start at the pitch of the followed
-track's first note.
+is off by default. Write the chords in the clip, or let [Chords](CHORDS.md)
+make them: Style plays what comes out of Chords, so with AutoChord on it plays
+the chords made from your single notes, and with Follow Progression on it plays
+the chords of the track you follow. A Style that is on in a clip plays in place
+of the track's.
 
 Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
 in [Settings by Genre](#settings-by-genre).
@@ -59,7 +50,7 @@ A preset writes the Bar. Most also set Tuning, Chord position, Strings played,
 Single notes, Let ring, Spread and Fade to what suits the bar. These set none
 of them: chug, disco, five beat, four stomps, offbeat stabs, pedal riff, power
 groove, roll down, slow pick, and strum and click. No preset changes any other
-setting, so a Capo or a track in Chords from stays.
+setting, so a Capo stays.
 
 Change any of the settings afterward to make the part your own. Preset is then
 blank, and names the preset again when the settings are back. The settings of
@@ -87,7 +78,6 @@ you set them. Settings that the chosen style does not use are gray.
 | Lowest note, Highest note | The range of the figure. A note outside it moves by an octave or more. |
 | Subdivision | The steps the figure plays in: eighths, sixteenths or triplets. In sixteenths, a figure of eighths plays twice as fast. |
 | Lead-in | What the figure plays just before the root of the next chord: nothing, one note a half step or a scale step from it, or a run of two or three notes of the scale. |
-| Chords from | A track whose chords the figure follows. With none, the figure follows the clip's own chords. |
 | Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
 | Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
 | Follow by | For ostinato, how the first bars move to each chord. See [Follow Progression](CHORDS.md#follow-progression). |
@@ -97,8 +87,6 @@ note plays as you wrote it, so you can put a lick between the chords: write a
 bass's chord for three beats and a run on the fourth, and the walking bass
 walks until your run and starts again with the next chord. Where the same
 chord comes back after a lick, the figure continues from its place in the bar.
-With Chords from set, you can write only the licks and no chord, and the
-figure comes back on the next beat after each.
 
 The figure sounds around the register of the written notes and as loud as the
 loudest of them. It starts again at each bar line and at each change of chord.
@@ -239,7 +227,6 @@ notes that you wrote.
 
 | Setting | What it does |
 | --- | --- |
-| Chords from | A track whose chords the guitar plays. Each chord of the clip is moved onto the chord heard under it before it is fingered. With none, the clip's own chords are played. |
 | Tuning | Standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. See [Tuning on a Guitar](#tuning-on-a-guitar). |
 | Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
 | Capo | The fret of a capo |

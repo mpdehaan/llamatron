@@ -13,7 +13,6 @@ pub const DEMOS_FOLDER: &str = "examples";
 pub const EARLY: &str = "early";
 pub const ENV: &str = "env";
 pub const GROOVE: &str = "groove";
-pub const GUIDE: &str = "guide";
 pub const KEYS: &str = "keys";
 pub const KIT: &str = "kit";
 pub const LEAD: &str = "lead";

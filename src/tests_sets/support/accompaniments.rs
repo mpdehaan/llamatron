@@ -1,157 +1,68 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Songs whose clip plays through an Accompaniment, built through the model's own operations as the window's pages
-//! build them, over the chords another track plays or over the chords the clip writes itself.
+//! Songs whose clip of two chords plays through a Style, built through the model's own operations as the window's pages
+//! build them.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{
-    ChordQualityWords, PatternRowWords, SetSectionWords,
-};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
-use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scale::NamedScale;
-use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
-use llamatron_model::objects::song::{self, NewTrack, Song};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 
-use crate::scenarios::{add_generator_to_clip, played_once, switched_on};
+use crate::scenarios::{add_generator_to_clip, song_of_pattern, switched_on};
 use crate::{test_names, track_id};
 
-/// The track that plays the chords, and the track whose clip plays through the Accompaniment.
-pub const CHORDS_TRACK: &str = test_names::GUIDE;
-pub const PLAYER_TRACK: &str = test_names::KEYS;
-
-/// The id of the chords track, which a generator's Chords from names before the song is made: the song's first track,
-/// it takes the lowest id.
-pub fn chords_track() -> TrackId {
-    TrackId::first_free(std::iter::empty())
-}
 /// The degrees of the two bars' chords, I and IV, and the notes of each chord.
 const CHORD_DEGREES: [i64; 2] = [1, 4];
 const TRIAD_NOTES: i64 = 3;
-/// The place of the scenario's one scene.
-const FIRST_SCENE: usize = 0;
 
-/// What the player's clip writes: one chord held for both bars under another track's chords, the chords themselves, or
-/// nothing.
-#[derive(Clone, Copy, Debug)]
-pub enum ClipContent {
-    /// The key's triad held for two bars, the Accompaniment's Chords from naming the chords track.
-    HeldChordUnderChordsTrack,
-    /// A triad on I for a bar and then on IV, the Accompaniment reading them as its chords.
-    OwnChords,
-    /// Two bars with no note, the Accompaniment's Chords from naming the chords track (3545 A).
-    NothingUnderChordsTrack,
-}
-
-impl ClipContent {
-    /// Whether the Accompaniment follows the chords track's chords, its Chords from naming it.
-    pub fn follows_chords_track(self) -> bool {
-        !matches!(self, ClipContent::OwnChords)
-    }
-}
-
-/// An Accompaniment in keys/band mode with a style.
+/// A Style in keys/band mode with a figure.
 pub fn keys_band(style: &str) -> GeneratorSettings {
-    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
+    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("a Style");
     accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand)).expect("keys/band mode");
     accompaniment.store(STYLE.id(), &PlainValue::Text(style.to_string())).expect("a style");
     accompaniment
 }
 
-/// An Accompaniment in strum mode whose strum takes a number of milliseconds from its first string to its last.
+/// A Style in strum mode whose strum takes a number of milliseconds from its first string to its last.
 pub fn strum(spread: i64) -> GeneratorSettings {
-    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
+    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("a Style");
     accompaniment.set(&MODE, Some(AccompanimentMode::Strum)).expect("strum mode");
     accompaniment.set(&SPREAD, Some(spread)).expect("a spread");
     accompaniment
 }
 
-/// A song in C major whose player's clip, written in an octave, plays through an Accompaniment in keys/band mode
-/// with a style; a chords track plays a bar of C and then a bar of F.
-pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -> Setlist {
-    let mut accompaniment = keys_band(style);
-    if written.follows_chords_track() {
-        accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
-    }
-    accompanied_c_then_f(Some(accompaniment), written, octave)
+/// A song in C major whose lead plays a bar of C and then a bar of F, written in an octave, through a Style built into
+/// its clip.
+pub fn c_then_f_through_the_clips_style(accompaniment: GeneratorSettings, octave: i64) -> Setlist {
+    let mut set = c_then_f(octave);
+    add_generator_to_clip(&mut set, test_names::LEAD, ACCOMPANIMENT, accompaniment);
+    set
 }
 
-/// A song in C major whose player's track has an Accompaniment built into it, switched on, as the track's page sets
-/// one; its clip, written in an octave, plays through it, and a chords track plays a bar of C and then a bar of F.
-pub fn built_into_the_track_over_c_then_f(
-    accompaniment: GeneratorSettings,
-    written: ClipContent,
-    octave: i64,
-) -> Setlist {
+/// The same song with the Style built into the lead's track, as the track's page sets one.
+pub fn c_then_f_through_the_tracks_style(accompaniment: GeneratorSettings, octave: i64) -> Setlist {
     let accompaniment = switched_on(accompaniment);
-    let mut set = accompanied_c_then_f(None, written, octave);
-    let song = the_song(&mut set);
-    let player = track_id(song, PLAYER_TRACK);
-    let track = song.track_mut(player).expect("the player's track");
-    track.set_built_in(ACCOMPANIMENT, Some(&accompaniment)).expect("the track's Accompaniment");
+    let mut set = c_then_f(octave);
+    let song = set.song_mut(spec::SONG).expect("the scenario's song");
+    let lead = track_id(song, test_names::LEAD);
+    let track = song.track_mut(lead).expect("the lead");
+    track.set_built_in(ACCOMPANIMENT, Some(&accompaniment)).expect("the track's Style");
     set
 }
 
-/// A song in C major whose player's clip, written in an octave, plays through an Accompaniment of its own, switched on,
-/// or through none; a chords track plays a bar of C and then a bar of F.
-pub fn accompanied_c_then_f(
-    accompaniment: Option<GeneratorSettings>,
-    written: ClipContent,
-    octave: i64,
-) -> Setlist {
-    let mut set = song_of_two_tracks(written, octave);
-    let song = the_song(&mut set);
-    song.add_scene(FIRST_SCENE, test_names::ONE);
-    let (chords, player) = (track_id(song, CHORDS_TRACK), track_id(song, PLAYER_TRACK));
-    song.replace_or_add_clip(FIRST_SCENE, chords, played_once(CHORDS_TRACK));
-    song.replace_or_add_clip(FIRST_SCENE, player, played_once(PLAYER_TRACK));
-    if let Some(settings) = accompaniment {
-        add_generator_to_clip(&mut set, PLAYER_TRACK, ACCOMPANIMENT, settings);
-    }
-    set.check_references().expect("the song reads");
-    set
-}
-
-/// A song in C major with a chords track playing a bar of C and then a bar of F, and the player's track and its
-/// pattern as the clip writes it, in an octave.
-fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
-    let mut set = Setlist::empty().expect("an empty set");
-    set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
-    let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
-    set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
-        .expect("the scale");
-    let song = the_song(&mut set);
-    song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
-    for track in [CHORDS_TRACK, PLAYER_TRACK] {
-        let new_track = NewTrack { name: track, place: None, kind: TrackType::Normal };
-        song.add_track(&new_track, Instrument::general_midi(None).expect("the drum kit"));
-    }
-    let chords = Item::Pattern(chords_pattern(octave));
-    set.add_item(SetSectionWords::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
-    let part = match written {
-        ClipContent::HeldChordUnderChordsTrack => held_chord(octave),
-        ClipContent::OwnChords => chords_pattern(octave),
-        ClipContent::NothingUnderChordsTrack => nothing(),
-    };
-    set.add_item(SetSectionWords::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
-    set
-}
-
-/// The scenario's song.
-fn the_song(set: &mut Setlist) -> &mut Song {
-    set.song_mut(spec::SONG).expect("the scenario's song")
+fn c_then_f(octave: i64) -> Setlist {
+    let drum_kit = Instrument::general_midi(None).expect("the drum kit");
+    song_of_pattern(chords_pattern(octave), TrackType::Normal, drum_kit)
 }
 
 /// A triad on each of the chord degrees in an octave, a bar each.
@@ -160,34 +71,14 @@ fn chords_pattern(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackType::Normal, bar).expect("a pattern");
     for (step, degree) in CHORD_DEGREES.iter().enumerate() {
-        write_triad(&mut pattern, step, *degree, octave);
+        let values = [
+            (PatternRowWords::DEGREE, *degree),
+            (PatternRowWords::OCTAVE, octave),
+            (PatternRowWords::CHORD, TRIAD_NOTES),
+        ];
+        for (row, value) in values {
+            pattern.set_value(row, step, Some(Data::whole(value))).expect("the step");
+        }
     }
-    pattern
-}
-
-/// A triad on a degree in an octave, written in a step of a pattern.
-fn write_triad(pattern: &mut Pattern, step: usize, degree: i64, octave: i64) {
-    let values = [
-        (PatternRowWords::DEGREE, degree),
-        (PatternRowWords::OCTAVE, octave),
-        (PatternRowWords::CHORD, TRIAD_NOTES),
-    ];
-    for (row, value) in values {
-        pattern.set_value(row, step, Some(Data::whole(value))).expect("the step");
-    }
-}
-
-/// Two bars with no note.
-fn nothing() -> Pattern {
-    let steps = CHORD_DEGREES.len() as i64;
-    Pattern::blank(steps, None, TrackType::Normal, Rational::whole(1)).expect("a pattern")
-}
-
-/// The key's triad in an octave, held for two bars.
-fn held_chord(octave: i64) -> Pattern {
-    let mut pattern = nothing();
-    let (first, second) = (0, 1);
-    write_triad(&mut pattern, first, CHORD_DEGREES[first], octave);
-    pattern.set_value(PatternRowWords::TIE, second, Some(Data::Bool(true))).expect("the tie");
     pattern
 }
