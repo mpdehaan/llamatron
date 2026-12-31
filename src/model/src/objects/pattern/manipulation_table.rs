@@ -306,11 +306,7 @@ pub static MANIPULATIONS: [Manipulation; 37] = [
             ManipulationTab::Reverse,
             ManipulationLabel::PIVOT,
             |scope, input| {
-                let mut moved = input.target.step;
-                change_pattern(scope.setlist, input.target, |pattern| {
-                    pattern.pivot_around(input.target.step).map(|to| moved = to)
-                })?;
-                Ok(Outcome::at_step(Some(moved)))
+                reorder(scope, input.target, |pattern| pattern.pivot_around(input.target.step))
             },
         )
     },
@@ -617,6 +613,17 @@ fn refuse_if_too_long(steps: usize) -> Result<(), Refused> {
     Ok(())
 }
 
+/// Puts the pattern's steps in another order, given as the old place of each step; the cursor stays on its step.
+fn reorder(
+    scope: &mut EditScope<'_>,
+    target: &WholePattern,
+    change: impl FnOnce(&mut Pattern) -> Result<Vec<usize>, NearestValueError>,
+) -> Result<Outcome, Refused> {
+    let mut order = Vec::new();
+    change_pattern(scope.setlist, target, |pattern| change(pattern).map(|made| order = made))?;
+    Ok(Outcome::at_step(order.iter().position(|step| *step == target.step)))
+}
+
 /// Which steps a copy copies, the cursor's among them, and where it puts them.
 #[derive(Clone, Copy)]
 struct Copied {
@@ -624,8 +631,8 @@ struct Copied {
     to_start: bool,
 }
 
-/// Copies the steps before or after the cursor's, it among them, to the pattern's start or end; the cursor stays on
-/// its note.
+/// Copies the notes before or after the cursor's, it among them, to the pattern's start or end; the cursor stays on its
+/// step.
 fn copy_steps(
     scope: &mut EditScope<'_>,
     target: &WholePattern,
@@ -633,7 +640,8 @@ fn copy_steps(
 ) -> Result<Outcome, Refused> {
     let (first, last) =
         if copied.before { (0, target.step) } else { (target.step, target.steps - 1) };
-    let count = last - first + 1;
+    let pattern = scope.setlist.pattern(&target.name);
+    let count = pattern.map_or(Ok(0), |pattern| pattern.copied_steps(first, last))?;
     refuse_if_too_long(target.steps + count)?;
     change_pattern(scope.setlist, target, |pattern| {
         if copied.to_start {
@@ -645,7 +653,7 @@ fn copy_steps(
     Ok(Outcome::at_step(copied.to_start.then_some(target.step + count)))
 }
 
-/// How another pattern goes into the pattern: step by step between its steps, or whole after it, before it or at the
+/// How another pattern goes into the pattern: note by note between its notes, or whole after it, before it or at the
 /// cursor.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Combined {
@@ -655,7 +663,7 @@ enum Combined {
     SpliceAtCursor,
 }
 
-/// Interleaves or splices another pattern into the pattern; the cursor stays on its note.
+/// Interleaves or splices another pattern into the pattern; the cursor stays on its step.
 fn combine(
     scope: &mut EditScope<'_>,
     input: &ManipulationInput<'_>,
@@ -673,17 +681,12 @@ fn combine(
         _ => other.step_count() as usize,
     };
     refuse_if_too_long(target.steps + added)?;
-    let at = match combined {
-        Combined::Interleave => {
-            change_pattern(scope.setlist, target, |pattern| pattern.interleave(&other))?;
-            return Ok(Outcome::at_step(Some(target.step * DOUBLED)));
-        }
-        Combined::SpliceAfter => None,
-        Combined::SpliceBefore => Some(0),
-        Combined::SpliceAtCursor => Some(target.step),
-    };
-    change_pattern(scope.setlist, target, |pattern| pattern.splice(&other, at))?;
-    Ok(Outcome::at_step(at.map(|_| target.step + added)))
+    reorder(scope, target, |pattern| match combined {
+        Combined::Interleave => pattern.interleave(&other),
+        Combined::SpliceAfter => pattern.splice(&other, None),
+        Combined::SpliceBefore => pattern.splice(&other, Some(0)),
+        Combined::SpliceAtCursor => pattern.splice(&other, Some(target.step)),
+    })
 }
 
 /// Splits the pattern into new patterns of the steps given, named after it; the message names them.
@@ -723,6 +726,7 @@ fn split_pattern(
     }
     for (part, start) in part_names.iter().zip(&starts) {
         let mut copy = pattern.clone();
+        copy.restart_tied_note(*start);
         let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
         copy.take_steps(&order)?;
         // The first part says the Words written, once; Words left out stay so in every part.

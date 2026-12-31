@@ -35,6 +35,7 @@ pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
 pub mod step_description;
+mod step_order;
 pub mod step_rows;
 pub mod voice_leading;
 pub mod whole_pattern;
@@ -104,8 +105,7 @@ pub(super) fn is_held_by_rest(row: &str) -> bool {
     described(row).is_some_and(|description| description.held_by_rest)
 }
 
-/// Interleaving doubles a pattern's steps; and the half a smoothed value is rounded by.
-const INTERLEAVED: i128 = 2;
+/// The half that a smoothed value is rounded by.
 const ROUNDING: f64 = 0.5;
 
 /// A step's chosen set as a pattern keeps it: the chosen in the choices' order, or nothing where none is chosen.
@@ -465,60 +465,6 @@ impl Pattern {
         Ok(())
     }
 
-    /// Put an empty step before a step, or at the end where step is the number of steps.
-    pub fn insert_step(&mut self, step: usize) -> Result<(), NearestValueError> {
-        if step as i128 > self.steps {
-            return Err(NearestValueError::new(named(
-                errors::ERR_PATTERN_NO_SUCH_STEP,
-                &[
-                    (generators::STEP, (step as i64).into()),
-                    (PatternWords::STEPS, (self.steps as i64).into()),
-                ],
-            )));
-        }
-        for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
-            if let Some(values) = values.as_mut() {
-                values.insert(step, blank(row));
-            }
-        }
-        self.hits.insert_step(step);
-        self.steps += 1;
-        Ok(())
-    }
-
-    /// Take a step out, which a pattern with only one step cannot do.
-    pub fn remove_step(&mut self, step: usize) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        if self.steps <= MIN_STEPS as i128 {
-            return Err(NearestValueError::new(named(
-                errors::ERR_BAD_STEPS,
-                &[
-                    (fill::LOWEST, MIN_STEPS.into()),
-                    (fill::VALUE, ((self.steps - 1) as i64).into()),
-                ],
-            )));
-        }
-        for values in self.rows.iter_mut().flatten() {
-            values.remove(step);
-        }
-        self.hits.remove_step(step);
-        self.steps -= 1;
-        Ok(())
-    }
-
-    /// Put the steps in a new order, given as the old place of each new step, every value of a step moving together.
-    pub(crate) fn rearrange(&mut self, order: &[usize]) -> Result<(), NearestValueError> {
-        let mut sorted = order.to_vec();
-        sorted.sort_unstable();
-        if sorted != (0..self.steps as usize).collect::<Vec<_>>() {
-            return Err(NearestValueError::new(named(
-                errors::ERR_PATTERN_NOT_AN_ORDER,
-                &[(generators::ORDER, format!("{order:?}").as_str().into())],
-            )));
-        }
-        self.take_steps(order)
-    }
-
     /// Make the pattern of its own steps in a new order, a step coming more than once where it is given more than once: the
     /// pattern is then as long as the order.
     pub fn take_steps(&mut self, order: &[usize]) -> Result<(), NearestValueError> {
@@ -547,69 +493,6 @@ impl Pattern {
                 *values = vec![blank(row); steps];
             }
         }
-    }
-
-    /// Whether another pattern's steps can be put among its own: both are of one kind, and neither is a kit's.
-    pub(super) fn mixes_with(&self, other: &Pattern) -> bool {
-        self.get(&TRACK_TYPE) == other.get(&TRACK_TYPE) && self.get(&TRACK_TYPE) != TrackType::Kit
-    }
-
-    /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
-    /// round; the other is not changed.
-    pub fn interleave(&mut self, other: &Pattern) -> Result<(), NearestValueError> {
-        if self.steps * INTERLEAVED > MAX_STEPS as i128 || !self.mixes_with(other) {
-            return Err(NearestValueError::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
-        }
-        let steps = self.steps as usize;
-        for (place, row) in PATTERN_ROWS.iter().enumerate() {
-            if self.rows[place].is_none() && other.rows[place].is_none() {
-                continue;
-            }
-            let own = self.rows[place].clone().unwrap_or_else(|| vec![blank(row); steps]);
-            let others =
-                other.rows[place].clone().unwrap_or_else(|| vec![blank(row); other.steps as usize]);
-            let mut woven = Vec::with_capacity(steps * INTERLEAVED as usize);
-            for (step, value) in own.iter().enumerate() {
-                woven.push(value.clone());
-                woven.push(own_step_value(&others[step % others.len()]));
-            }
-            self.rows[place] = Some(woven);
-        }
-        self.steps *= INTERLEAVED;
-        Ok(())
-    }
-
-    /// Add another pattern's steps after its own last, or before the step at a place, 0 for before its first; the other is
-    /// not changed.
-    pub fn splice(&mut self, other: &Pattern, at: Option<usize>) -> Result<(), NearestValueError> {
-        let at = at.unwrap_or(self.steps as usize);
-        if at as i128 > self.steps {
-            return Err(NearestValueError::new(named(
-                errors::ERR_PATTERN_NO_SUCH_STEP,
-                &[
-                    (generators::STEP, (at as i64).into()),
-                    (PatternWords::STEPS, (self.steps as i64).into()),
-                ],
-            )));
-        }
-        if self.steps + other.steps > MAX_STEPS as i128 || !self.mixes_with(other) {
-            return Err(NearestValueError::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
-        }
-        let steps = self.steps as usize;
-        for (place, row) in PATTERN_ROWS.iter().enumerate() {
-            if self.rows[place].is_none() && other.rows[place].is_none() {
-                continue;
-            }
-            let own = self.rows[place].clone().unwrap_or_else(|| vec![blank(row); steps]);
-            let others =
-                other.rows[place].clone().unwrap_or_else(|| vec![blank(row); other.steps as usize]);
-            let mut spliced = own[..at].to_vec();
-            spliced.extend(others.iter().map(own_step_value));
-            spliced.extend(own[at..].iter().cloned());
-            self.rows[place] = Some(spliced);
-        }
-        self.steps += other.steps;
-        Ok(())
     }
 
     /// Fill the blank steps between two values of each of some rows from a straight line between the two; with notes_only,
@@ -655,102 +538,6 @@ impl Pattern {
     /// Blank every step's chord, with its tensions, borrowed scale and inversion, leaving the note each chord was built on.
     pub fn clear_chords(&mut self) {
         self.clear_rows(CHORD_ROWS);
-    }
-
-    /// The order of its steps, for the rearranging manipulations.
-    fn every_step(&self) -> Vec<usize> {
-        (0..self.steps as usize).collect()
-    }
-
-    /// Add its steps again after the last, backwards, so that it plays forward and then back and is twice as long.
-    pub fn mirror(&mut self) -> Result<(), NearestValueError> {
-        let mut order = self.every_step();
-        order.extend(self.every_step().into_iter().rev());
-        self.take_steps(&order)
-    }
-
-    /// Add a copy of the steps from first through last after the last step.
-    pub fn repeat_at_end(&mut self, first: usize, last: usize) -> Result<(), NearestValueError> {
-        self.check_step(first as i128)?;
-        self.check_step(last as i128)?;
-        let mut order = self.every_step();
-        order.extend(first..=last);
-        self.take_steps(&order)
-    }
-
-    /// Put a copy of the steps from first through last before the first step.
-    pub fn repeat_at_start(&mut self, first: usize, last: usize) -> Result<(), NearestValueError> {
-        self.check_step(first as i128)?;
-        self.check_step(last as i128)?;
-        let mut order: Vec<usize> = (first..=last).collect();
-        order.extend(self.every_step());
-        self.take_steps(&order)
-    }
-
-    /// Turn the pattern so many steps to the left, or to the right when negative.
-    pub fn roll(&mut self, steps: i64) -> Result<(), NearestValueError> {
-        let count = self.steps as i64;
-        let order: Vec<usize> =
-            (0..count).map(|step| (step + steps).rem_euclid(count) as usize).collect();
-        self.take_steps(&order)
-    }
-
-    /// Turn a step and every step before it one step to the left among themselves.
-    pub fn roll_through(&mut self, step: usize) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        let order = self.every_step();
-        let mut turned: Vec<usize> = order[1..=step].to_vec();
-        turned.push(0);
-        turned.extend(order[step + 1..].iter().copied());
-        self.take_steps(&turned)
-    }
-
-    /// Turn a step and every step after it one step to the right among themselves.
-    pub fn roll_from(&mut self, step: usize) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        let order = self.every_step();
-        let last = order.len() - 1;
-        let mut turned: Vec<usize> = order[..step].to_vec();
-        turned.push(last);
-        turned.extend(order[step..last].iter().copied());
-        self.take_steps(&turned)
-    }
-
-    /// Reverse every step after a step.
-    pub fn reverse_after(&mut self, step: usize) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        let order = self.every_step();
-        let mut turned: Vec<usize> = order[..=step].to_vec();
-        turned.extend(order[step + 1..].iter().rev().copied());
-        self.rearrange(&turned)
-    }
-
-    /// Reverse every step before a step.
-    pub fn reverse_before(&mut self, step: usize) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        let order = self.every_step();
-        let mut turned: Vec<usize> = order[..step].iter().rev().copied().collect();
-        turned.extend(order[step..].iter().copied());
-        self.rearrange(&turned)
-    }
-
-    /// Reverse the whole pattern, so that its last step plays first.
-    pub fn reverse(&mut self) -> Result<(), NearestValueError> {
-        let order: Vec<usize> = self.every_step().into_iter().rev().collect();
-        self.rearrange(&order)
-    }
-
-    /// Swap what's before a step with what's after it, and return where the step ends up.
-    pub fn pivot_around(&mut self, step: usize) -> Result<usize, NearestValueError> {
-        self.check_step(step as i128)?;
-        let order = self.every_step();
-        let after = &order[step + 1..];
-        let mut turned: Vec<usize> = after.to_vec();
-        turned.push(step);
-        turned.extend(order[..step].iter().copied());
-        let place = after.len();
-        self.rearrange(&turned)?;
-        Ok(place)
     }
 }
 

@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The manipulations of a pattern that work on its notes: joining and dividing them, moving them among the rests,
-//! changing their pitches and loudness, and shuffling the steps. Each is one edit of the whole pattern, as the pattern
-//! editor's Manipulate dialog offers; the manipulations that only reorder, copy or blank steps are on Pattern itself.
+//! The manipulations of a pattern that work on its notes: joining and dividing them, and changing their pitches and
+//! loudness. Each is one edit of the whole pattern, as the pattern editor's Manipulate dialog offers.
 
 use std::collections::BTreeMap;
 
@@ -31,7 +30,7 @@ const LENGTH_ROWS: [&str; 3] = [
 impl Pattern {
     /// Put a value on a step with no check, for a value another step of this pattern already held; a blank on a row the
     /// pattern holds none of leaves it so.
-    fn hold(&mut self, row: &str, step: usize, value: Data) {
+    pub(super) fn hold(&mut self, row: &str, step: usize, value: Data) {
         let unheld = Self::place_of(row).is_some_and(|place| self.rows[place].is_none());
         if unheld && value == blank(row) {
             return;
@@ -42,7 +41,7 @@ impl Pattern {
     }
 
     /// Whether a step's value on a row is on, as Python reads a value as true.
-    fn is_on(&self, row: &str, step: usize) -> bool {
+    pub(super) fn is_on(&self, row: &str, step: usize) -> bool {
         self.held(row, step).is_truthy()
     }
 
@@ -136,36 +135,6 @@ impl Pattern {
         }
     }
 
-    /// Move the notes earlier and later among the rests, at random: the notes keep their order and their lengths, and every
-    /// rest is still there, somewhere else.
-    pub fn randomize_rhythm(
-        &mut self,
-        random: &mut MersenneTwister,
-    ) -> Result<(), NearestValueError> {
-        let (mut notes, mut rests) = (Vec::new(), Vec::new());
-        let mut step = 0;
-        while step < self.steps as usize {
-            let end = if self.has_sound(step) { self.tied_end(step) } else { step + 1 };
-            if self.has_sound(step) {
-                notes.push((step..end).collect::<Vec<_>>());
-            } else {
-                rests.push((step..end).collect::<Vec<_>>());
-            }
-            step = end;
-        }
-        let mut is_note: Vec<bool> = std::iter::repeat_n(true, notes.len())
-            .chain(std::iter::repeat_n(false, rests.len()))
-            .collect();
-        random.shuffle(&mut is_note);
-        let (mut notes_left, mut rests_left) = (notes.into_iter(), rests.into_iter());
-        let mut order = Vec::new();
-        for note in is_note {
-            let steps = if note { notes_left.next() } else { rests_left.next() };
-            order.extend(steps.unwrap_or_default());
-        }
-        self.rearrange(&order)
-    }
-
     /// Shuffle which pitch each note plays, leaving the rhythm, the lengths and the loudness where they are.
     pub fn randomize_pitches(&mut self, random: &mut MersenneTwister) {
         let mut pitches: Vec<Vec<Data>> =
@@ -253,44 +222,5 @@ impl Pattern {
             self.hold(file_format::PatternRowWords::DEGREE, note, Data::whole(degree));
         }
         Ok(())
-    }
-
-    /// Put the steps in a random order.
-    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), NearestValueError> {
-        let mut order: Vec<usize> = (0..self.steps as usize).collect();
-        random.shuffle(&mut order);
-        self.rearrange(&order)
-    }
-
-    /// Put a step and every step after it in a random order among themselves.
-    pub fn shuffle_from(
-        &mut self,
-        step: usize,
-        random: &mut MersenneTwister,
-    ) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        self.shuffle_part(step, self.steps as usize - 1, random)
-    }
-
-    /// Put a step and every step before it in a random order among themselves.
-    pub fn shuffle_through(
-        &mut self,
-        step: usize,
-        random: &mut MersenneTwister,
-    ) -> Result<(), NearestValueError> {
-        self.check_step(step as i128)?;
-        self.shuffle_part(0, step, random)
-    }
-
-    /// Put the steps from one to another in a random order among themselves.
-    fn shuffle_part(
-        &mut self,
-        first: usize,
-        last: usize,
-        random: &mut MersenneTwister,
-    ) -> Result<(), NearestValueError> {
-        let mut order: Vec<usize> = (0..self.steps as usize).collect();
-        random.shuffle(&mut order[first..=last]);
-        self.rearrange(&order)
     }
 }

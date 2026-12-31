@@ -220,8 +220,8 @@ The choice lasts while the set is open and is not saved in it.
 | Mouse wheel | Scrolls the rows, as the map at their right does when you drag on it or click it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `C` | Opens the [Chord window](#chord-window) for the note under the cursor. On an empty step, it draws a note there first. |
-| `I` | Inserts a step before the cursor |
-| `D` | Removes the cursor's step |
+| `I` | Inserts a step before the cursor. Inside a long note, the note gets one step longer. |
+| `D` | Removes the cursor's step. On a long note, the note gets one step shorter. |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
 | `S` | Makes the note sharp, or natural again if it is sharp |
 | `F` | Makes the note flat, or natural again if it is flat |
@@ -470,7 +470,8 @@ part of a name to search every tab. `Ctrl+Z` undoes the change.
 
 `(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E
-F G H and the cursor is on C.
+F G H and the cursor is on C. A choice that moves steps moves a long note
+whole.
 
 | Tab | Choice | What it does |
 | --- | --- | --- |
@@ -494,7 +495,7 @@ F G H and the cursor is on C.
 | Reverse | reverse all | Reverses the pattern |
 | Reverse | reverse pitches | Reverses the pitches and keeps the rhythm |
 | Roll | roll left (at cursor), roll right (at cursor) | Rotates the steps up to the cursor left, so A B C becomes B C A. Rotates those from it right, so C D E F G H becomes H C D E F G. |
-| Roll | roll left (N), roll right (N) | Rotates the pattern by N steps |
+| Roll | roll left (N), roll right (N) | Rotates the pattern by N steps. A long note that passes the end continues at the start. |
 | Shape | apply voice leading (no octave shift) | Inverts each chord so that its notes move as little as possible from the one before |
 | Shape | apply voice leading (octave shift) | The same, and chords can also move by an octave |
 | Shape | divide long notes | Repeats a long note on every step it covered |
@@ -502,9 +503,9 @@ F G H and the cursor is on C.
 | Shape | join repeated notes | Joins neighboring notes of one pitch into a long note |
 | Shape | smooth CCs | Fills the gaps between CC values evenly |
 | Shape | smooth velocity | Fills the gaps between velocities evenly |
-| Splice | interleave (pattern) | Alternates with another pattern's steps: A w B x C y |
+| Splice | interleave (pattern) | Alternates with another pattern's steps: A w B x C y. After a note three steps long come three steps of the other pattern. |
 | Splice | splice (pattern, at cursor), splice after (pattern), splice before (pattern) | Adds another pattern's steps at the cursor, at the end or at the start |
-| Splice | split into new patterns (N) | Makes new patterns of N steps each, such as `p1-split-1`. The original stays. |
+| Splice | split into new patterns (N) | Makes new patterns of N steps each, such as `p1-split-1`. A long note cut by the split starts again in the next pattern. The original stays. |
 
 ## A Note's Settings
 

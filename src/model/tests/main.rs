@@ -12,6 +12,7 @@ mod generator_saving;
 mod instrument_tabs;
 mod kind_refusals;
 mod list_operations;
+mod long_notes;
 mod midi_device_operations;
 mod operations;
 mod pattern_edits;

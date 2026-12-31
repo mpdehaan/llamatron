@@ -608,13 +608,13 @@ const PATTERN_EDITS: &[(&str, PatternEdit)] = &[
     (edits::SMOOTH_VELOCITY, unchecked_smooth_velocity),
     (edits::MIRROR, |pattern, _| pattern.mirror()),
     (edits::INTERLEAVE, |pattern, from| {
-        pattern.interleave(from.original)
+        pattern.interleave(from.original).map(|_| ())
     }),
     (edits::SPLICE, |pattern, from| {
-        pattern.splice(from.original, Some(0))
+        pattern.splice(from.original, Some(0)).map(|_| ())
     }),
     (edits::SPLICE, |pattern, from| {
-        pattern.splice(from.original, None)
+        pattern.splice(from.original, None).map(|_| ())
     }),
     (edits::SET_DRUM, set_other_kind),
     (edits::JOIN_REPEATED_NOTES, unchecked_join_repeated_notes),
