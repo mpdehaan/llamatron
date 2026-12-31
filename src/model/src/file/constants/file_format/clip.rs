@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's settings, with the orders its patterns play in, its follow actions and its morph's styles.
+//! A clip's settings, with its follow actions and its morph's styles.
 
 pub struct ClipSlotWords;
 
 impl ClipSlotWords {
     pub const NAME: &'static str = "name";
     pub const PATTERNS: &'static str = "patterns";
-    pub const PATTERN_ORDER: &'static str = "pattern_order";
     pub const LOOP: &'static str = "loop";
     pub const REPEAT: &'static str = "repeat";
     pub const MORPH_TO: &'static str = "morph_to";
@@ -17,18 +16,6 @@ impl ClipSlotWords {
     pub const FOLLOW_ACTION: &'static str = "follow_action";
     pub const SCALE: &'static str = "scale";
     pub const BUILT_IN: &'static str = "built_in";
-}
-
-pub struct PatternOrderWords;
-
-impl PatternOrderWords {
-    pub const FORWARD: &'static str = "forward";
-    pub const REVERSE_A: &'static str = "reverse_a";
-    pub const REVERSE_B: &'static str = "reverse_b";
-    pub const ALTERNATE: &'static str = "alternate";
-    pub const PENDULUM: &'static str = "pendulum";
-    pub const RANDOM: &'static str = "random";
-    pub const FIRST_THEN_RANDOM: &'static str = "first_then_random";
 }
 
 pub struct FollowActionWords;

@@ -52,7 +52,6 @@ installed.
 | Setting | What it does |
 | --- | --- |
 | Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
-| Pattern order | The order in which several patterns play. See [Pattern Lists](#pattern-lists). |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |
 | Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
@@ -82,19 +81,6 @@ whole list. Patterns of different kinds cannot be mixed in one clip.
 
 Arrange shows the first pattern and how many others there are, such as
 `riff-a +3`.
-
-Pattern order changes the order each time the list plays. Every pattern plays
-once each time. For a list of `a`, `b` and `c`:
-
-| Pattern order | First time | Second time |
-| --- | --- | --- |
-| forward | a b c | a b c |
-| reverse a | a c b | a c b |
-| reverse b | c b a | c b a |
-| alternate | a b c | c b a |
-| pendulum | a b c | b a c |
-| random | random | random again |
-| first, then random | a, then random | a, then random again |
 
 ## Morphing
 

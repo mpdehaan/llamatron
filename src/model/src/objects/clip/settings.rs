@@ -32,7 +32,6 @@ use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionW
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
-use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::fades_tab;
 use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
@@ -73,14 +72,6 @@ pub static LOOP: Setting<FlagKind> =
     Setting::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
         .defaulting_to(false)
         .error_text(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
-/// The order it plays its patterns in; forward where it is left out.
-pub static PATTERN_ORDER: Setting<ChoiceKind<PatternOrder>> = Setting::new(
-    ClipSlotWords::PATTERN_ORDER,
-    labels::MSG_PATTERN_ORDER_LABEL,
-    ChoiceKind::named(PATTERN_ORDER_NAMES),
-)
-.defaulting_to(PatternOrder::Forward)
-.error_text(errors::ERR_BAD_PATTERN_ORDER);
 pub static REPEAT: Setting<WholeKind> = Setting::new(
     ClipSlotWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
@@ -163,7 +154,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .resetting(ResetChoice::Labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
             ObjectSetting::of(&LOOP),
-            ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
                 .offering(morph_targets)
@@ -193,14 +183,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         entries.extend(VELOCITY_FADE.entries());
         entries.extend(VOLUME_FADE.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
-        let order = vec![
-            PATTERN_ORDER.id(),
-            REPEAT.id(),
-            LOOP.id(),
-            MORPH_TO.id(),
-            MORPH_STYLE.id(),
-            FOLLOW_ACTION.id(),
-        ];
+        let order =
+            vec![REPEAT.id(), LOOP.id(), MORPH_TO.id(), MORPH_STYLE.id(), FOLLOW_ACTION.id()];
         let settings = SettingsTab {
             top: vec![NAME.id()],
             ..SettingsTab::new(

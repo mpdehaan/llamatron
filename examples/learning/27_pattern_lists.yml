@@ -12,19 +12,13 @@ description: |-
   Scene 2, verse: riff-a three times and riff-b as the answer. The bass lists its own bars the
   same way, and the kick and the snare play three bars of the beat and a fill.
   Scene 3, chorus: the same bars in another order, ending on riff-stop.
-  Scene 4, there and back: Pattern order is alternate, so the list of three plays forward, then
-  backward, each pass.
-  Scene 5, pendulum: Pattern order is pendulum, so the way back starts on the bar before the
-  last and ends on the last.
-  Scene 6, shuffled: Pattern order is first, then random: riff-a starts every pass and the
-  other three follow in an order drawn anew each pass.
-  Scene 7, backward steps: Pattern order is forward, and the clip lists riff-a backward and riff-b
-  backward, copies of the two bars whose Step order is reverse b, so the patterns come in list
-  order while the steps inside each pattern play last to first.
-  Scene 8, chorus again.
+  Scene 4, backward steps: the clip lists riff-a backward and riff-b backward, copies of the two
+  bars whose Step order is reverse b, so the patterns come in list order while the steps inside
+  each pattern play last to first.
+  Scene 5, chorus again.
 
   Try it: open the riff's clip in the verse, press A to add riff-tail, and M to carry a pattern
-  to another place in the list. Change a note of riff-a and every scene but the seventh follows.
+  to another place in the list. Change a note of riff-a and every scene but the fourth follows.
 
   The riff's clip times each scene; the other clips loop. The notes of the riff are the demo's own.
 real_time: true
@@ -165,11 +159,8 @@ songs:
       - { id: 1, name: the bars }
       - { id: 2, name: verse }
       - { id: 3, name: chorus }
-      - { id: 4, name: there and back }
-      - { id: 5, name: pendulum }
-      - { id: 6, name: shuffled }
-      - { id: 7, name: backward steps }
-      - { id: 8, name: chorus again }
+      - { id: 4, name: backward steps }
+      - { id: 5, name: chorus again }
 
     clips:
       - [1, 1, { patterns: [riff-a, riff-b, riff-tail, riff-stop] }]
@@ -187,28 +178,13 @@ songs:
       - [3, 3, { patterns: [kick, kick, kick, kick fill], loop: true }]
       - [3, 4, { patterns: [snare, snare, snare, snare fill], loop: true }]
       - [3, 5, { patterns: [hats], loop: true }]
-      - [4, 1, { patterns: [riff-a, riff-b, riff-tail], pattern_order: alternate, repeat: 4 }]
+      - [4, 1, { patterns: [riff-a backward, riff-b backward], repeat: 2 }]
       - [4, 2, { patterns: [bass-a], loop: true }]
       - [4, 3, { patterns: [kick], loop: true }]
       - [4, 4, { patterns: [snare], loop: true }]
       - [4, 5, { patterns: [hats], loop: true }]
-      - [5, 1, { patterns: [riff-a, riff-b, riff-tail], pattern_order: pendulum, repeat: 4 }]
-      - [5, 2, { patterns: [bass-a], loop: true }]
-      - [5, 3, { patterns: [kick], loop: true }]
-      - [5, 4, { patterns: [snare], loop: true }]
+      - [5, 1, { patterns: [riff-a, riff-b, riff-a, riff-stop], repeat: 2 }]
+      - [5, 2, { patterns: [bass-a, bass-b, bass-a, bass-stop], loop: true }]
+      - [5, 3, { patterns: [kick, kick, kick, kick fill], loop: true }]
+      - [5, 4, { patterns: [snare, snare, snare, snare fill], loop: true }]
       - [5, 5, { patterns: [hats], loop: true }]
-      - [6, 1, { patterns: [riff-a, riff-b, riff-tail, riff-stop], pattern_order: first_then_random, repeat: 4 }]
-      - [6, 2, { patterns: [bass-a], loop: true }]
-      - [6, 3, { patterns: [kick, kick, kick, kick fill], loop: true }]
-      - [6, 4, { patterns: [snare, snare, snare, snare fill], loop: true }]
-      - [6, 5, { patterns: [hats], loop: true }]
-      - [7, 1, { patterns: [riff-a backward, riff-b backward], repeat: 2 }]
-      - [7, 2, { patterns: [bass-a], loop: true }]
-      - [7, 3, { patterns: [kick], loop: true }]
-      - [7, 4, { patterns: [snare], loop: true }]
-      - [7, 5, { patterns: [hats], loop: true }]
-      - [8, 1, { patterns: [riff-a, riff-b, riff-a, riff-stop], repeat: 2 }]
-      - [8, 2, { patterns: [bass-a, bass-b, bass-a, bass-stop], loop: true }]
-      - [8, 3, { patterns: [kick, kick, kick, kick fill], loop: true }]
-      - [8, 4, { patterns: [snare, snare, snare, snare fill], loop: true }]
-      - [8, 5, { patterns: [hats], loop: true }]

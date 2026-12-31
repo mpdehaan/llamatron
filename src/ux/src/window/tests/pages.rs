@@ -18,7 +18,7 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_OVER_RAMP_PART, MSG_PATTERN_ORDER_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL,
+    MSG_OVER_RAMP_PART, MSG_REPEAT_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL,
     MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
     MSG_TRACK_SETTINGS_TAB,
 };
@@ -452,7 +452,7 @@ fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
 }
 
 /// A clip's page opens on its Settings, which list its patterns as their first column under its Name: Down from the
-/// tab reaches the Name and then the first pattern, Down and Up go along the list, Right reaches Pattern order, from
+/// tab reaches the Name and then the first pattern, Down and Up go along the list, Right reaches Repeat, from
 /// where Up reaches the Name and Left the first pattern, Up from which reaches the Name; ENTER opens the pattern, and ESC
 /// from the pattern comes back to the clip on that pattern's row.
 #[test]
@@ -467,10 +467,10 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     reader.arrow_to(Key::Down, CLIP);
     reader.arrow_to(Key::Down, MSG_WINDOW_ADD_ROW);
     reader.arrow_to(Key::Up, CLIP);
-    reader.arrow_to(Key::Right, MSG_PATTERN_ORDER_LABEL);
+    reader.arrow_to(Key::Right, MSG_REPEAT_LABEL);
     reader.arrow_to(Key::Up, MSG_NAME_LABEL);
     reader.arrow_to(Key::Down, CLIP);
-    reader.arrow_to(Key::Right, MSG_PATTERN_ORDER_LABEL);
+    reader.arrow_to(Key::Right, MSG_REPEAT_LABEL);
     reader.arrow_to(Key::Left, CLIP);
     reader.arrow_to(Key::Up, MSG_NAME_LABEL);
     reader.move_to(CLIP);

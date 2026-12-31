@@ -93,7 +93,6 @@ pub const ERR_PATTERN_EXPECTED_SETTINGS: &str = "expected pattern settings";
 pub const ERR_BAD_STEPS: &str = "steps must be an integer of {lowest} or more, got {value!r}";
 pub const ERR_KIT_VOICE_EXPECTED: &str = "expected a kit voice with its sound, got {data!r}";
 pub const ERR_CLIP_NEEDS_A_PATTERN: &str = "a clip plays at least 1 pattern";
-pub const ERR_BAD_PATTERN_ORDER: &str = "pattern order must be one of: {choices}, got {value!r}";
 pub const ERR_BAD_STEP_ORDER: &str = "step order must be one of: {choices}, got {value!r}";
 pub const ERR_ROW_WRONG_LENGTH: &str = "{row} must be a list of {steps} values, got {value!r}";
 pub const ERR_TOGGLE_IS_NULL: &str = "{row} must be true or false, got null";

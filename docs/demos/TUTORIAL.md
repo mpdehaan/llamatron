@@ -422,12 +422,11 @@ and the keys, then the hats in threes. The last scene repeats the first.
 
 A hard rock riff in E minor from four one-bar patterns: a figure, an answer, a
 run and a stop. Each section's clips play them in another order ([Pattern
-Lists](../CLIPS.md#pattern-lists)). Later scenes show the Pattern orders
-alternate, pendulum, and first, then random. The seventh scene plays copies of
-two patterns whose Step order is backward.
+Lists](../CLIPS.md#pattern-lists)). The fourth scene plays copies of two
+patterns whose Step order is backward.
 
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
-· E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
+· E minor · 120 BPM · 1:04 · 5 scenes · 5 tracks
 
 | FluidSynth | style | directions |
 | :---: | :---: | :---: |

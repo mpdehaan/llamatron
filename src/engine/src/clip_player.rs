@@ -8,7 +8,6 @@ use std::cell::OnceCell;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
@@ -41,7 +40,7 @@ use crate::generators::timing::TimingGenerator;
 use crate::generators::{Generator, GeneratorContext};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
-use crate::order::{ordered_patterns, SeededRandom, StepPlaces};
+use crate::order::{SeededRandom, StepPlaces};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlayerContext};
 use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::GeneratorStep;
@@ -53,7 +52,6 @@ use crate::timing::note_starts;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
 const STEP_ORDER_SEED: &str = "{seed}/{scene}/{track}/direction";
-const PATTERN_ORDER_SEED: &str = "{seed}/{scene}/{track}/pattern order";
 const MORPH_STEP_ORDER_SEED: &str = "{seed}/{scene}/{track}/morph direction";
 /// A morph's amount on its last repeat: all of the target.
 const FULL_MORPH: i128 = 100;
@@ -452,7 +450,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let starts = self.realizer.order_places(self.scene, self.track)?;
         let choices = |template| SeededRandom::new(self.order_seed(template, starts.round));
         let mut places = StepPlaces::new(choices(STEP_ORDER_SEED), starts.played.clone());
-        let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
+        let names = self.clip_slot.get(&clip::PATTERNS);
         let mut target_places =
             StepPlaces::new(choices(MORPH_STEP_ORDER_SEED), starts.aimed.clone());
         let repeat = self.clip_slot.get(&clip::REPEAT);
@@ -467,21 +465,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             if !going {
                 break;
             }
-            let names = ordered_patterns(
-                &self.clip_slot.get(&clip::PATTERNS),
-                self.clip_slot.own(&clip::PATTERN_ORDER).map(ClosedSet::word),
-                place,
-                &mut pattern_rolls,
-            );
             let start = so_far.length;
-            let pass = PassPatterns { names, start };
             let mut passing = PassTools {
                 player,
                 rolls: &mut rolls,
                 places: &mut places,
                 plays: &mut plays.played,
             };
-            let played = self.play_patterns(&mut passing, &pass)?;
+            let played = self.play_patterns(&mut passing, &names, start)?;
             let mut aiming = PassTools {
                 player,
                 rolls: &mut rolls,
@@ -554,9 +545,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn play_patterns(
         &self,
         passing: &mut PassTools<'_, '_>,
-        pass: &PassPatterns,
+        names: &[String],
+        start: Rational,
     ) -> Rendered<Pass> {
-        let (names, start) = (&pass.names, pass.start);
         let player = passing.player;
         if names.len() == 1 {
             let call = PassCall {
@@ -612,12 +603,6 @@ struct PlayedPatterns {
     passes: PlayedPasses,
     scale: Option<Scale>,
     fill: Option<Rational>,
-}
-
-/// One pass's patterns, in the order they play, and where the pass starts in the clip.
-struct PassPatterns {
-    names: Vec<String>,
-    start: Rational,
 }
 
 /// What plays a pass: the pattern player, the draws of its steps' Probability, where each pattern's walk through its

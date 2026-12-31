@@ -13,7 +13,7 @@
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
 //! column; Down from the foot of the columns reaches the table's first field, and Up from its first row the lowest field
 //! of the columns. Left and Right go between a list and the column beside it row by row (a clip's first pattern and
-//! Pattern order), never along a line of the glass.
+//! Repeat), never along a line of the glass.
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
