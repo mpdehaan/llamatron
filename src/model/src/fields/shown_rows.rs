@@ -23,11 +23,16 @@ pub struct ShownValue {
     pub source: Option<InheritedFrom>,
 }
 
-/// A row's value as a page shows it.
+/// What a page shows in the place of a row's value: why it cannot be changed where it is locked, else the value.
 pub fn shown_row(row: &ResolvedRow) -> ShownValue {
-    if let Some(text) = row.locked {
-        return own_text(text.to_string());
+    match row.locked {
+        Some(reason) => own_text(reason.to_string()),
+        None => shown_row_value(row),
     }
+}
+
+/// A row's value, whether or not the row is locked.
+pub(crate) fn shown_row_value(row: &ResolvedRow) -> ShownValue {
     if let Some(text) = &row.shown {
         return own_text(text.clone());
     }

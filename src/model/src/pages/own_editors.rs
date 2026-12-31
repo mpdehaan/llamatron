@@ -24,7 +24,7 @@ use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::Operation;
-use crate::fields::shown_rows::shown_row;
+use crate::fields::shown_rows::shown_row_value;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::accompaniment::{
@@ -334,7 +334,7 @@ impl OwnEditor {
     fn held_cell(&self, rows: &SharedRows, scope: ReadScope<'_>) -> Option<CellLength> {
         let Some(cell) = self.cell else { return Some(CellLength::default()) };
         let row = rows.row(scope, cell.setting)?;
-        Some(CellLength { shown: shown_row(&row).text.whole(), value: row.effective })
+        Some(CellLength { shown: shown_row_value(&row).text.whole(), value: row.effective })
     }
 
     /// Why the row cannot be changed where the rows lock it, such as a factory groove's cells; none where it can.

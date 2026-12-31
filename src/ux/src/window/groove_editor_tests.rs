@@ -37,6 +37,8 @@ const NEW_CELL_LENGTH: &str = "1/16";
 const NEXT_LENGTHS: [&str; 3] = ["1/8", "1/4", "1/32"];
 /// A factory groove, which cannot be changed.
 const FACTORY_GROOVE: &str = "swing 54";
+/// How its page says how long its cells are.
+const FACTORY_CELL_REMARK: &str = "Each cell is 1/16 of a whole note.";
 /// How many of the factory groove's note's first words are looked for, and the gap between words.
 const NOTE_WORDS: usize = 3;
 const WORD_GAP: &str = " ";
@@ -155,8 +157,9 @@ fn a_factory_grooves_page_says_it_cannot_be_changed_and_takes_no_edit() {
     let mut reader = UiDescriptionReader::of(window);
     let before = drawing(&reader);
     let words: Vec<&str> = MSG_FACTORY_GROOVE_NOTE.split_whitespace().take(NOTE_WORDS).collect();
-    let note = words.join(WORD_GAP);
-    assert!(before.iter().any(|line| line.contains(&note)), "{before:?}");
+    for note in [words.join(WORD_GAP).as_str(), FACTORY_CELL_REMARK] {
+        assert!(before.iter().any(|line| line.contains(note)), "{note}: {before:?}");
+    }
     for key in [STEP_UP_KEY, CELL_LENGTH_KEY, Key::Backspace, INSERT_STEP_KEY] {
         reader.press(key);
     }
