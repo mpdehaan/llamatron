@@ -133,6 +133,12 @@ function withPictures<Picture>(
   return Object.keys(brought).length === 0 ? pictures : { ...pictures, ...brought };
 }
 
+/** Forgets the pictures that descriptions brought before, in place of which the whole window brings each one shown. */
+export function forgetPictures(): void {
+  shown.clip_pictures = {};
+  shown.part_pictures = {};
+}
+
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? withSidebarCursor(shown.sidebar, description.sidebar_cursor);

@@ -25,7 +25,7 @@ const ANSWER_MARK = 'ANSWER ';
 /** The calls that never reach Rust: the door's listener, and the door's answer. */
 const LISTEN = 'plugin:event|listen';
 const DOOR_ANSWER = 'door_answer';
-const DESCRIBE = 'describe';
+const DESCRIBE_WHOLE = 'describe_whole';
 const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
 const SIZE = 'Size';
@@ -66,7 +66,7 @@ await page.exposeFunction('llamatronCall', async (cmd, args) => {
   }
   process.stdout.write(`${CALL_MARK}${JSON.stringify({ cmd, args })}\n`);
   const result = await new Promise((answered) => waiting.push(answered));
-  if (cmd === DESCRIBE) setTimeout(markDescribed);
+  if (cmd === DESCRIBE_WHOLE) setTimeout(markDescribed);
   return result;
 });
 

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `UiWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
-//! the window shows now, and what moves at the screen's rate.
+//! `UiWindow`, the whole of one window, and the four calls a display engine makes of it: what an input does, what
+//! changed in the window since it was last described, the whole of what it shows, and what moves at the screen's rate.
 
 mod adding;
 pub mod arrange_clipboard;
@@ -404,6 +404,14 @@ impl UiWindow {
             self.record.write_description(&description, pictures, &lights);
         }
         description
+    }
+
+    /// What the window shows now, every region given whatever was described before, for a page that has not applied each
+    /// description made.
+    pub fn whole_description(&mut self) -> UiWindowDescription {
+        self.described = UiDescribedRegions::default();
+        self.part_pictures.forget_described();
+        self.description()
     }
 
     /// Every region but the dialog open over the page, the legend, which names the keys of either, and the system's items

@@ -81,6 +81,12 @@ impl UiPartPictures {
         changed
     }
 
+    /// Makes the next description give the pictures of every part, whatever was described before.
+    pub(super) fn forget_described(&mut self) {
+        self.described.clear();
+        self.has_arrived = true;
+    }
+
     /// Another page shown: what is not begun is not made.
     pub(super) fn leave(&mut self) {
         if self.sound.take().is_none() {

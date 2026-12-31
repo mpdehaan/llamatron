@@ -12,7 +12,7 @@ import '../styles/files.css';
 import '../styles/widgets.css';
 import '../styles/boot.css';
 import { app } from '../../tauri.conf.json';
-import { apply, drawAgain } from './apply';
+import { apply, drawAgain, forgetPictures } from './apply';
 import { connect } from './bridge';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
@@ -50,4 +50,4 @@ loadCellFont(drawAgain);
 void connect((description) => {
   apply(description);
   watchLights();
-});
+}, forgetPictures);

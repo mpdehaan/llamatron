@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The three calls the page makes: what the window shows, what an input does, and the lights; and the inputs that
-//! come from outside the page (a menu item chosen, a file dropped, a MIDI keyboard's key), whose answer is sent to the
-//! page unasked. A description is turned into text on the session thread, so the whole of Rust's part of an answer is
-//! spent there.
+//! The four calls the page makes: what changed in the window, the whole of it, what an input does, and the lights; and
+//! the inputs that come from outside the page (a menu item chosen, a file dropped, a MIDI keyboard's key), whose answer
+//! is sent to the page unasked. A description is turned into text on the session thread, so the whole of Rust's part of
+//! an answer is spent there.
 
+use llamatron_ux::description::window::UiWindowDescription;
 use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::window::input::UiUserInput;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
@@ -24,6 +25,15 @@ use crate::session_thread::UiSessionThread;
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
 pub(crate) fn describe(session: State<'_, UiSessionThread>) -> Result<Response, UiBridgeError> {
     session.run(described).map(Response::new)
+}
+
+/// What the window shows now, every region of it.
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
+pub(crate) fn describe_whole(
+    session: State<'_, UiSessionThread>,
+) -> Result<Response, UiBridgeError> {
+    session.run(|window| text_of(&window.whole_description())).map(Response::new)
 }
 
 /// What an input does, answered with what the window then shows. Where the window failed, the failure is in the info
@@ -80,7 +90,12 @@ fn answer<R: Runtime>(
     Ok(text)
 }
 
-/// The window's description as the text the bridge carries.
+/// What changed in the window since the last description, as text.
 fn described(window: &mut UiWindow) -> String {
-    serde_json::to_string(&window.description()).unwrap_or_default()
+    text_of(&window.description())
+}
+
+/// A description as the text that the bridge sends.
+fn text_of(description: &UiWindowDescription) -> String {
+    serde_json::to_string(description).unwrap_or_default()
 }

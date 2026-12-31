@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The program with the window, the only code that names Tauri: the session thread that owns the window, the three
+//! The program with the window, the only code that names Tauri: the session thread that owns the window, the four
 //! calls the page makes, what only the engine does (the menu bar, a file dropped, quitting, the system's About), and,
 //! built with the feature `end-to-end`, the test door.
 
@@ -32,6 +32,7 @@ use crate::session_thread::UiSessionThread;
 pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) -> Builder<R> {
     builder.manage(session).invoke_handler(tauri::generate_handler![
         commands::describe,
+        commands::describe_whole,
         commands::perform,
         commands::lights,
         #[cfg(feature = "end-to-end")]

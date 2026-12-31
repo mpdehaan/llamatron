@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page's three calls, through Tauri's test runtime, with no window and no web engine; and a recording's cue,
+//! The page's four calls, through Tauri's test runtime, with no window and no web engine; and a recording's cue,
 //! read from the program's input.
 
 #[path = "../common/mod.rs"]
@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 use tauri::test::MockRuntime;
 use tauri::{App, Manager, WebviewWindow};
 
-use crate::constants::{DESCRIBE, LIGHTS, PERFORM};
+use crate::constants::{DESCRIBE, DESCRIBE_WHOLE, LIGHTS, PERFORM};
 
 /// The window's description as the page reads it: which regions it gives, and the status's.
 #[cfg(test)]
@@ -35,6 +35,11 @@ struct UiWindowAnswer {
 
 #[cfg(test)]
 impl UiWindowAnswer {
+    fn gives_every_region(&self) -> bool {
+        let glass = self.top_bar.is_some() && self.sidebar.is_some() && self.page.is_some();
+        glass && self.subwindow.is_some() && self.status.is_some()
+    }
+
     /// Whether the page's cursor alone is given, every region left out.
     fn is_only_the_page_cursor(&self) -> bool {
         self.page_cursor.is_some()
@@ -67,11 +72,12 @@ fn key(name: &str) -> Value {
 }
 
 #[test]
-fn the_first_description_gives_every_region() {
+fn the_first_description_and_each_of_the_whole_window_give_every_region() {
     let (_app, window) = program();
-    let described: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
-    assert!(described.top_bar.is_some() && described.sidebar.is_some() && described.page.is_some());
-    assert!(described.subwindow.is_some() && described.status.is_some());
+    for command in [DESCRIBE, DESCRIBE_WHOLE, DESCRIBE_WHOLE] {
+        let described: UiWindowAnswer = call(&window, command, json!({}));
+        assert!(described.gives_every_region(), "{command}");
+    }
 }
 
 #[test]

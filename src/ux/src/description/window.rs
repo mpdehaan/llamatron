@@ -40,8 +40,8 @@ impl UiScroll {
 }
 
 /// What the window shows now. A region the same as when it was last described is left out, a page or a sidebar whose
-/// cursor alone moved is sent as its cursor, and the page drops a
-/// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
+/// cursor alone moved is sent as its cursor, and the page drops a description whose revision is older than the last it
+/// applied and asks for the whole window, which leaves nothing out. The system's Edit items that llamatron takes where
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
 /// window turns on, and the description after PgUp or PgDn alone the way what is shown scrolls. The drag under way
