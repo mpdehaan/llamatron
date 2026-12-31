@@ -62,8 +62,8 @@ pub(super) fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
 
 /// A slot dragged onto another and let go there, each by its number from 1.
 pub(super) fn drag_slot(reader: &mut UiDescriptionReader, from: usize, onto: usize) {
-    let letting_go = reader.carry_place(&slot(reader, from), &slot(reader, onto));
-    reader.send(letting_go);
+    reader.carry_place(&slot(reader, from), &slot(reader, onto));
+    reader.let_go();
 }
 
 /// A slot's effect chosen in the picker of its name on its tile, by its name as the picker shows it.
@@ -89,9 +89,9 @@ fn an_effect_dragged_shows_its_name_and_let_go_its_settings_in_its_new_slot() {
     for mut reader in [on_instrument(), on_first_mixer()] {
         choose_effect(&mut reader, FIRST_SLOT, CHORUS);
         let onto = slot(&reader, THIRD_SLOT);
-        let letting_go = reader.carry_place(&slot(&reader, FIRST_SLOT), &onto);
+        reader.carry_place(&slot(&reader, FIRST_SLOT), &onto);
         assert_eq!(reader.dragged().map(|drag| drag.name.as_str()), Some(CHORUS));
-        reader.send(letting_go);
+        reader.let_go();
         assert_eq!(effect_of(&reader, THIRD_SLOT), CHORUS);
         assert_eq!(reader.cursor(), Some(onto));
         assert_eq!(shown_head(&reader).map(|(number, ..)| number), Some(THIRD_SLOT));

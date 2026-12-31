@@ -118,6 +118,8 @@ pub struct UiDescriptionReader {
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
     drag: Option<UiDragDescription>,
+    /// The step that lets go of what a test has dragged; none while it drags nothing.
+    letting_go: Option<UiUserInput>,
     scroll: Option<UiScroll>,
     clip_pictures: BTreeMap<String, ClipPicture>,
     brought_pictures: Vec<String>,
@@ -142,6 +144,7 @@ impl UiDescriptionReader {
             subwindow: None,
             status: None,
             drag: None,
+            letting_go: None,
             scroll: None,
             clip_pictures: BTreeMap::new(),
             brought_pictures: Vec::new(),
@@ -329,61 +332,65 @@ impl UiDescriptionReader {
     }
 
     /// Press a thing by its name, on the page first, then in the sidebar's list, and move it over a place of the page,
-    /// else of the sidebar's list, as a person drags it, not yet letting go; the step that lets go there.
+    /// else of the sidebar's list, as a person drags it, not yet letting go.
     #[track_caller]
-    pub fn carry(&mut self, name: &str, onto: &Focus) -> UiUserInput {
-        self.carry_from(self.named_target(name), onto)
+    pub fn carry(&mut self, name: &str, onto: &Focus) {
+        self.carry_from(self.named_target(name), onto);
     }
 
     /// Press a place of the page and move it over another place of the page, else of the sidebar's list, as a person
-    /// drags it, not yet letting go; the step that lets go there.
+    /// drags it, not yet letting go.
     #[track_caller]
-    pub fn carry_place(&mut self, from: &Focus, onto: &Focus) -> UiUserInput {
-        self.carry_from(self.place_target(from), onto)
+    pub fn carry_place(&mut self, from: &Focus, onto: &Focus) {
+        self.carry_from(self.place_target(from), onto);
     }
 
     /// Press a row of the sidebar's list by its name, whatever the page shows, and move it over a place of the page,
-    /// else of the sidebar's list, not yet letting go; the step that lets go there.
+    /// else of the sidebar's list, not yet letting go.
     #[track_caller]
-    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) -> UiUserInput {
+    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) {
         let places = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
         let from = UiTargetTable::of(places).target(&Focus::Row(ListRowId::new(name)));
         let from = expect_shown(from, "row of the sidebar", name, || self.sidebar_rows());
-        self.carry_from(from, onto)
+        self.carry_from(from, onto);
     }
 
-    /// Press a target and move it over a place of the page, else of the sidebar's list, as a person drags it, not yet
-    /// letting go; the step that lets go there.
     #[track_caller]
-    fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> UiUserInput {
+    fn carry_from(&mut self, from: UiTargetId, onto: &Focus) {
         let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto);
         let over =
             expect_shown(over, "place to drop on", &format!("{onto:?}"), || self.place_names());
-        self.carry_over(from, over)
+        self.carry_over(from, over);
     }
 
-    /// Press a target and move it over another, as a person drags it, not yet letting go; the step that lets go there.
-    fn carry_over(&mut self, from: UiTargetId, over: UiTargetId) -> UiUserInput {
+    fn carry_over(&mut self, from: UiTargetId, over: UiTargetId) {
         self.send(press_on(from, UiClickCount::Single));
         self.send(drag_step(from, UiDragPhase::Start, from));
         self.send(drag_step(from, UiDragPhase::Move, over));
-        drag_step(from, UiDragPhase::End, over)
+        self.letting_go = Some(drag_step(from, UiDragPhase::End, over));
     }
 
     /// Press a thing by its name, as `carry` does, and move it over the play button of a clip of Arrange, not yet
-    /// letting go; the step that lets go there.
+    /// letting go.
     #[track_caller]
-    pub fn carry_onto_play_button(&mut self, name: &str, track: &str, scene: &str) -> UiUserInput {
+    pub fn carry_onto_play_button(&mut self, name: &str, track: &str, scene: &str) {
         let clip = expect_shown(self.clip(track, scene), "clip at", scene, || self.track_names());
-        self.carry_over(self.named_target(name), clip.play)
+        self.carry_over(self.named_target(name), clip.play);
+    }
+
+    /// Let go of the thing dragged where the pointer is.
+    #[track_caller]
+    pub fn let_go(&mut self) {
+        let letting_go = self.letting_go.take();
+        self.send(expect_shown(letting_go, "drag to let go", "", Vec::new));
     }
 
     /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
     /// there.
     #[track_caller]
     pub fn drag_onto(&mut self, name: &str, onto: &Focus) {
-        let letting_go = self.carry(name, onto);
-        self.send(letting_go);
+        self.carry(name, onto);
+        self.let_go();
     }
 
     /// Drag along a named field's track through places along it (shares of its width, 0 to 1, or past either end), let

@@ -120,18 +120,18 @@ fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
     let [onto, elsewhere] = [RollSource::CompareWith, RollSource::ChordsFrom]
         .map(|source| Focus::Field(FieldId::RollSource(source)));
     for (name, place) in [(VERSE_TUNE, &onto), (KIT_PATTERN, &onto), (SPARE, &elsewhere)] {
-        let letting_go = reader.carry(name, place);
+        reader.carry(name, place);
         assert_eq!(reader.landing(), None, "{name} lands nowhere there");
-        reader.send(letting_go);
+        reader.let_go();
     }
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), chords_from);
 
-    let letting_go = reader.carry(SPARE, &onto);
+    reader.carry(SPARE, &onto);
     assert_eq!(reader.landing(), Some((onto, LandingKind::Onto)), "the field is outlined");
     let look = reader.dragged().map(|drag| &drag.look);
     assert_eq!(look, Some(&UiDragLook::NameAtCorner), "its outline is seen over the name");
-    reader.send(letting_go);
+    reader.let_go();
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     assert!(!behind(&reader).is_empty(), "its notes are drawn");
     assert_eq!(*reader.window().page_address(), page, "the page stays");

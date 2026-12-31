@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that a test of the window acts only as a person can and finds each thing by its words, through the tests'
 //! reader (.claude/rules/TESTING.md, "The kinds of test"). In the tests of `src/ux/src` and in the walks of the real
-//! page it reports each place that reads a field of the window, writes a place or a target by hand, names an arrow key
-//! outside the test of the arrows, or defines a helper that presses keys or clicks on a window without the reader.
+//! page it reports each place that reads a field, the lights or the page's address of the window, writes a place or a
+//! target by hand, names an arrow key outside the test of the arrows, sends an input that the test built, or defines a
+//! helper that presses keys or clicks on a window without the reader.
 //!
 //! Run with no arguments, it reads every such file; with files named, each of them. It prints each place, then the
 //! number of tests, of assertions and of places of each file, then of all. It reports, and fails nothing.
@@ -60,6 +61,9 @@ const READS_INSIDE: &str = "reads inside the window: read what the page shows";
 const WRITES_A_PLACE: &str = "writes a place by hand: find the thing by its words";
 const NAMES_AN_ARROW: &str = "names an arrow key: go to the thing by its words";
 const ACTS_ON_WINDOW: &str = "defines a helper that presses or clicks without the reader";
+const PERFORMS_AN_INPUT: &str = "gives the window an input: press the key or click the thing";
+const SENDS_AN_INPUT: &str =
+    "sends an input that the test built: press the key or click the thing by its words";
 const EVERY_FILE: &str = "all files";
 
 /// What one file of tests has: its tests, its assertions, and its places of an old form, by line and form.
@@ -85,6 +89,13 @@ impl<'tree> Visit<'tree> for WindowTestFinder {
             self.push(function.sig.ident.span(), ACTS_ON_WINDOW);
         }
         visit::visit_item_fn(self, function);
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
+        if let Some(form) = old_form_of(call) {
+            self.push(call.method.span(), form);
+        }
+        visit::visit_expr_method_call(self, call);
     }
 
     fn visit_expr_field(&mut self, field: &'tree ExprField) {
@@ -150,6 +161,22 @@ fn is_window(expression: &Expr) -> bool {
         Expr::Path(value) => value.path.is_ident(rust_names::WINDOW),
         Expr::MethodCall(call) => call.method == rust_names::WINDOW,
         _ => false,
+    }
+}
+
+/// The old form that a call of a method is: one that reads what the window knows and the page does not say, or one that
+/// gives the window or its reader an input, the one argument of each.
+fn old_form_of(call: &ExprMethodCall) -> Option<&'static str> {
+    let gives_an_input = |method: &str| call.method == method && call.args.len() == 1;
+    let reads_lights = call.method == rust_names::LIGHTS && is_window(&call.receiver);
+    if call.method == rust_names::PAGE_ADDRESS || reads_lights {
+        Some(READS_INSIDE)
+    } else if gives_an_input(rust_names::PERFORM) {
+        Some(PERFORMS_AN_INPUT)
+    } else if gives_an_input(rust_names::SEND) {
+        Some(SENDS_AN_INPUT)
+    } else {
+        None
     }
 }
 
@@ -264,11 +291,11 @@ fn is_read(path: &str) -> bool {
 }
 
 /// Whether a form is an old one in a file: the walks cannot reach the window's fields, which are private to its crate,
-/// and what they call a window is the system's.
+/// what they call a window is the system's, and what they send is a step for the page.
 fn is_old_form(path: &str, form: &str) -> bool {
     match form {
         NAMES_AN_ARROW => !path.ends_with(ARROWS_FILE),
-        READS_INSIDE => path.contains(WINDOW_FOLDER),
+        READS_INSIDE | SENDS_AN_INPUT => path.contains(WINDOW_FOLDER),
         _ => true,
     }
 }

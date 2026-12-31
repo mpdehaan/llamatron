@@ -24,7 +24,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::description::drag::UiDragLook;
 use crate::testing::constants::{ADD_KEY, JUMP_KEY, MOVE_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiClickCount, UiUserInput};
+use crate::window::input::UiClickCount;
 use crate::window::tests::cases::UiAct::Press;
 use crate::window::tests::cases::{reader_after, run_in_window};
 use crate::window::tests::choose;
@@ -60,23 +60,22 @@ fn focus(place: Place) -> Focus {
     }
 }
 
-/// The window on the page of a start, the sidebar showing the patterns, a thing dragged from its place over another; the
-/// step that lets it go there.
-fn dragged(start: CaseStart, from: Place, onto: Place) -> (UiDescriptionReader, UiUserInput) {
+/// The window on the page of a start, the sidebar showing the patterns, a thing dragged from its place over another.
+fn dragged(start: CaseStart, from: Place, onto: Place) -> UiDescriptionReader {
     let mut reader = reader_after(start, &[]);
     reader.click_mode(PageName::PATTERNS);
     let onto = focus(onto);
-    let letting_go = match from {
+    match from {
         Item(_, name) => reader.carry(name, &onto),
         _ => reader.carry_place(&focus(from), &onto),
-    };
-    (reader, letting_go)
+    }
+    reader
 }
 
 #[test]
 fn a_drag_shows_what_is_dragged_and_where_it_came_from_and_would_land() {
     for (start, from, onto, look, icon, name) in DRAGS {
-        let (reader, _) = dragged(*start, *from, *onto);
+        let reader = dragged(*start, *from, *onto);
         let drag = reader.dragged().map(|drag| (drag.look.clone(), drag.icon, drag.name.as_str()));
         assert_eq!(drag, Some((look(), *icon, *name)));
         assert_eq!(reader.drag_from(), Some(focus(*from)), "{from:?}");
@@ -87,8 +86,8 @@ fn a_drag_shows_what_is_dragged_and_where_it_came_from_and_would_land() {
 #[test]
 fn the_cursor_is_on_what_was_let_go() {
     for (start, onto, cursor) in DROPS {
-        let (mut reader, letting_go) = dragged(*start, Item(Patterns, SOLO), *onto);
-        reader.send(letting_go);
+        let mut reader = dragged(*start, Item(Patterns, SOLO), *onto);
+        reader.let_go();
         let cursors = [reader.cursor(), reader.sidebar_cursor()];
         assert!(cursors.contains(&Some(focus(*cursor))), "{cursor:?} in {cursors:?}");
     }
@@ -96,7 +95,7 @@ fn the_cursor_is_on_what_was_let_go() {
 
 #[test]
 fn a_pattern_over_a_clips_play_button_lands_on_the_clip() {
-    let (mut reader, _) = dragged(Arrange, Item(Patterns, SOLO), Scene(1));
+    let mut reader = dragged(Arrange, Item(Patterns, SOLO), Scene(1));
     reader.press(Key::Escape);
     reader.carry_onto_play_button(SOLO, MAIN, "scene-1");
     assert_eq!(reader.landing(), Some((focus(Cell(1, 1)), LandingKind::Onto)));

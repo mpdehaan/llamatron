@@ -166,9 +166,13 @@ pub(crate) const DEPENDENCIES: &str = "dependencies";
 pub(crate) const PATH: &str = "path";
 pub(crate) const BELOW: &str = "below";
 
-/// The name of a value of the window's type; and what sends an input to a window without the tests' reader, the window's
-/// own methods and the functions beside the reader.
+/// The name of a value of the window's type; the window's methods that answer what its page does not say; what sends an
+/// input to a window without the tests' reader, the window's own methods and the functions beside the reader; and the
+/// reader's own method that sends one.
 pub(crate) const WINDOW: &str = "window";
+pub(crate) const LIGHTS: &str = "lights";
+pub(crate) const PAGE_ADDRESS: &str = "page_address";
+pub(crate) const SEND: &str = "send";
 pub(crate) const PERFORM: &str = "perform";
 pub(crate) const TAKE_KEY: &str = "take_key";
 pub(crate) const CHOOSE_PATH: &str = "choose_path";

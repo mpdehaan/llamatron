@@ -191,11 +191,11 @@ fn an_effect_dragged_by_its_type_onto_the_type_of_another_slot_takes_its_place()
             Focus::Field(id.expect("the slot shows its type").clone())
         };
         let (from, onto) = (place(&reader, dragged_tab), place(&reader, empty_tab));
-        let letting_go = reader.carry_place(&from, &onto);
+        reader.carry_place(&from, &onto);
         let landing = reader.landing().map(|(place, _)| place);
         assert_eq!(landing, Some(slot(&reader, empty)), "the tile");
         assert_eq!(reader.drag_from(), Some(slot(&reader, dragged)), "the tile");
-        reader.send(letting_go);
+        reader.let_go();
         assert_eq!(type_on(&reader, dragged_tab), EMPTY);
         assert_eq!(type_on(&reader, empty_tab), DRIVE);
     }

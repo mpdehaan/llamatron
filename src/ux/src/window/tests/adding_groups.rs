@@ -95,8 +95,8 @@ fn add_group_refuses_a_name_another_group_has() {
 fn a_pattern_dragged_onto_an_added_groups_heading_joins_it() {
     let mut reader = on_selected_pattern();
     add_group(&mut reader, ADDED);
-    let letting_go = reader.carry_sidebar_row(SELECTED, &heading(ADDED));
-    reader.send(letting_go);
+    reader.carry_sidebar_row(SELECTED, &heading(ADDED));
+    reader.let_go();
     let set = setlist(&reader);
     assert_eq!(set.patterns_in(Some(ADDED)), [SELECTED]);
     assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(SELECTED))));

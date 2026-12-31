@@ -252,10 +252,11 @@ there that accepts nothing is reported.
 
 `make -f Makefile.dev check-window-tests` reads the tests of the window and
 the walks of the real page, and fails nothing. It lists each place that does
-not act or find a thing as a person does: one that reads a field of the
-window, writes a place by hand, names an arrow key, or defines a helper that
-presses keys on a window without the tests' reader. Then it counts the tests,
-the assertions and such places of each file.
+not act or find a thing as a person does: one that reads a field, the lights
+or the page's address of the window, writes a place by hand, names an arrow
+key, sends an input that the test built, or defines a helper that presses keys
+on a window without the tests' reader. Then it counts the tests, the
+assertions and such places of each file.
 
 No item is left that nothing uses. `llamatron-helper check-unused-items`
 follows names through the source on every commit.

@@ -130,8 +130,8 @@ fn a_repeated_pattern_of_a_clip_dragged_moves_the_row_it_was_dragged_from() {
     let mut reader = on_clip_repeating_a_pattern();
     let rows = row_places(&reader);
     let (from, onto) = (&rows[REPEATED_AGAIN_ROW].1, &rows[BETWEEN_ROW].1);
-    let letting_go = reader.carry_place(from, onto);
-    reader.send(letting_go);
+    reader.carry_place(from, onto);
+    reader.let_go();
     let moved_up = [REPEATED_PATTERN, REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN];
     assert_eq!(reader.listed_rows(), moved_up);
     let moved = row_places(&reader)[BETWEEN_ROW].0;
