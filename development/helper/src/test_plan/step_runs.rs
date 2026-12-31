@@ -9,14 +9,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-use std::{io, thread};
+use std::{env, io, thread};
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::plan::PlanStep;
 use crate::constants::shell_command::SHELL;
-use crate::constants::test_plan::TIMES_FILE;
+use crate::constants::test_plan::{TEST_THREADS, TIMES_FILE};
 use crate::recorded_passes::RUN_FOLDER;
 use crate::test_times::{problem_at, take_times, RunTimes, TIME, TIMES_INTO};
 use crate::text::{
@@ -26,6 +26,9 @@ use crate::text::{
 
 /// How often a step is asked whether it has ended.
 const ASKED_EVERY: Duration = Duration::from_millis(20);
+/// How the variables start by which a person can tell cargo-nextest to run a failed test again or to leave tests out. A
+/// step gets none of them but the number of tests side by side.
+const NEXTEST_VARIABLES: &str = "NEXTEST_";
 /// What cargo says, first on its line, of a crate it compiles.
 const COMPILING: &str = "Compiling ";
 /// What cargo-nextest says before the time and the name of a test that failed or that a signal ended; and what a test
@@ -93,6 +96,16 @@ impl RunEnd {
     /// Whether every step passed.
     pub(super) fn has_passed(&self) -> bool {
         self.not_run.is_empty() && self.ended.iter().all(|step| step.problem.is_none())
+    }
+
+    /// The names of the tests that failed, and of each other step that did.
+    pub(super) fn failed_names(&self) -> Vec<String> {
+        let failed = self.ended.iter().filter(|step| step.problem.is_some());
+        let names = failed.flat_map(|step| match failed_tests(&step.output) {
+            tests if tests.is_empty() => vec![step.name.clone()],
+            tests => tests.into_iter().map(str::to_string).collect(),
+        });
+        names.collect()
     }
 
     /// Whether a step ran and passed.
@@ -249,6 +262,12 @@ impl StepRuns<'_> {
             .env(RUN_FOLDER, &self.folder)
             .current_dir(self.works_in)
             .stdin(Stdio::null());
+        for (variable, _) in env::vars_os() {
+            let name = variable.to_string_lossy();
+            if name.starts_with(NEXTEST_VARIABLES) && name != TEST_THREADS {
+                run.env_remove(&variable);
+            }
+        }
         let mut child = run.stdout(output.try_clone()?).stderr(output).spawn()?;
         loop {
             let ended = child.try_wait()?;

@@ -146,7 +146,7 @@ check: build-check-helper  ## the whole check: check-changes, and then what the 
 land: build-check-helper  ## the only way onto main, one landing at a time: the branch rebased onto main, the check, main moved to it, its quick build put in the place of make build's
 	@$(CHECK_HELPER) run land
 
-commit: check-repository  ## commit the files in FILES=, with the message read from standard input, once check-repository has passed; on main the whole check must have passed too
+commit: check-repository build-check-helper  ## commit the files in FILES=, with the message read from standard input, once check-repository and check-changes have passed, or on main the whole check; refused where another file that the check reads has changed too
 	@development/scripts/commit.sh $(FILES)
 
 # Compiled into clippy's folder, whose libraries are the ones that this needs, and always every crate: one alone has not

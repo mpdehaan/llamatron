@@ -5,8 +5,8 @@
 //! place of each program that is refused by name; and the words of these programs' options.
 
 use crate::constants::subcommands::{
-    CHECK_SHELL_COMMAND, CHECK_STALE_BUILD, CHECK_STYLE, CHECK_TEST_NAMES, EXPLAIN, PASSED,
-    PROGRAM, SHOW_LANE, SHOW_TIMES,
+    CHECK_SHELL_COMMAND, CHECK_STALE_BUILD, CHECK_STYLE, CHECK_TEST_NAMES, EXPLAIN, PROGRAM,
+    SHOW_LANE, SHOW_TIMES,
 };
 use crate::shell_command::allowed_programs::{AllowedProgram, AllowedUse, RefusedProgram};
 use crate::shell_command::git_calls::git_refusal;
@@ -220,13 +220,12 @@ pub(crate) const COPIER: &str = "cp";
 pub(crate) const TOOL_FOLDERS: [&str; 2] = ["/private/tmp/claude", "/tmp/claude"];
 
 /// The subcommands of the helper that only read, beside those that read the code.
-pub(crate) const READING_SUBCOMMANDS: [&str; 8] = [
+pub(crate) const READING_SUBCOMMANDS: [&str; 7] = [
     CHECK_SHELL_COMMAND,
     CHECK_STALE_BUILD,
     CHECK_STYLE,
     CHECK_TEST_NAMES,
     EXPLAIN,
-    PASSED,
     SHOW_LANE,
     SHOW_TIMES,
 ];

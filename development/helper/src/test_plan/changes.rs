@@ -54,15 +54,16 @@ pub(super) fn said_changes(
     Ok(format!("{text}{}{}", files.len(), listed(&files)))
 }
 
-/// The files at or under some paths that differ between two trees or commits.
-fn changed_files(
+/// The files at or under some paths that differ between two trees or commits, a file that moved by both its paths.
+pub(super) fn changed_files(
     top: &Path,
     before: &str,
     after: &str,
     paths: &[&str],
 ) -> Result<Vec<String>, String> {
-    let command = [DIFF, "--name-only", before, after, OPTIONS_END];
-    let differing = git(top, &[&command[..], paths].concat())?;
+    let command = ["-c", "core.quotePath=false", DIFF, "--name-only"];
+    let compared = ["--no-renames", before, after, OPTIONS_END];
+    let differing = git(top, &[&command[..], &compared, paths].concat())?;
     Ok(differing.lines().map(str::to_string).collect())
 }
 

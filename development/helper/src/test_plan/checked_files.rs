@@ -79,7 +79,7 @@ impl CheckedFiles {
 }
 
 /// Whether a path is a file or folder itself, or is in that folder.
-fn is_under(path: &str, folder: &str) -> bool {
+pub(super) fn is_under(path: &str, folder: &str) -> bool {
     path.strip_prefix(folder)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }

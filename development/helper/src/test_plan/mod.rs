@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The subcommands that run development/test_plan.yml: the check of what changed, the whole check, a landing, the push,
-//! or one of its steps by hand; what a stage would run; whether a stage of the check passed on the files as they are
-//! now, which the commit script asks; and the check of the tests the file names.
+//! or one of its steps by hand; what a stage would run; and the check of the tests the file names.
 
 mod changes;
 mod checked_files;
+mod committing;
 mod disk_use;
 mod landing;
 mod lane_state;
@@ -31,6 +31,7 @@ use llamatron_synthesis::dsp::threads::{cores_to_use, BUILD_JOBS};
 
 use self::changes::{said_changes, said_steps, windows_record};
 use self::checked_files::CheckedFiles;
+pub(crate) use self::committing::check_commit;
 use self::disk_use::{say_what_is_left, MadeSize};
 pub(crate) use self::lane_state::show_lane;
 use self::plan::{Plan, PlanStep};
@@ -56,8 +57,8 @@ use crate::shell_command::repository;
 use crate::test_results::TestOutcome;
 use crate::test_times::{exit_code, problem_at, time_now, times_folder, RunTimes};
 use crate::text::{
-    ERR_CHECKED_FILE_CHANGED, ERR_LAND_NO_PROGRAM, ERR_NO_SUCH_STAGE, MSG_CHECK_WAITS,
-    MSG_EVERYTHING_PASSED, MSG_LEFT_OUT, MSG_RUNS,
+    ERR_CHECKED_FILE_CHANGED, ERR_LAND_NO_PROGRAM, ERR_NO_SUCH_STAGE, ERR_TESTS_LEFT_OUT,
+    MSG_CHECK_WAITS, MSG_EVERYTHING_PASSED, MSG_LEFT_OUT, MSG_RUNS,
 };
 use crate::work_lanes::WorkLanes;
 
@@ -74,7 +75,7 @@ pub(crate) fn run(arguments: &[String]) -> ExitCode {
     };
     with_plan(|top, plan| {
         let has_passed = match name.as_str() {
-            CHECK_CHANGES | CHECK => check(top, plan, name),
+            CHECK_CHANGES | CHECK => check(top, plan, name).map(|failed| failed.is_empty()),
             LAND => land(top, plan),
             PUSH => run_and_report(&StageRun::new(plan, PUSH, top), plan.steps_of(PUSH)),
             step => {
@@ -112,20 +113,6 @@ pub(crate) fn explain(arguments: &[String]) -> ExitCode {
             }
         }
         Ok(ExitCode::SUCCESS)
-    })
-}
-
-/// Say, by the exit code, whether a stage of the check passed on the files as they are now.
-pub(crate) fn passed(arguments: &[String]) -> ExitCode {
-    let [stage] = arguments else {
-        return ExitCode::from(MISUSED);
-    };
-    with_plan(|top, plan| {
-        if ![CHECK, CHECK_CHANGES].contains(&stage.as_str()) {
-            return Err(no_such_stage(plan));
-        }
-        let digest = ReadDigests::new(plan, top)?.of_stage_now(stage);
-        Ok(ended(recorded_pass(&digest).is_some()))
     })
 }
 
@@ -184,14 +171,15 @@ fn no_such_stage(plan: &Plan) -> String {
 }
 
 /// Check the files as they are now, unless the stage has passed on them already: the steps of check-changes, and then,
-/// for the whole check, those that it alone has, and what the window shows that main's does not. Whether it passed.
-fn check(top: &Path, plan: &Plan, stage: &str) -> Result<bool, String> {
+/// for the whole check, those that it alone has, and what the window shows that main's does not. The names of the tests
+/// and steps that failed: none where it passed.
+fn check(top: &Path, plan: &Plan, stage: &str) -> Result<Vec<String>, String> {
     let _lock = take_lock(top, CHECK_LOCK, MSG_CHECK_WAITS)?;
     let digests = ReadDigests::new(plan, top)?;
     if let Some(pass) = recorded_pass(&digests.of_stage_now(stage)) {
         let time = [(fill::TIME, time_of_pass(&pass)?.into())];
         println!("{}", named(MSG_EVERYTHING_PASSED, &time));
-        return Ok(true);
+        return Ok(Vec::new());
     }
     clean_left_folders(top, &digests)?;
     println!("{}", said_changes(plan, top, &digests)?);
@@ -201,25 +189,27 @@ fn check(top: &Path, plan: &Plan, stage: &str) -> Result<bool, String> {
     runs.add_start(stage)?;
     let mut run = StageRun::new(plan, CHECK_CHANGES, top);
     run.passes = Some(UsedPasses { digests, window });
-    let mut ended = check_stage(&run);
-    if ended == Ok(true) && stage == CHECK {
+    let has_passed =
+        |failed: &Result<Vec<String>, String>| failed.as_ref().is_ok_and(Vec::is_empty);
+    let mut failed = check_stage(&run);
+    if has_passed(&failed) && stage == CHECK {
         run.stage = CHECK;
-        ended = check_stage(&run);
+        failed = check_stage(&run);
     }
-    runs.add_end(TestOutcome::of_success(ended == Ok(true)))?;
-    ended
+    runs.add_end(TestOutcome::of_success(has_passed(&failed)))?;
+    failed
 }
 
-/// Run the steps of one stage of the check, unless they have all passed on the same files, and record the pass; whether
-/// they passed.
-fn check_stage(run: &StageRun<'_>) -> Result<bool, String> {
+/// Run the steps of one stage of the check, unless they have all passed on the same files, and record the pass; the
+/// names of the tests and steps that failed.
+fn check_stage(run: &StageRun<'_>) -> Result<Vec<String>, String> {
     let (plan, stage) = (run.plan, run.stage);
     let Some(UsedPasses { digests, window }) = &run.passes else {
-        return Ok(false);
+        return Err(no_such_stage(plan));
     };
     let digest = digests.of_stage_now(stage);
     if recorded_pass(&digest).is_some() {
-        return Ok(true);
+        return Ok(Vec::new());
     }
     println!("{}", said_steps(&run.choose(plan.steps_of(stage))?));
     if stage == CHECK_CHANGES {
@@ -230,17 +220,32 @@ fn check_stage(run: &StageRun<'_>) -> Result<bool, String> {
         if stage == CHECK {
             window.compare_with_main();
         }
-        let now = CheckedFiles::from_disk(plan, run.top)?;
-        if digests.of_stage(stage, &now) == digest {
-            record_pass(&digest)?;
-            if stage == CHECK_CHANGES {
-                CheckRuns::of_this_build().add_changes_passed(&now.stamp)?;
-            }
-        }
+        record_stage_pass(run, digests, &digest)?;
     }
     end.report();
     delete_folder_of_passed(run, &end)?;
-    Ok(end.has_passed())
+    Ok(end.failed_names())
+}
+
+/// Record that a stage passed, unless its files have changed since it started; an error where a test of the program
+/// has not passed on these files, whatever the steps said.
+fn record_stage_pass(
+    run: &StageRun<'_>,
+    digests: &ReadDigests<'_>,
+    digest: &str,
+) -> Result<(), String> {
+    let left_out = run.needed_programs();
+    if !left_out.is_empty() {
+        return Err(format!("{ERR_TESTS_LEFT_OUT}{}", left_out.join(", ")));
+    }
+    let now = CheckedFiles::from_disk(run.plan, run.top)?;
+    if digests.of_stage(run.stage, &now) == digest {
+        record_pass(digest)?;
+        if run.stage == CHECK_CHANGES {
+            CheckRuns::of_this_build().add_changes_passed(&now.stamp)?;
+        }
+    }
+    Ok(())
 }
 
 /// When a pass was recorded: the hour and minute, after the day where it is not today.

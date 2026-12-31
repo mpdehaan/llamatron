@@ -9,7 +9,7 @@ How llamatron is checked: what to run, and how each check works. The
 make -f Makefile.dev check-changes                         # while you work: what your changes can affect, and nothing that has passed on the same files
 make -f Makefile.dev check                                 # the whole check: the same, and then the rest, before a landing
 make -f Makefile.dev check RECORD='wav midi'               # new answers of these comparisons of the exports, for a change of the music that was asked for
-make -f Makefile.dev commit FILES='a b' <<'MESSAGE'        # the repository's own check, a few seconds, then the commit
+make -f Makefile.dev commit FILES='a b' <<'MESSAGE'        # check-changes, and then the commit of the files named
 make -f Makefile.dev land                                  # the only way onto main: the rebase, the check, and a quick build of the program
 ```
 
@@ -117,9 +117,15 @@ with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
 
 `make -f Makefile.dev commit` runs `development/scripts/check_repository.sh` and
-then commits the files named. A commit on a branch needs no more, since nothing
-reaches `main` without a landing. On `main` itself it also needs a whole check
-that passed on the files as they are.
+`check-changes`, and commits the files named once both have passed. On `main`
+itself it runs the whole check. It commits nothing where another file that the
+check reads has changed and is not named, so that what is committed is what was
+tested:
+
+```
+commit: not committed: also changed and not named: src/ux/src/legend.rs
+commit: not committed: check-changes failed: style_checks
+```
 
 `make -f Makefile.dev land` lands one branch at a time: a second landing waits
 for the first. It rebases the branch onto `main` and runs the check on the

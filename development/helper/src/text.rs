@@ -443,10 +443,15 @@ pub(crate) const MSG_EXPLAIN_ARGUMENTS: &str = "STAGE";
 pub(crate) const MSG_EXPLAIN: &str =
     "Says of each step of a stage of development/test_plan.yml which command it runs for the files as they are now, or \
 why it is left out, and starts none.";
-pub(crate) const MSG_PASSED_ARGUMENTS: &str = "STAGE";
-pub(crate) const MSG_PASSED: &str =
-    "Says, by its exit code, whether check_changes or check, the STAGE named, passed on the files as they are now, as \
-the commit script asks.";
+pub(crate) const MSG_CHECK_COMMIT_ARGUMENTS: &str = "FILE ...";
+pub(crate) const MSG_CHECK_COMMIT: &str =
+    "Runs check-changes, or on main the whole check, on the files as they are now, for the commit script. It refuses the \
+commit where that fails, naming what failed, and where another file that the check reads has changed and is not among \
+the FILEs.";
+/// Why the commit script commits nothing.
+pub(crate) const ERR_NOT_COMMITTED: &str = "commit: not committed: ";
+pub(crate) const ERR_ALSO_CHANGED: &str = "also changed and not named: ";
+pub(crate) const ERR_CHECK_FAILED: &str = "{name} failed: {other}";
 pub(crate) const MSG_CHECK_STYLE: &str =
     "Every check of the code's style that the commit check runs, over the whole program, side by side on the \
 computer's cores; each that fails is named above its findings.";
@@ -516,6 +521,8 @@ pub(crate) const ERR_NO_SUCH_CRATE: &str = "the workspace has no crate of this n
 pub(crate) const ERR_NO_SUCH_STAGE: &str = "no such stage or step run by hand; there are: ";
 pub(crate) const ERR_CHECKED_FILE_CHANGED: &str =
     "a checked file changed while the check ran: run it again";
+pub(crate) const ERR_TESTS_LEFT_OUT: &str =
+    "not passed: every step ended well, but not every test of these has run and passed: ";
 pub(crate) const ERR_PROGRAM_FAILED: &str = " failed";
 /// What a landing says while another runs, and why it stops.
 pub(crate) const MSG_LAND_WAITS: &str = "land: another landing runs: this one starts when it ends";

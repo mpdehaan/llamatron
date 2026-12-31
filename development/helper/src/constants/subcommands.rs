@@ -8,6 +8,7 @@ pub(crate) const BUILT_BY: &str = "make build";
 
 pub(crate) const CHECK_BOOL_PARAMETERS: &str = "check-bool-parameters";
 pub(crate) const CHECK_CODE_FORMS: &str = "check-code-forms";
+pub(crate) const CHECK_COMMIT: &str = "check-commit";
 pub(crate) const CHECK_CRATE_LINES: &str = "check-crate-lines";
 pub(crate) const CHECK_DEAD_CODE: &str = "check-dead-code";
 pub(crate) const CHECK_DUPLICATE_FUNCTIONS: &str = "check-duplicate-functions";
@@ -52,7 +53,6 @@ pub(crate) const EXPLAIN: &str = "explain";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
 pub(crate) const GENERATE_NOTICES: &str = "generate-notices";
 pub(crate) const OPEN_LANE: &str = "open-lane";
-pub(crate) const PASSED: &str = "passed";
 pub(crate) const PRUNE_BUILDS: &str = "prune-builds";
 pub(crate) const PULL_DESIGNS: &str = "pull-designs";
 pub(crate) const PUSH_DESIGNS: &str = "push-designs";
