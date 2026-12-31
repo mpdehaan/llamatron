@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests do to the page: keys, clicks, drags, letters typed and files dropped, each sent through the same
 // listeners a person's reaches, and answered once the page has painted.
-import { FILTER, GAUGE, SIDEBAR_HEADING, SUBWINDOW, TOGGLE } from '../classNames';
+import { CONTEXT_BAR, FILTER, GAUGE, SIDEBAR_HEADING, SUBWINDOW, TOGGLE, TOP_BAR } from '../classNames';
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
@@ -515,21 +515,31 @@ export async function button(hint: string): Promise<object> {
   return { classes: titled(hint)?.className ?? null };
 }
 
-/** A click on the black case round the glass, level with a button by what it says under the pointer, or with a row of the
- * sidebar by its words, at the edge of the window nearest to it. */
-export async function clickCase(text: string): Promise<object> {
+/** The outermost pixels a click can be on: the window's, on the black case round the glass, or the bar's, on the strip
+ * between the case and the bar's buttons. */
+export type UiClickedEdge = 'Window' | 'Bar';
+
+const CLICKED_EDGES: Record<UiClickedEdge, string> = {
+  Window: ':root',
+  Bar: `.${TOP_BAR}, .${CONTEXT_BAR}`,
+};
+
+/** A click at the edge of the window or of its bar, level with a button by what it says under the pointer, or with a row
+ * of the sidebar by its words, at the side where the window's edge is nearest to it. */
+export async function clickEdge(text: string, edge: UiClickedEdge): Promise<object> {
   const found = titled(text) ?? named(text, 'sidebar');
-  if (!found) {
-    return { error: `no button and no row of the sidebar says ${text}` };
+  const outer = found?.closest(CLICKED_EDGES[edge]);
+  if (!found || !outer) {
+    return { error: `no button and no row of the sidebar inside the edge of the ${edge} says ${text}` };
   }
   const { left, right, top, bottom } = found.getBoundingClientRect();
   const [x, y] = middle(found);
-  const [lastX, lastY] = [window.innerWidth - 1, window.innerHeight - 1];
+  const box = outer.getBoundingClientRect();
   const edges: { room: number; at: [number, number] }[] = [
-    { room: left, at: [0, y] },
-    { room: lastX - right, at: [lastX, y] },
-    { room: top, at: [x, 0] },
-    { room: lastY - bottom, at: [x, lastY] },
+    { room: left, at: [box.left, y] },
+    { room: window.innerWidth - right, at: [box.right - 1, y] },
+    { room: top, at: [x, box.top] },
+    { room: window.innerHeight - bottom, at: [x, box.bottom - 1] },
   ];
   const { at } = edges.reduce((nearest, edge) => (edge.room < nearest.room ? edge : nearest));
   const pressed = document.elementFromPoint(...at) ?? document.body;

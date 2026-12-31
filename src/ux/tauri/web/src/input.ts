@@ -33,7 +33,7 @@ import {
   type UiUserInput,
   UiUserInputKinds,
 } from './generated/descriptions';
-import { elementBesideCase, isCase } from './shell/caseEdge';
+import { elementBesideEdge, isAtWindowEdge } from './shell/caseEdge';
 import { followPointer, startAtPointer } from './shell/DragBlock';
 import { scrollAtPointer, stopScrolling } from './shell/dragScroll';
 import { SETTINGS_WINDOW, SHADE } from './shell/Subwindow';
@@ -236,8 +236,8 @@ function pressedElement(event: PointerEvent): EventTarget | null {
   if (!(target instanceof Element)) {
     return target;
   }
-  if (isCase(target)) {
-    return elementBesideCase(clientX, clientY) ?? target;
+  if (isAtWindowEdge(target, clientX, clientY)) {
+    return elementBesideEdge(clientX, clientY) ?? target;
   }
   if (!target.matches(`.${SHADE}`)) {
     return target;

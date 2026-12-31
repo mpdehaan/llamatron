@@ -61,8 +61,9 @@ is fixed.
   passing a list of no rows; Right goes to the page; `[` and `]` the previous and next mode.
 - The top bar: Left and Right move, stopping at its ends, `ENTER` presses, on a mode's button opening its list or closing
   it, Down goes to the page.
-- A bar of buttons: Left and Right move, `ENTER` presses. A click on the black case round the glass presses the button of
-  the top bar or of the bottom bar beside it, and does nothing beside the page.
+- A bar of buttons: Left and Right move, `ENTER` presses. A click on the black case round the glass, or on the strip of
+  the top bar or of the bottom bar between the case and its buttons, presses the button beside it, and a click on the case
+  does nothing beside the page.
 
 ## Arrange
 

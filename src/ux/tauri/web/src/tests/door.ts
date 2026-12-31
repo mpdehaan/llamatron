@@ -9,15 +9,16 @@ import { boxesChanged, boxesShown, holdPlace } from './arrangeInUse';
 import { keyWork } from './keyWork';
 import {
   SCROLLED_PLACES,
+  type UiClickedEdge,
   type UiScrolledPlace,
   back,
   button,
   click,
   clickBlank,
+  clickEdge,
   clickPlace,
   clickRowCell,
   clickShade,
-  clickCase,
   clickTabCorner,
   clickToggle,
   doubleClick,
@@ -124,7 +125,7 @@ const STEP = {
   BoxesChanged: 'BoxesChanged',
   HoldPlace: 'HoldPlace',
   ClickTabCorner: 'ClickTabCorner',
-  ClickCase: 'ClickCase',
+  ClickEdge: 'ClickEdge',
   PatternShown: 'PatternShown',
   TurnWheel: 'TurnWheel',
   DragMap: 'DragMap',
@@ -191,7 +192,7 @@ type DoorStep =
   | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
   | { step: typeof STEP.HoldPlace; target: number }
   | { step: typeof STEP.ClickTabCorner; text: string }
-  | { step: typeof STEP.ClickCase; text: string }
+  | { step: typeof STEP.ClickEdge; text: string; edge: UiClickedEdge }
   | { step: typeof STEP.PatternShown }
   | { step: typeof STEP.TurnWheel; lines: number; turns: number }
   | { step: typeof STEP.DragMap; from: number; to: number }
@@ -233,7 +234,7 @@ const POINTER_STEPS = [
   STEP.PointOver,
   STEP.HoldPlace,
   STEP.ClickTabCorner,
-  STEP.ClickCase,
+  STEP.ClickEdge,
   STEP.TurnWheel,
   STEP.DragMap,
 ] as const;
@@ -287,8 +288,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return holdPlace(step.target);
     case STEP.ClickTabCorner:
       return clickTabCorner(step.text);
-    case STEP.ClickCase:
-      return clickCase(step.text);
+    case STEP.ClickEdge:
+      return clickEdge(step.text, step.edge);
     case STEP.TurnWheel:
       return turnWheel(step.lines, step.turns);
     case STEP.DragMap:

@@ -354,7 +354,7 @@ pub enum UiDoorStep {
     BoxesChanged { keys: Vec<String>, frames: u32 },
     HoldPlace { target: UiTargetId },
     ClickTabCorner { text: String },
-    ClickCase { text: String },
+    ClickEdge { text: String, edge: UiClickedEdge },
     PatternShown,
     TurnWheel { lines: f64, turns: u32 },
     DragMap { from: f64, to: f64 },
@@ -373,6 +373,15 @@ pub struct UiSubwindowShown {
     pub width: f64,
     pub height: f64,
     pub cut: Vec<String>,
+}
+
+/// The outermost pixels a click can be on: the window's, on the black case round the glass, or a bar's, on the strip
+/// between the case and the bar's buttons.
+#[cfg(test)]
+#[derive(Serialize, Debug, Clone, Copy)]
+pub enum UiClickedEdge {
+    Window,
+    Bar,
 }
 
 /// A place whose area scrolls beside its scroll mark: a page's tab box or, where the page has a line above its tabs, the

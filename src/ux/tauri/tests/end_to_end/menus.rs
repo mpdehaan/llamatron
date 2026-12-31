@@ -23,7 +23,9 @@ use serde_json::Value;
 use crate::constants::{DOWN, ENTER, ESCAPE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, UNDO, UP};
 use crate::lists::{choose_mode, close_list, PATTERNS, PATTERNS_KEY};
 use crate::tour::UiTour;
-use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown};
+use crate::{
+    UiClickedEdge, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown,
+};
 
 /// The title of Help, whose first tab is the keys list.
 const KEYS_LIST: &str = "Help";
@@ -121,8 +123,8 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
 }
 
 /// On a page: F1 opens the keys list boxed inside the glass, its scroll mark shown only where
-/// it is taller than the dialog, and so does a click on the case beside its button, which is on the bottom bar; ESC
-/// closes it, then the page.
+/// it is taller than the dialog, and so does a click on the case or on the strip of the bottom bar beside its button;
+/// ESC closes it, then the page.
 pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(
     tour: &mut UiTour,
 ) {
@@ -133,18 +135,18 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
                 && shown.rows.iter().any(|row| row.contains("ESC") && row.contains("Back"))
         })
     };
-    let beside_button = UiDoorStep::ClickCase { text: KEYS_BUTTON.to_string() };
+    let (window, bar) = (UiClickedEdge::Window, UiClickedEdge::Bar);
     let closers = [
-        ("F1 again", UiDoorStep::Keys { keys: vec!["F1".to_string()] }),
-        ("the Keys button again", UiDoorStep::Button { hint: KEYS_BUTTON.to_string() }),
-        ("a click outside it", UiDoorStep::ClickShade),
+        (window, "F1 again", UiDoorStep::Keys { keys: vec!["F1".to_string()] }),
+        (bar, "the Keys button again", UiDoorStep::Button { hint: KEYS_BUTTON.to_string() }),
+        (window, "a click outside it", UiDoorStep::ClickShade),
     ];
-    for (way, closer) in closers {
-        let _: Value = tour.ask(&beside_button);
+    for (edge, way, closer) in closers {
+        let _: Value = tour.ask(&UiDoorStep::ClickEdge { text: KEYS_BUTTON.to_string(), edge });
         let clicked: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
         tour.expect(
             is_keys_list(&clicked),
-            format!("a click on the case beside the Keys button opens {clicked:?}"),
+            format!("a click at the edge of the {edge:?} beside the Keys button opens {clicked:?}"),
         );
         let _: Value = tour.ask(&closer);
         let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -260,10 +262,11 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
     the_songs_and_export_open_in_place(tour, &song);
 }
 
-/// A click on the case over the song's button opens a window of the songs, a row each under the headings, inside the
-/// glass; Export opens a dialog of every export there.
+/// A click on the strip of the top bar over the song's button opens a window of the songs, a row each under the headings,
+/// inside the glass; Export opens a dialog of every export there.
 fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
-    let _: Value = tour.ask(&UiDoorStep::ClickCase { text: hint_of(Command::Songs) });
+    let _: Value = tour
+        .ask(&UiDoorStep::ClickEdge { text: hint_of(Command::Songs), edge: UiClickedEdge::Bar });
     let songs: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let rows = songs.as_ref().map(|shown| shown.rows.clone()).unwrap_or_default();
     let is_every_song = matches!(&rows[..], [_, only] if only.starts_with(song));
