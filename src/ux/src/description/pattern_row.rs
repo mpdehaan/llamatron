@@ -14,6 +14,7 @@ use crate::window::targets::UiTargetId;
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPatternRow {
+    pub label: String,
     pub patterns: Vec<UiPlacedPattern>,
     pub adding: UiAddingButton,
     pub buttons: Vec<UiPlacedButton>,

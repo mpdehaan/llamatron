@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The row of a clip's patterns: each name in a box joined to the box of its count, then the button that adds a pattern,
-// and at the right end of the line the buttons for the pattern chosen. The row shows the run of whole patterns that
-// fits, as a row of tabs does, with a chevron at each end that has more past it.
+// The row of a clip's patterns: its label, each name in a box joined to the box of its count, then the button that adds a
+// pattern, and at the right end of the line the buttons for the pattern chosen. The row shows the run of whole patterns
+// that fits, as a row of tabs does, with a chevron at each end that has more past it.
 import { CURSOR } from '../classNames';
 import type {
   UiAddingButton,
@@ -79,6 +79,7 @@ export function PatternRow({ row, cursor, drag }: UiPatternRowShown) {
   const area = useFittedRow<HTMLDivElement>(itemToShow({ row, cursor, drag }), row);
   return (
     <div class="pattern-line">
+      <span class="pattern-list-label">{row.label}</span>
       <div class={PATTERN_ROW}>
         <Chevron end="before" />
         <div class="patterns" ref={area}>

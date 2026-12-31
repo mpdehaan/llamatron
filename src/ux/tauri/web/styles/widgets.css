@@ -1522,6 +1522,16 @@
   margin-top: calc(var(--box-gap-down) / 2);
 }
 
+.pattern-list-label {
+  flex: none;
+  margin-right: calc(2 * var(--table-gap));
+  font-family: var(--font-labels);
+  font-size: var(--tab-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+  white-space: pre;
+}
+
 .pattern-row {
   position: relative;
 }

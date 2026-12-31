@@ -34,6 +34,7 @@ pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// The patterns in no group, wherever they are named: their heading in the sidebar's list (in capitals there), and the
 /// first row of Group's dialog, which takes a pattern out of its group (3393 A).
 pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
+pub const MSG_WINDOW_PATTERN_LIST: &str = "Pattern list:";
 pub const MSG_WINDOW_ADD_PATTERN: &str = "+ Pattern";
 /// The window of the songs: the headings of its columns that no setting has the label of, the button at the end of a
 /// song's row, which deletes the song, and the button under the songs, which adds one.

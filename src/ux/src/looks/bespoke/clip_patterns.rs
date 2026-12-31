@@ -14,7 +14,7 @@ use llamatron_model::pages::page_tab::PageRow;
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::marks::MSG_PATTERN_COUNT_SHOWN;
-use llamatron_strings::text::window::MSG_WINDOW_ADD_PATTERN;
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_PATTERN, MSG_WINDOW_PATTERN_LIST};
 use llamatron_strings::{fill, named};
 
 use crate::description::button_bar::enabled_buttons;
@@ -48,7 +48,8 @@ pub(super) fn pattern_row(
     let title = MSG_WINDOW_ADD_PATTERN.to_string();
     let adding = UiAddingButton { target: numbers.target(), title };
     let buttons = placed_buttons(enabled_buttons(CLIP_PATTERN_BUTTONS), numbers);
-    Some(UiPatternRow { patterns, adding, buttons })
+    let label = MSG_WINDOW_PATTERN_LIST.to_string();
+    Some(UiPatternRow { label, patterns, adding, buttons })
 }
 
 fn count_field(
