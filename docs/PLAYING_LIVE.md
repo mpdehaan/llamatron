@@ -1,78 +1,66 @@
 # Playing Live
 
-Play a song from Arrange, launch scenes and clips by hand, and edit while it
-plays. [Instruments](INSTRUMENTS.md) describes setting up the sound, and
-[MIDI Output](MIDI_OUTPUT.md) describes connecting a Mac to a synthesizer or
-Ableton Live.
+A song in llamatron does not have to be played from top to bottom. Arrange can
+also be played: while the song runs, any scene can start next, a
+single clip can come in or go out, and notes and sounds can change
+without ever stopping the music. That makes it a place to perform a finished
+song in a new order each night, and just as much a way to write, with
+four bars left looping while ideas are tried over them.
+
+![Arrange as the song starts, the first scene and its clips lit green](screenshots/arrange_playing.png)
 
 ## Playing and Stopping
 
-| Where on Arrange | What `Space` does |
+On Arrange, `Space` starts the music from wherever the cursor is:
+
+| The cursor is on | What `Space` does |
 | --- | --- |
-| The top left corner, a track's name | Plays the song from the first scene, or stops it |
-| A scene's name | Plays the song from this scene, or stops it |
-| A clip | Plays this clip once on its own, or stops it |
+| The top left corner, a track's name | Plays the song from the first scene |
+| A scene's name | Plays the song from this scene |
+| A clip | Plays this clip once on its own |
 
-A click on a scene's or a clip's play button does the same. The play button in
-the top left corner plays the song from the first scene.
+`Space` again stops, and `L` in place of `Space` loops a scene or a clip
+instead of playing it once. If a note ever hangs, `Ctrl+T` silences everything
+from any page.
 
-Play in the top bar plays what the page shows, and the page stays open:
+## Launching
 
-| The page shown | What Play plays |
-| --- | --- |
-| Arrange | What `Space` plays there |
-| A scene | The song from that scene |
-| A clip, and the instrument, track, scene or pattern reached from it | The clip, over and over; on the scene's page, the song from the scene |
-| A track or an instrument opened from the track's header | The [instrument](INSTRUMENTS.md#listening), over and over |
-| A pattern opened from the sidebar, and the track or instrument reached from it | The pattern, over and over |
-| A scale | The scale, once on the way up |
-| Any other page | The song from the first scene |
+Launching means starting a scene or a clip while something else is already
+playing. The key does not have to be hit exactly on the beat: whatever is launched
+waits for the next bar and comes in there, in time with everything else. With
+nothing playing, it starts at once.
 
-A click on Play while it glows stops what plays, and so does Stop. `Space`
-plays and stops the song only on Arrange and a scene's page. `L` plays the clip,
-pattern, scale or instrument on the page by itself.
-[Arrange](ARRANGE.md#keys) lists every key. `Ctrl+T` silences everything from
-any page.
+Left alone, the song moves on by itself. When a scene is done, the one below
+it starts, and a scene is done when every clip in it that does not loop has
+finished. This is a simple way to set the length of a section: put its
+drums and its pads on Loop, and let the one clip with a Repeat, usually the
+melody, decide when the section ends. A scene in which every clip loops never
+ends by itself, and plays until something else is launched, which is exactly
+right for a section to improvise over.
 
-While something plays, a launch waits for the next bar. With nothing playing,
-it starts at once. A scene or clip shorter than a bar hands over at its end.
-
-When a scene is done, the next one starts. Change this for one clip with
-[Follow action](CLIPS.md#follow-action). A scene whose clips all loop plays on
-until something else is launched.
-
-A track whose instrument is off is silent, and the song keeps its shape. If a
-MIDI device that the song uses is not connected, a dialog names it. Choose
-another on the track's [page](INSTRUMENTS.md#midi). An
-[audio input](HARDWARE_SYNTHS.md) that is not connected does not stop the
-song.
-
-## Playback Lights
-
-The play buttons of scenes and clips show what plays: a green square while
-playing, a green triangle blinking while waiting to start, and an amber square
-blinking while waiting to stop. A track's light is green while a note of
-the track sounds, red for a muted track and blue for a soloed one.
-[Lights](ARRANGE.md#lights) describes them in full. The clock on the top bar,
-left of Play, shows the time.
-
-![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00](screenshots/arrange_playing.png)
-
-While the song plays, point at the clock to see how long it lasts and how busy
-the built-in synths are, such as `synth 12%`. Once the sound has been
-interrupted because the computer was too slow, it says how often as well, such
-as `synth 12%, 3 dropouts`.
+A single clip can be given a different thing to do when it finishes, with its
+[Follow action](CLIPS.md#follow-action).
 
 ## Live Editing
 
-Edits are heard while the song plays. Choose when with Live response on the
-[Song Settings](MODEL.md#song-settings) tab: at the next bar, at the clip's next
-repeat, or at once.
+Every pattern and every instrument can be changed while the song plays, and
+the change is heard in the music without a stop. Live response, in the
+[Song Settings](MODEL.md#song-settings), chooses how soon: at the next bar,
+which keeps an edit from landing in the middle of a phrase, when the clip next
+starts again, or at once.
 
-An edit does not change random choices already made. A scene or clip that is
-launched again, or a clip that loops, makes new ones.
+A scene that is deleted while it plays stops at once, and a track that has
+clips cannot be deleted until the song is stopped. Nothing launched or stopped
+by hand changes an export, which always plays the scenes in order.
 
-A track with clips cannot be deleted while the song plays. A scene deleted
-while it plays stops at once.
+## When Something Does Not Sound
 
-Nothing done while playing changes an export.
+If a track is silent, look first at its Engine, since a track whose Engine is
+Off plays nothing. If a MIDI device that the song uses is not connected,
+llamatron names it when the song starts, and another can be chosen on the
+track's [page](INSTRUMENTS.md#midi).
+
+If the sound crackles or drops out, the computer may be too slow for the
+current settings. Point at the clock while the song plays to see how busy the
+built-in synths are, such as `synth 12%`, and whether any sound was lost, such
+as `3 dropouts`. A larger [Buffer](MODEL.md#audio-output) usually prevents it.

@@ -1,276 +1,211 @@
 # Instruments
 
-The instrument settings on a track control what sounds are played when notes
-are received. The Engine setting chooses between the built-in synths, General
-MIDI sounds played by FluidSynth, and a MIDI device.
+Every track has an instrument, which is what turns its notes into sound.
+llamatron comes with a family of synthesizers and drum machines of its own,
+and most songs need nothing else, but a track is not limited to them. It can
+just as well play one of General MIDI's sampled sounds, for a piano or a
+string section, a VST3 plugin, or a hardware synth whose sound comes back
+into the song through an audio interface. Whichever it is, the part is
+written and arranged in exactly
+the same way, so a song can freely combine all four.
 
 ## Opening the Settings
 
-On Arrange, double click a track's header, or press `ENTER` on it. The track's
-page opens on its instrument's settings. The first line of the page and the
-buttons under it are for the [track itself](TRACKS.md#track-page).
+A track's instrument is on the track's page: double click the track's header
+on Arrange, or press `ENTER` on it. The first line of that page holds the
+settings of the [track itself](TRACKS.md#track-page), and everything under it
+is the instrument.
 
 ![The page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 
-| Key | What it does |
-| --- | --- |
-| `L` | [Listens to the instrument](#listening), over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
-| `P` | On Speech, asks for the [preview words](#preview-words) |
-| `K` | Opens the [Keyswitch Map](#keyswitch-map) |
-| `R` | Resets the part that the cursor is in to how its type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
+While a sound is being worked on, `L` plays it over and over, so that
+each change is heard as it is made. A MIDI keyboard plays the instrument too
+([MIDI Input](MIDI_INPUT.md)).
 
 ## Engine
 
-Engine, at the top of the page, chooses what makes the sound. The settings of the
-chosen Engine are under it. Changing Engine does not change the settings of the
-others, so it can be changed back.
+The setting Engine chooses which kind of instrument the track plays.
 
 | Engine | What it plays |
 | --- | --- |
-| Off | Nothing |
-| MIDI | A hardware synthesizer, a software synthesizer or a DAW |
+| Synth | One of the [built-in synths](SYNTHS.md). This is the default. |
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
-| Synth | One of the [built-in synths](SYNTHS.md), with a tile for each part of its sound |
-| Plugin (VST3) | A VST3 synth installed on the computer, macOS only (see [Plugin Instruments](#plugin-instruments)) |
-| Use from other track | Another track's instrument |
+| Plugin (VST3) | A VST3 synth installed on the computer. Mac only. See [Plugin Instruments](#plugin-instruments). |
+| MIDI | A hardware synth, whose sound can come back into llamatron through an audio interface and play through the track's effects. Also a DAW or another program. Mac only. See [MIDI](#midi). |
+| Use from other track | Another track's instrument. See [Use From Other Track](#use-from-other-track). |
+| Off | Nothing |
 
-By default, a new melodic track uses Synth with the Basic oscillators. A new
-drum track uses Synth with MechaDrum, the drum machine, set to a kick drum on a
-drum voice track and to a kit on a drum kit track.
-
-### Use From Other Track
-
-Several tracks can play one instrument. Choose the other track with the Track
-field. A change to that track's instrument changes every track that uses it.
-
-The tracks only send their notes to that instrument, and it plays them
-together, whether it is a built-in synth, FluidSynth, a plugin or a MIDI
-device. A plugin is loaded once, however many tracks use it. On a synth that
-plays one note at a time, a new note from either track cuts off the other's.
-Where two tracks play the same note, it ends when the last one lets go.
-
-Mute, Solo and Velocity are each track's own. A fade on one track
-fades the whole instrument, the notes of the other tracks included. Where the
-instrument is a [Guitar](synths/oscillators/GUITAR.md), its playing style is
-its own track's: a track that uses it turns on a
-[Style](generators/STYLE.md) of its own.
-
-### MIDI
-
-| Setting | What it does |
-| --- | --- |
-| Device | The synthesizer or DAW to play, one of the devices that you have saved. `Bksp` sets none. The fields under it, from Name to Gain, are the device's own: its MIDI port and channel, its latency and its audio input ([Hardware Synths](HARDWARE_SYNTHS.md)). |
-| Keyswitch lead | How many milliseconds before its note a keyswitch is sent, from 0 to 500. The default is 0. |
-| Glide | Plays the track's glide steps, running each glided note on into the next so that a synthesizer with portamento slides. It is off by default, and the glide steps are then ignored. |
-
-When you play while nothing plays, the music starts after the largest Latency
-of the song's devices, so that the first notes on the slowest device are
-in time with the rest.
-
-A device with an audio input has four effect slots and an [Output](#output)
-too, and one track at a time plays a device: give a second track
-[Use from other track](#use-from-other-track).
-
-If the device's port is not connected, a dialog says how many tracks need it
-when the set opens. It is used again when it is connected.
-
-### FluidSynth Instruments
-
-A FluidSynth instrument has a tile for its voice, its four effects and its
-[Output](#output). The FLUIDSYNTH tile shows the settings that choose the sound
-it plays inside the tile, and nothing shows under the tiles while it is chosen:
-
-![The FLUIDSYNTH tile of a FluidSynth instrument](screenshots/fluidsynth_sound.png)
-
-| Setting | What it does |
-| --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum track plays the General MIDI drum kit and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets the piano again. |
-
-It has the same four effect slots a built-in synth has (see
-[Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches
-its submixer.
-
-A closed hi-hat cuts off an open one only when one instrument plays both. If
-they are on two tracks, set the Engine of one track to Use from other track and
-choose the other track.
-
-FluidSynth can be used on at most 15 melodic tracks. Muted tracks are not
-counted. Past that, choosing Sampled (FluidSynth) or unmuting a muted track
-that uses it opens the dialog FluidSynth Limit Reached, and nothing changes.
-Muting another melodic track on FluidSynth, or changing its Engine, makes room
-for one more. There is no limit on drum tracks.
-
-### Plugin Instruments
-
-Plugin (VST3) plays the track through a VST3 synth installed on the computer, in its
-own window, with llamatron's effects and mixers after it.
-
-> [!NOTE]
-> Plugin (VST3) is offered on macOS only: on Windows and Linux the Engine field does
-> not offer it. MIDI is offered on a Mac only. FluidSynth and the built-in synths
-> work on every system.
-
-![The Plugin tile of a plugin instrument](screenshots/plugin_tile.png)
-
-| Setting | What it does |
-| --- | --- |
-| Plugin | Which VST3 synth plays. `ENTER` opens a picker of every plugin in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, by its folder's name (`Surge XT.vst3` is Surge XT), in order by name; typing narrows it. A plugin known to be an effect is left out. A plugin the set names that this computer does not have shows as "Surge XT (not installed)", and the track is silent. |
-
-After you pick a plugin, the Plugin field shows its name. While the plugin
-loads, a mark turns inside Open and in place of the track's light on Arrange,
-and the track plays through its old instrument. You can pick another plugin
-meanwhile. Once the plugin has loaded, the track plays through it and the
-plugin's own window opens; Undo takes the pick back. A plugin that turns out to
-be an effect is refused in a message, and the Plugin field goes back to
-what it was; so is a plugin that cannot be loaded, as "Plugin cannot be loaded
-(Surge XT)".
-
-A plugin built only for Intel Macs also plays on a Mac with Apple Silicon. It
-needs Rosetta, Apple's program that runs Intel programs. Without Rosetta, a
-message says so, as "Surge XT requires Rosetta", and nothing changes.
-
-If you press Play while a plugin instrument or a
-[plugin effect](synths/EFFECTS.md#plugin-vst3) of the song is still loading,
-as after you open a set, the song starts once it has loaded. Until then the
-scene that will start shows on Arrange that it is
-[waiting to start](ARRANGE.md#lights). The song starts without
-a plugin that cannot be loaded, and without one that has not loaded after 30
-seconds. Stop ends the wait.
-
-Open, under the Plugin field in the Plugin tile, can be pressed once the plugin
-has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click
-presses it. It opens the plugin's own window, outside
-llamatron's window, titled with the track's name and the plugin's, such as
-"bass: Surge XT". Change the plugin's sound there. While the window is open,
-Open brings it to the front. Closing the window leaves
-the plugin loaded and sounding, and Open opens it again at any time. Each
-change you make in the window is saved with the set: it makes the set unsaved,
-so quitting asks whether to save. Undo and Redo do not change the plugin's own
-settings. Undo of the pick takes the plugin off the track, and Redo puts it
-back with its sound as you last left it.
-
-A plugin instrument has a tile for the plugin, its four effects and its
-[Output](#output). The Plugin tile, at the top, shows the Plugin field and Open
-inside it, and nothing shows under the tiles while it is chosen. Its sound plays through the four [Effects](synths/EFFECTS.md)
-slots, then into its submixer, as a FluidSynth instrument's does. An effect
-slot of any instrument can also play a VST3 effect: see
-[Plugin (VST3)](synths/EFFECTS.md#plugin-vst3). A plugin's
-own delay is made up for automatically, so it plays in time with the other
-tracks, live and in a WAV export. llamatron sends a plugin its notes, the
-controllers and pitch bend; it sends no program change and no polyphonic
-pressure. For what each export does with a plugin track, see
-[Export Contents](EXPORTING.md#export-contents).
-
-## Output
-
-Output is the last tile of a built-in synth, of a FluidSynth instrument and of a
-plugin instrument. On a
-built-in synth, its picture shows how loud the instrument is from low sounds to
-high ones while it plays, and after that a pale outline of what it last played.
-
-| Setting | What it does |
-| --- | --- |
-| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
-| Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
-| Volume | How loud the whole instrument is, after its effects, from 0% to 150%. The default is 90%. On a FluidSynth or plugin instrument, 100% is the level FluidSynth or the plugin plays at. |
+Each engine keeps its own settings when another is chosen, so a part can be
+tried on a plugin and go back to its synth without losing the synth's sound.
 
 ## Presets
 
-On a built-in synth, Type and Preset beside Engine load a finished sound to play
-or to change.
+The quickest way to a good sound on a built-in synth is a preset. Type chooses
+the synth and Preset one of its finished sounds, and from there as much or as
+little can be changed as the song needs.
 
 | Setting | What it does |
 | --- | --- |
-| Type | The synth that the track plays. Choosing another loads its first preset, a plain sound. |
-| Preset | The whole sound. Each synth's page lists its presets, the plain sound first. It is blank once you change any setting of the sound. |
+| Type | The synth that the track plays |
+| Preset | A finished sound of that synth. It goes blank once the sound is changed. |
 
-A preset loads at once. Press `L` and step through the presets with `[` and `]`
-to hear each one, or play a MIDI keyboard.
+To audition presets, press `L` so that the instrument keeps playing, and step
+through them with `[` and `]`. If none of them is better, one `Ctrl+Z` gives
+back the sound that the track had before.
 
-A preset replaces the oscillators, the envelopes, the filter, the Amp, the
-effects, the modulators, the Mod Matrix and Volume. Mixer No., Pan, the track's
-patterns and the Keyswitch Map stay as they are.
+A preset replaces the whole sound, but it leaves Mixer No., Pan and the
+Keyswitch Map alone, since those are about the track's place in the song and
+not about the sound. To change only one part of a sound, such as
+its filter, choose another type on that part's tile instead
+([Synthesizers](SYNTHS.md#choosing-a-synth)), and if an experiment goes wrong,
+`R` sets the part that the cursor is in back to how it started.
 
-One `Ctrl+Z` gives back the sound from before you stepped through the presets,
-with everything you had changed in it.
+## Output
 
-To change one part of a sound and leave the rest, choose another type on that
-part's tile (see [Synthesizers](SYNTHS.md#choosing-a-synth)).
+Every instrument that llamatron makes the sound of ends in an Output tile,
+which sets how the finished sound sits in the mix.
 
-A drum voice track is offered single drums, and a drum kit track whole kits.
+| Setting | What it does |
+| --- | --- |
+| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into. |
+| Pan | Where the sound is between the speakers. 50% is the center. |
+| Volume | How loud the whole instrument is, after its effects, from 0% to 150%. |
+
+## FluidSynth Instruments
+
+When a part calls for a real instrument, such as a piano, an upright bass or a
+brass section, the engine Sampled (FluidSynth) plays it with one of General
+MIDI's 128 sounds. The quality depends on the SoundFont that is installed
+([FluidSynth](FLUIDSYNTH.md)), and because the sound passes through the same
+four [effect](synths/EFFECTS.md) slots and Output as a built-in synth, a plain
+sampled piano can be given tape, chorus or reverb like anything else.
+
+![The FLUIDSYNTH tile of a FluidSynth instrument](screenshots/fluidsynth_sound.png)
+
+**GM sound** chooses the sound, and `L` in its list plays the one under the
+cursor, which makes it quick to compare a few. A drum track plays the General
+MIDI drum kit.
+
+> [!NOTE]
+> FluidSynth plays at most 15 melodic tracks at a time. Muted tracks and drum
+> tracks do not count.
+
+An open hi-hat is cut off by the closed one only when the same instrument
+plays both. Where they are on two tracks, set the Engine of one track to Use
+from other track so that they share an instrument.
+
+## Plugin Instruments
+
+A track can play a VST3 synth that is installed on the computer in
+place of a built-in synth. Familiar sounds stay in use, while the part is
+still written in llamatron's patterns, and the plugin's sound still goes
+through llamatron's effects and mixers and into its WAV export.
+
+![The Plugin tile of a plugin instrument](screenshots/plugin_tile.png)
+
+**Plugin** lists every plugin in `/Library/Audio/Plug-Ins/VST3` and
+`~/Library/Audio/Plug-Ins/VST3`, and **Open** shows the plugin's own window,
+where its sound is chosen and shaped. Whatever is set there is saved with the
+set, so the song sounds the same when it is opened again. A few things are
+worth knowing before relying on a plugin:
+
+- Undo does not take back a change made in the plugin's window.
+- A set that names a plugin this computer does not have shows it as
+  `(not installed)`, and its track is silent until the plugin is installed.
+- A plugin built only for Intel Macs needs Rosetta on a Mac with Apple
+  Silicon.
+
+An effect slot of any instrument can also hold a VST3 effect, as
+[Plugin (VST3)](synths/EFFECTS.md#plugin-vst3) describes.
+
+## MIDI
+
+With Engine set to MIDI, a track plays something outside llamatron, and the
+most rewarding use of that is a hardware synth. The track sends the synth its
+notes, and if the synth's audio output is plugged into an audio interface,
+its sound comes back into llamatron, where it goes through the track's effects
+and its mixer and ends up in the WAV export beside the built-in synths.
+[Hardware Synths](HARDWARE_SYNTHS.md) walks through the setup, which is done
+once for each synth: it is saved as a named device that every set can use.
+
+The same engine can send a track's notes to a digital audio workstation (DAW)
+or another program on the same Mac, which [MIDI Output](MIDI_OUTPUT.md)
+covers.
+
+| Setting | What it does |
+| --- | --- |
+| Device | The synth or program to play. The fields under it, from Name to Gain, are the device's own. |
+| Keyswitch lead | How many milliseconds before its note a keyswitch is sent, from 0 to 500 |
+| Glide | Plays the pattern's glide steps, by running each glided note on into the next so that a synthesizer with portamento slides |
+
+Only one track plays a device directly. When a second track should play the
+same synth, give it [Use from other track](#use-from-other-track).
+
+## Use From Other Track
+
+Sometimes two tracks should be one instrument: a bass line
+and its fills on separate tracks so that they can be arranged separately, yet
+played by the same monosynth, or an open and a closed hi-hat on two tracks
+that still cut each other off as they do on a real drum machine. Setting a
+track's Engine to Use from other track, and choosing the other track in the
+Track field, does this: the track has no sound of its own and plays its notes
+on the other track's instrument.
+
+Each track still has its own Mute, Solo and Velocity. On a synth that plays
+one note at a time, a new note from either track cuts off the other's, exactly
+as it would if both parts were on one track.
 
 ## Listening
 
-`L`, or Play at the top, plays the instrument over and over, so that a sound can
-be designed while it is heard. Edits are heard while it plays. Nothing plays
-when the Engine is Off.
+`L` plays the instrument over and over until it is pressed again. What it plays
+depends on how the page was reached, so that the sound is heard in the music
+that was being worked on:
 
 | How the page was reached | What plays |
 | --- | --- |
 | From a clip | The clip |
-| From a pattern of the sidebar | The pattern |
-| From the track's header | A short built-in pattern: a run up and down C major from middle C, an octave lower for a bass; the chords C, F, G and C for a synth made for chords; a hit on each quarter note for a drum; a beat for a kit |
+| From a pattern | The pattern |
+| From the track's header | A short built-in phrase: a scale for a melodic sound, chords for a synth made for chords, a beat for drums |
 
-With a drum of a kit chosen, on a page reached from the track's header, `L` and
-Play play that drum alone, once for each press. To hear the beat, choose another
-tile, such as Output.
-
-A track set to Use from other track has no sound of its own, so its page has no
-Keyswitch map button and no Preview words.
+On a drum kit, with one drum chosen, `L` plays that drum alone.
 
 ### Preview Words
 
-`L` and the keys of a MIDI keyboard say the preview words of a
-[Speech](synths/oscillators/SPEECH.md) instrument. `P`, or the Preview words
-button, asks for them in a box, a line to each row, written as a pattern's Words
-are. By default they are "danger danger will robinson". Cleared, they say
-nothing.
+A [Speech](synths/oscillators/SPEECH.md) instrument says its preview words
+when it is listened to or played from a MIDI keyboard. `P`, or the button Preview
+words, changes them.
 
 ## Keyswitches
 
-A keyswitch is a note, usually very low, that tells a sample library how to
-play, such as sustain or pizzicato. The Keyswitch Map gives ten of them names
-and notes, in slots 0 to 9. Each note of a pattern then chooses its slots
-([Keyswitches](PATTERNS.md#keyswitches)), so one pattern works with any library.
+Many sample libraries can play one instrument in several ways, such as a
+violin bowed, plucked or tremolo, and they change from one to another when
+they receive a keyswitch: a note, usually far below the instrument's range,
+that makes no sound itself. With keyswitches a single violin track can play a
+sustained line and then four pizzicato notes, without a second track.
+
+Every library uses different notes for this, so llamatron gives them names.
+The Keyswitch Map of a track gives up to ten keyswitches a name and a note,
+and each note of a pattern then chooses its keyswitches by name
+([Keyswitches](PATTERNS.md#keyswitches)). A pattern written for one library
+therefore still works when the track changes to another: only the map needs
+new notes.
 
 ### Keyswitch Map
 
-The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
-its MIDI number. A slot with no note sends nothing, and shows `(none)`.
-
-Press `K` on a track's page, or the Keyswitch map button at its top right, to
-open the map of the instrument the track plays through.
-
-A built-in synth whose oscillators have ways of playing a note of their own,
-as the [Guitar](synths/oscillators/GUITAR.md#techniques) does, starts with its
-map filled in: one of them a slot, in order, on MIDI notes 0 to 9. The set
-saves the map only once you change it, and another oscillator type shows its
-own map, or an empty one.
-
-| Key | What it does |
-| --- | --- |
-| Up, Down | Move over the ten slots |
-| Left, Right | Move between a slot's name and its note |
-| `N` | Types the slot's name in a box. `ENTER` takes the name. |
-| `ENTER` | Opens the note picker on the slot. There Left and Right move a semitone, Up and Down an octave, and `ENTER` takes the note. |
-| `Bksp` | Empties the slot |
-| `ESC` | Closes the window |
-
-A click puts the cursor on a slot's name or note, and a double click opens it.
-Each change is made at once, and `Ctrl+Z` undoes it. The X, another click on
-the button that opened the window, or a click outside it also closes it.
+Press `K` on a track's page to open the map, and give each slot that is needed
+a name and a note, such as `C0 (24)`. A slot with no note sends nothing.
 
 ### How Keyswitches Play
 
-A keyswitch starts with its step's note, or earlier by the Keyswitch lead, and
-lasts as long as the note is written. Scales and generators do not
-change it, and its velocity is always 100.
+A keyswitch is held for as long as its note. It starts with the note, or
+earlier by the track's Keyswitch lead where a library needs a moment to change
+over. Scales and generators leave keyswitches alone, so a transposed part
+still sends the right ones.
 
-Keyswitches go to tracks on a MIDI device, on the device's port and
-channel, and to tracks on a VST3 plugin, as the song plays and as Listen
-plays. The MIDI exports include those of tracks on a MIDI
-device or a VST3 plugin, and the WAV export plays a plugin track's through its
-plugin. They are not sent to FluidSynth, or included in General MIDI exports.
-A built-in synth's keyswitch slots choose its techniques, such as the Guitar's
-Palm mute, and its keyswitch notes are neither sent anywhere nor exported,
-since another instrument would read them differently.
+Keyswitches are sent to MIDI devices and VST3 plugins, and are in the MIDI
+exports of those tracks. FluidSynth has no use for them, so they are not sent
+to it and are not in General MIDI exports.
+
+On a built-in synth that has techniques of its own, such as the
+[Guitar](synths/oscillators/GUITAR.md#techniques)'s palm mute, the map starts
+filled in with them, and a note's keyswitches choose the technique.

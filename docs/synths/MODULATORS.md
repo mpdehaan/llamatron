@@ -1,28 +1,25 @@
 # Modulators
 
-An LFO moves a setting up and down repeatedly, such as vibrato or a filter
-sweep. The Modulators tile has four modulators, and each can be an LFO or a
-[Snail](#snail), which moves slowly and never repeats. Choose what they move
-in the [Mod Matrix](MOD_MATRIX.md).
-
-A modulator is (none) until you choose its type beside its number, or the Mod
-Matrix uses it. A
-slot that reads one makes it an LFO. Set a modulator to (none) and the slots
-that read it are emptied.
-
-A modulator plays while its switch On is on. While it is off, its other
-settings are gray and cannot be changed.
+A modulator keeps a sound moving by turning a setting by itself, continuously,
+while the notes play. Moving the pitch a little, several times a second, is
+vibrato. Moving the filter slowly up and down is a sweep, and moving it so
+slowly and irregularly that no pattern can be heard is what makes a long pad
+sound as if someone were playing it. An instrument has four modulators on its Modulators tile. A
+modulator makes only the movement, and what it moves, and by how much, is
+chosen in the [Mod Matrix](MOD_MATRIX.md).
 
 ![Mod 1 of an instrument](../screenshots/instrument_modulators.png)
 
-## LFO
+There are two types, one for movement that repeats and one for movement that
+never does:
 
-See [LFO](modulators/LFO.md).
+| Type | What it is |
+| --- | --- |
+| [LFO](modulators/LFO.md) | Moves a setting up and down repeatedly |
+| [Snail](modulators/SNAIL.md) | Moves a setting slowly and unpredictably, such as a pad's brightness opening and closing over half a minute. It never repeats. |
+| (none) | A modulator that nothing uses |
 
-## Snail
-
-A Snail moves slowly and unpredictably, such as a pad's brightness opening and
-closing over half a minute. It has three parts. By default Slow changes about
-every 30 seconds, Slower every 5 minutes and Slowest every 30 minutes.
-
-See [Snail](modulators/SNAIL.md).
+A modulator that is (none) becomes an LFO as soon as a slot of the Mod Matrix
+uses it, so the matrix can come first and the movement be set up afterward.
+Each modulator has a switch On, which takes its movement away for a
+moment to hear the sound without it.

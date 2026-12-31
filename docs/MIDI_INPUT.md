@@ -1,12 +1,12 @@
 # MIDI Input
 
-A MIDI keyboard plugged into the computer serves two purposes. In the pattern
-editor its keys write notes step by step, which is quicker than typing each
-note's degree and octave. On a track's page its keys play the track's
-instrument, so that a sound can be tried out from the keys while its settings
-change. A built-in instrument's synced LFOs and echoes follow the song's tempo:
-the tempo it plays at while it plays, else the tempo the song is set to.
-MIDI keyboards work on a Mac only.
+Everything in llamatron can be done from the computer's keys and the mouse,
+but a MIDI keyboard makes two things much better. A track's
+instrument can be played by hand, which is the natural way to judge a sound while shaping
+it, and notes can be written into a pattern by playing them, one step at a
+time, so that a melody or a chord progression goes in as fast as it is found
+on the keys. Nothing is recorded in real time, so there is no need to play
+well or in tempo. MIDI keyboards work on a Mac only.
 
 ## Setting Up
 
@@ -15,105 +15,78 @@ MIDI keyboards work on a Mac only.
 1. Plug in the keyboard.
 2. Press `Ctrl+F`, or click the gear in the top bar, to open the
    [Global window](MODEL.md#global-settings).
-3. On the **MIDI** tab, set **Device** to the keyboard. The picker lists the
-   computer's MIDI inputs as it opens.
-4. Play a few keys. While the Global window is open the keys play a piano
-   through FluidSynth where it is installed, else the built-in synth's Basic
-   sound, so the keyboard can be checked before going on. Nothing is written.
-5. Set **Recording** to the way keys write into a pattern. Recording is Off by
-   default, so the keys only play.
+3. On the **MIDI** tab, set **Device** to the keyboard.
+4. Play a few keys. While the Global window is open, the keys play a plain
+   sound, as a check of the keyboard.
+5. To write notes with the keys, set **Recording**. It is Off by default, and
+   the keys then only play.
 
 | Setting | What it does |
 | --- | --- |
-| Device | The MIDI input the keyboard plays through. A saved input the computer does not have now reads `(not connected)`. |
-| Channel | The channel the keys are heard on. By default it is `Any`. |
+| Device | The MIDI input that the keyboard is on |
+| Channel | The channel the keys are heard on. |
 | Recording | How keys write into a pattern: Off, Step-Recording, Step recording (continuous) or Cursor. See [Step Recording](#step-recording). |
-| Audition notes | Whether notes sound as they are written. On by default. See [Audition Notes](#audition-notes). |
-| Chords enabled | Whether keys held together are written as a chord. Off by default. See [Chords](#chords). |
-| Audition velocity | How loud every key sounds, whatever it is struck at. 100 by default. `Bksp` clears it to `(keyboard)`, and the keys then sound as loud as they are struck. A key's velocity is never written. |
+| Audition notes | Whether notes sound as they are written. |
+| Chords enabled | Whether keys held together are written as a chord. See [Chords](#chords). |
+| Audition velocity | How loud every key sounds, whatever it is struck at. `Bksp` clears it, and the keys then sound as loud as they are struck. |
 
-These settings apply to every set and are saved at once in
-`~/.llamatron/settings.yml`, never in a set's file.
+These settings apply to every set and are saved at once, on this computer.
 
 ## Recording and Audition Buttons
 
-Two of these settings are also buttons at the right end of the bar with the
-llama, on every page.
-
-- **Recording** shows `Rec: Off`, `Rec: Step`, `Rec: Step+` or `Rec: Cursor`.
-  Click it to change to the next one. It is lit unless Recording is off.
-- **Audition** turns Audition notes on and off. It is lit while they are on, and
-  its headphones are crossed out while they are off.
-
-Keys never write into a drum kit's pattern, whatever Recording is set to.
-
-## Step Recording
-
-On the [piano roll](PATTERNS.md#piano-roll), a key writes a note of the Entry size
-on the cursor's step once every key is let go. On a drum voice pattern it writes
-the note in the set's Drum octave, whatever octave the key is in, so that any C
-writes the C the drum plays as C1
-([Octave Numbering](MODEL.md#octave-numbering)). Each entry is one
-undo step. How hard a key is struck is not written.
-
-On the piano roll, a key whose row is off screen scrolls the rows until it is on
-screen, whatever Recording is.
-
-| Recording | What happens after an entry |
-| --- | --- |
-| Off | Nothing is written. The keys still play. |
-| Step-Recording | The cursor moves on past the note. |
-| Step recording (continuous) | As Step-Recording, but an entry on the pattern's last step adds a step after it and moves onto it, so the pattern grows as it is played. A note running past the end adds the steps it needs. At 4,096 steps the pattern grows no more. |
-| Cursor | The cursor stays where it is. |
-
-A key is written in the scale of the clip the pattern editor was opened from.
-Opened from the sidebar, the editor uses the scale of the first clip playing
-the pattern in Arrange's order, else the song's scale, else C major. A key
-outside the scale is written with a sharp or a flat.
-
-## Chords
-
-With Chords enabled on, every key pressed from the first until all are let
-go is one chord, so C, then E, then G held together write a C major triad.
-The step gets the chord's root, its quality and its inversion, as the
-[Chord window](PATTERNS.md#chord-window) shows them. A chord that has no name in the list
-of chords is written as its lowest key, and a message over the page
-says `chord not recognized`. With Chords enabled off, only the first key pressed
-is written. Every key held still sounds.
-
-## Audition Notes
-
-With Audition notes on, every key held sounds on the track's instrument from
-press to release, whatever Recording is, at Audition velocity. A note written or
-changed in pitch on the piano roll, by a click, by `Space` or by the period's
-sharp or flat, or by a chord chosen in the [Chord window](PATTERNS.md#chord-window) also
-sounds once. A note dragged up or down on the piano roll
-sounds at each new pitch it reaches, and a note dragged sideways stays
-silent. With Audition notes off, the pattern editor writes notes silently.
+Recording and Audition notes change often during writing, so both
+are also buttons in the bar with the llama, on every page. Each click on
+**Recording** changes to the next way of recording: `Rec: Off`, `Rec: Step`,
+`Rec: Step+` or `Rec: Cursor`.
 
 ## Trying Instruments
 
-On a track's page, the keys always play that track's instrument, every key held
-sounding as long as it is held, at Audition velocity, and write nothing. They
-play it too on a page of its own opened from there to edit a setting, such as
-the steps of SID's Arpeggio. On Arrange the keys
-play the instrument of the track whose header or clip the cursor is on, in
-the same way. The keys play the track's own instrument, whatever its Engine,
-a plugin included, while the song is stopped and while it plays; a key on a
-muted track makes no sound, and neither does a key on a track that is silent
-because another track is soloed. Stop ends the song's notes and leaves a key that is
-down sounding until it is let go. A change to the instrument's sound made while
-a key is held reaches that key at once, without pressing it again. On Speech, each key
-[says the words](synths/oscillators/SPEECH.md#words-from-a-midi-keyboard) of
-the instrument's preview words.
+On a track's page the keyboard plays that track's instrument and writes
+nothing, so the sound can be played while its settings are changed. On Arrange it
+plays the instrument of whichever track the cursor is on, which makes it easy
+to try a line against the song while the song plays. It makes no difference
+what the track's Engine is: a hardware synth or a plugin is played the same
+way as a built-in sound.
 
-On a drum track, the octave a key is in makes no difference, so the drums
-sound right whatever octave the keyboard plays in. The notes here are named
-with middle C as C3 ([Octave Numbering](MODEL.md#octave-numbering)). On a drum
-voice track, a key plays the drum in the set's Drum octave, so that any C plays
-the drum as C1 (MIDI note 36) does. On a MechaDrum kit, the keys play the kit's
-voices in the order the kit lists them. Any C plays the first voice, the kick, any C#
-the second, and so on up to B, the twelfth. On a kit of more than twelve
-voices, the keys from C2 up play the voices past the twelfth, C2 the
-thirteenth, C#2 the fourteenth, and so on. Every other track plays each key's
-own note.
+On a drum track the octave of a key does not matter. On a drum voice any C
+plays the drum at its own pitch and the other keys tune it, and on a kit the
+twelve keys from C to B play the kit's first twelve drums.
+
+## Step Recording
+
+Step recording writes what is played into the pattern, a step at a time. On the
+[piano roll](PATTERNS.md#piano-roll), each key that is played and let go
+becomes a note on the step where the cursor is, as long as the pattern's Entry
+size, and the setting Recording decides what the cursor does next. How hard
+a key is struck is not written, so the velocities are still set by hand.
+
+| Recording | What happens after a note is written |
+| --- | --- |
+| Off | Nothing is written. The keys still play. |
+| Step-Recording | The cursor moves on past the note. |
+| Step recording (continuous) | The same, and a note on the pattern's last step adds a step after it, so the pattern grows with the playing. |
+| Cursor | The cursor stays where it is. |
+
+With Step-Recording a whole line can be played in without touching the
+computer, and with Cursor keys can be tried on one step until the note
+is right.
+
+Each key is written as a degree of the clip's scale, like every note of a
+pattern, and a key outside the scale is written with a sharp or a flat. The
+keys never write into a drum kit's pattern.
+
+## Chords
+
+With Chords enabled on, a chord is played in as on a piano. All
+the keys that are down between the first one pressed and the last one let go
+become one chord, so C, E and G held together write a C major triad, in the
+inversion that was played. A group of keys that llamatron has no chord name for is
+written as its lowest key alone. With Chords enabled off, only the first key
+pressed is written, which is safer for melodies played quickly.
+
+## Audition Notes
+
+With Audition notes on, every note sounds as it is written or as its pitch changes
+on the piano roll, whether with the MIDI keyboard, the mouse or the computer's
+keys, so the writing is heard. Turn it off when the song is playing
+and the extra notes are a distraction.

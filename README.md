@@ -3,12 +3,12 @@
 Llamatron is a unique digital audio workstation (DAW) for composing, playing, and performing
 both electronic and popular music.
 
-Most-significantly, llamatron is a highly music-theory aware platform. It is scale aware, and stores 
-notes relative to their scale natively, and natively understands chord types.  Like many newer modern DAWs, llamatron is grid based, 
+Most significantly, llamatron is a highly music-theory aware platform. It is scale aware, and stores 
+notes relative to their scale natively, and natively understands chord types.  Like many newer modern DAWs, llamatron is grid-based, 
 but uses clips that can contain multiple patterns with different directions and repeats, and each pattern can be reused between clips. 
 
 Llamatron contains arpeggiators, but also understands how to apply automatic voice leading and playing styles
-for multiple instruments, many playing style behaviors of which are dovetailed into our built-in physically modelled guitar implementation, rather than
+for multiple instruments, many playing style behaviors of which are dovetailed into our built-in physically modeled guitar implementation, rather than
 building a separate system that must translate all of this through MIDI in two parts.
 
 Additional timing controls provide other ways of boosting realism in genres that seek it.  When looking at one pattern, it is easy to overlay
@@ -23,7 +23,7 @@ devices and can capture audio from audio interfaces.  It can export MIDI and
 WAVs, either as complete files or in stem formats.
 
 The built-in synthesizers are high quality and are often based on academic 
-research, circuit diagrams in the public domain, and de novo physical modelling implementations - but also 
+research, circuit diagrams in the public domain, and de novo physical modeling implementations - but also 
 in many places derive from prior open source project implementations listed in the
 credits.  The built-in synthesis platform is modular, 
 with widely replaceable components, amplifiers, envelopes, LFOs and filters. 

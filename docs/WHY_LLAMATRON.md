@@ -45,7 +45,7 @@ files in seconds.
 
 ## Shared Patterns
 
-In many grid based DAWs, a clip owns its notes: a riff on three tracks is three copies, each
+In many grid-based DAWs, a clip owns its notes: a riff on three tracks is three copies, each
 edited separately. In llamatron a pattern is written once and clips refer to
 it by name, so a change to the pattern reaches every clip that references it. 
 
@@ -57,7 +57,7 @@ breaking the links, and allowing hand editing of unique versions.
 Patterns in llamatron are stored in scale degrees, not as note names, allowing easy key/scale
 re-assignment of an entire song or just specific scenes.
 
-Chords are stored by their format, not their pitches as well, so chord changes come along for
+Chords are also stored by their format, not their pitches, so chord changes come along for
 the ride when changing keys or adjusting their base notes up or down.  Everything stays
 musical and accurate.
 
@@ -73,11 +73,11 @@ moving our drum choices around.
 
 ## Synth and Effects
 
-As mentioned elsewhere we have a growing curated but eclectic collection of instruments and effects based
+As mentioned elsewhere, we have a growing curated but eclectic collection of instruments and effects based
 on personal preferences, which continue to improve and evolve.
 
 There's a particular focus on vintage monosynths, classic techno, and chiptune, but also there
-will be a fair amount done around physical modelling, amplifiers, speakers, and so on.  A lot of 
+will be a fair amount done around physical modeling, amplifiers, speakers, and so on.  A lot of 
 attention is given to timbre and sonic character and many things do not make the cut.
 
 The effects collections tend to be inspired by best-of-breed vintage gear and modern favorites, rather than
@@ -88,7 +88,7 @@ these sounds accessible, rather than drowning someone in seas of similar or medi
 
 ## Generators
 
-Llamatron contains an extensive set of what are effectively MIDI effects, they take incoming note
+Llamatron contains an extensive set of what are effectively MIDI effects: they take incoming note
 data and modify the patterns.
 
 These include support for automatic voice leading, guitar strumming, and timing (based on time signatures).  All of these are optional features,
@@ -114,13 +114,13 @@ some ideas for pattern direction.  Rather than implementing accumulators though,
 which work more like a deck of cards where we can control what is in the deck, and there are eight
 such decks.
 
-Note grabs, ratchets (awesome!), CC rows, and ties, work somewhat similar to the Cirklon.
+Note grabs, ratchets (awesome!), CC rows, and ties work somewhat similarly to the Cirklon.
 
 A major difference of course is the arrange grid, which is much more DAW based, so llamatron is 
 essentially a synthesis of many different worlds and approaches.  We do not offer accumulators or comparison 
 mathematics, preferring a bit more intentional composition, though note probability is offered.
 
-The arpeggiator is fairly influenced from the Elektron Monomachine, having any number of steps, and being able to offset
+The arpeggiator is fairly influenced by the Elektron Monomachine, having any number of steps, and being able to offset
 a note up or down -- but this time, in terms of scale degrees, so the music always sounds more or less "right".  Some
 synthesizer voices also have their own high-speed arpeggiators in addition to this feature.
 
@@ -143,7 +143,7 @@ It is easier to loop many clips and as long as one clip
 remains unlooped the default behavior will continue to trigger the next scene in a line without any need for manual
 triggering or extra configuration.
 
-Scenes automatically trigger the next-scene and there is no session view, only the grid. 
+Scenes automatically trigger the next scene and there is no session view, only the grid. 
 
 ## Step Recording
 
@@ -163,7 +163,7 @@ Everything can be manipulated by keyboard and mouse and is designed to encourage
 Drag and drop is fairly widely supported for a range of operations, such as applying patterns, scales, and grooves
 from the sidebar.
 
-(Llamatron's UI is built using Tauri, a Rust-based browser layer, using TypeScript and Preact).
+(Llamatron's UI is built using Tauri, a Rust-based browser layer, using TypeScript and Preact.)
 
 ## Other DAWs
 
@@ -190,7 +190,7 @@ We're not going to try to build synths and effects for everything. We are still 
 Omnisphere/Keyscape, and so on.  In effects worlds, these include collections like Softube and world class reverbs (Seventh Heaven, Cinematic Rooms, etc).  Many of
 these tools have been used on major albums and films. Using your favorite tools in llamatron alongside built-in synths and effects is encouraged, and nothing impairs mixing.
 
-Being evolved from pattern sequencers, trackers, and so on - Llamatron does not support aftertouch or MPE.
+Being evolved from pattern sequencers, trackers, and so on, Llamatron does not support aftertouch or MPE.
 
 Llamatron's instruments and effects are unlikely to be built for separate VST3/AU use as plugins of their own due to the ways they occasionally integrate
 with other parts of the program, particularly the guitar/bass synth.

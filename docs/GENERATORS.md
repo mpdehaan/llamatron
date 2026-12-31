@@ -1,67 +1,66 @@
 # Generators
 
-A generator changes how a clip's pattern plays. It can arpeggiate a chord,
-move a figure to another track's chords or strum. The pattern itself does not
-change, and other clips that play it are not affected.
+With generators a part is written simply, and llamatron plays it the way a
+musician would. Four chords, one to a bar, are enough: a generator plays
+them as an arpeggio, as a strummed guitar, as stride piano or as a walking
+bass. The pattern still contains only the four chords, so
+when one of them changes the whole part follows, and there is no need to
+write out, or later repair, the hundred notes that the listener hears.
 
-## Using a Generator
-
-On a track's page or a clip's, click the button Chords, Arp, Style or Timing
-at the top right, and turn the generator on in the window that opens.
-The button is lit while the generator is on. Timing contains four, Rush, Drag,
-Shorten and Glide. One on a track plays on every clip of the track, and one on
-a clip replaces the track's of the same kind.
-
-Generators run in this order: Chords, Style, Arp, Timing.
-
-## Generator List
+Because a generator belongs to a clip or a track and not to the pattern, the
+same pattern can be played plainly in the verse and as a busy arpeggio in the
+chorus. There are four generators, and each has a page of its own:
 
 | Generator | What it does | Demo |
 | --- | --- | --- |
-| [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
-| [Chords](generators/CHORDS.md) | Moves a figure to another track's chords, or builds chords from single notes | `examples/learning/22_follow_chords.yml` |
-| [Style](generators/STYLE.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure, and voices chords | `examples/learning/21_guitarify.yml`, `examples/learning/05_voice_leading.yml` |
+| [Chords](generators/CHORDS.md) | Builds a chord on every single note, or moves a part to the chords of another track | `examples/learning/22_follow_chords.yml` |
+| [Style](generators/STYLE.md) | Plays chords as a guitar, keyboard or band part, or voices them smoothly | `examples/learning/21_guitarify.yml`, `examples/learning/05_voice_leading.yml` |
+| [Arp](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
 | [Timing](generators/TIMING.md) | Plays chosen steps early, late, short or sliding | `examples/learning/12_acid_glide.yml` |
 
-[About Demos](DEMOS.md) shows which features every demo uses.
+## Using a Generator
 
-## Turning a Generator On
+Both a track's page and a clip's page have the buttons Chords, Arp, Style and
+Timing, and each opens the window of one generator, where it is turned on and
+set up.
 
-Every generator is off by default. Its switch is Enabled at the top of its
-window, or, in the window Timing, the switch in the heading of each box. Turn it
-on or off with `Space` or `ENTER`, or a click.
+![The window Arp of a track, turned on](screenshots/arp.png)
 
-The settings of a generator that is off are gray. They show their values, and
-cannot be changed until it is on.
+Where a generator is turned on decides how much of the song it plays on. On a
+track it plays on every clip of that track, which suits a part that is always
+played one way, such as a guitar that always strums. On a clip it plays on
+that clip only, and it is used in place of the track's generator of the same
+kind, so one section can break from what the rest of the track does.
+
+## The Order They Run In
+
+A clip can use several generators at once, and they always run in the same
+order, **Chords, Style, Arp, Timing**, each working on what the one before it
+made. That order is what makes them useful together: Chords can build chords
+from a melody of single notes, Style can then voice those chords so that they
+move smoothly, the Arp can play the voiced chords a note at a time, and Timing
+can make every third note of the arpeggio slide.
 
 ## Time Settings
 
-Settings that are times, such as an arpeggiator's Step, choose from 1/64 up to
-16 bars, including triplet and dotted times. The first choice is the default,
-such as `(from pattern)`.
+Wherever a generator asks for a length of time, such as the Arp's Step, the
+choice runs from 1/64 to 16 bars, triplet and dotted lengths included.
+`(from pattern)` uses the pattern's step size, so the generator keeps up when
+the pattern changes.
 
 ## Rows of Steps
 
-[Timing](generators/TIMING.md) uses rows of 1 to 16 steps, and changes notes
-that start on a step that is on. A row repeats from the start of the clip. A row
-of 5 or 7 steps falls in a new place each time.
-
-The row is at the bottom of its box. A step that is on is dark. Steps, above the
-row, sets how many steps there are. A longer row has new steps at its end, which
-are off.
-
-| Key | What it does |
-| --- | --- |
-| Left, Right | Move along the steps, and past the first or last step to the box beside it |
-| `Home`, `End` | Go to the first or last step |
-| `Space` or `ENTER` | Turns the step on or off. A click on a step does the same. |
-| `I` | Inserts a step, up to 16 |
-| `D` | Removes a step, down to 1 |
-
-Each edit is one undo step. The [Arpeggiator](generators/ARPEGGIATOR.md#offsets)'s
-Offsets are a row too, with a number on each step.
+[Timing](generators/TIMING.md) and the [Arp](generators/ARPEGGIATOR.md#offsets)'s
+Offsets each have a short row of 1 to 16 steps, which repeats from the start
+of the clip for as long as the clip plays. The row does not have to be as long
+as the bar, and the interesting results come when it is not: a row of 5 or 7
+steps over a bar of 16 falls in a new place each time around, which keeps a
+simple pattern from sounding like a loop. `I` inserts a step in a row and `D`
+removes one.
 
 ## Chance
 
-Random choices are made again each time the song plays or exports. During one
-play they stay the same, so an edit changes only what was edited.
+Some settings choose at random, such as the Arp's order `random`. Those
+choices are made once each time the song plays or exports, and then stay the
+same for that whole play. A song therefore never plays quite the same way
+twice, yet while it plays, an edit changes only what was edited.

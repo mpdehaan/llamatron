@@ -1,145 +1,124 @@
 # Clips
 
-A clip plays one or more patterns on a track, in a scene. Use the clip page to
-change how they play there without changing the patterns.
+A clip is one cell of Arrange: what one track plays during one scene. It does
+not hold notes itself. It plays one or more patterns, and it decides how they
+are played in this place, such as how many times, in which scale, how loud,
+and through which generators. That split is what lets one bass pattern serve a
+whole song, played quietly in the intro, in another scale in the
+bridge and as an arpeggio in the chorus, because each of those is a different
+clip of the same pattern and none of them changes its notes.
+
+A clip's page is also where most writing happens, since it shows the notes of
+its pattern and plays them as they will sound in the song.
 
 ![A clip's page](screenshots/clip_patterns.png)
 
 ## Clip Page
 
-On Arrange, double click a clip, or press `ENTER` or `J` on it. The bar with the
-llama shows the clip after its scene and its track. Click one to
-show its page, and click the clip to come back. The page opens in the notes of
-the clip's first pattern. Over the notes are the clip's patterns, its buttons,
-and the fields of the pattern shown.
+To open a clip, double click it on Arrange, or press `ENTER` on it. The page
+shows the notes of the clip's first pattern, which are written and changed
+here exactly as on a [pattern's own page](PATTERNS.md#pattern-page). Note
+that the notes belong to the pattern, so a change is heard in every clip that
+plays it. `L` plays the clip over and over as it sounds in its scene.
 
-Clip settings, Fades, Chords, Arp, Style and Timing each open a window
-of settings of the clip, which `ESC`, its X or a click outside closes. The button
-of a generator is lit while the generator is on, and Style or Timing while any
-of its parts is on. A drum voice's clip has no Chords or Style, and a
-kit's has Clip settings, Fades and Timing alone. In a narrow window the buttons
-are pictures without words. Point at one to see its name.
+Everything that belongs to the clip alone is behind the buttons above the
+notes:
 
-| Window | What it is for |
+| Button | What it is for |
 | --- | --- |
 | Clip settings | The clip's name, its scale and velocity, and how it repeats. See [Clip Settings](#clip-settings). |
-| Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
-| Chords, Arp, Style, Timing | Generators built into the clip, off by default. Turn one on with Enabled. Timing has a switch in the heading of each of its boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
+| Fades | Fades the clip in and out. See [Fades](SCENES.md#fades). |
+| Chords, Arp, Style, Timing | The clip's own [generators](GENERATORS.md), which change how its notes are played. One that is turned on here is used in place of the track's generator of the same kind. |
 
-![The window Fades over a clip's page](screenshots/clip_fades.png)
+A drum voice's clip has no Chords or Style, and a drum kit's clip has only
+Clip settings, Fades and Timing.
 
-## The Clip's Patterns
+## Pattern Lists
 
-Pattern list shows the clip's patterns in a row, in the order they play. Each
-is a box with its name, joined to a box with its [count](#pattern-lists), such as
-`riff` and `x3`. The lighter one is the pattern whose notes are under the row.
-Those are edited as on the pattern's own page. See
-[Pattern Page](PATTERNS.md#pattern-page). Where the row is too long for its
-place, a black arrow at its end shows the next pattern with each click.
+A clip does not have to play a single pattern. It can play several in a row,
+each a number of times, which is how a phrase longer than one pattern is built
+from short pieces: a riff three times and then an answer, or three bars of a
+beat and a fill. The patterns are listed above the notes in the order they
+play, each with its count, such as `riff` `x3`.
 
-Up from the notes goes to the fields over them, and then to the row. Left and
-Right go along the names and the counts to `+ Pattern`, and on to the buttons.
+| To | Do this |
+| --- | --- |
+| Show a pattern's notes | Click its name |
+| Add a pattern | Click `+ Pattern`, and choose a pattern or make a new one |
+| Set how often it plays | Click its count and type a number from 1 to 99, or press `[` and `]` on it |
+| Change the order | Drag a name along the row |
+| Remove a pattern | `Bksp` on its name. A clip needs at least one. |
 
-| Where | Key | What it does |
-| --- | --- | --- |
-| A name | `ENTER` | Shows the pattern's notes |
-| A name | `N` | Renames the pattern, in every clip that plays it |
-| A name | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
-| A name | `M` | Picks up the pattern, to move it. `Left` and `Right` carry it along the row, `ENTER` drops it there and `ESC` puts it back. |
-| A count | `[`, `]` or a number | Sets how many times the pattern plays in a row, from 1 to 99 |
-| `+ Pattern` | `ENTER` | Adds an existing pattern of the track's kind, or a new blank one by the name typed. `Ctrl+N` does the same anywhere on the page. |
-| Any | `L` | Listens to the clip, over and over, until `L` is pressed again |
-
-| Where | Mouse | What it does |
-| --- | --- | --- |
-| A name | Click | Shows the pattern's notes |
-| A name | Double click | Renames the pattern |
-| A pattern in the sidebar | Drag onto a name | Puts the pattern in the clip at that place |
-| A pattern in the sidebar | Drag onto `+ Pattern` | Puts the pattern last |
-| A name | Drag onto another name | Moves the pattern to that place |
-| A name | Drag onto `+ Pattern` | Moves the pattern last |
-
-While a pattern is dragged, a heavy bar between two patterns shows where it would
-go. Over the arrow at an end of a long row it scrolls the row. A pattern of
-another kind than the track's cannot go in. `ESC` puts the pattern back.
-
-A pattern picked up with `M` shows its new place at each press, and the clip
-plays as before until it is dropped. No other key works until then, but
-`Ctrl+T`, `F1` and the keys that change the type size. A click drops it too,
-except on a button. A click on a key in the legend does what that key does.
-
-Play at the top plays the clip too, over and over, on the clip's page and on the
-pages of its instrument and its patterns, and Stop stops it. The clip sounds as
-it does in its scene. When the clip's instrument cannot sound, nothing plays and
-a message over the page says why: its Engine is Off, its MIDI device is not
-chosen or not connected, or it plays through FluidSynth and that is not
-installed.
+The same pattern can be in the list more than once, so a riff, an answer and
+the riff again need only two patterns.
 
 ## Clip Settings
-
-The button Clip settings on the clip's page opens this window.
 
 ![The window Clip settings](screenshots/clip_settings.png)
 
 | Setting | What it does |
 | --- | --- |
-| Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
-| Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
-| Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
-| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
-| Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
+| Name | A name for the clip on Arrange. By default it is the pattern's name. |
+| Scale | A scale for this clip, in place of the scene's. |
+| Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). |
+| Velocity | How loud the clip is, from 0% to 200%. See [Velocity](SCENES.md#velocity). |
+| Repeat | How many times the clip plays its list of patterns, from 1 to 9999. After that it is silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |
-| Follow action | What happens after the clip plays live. See [Follow Action](#follow-action). |
+| Follow action | What happens after the clip in live playing. See [Follow Action](#follow-action). |
 | Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
 
-## Pattern Lists
+`Bksp` on a setting sets it back to its default.
 
-A clip can play several patterns one after another. Each has a count from 1 to
-99, the times it plays in a row, such as a riff with a count of 3 and then an
-answer. A pattern can be listed more than once. Repeat counts the whole list.
-Patterns of different kinds cannot be mixed in one clip.
-
-Arrange shows the first pattern and how many others there are, such as
-`riff-a +3`.
+Repeat and Loop decide how long the clip plays, and through it how long the
+scene lasts ([Scene Length](SCENES.md#scene-length)). A drum beat that should
+simply keep going for as long as the section lasts is a clip on Loop, and the
+melody that defines how long the section is has a Repeat.
 
 ## Morphing
 
-A clip that repeats can change gradually from its pattern into another one.
-Set Repeat above 1, choose a pattern with Morph to, and choose where the
-change starts with Morph direction. `left`, `right` and `middle` are the
-choices.
+Morphing turns one pattern gradually into another over the repeats of a clip.
+It suits music that develops slowly, where a beat or a bass line should arrive
+somewhere new over sixteen bars without the listener hearing the moment it
+changed. Give the clip a Repeat above 1, choose the pattern it should become
+with Morph to, and with each repeat a little more of that pattern replaces the
+first one. Morph direction chooses where the change begins, at the `left` end
+of the pattern, at the `right` end or in the `middle`.
 
-The second pattern is looped or cut to the clip's length. It plays in its own
-Step order. CC values also morph. Grab steps in the second pattern are
-ignored.
+If the second pattern is shorter or longer than the clip, it is looped or cut
+to fit, and CC values morph along with the notes. A morph can be heard in
+`examples/learning/16_techno_morph.yml`.
 
 ## Grabbing Notes
 
-A clip can play another track's notes with its own rhythm, such as a pad that
-follows the bass.
+Grabbing lets one track borrow its pitches from another while keeping a
+rhythm of its own. A pad can then restate whatever note the bass is on, or a
+stab can double the arpeggio's current note, and neither has to be rewritten
+when the bass line changes.
 
 1. Open the clip, and click [Advanced](PATTERNS.md#advanced) under its notes.
-2. In the row Grab, press `Space` or click on each step that should grab. A step
-   with no note can grab too.
+2. In the row Grab, turn on each step that should grab. A step with no note
+   can grab too.
 3. Click Clip settings, and choose the track to grab from with Grab track.
 
-Each grab step plays the note that the other track started most recently. A
-step keeps its own note if the other track has not played yet. Grabs use the
-other track's notes after its generators have run, so grabbing from an
-arpeggio takes the arpeggio's notes.
+Each step that grabs plays the note that the other track started most
+recently. That note is taken after the other track's generators have run, so
+grabbing from an arpeggiated track takes the arpeggio's notes and not the
+chord under it, and when the other track plays a plain chord the step takes
+its root.
 
-If the other track plays a chord, the step takes its root. If the step has a
-chord of its own, that chord is built on the grabbed note. When the bass plays
-D and the step's chord is minor seven, the step plays D, F, A and C. The chords
-named "from the scale" add notes from the clip's scale.
+A grabbing step can have a chord of its own, which is then built on the note
+it grabbed. When the bass plays D and the step's chord is minor seven, the
+step plays D, F, A and C, so a pad can follow the bass with full chords.
 
-A track can grab from a track that also grabs. Two tracks cannot grab from
-each other, and the clip page says which clips to change.
+Two tracks cannot grab from each other.
 
 ## Follow Action
 
-Follow action sets what happens in live playback when the clip finishes.
-Exports ignore it.
+In live playing, something has to happen when a clip has played all of its
+repeats, and Follow action says what. Used well, it lets a song go on by itself for
+a while: a fill that hands over to the next beat, or a column of clips that
+steps down the song unattended. Exports ignore it,
+since they play the scenes in order.
 
 | Choice | What happens |
 | --- | --- |
@@ -147,10 +126,11 @@ Exports ignore it.
 | "Next" | The clip below starts as soon as this clip's repeats are done. |
 | "Off" | Nothing starts, and the track is silent until something is launched. |
 
-A new clip copies Follow action from the
-[Song Settings](MODEL.md#song-settings) tab. A later change there does not
-change the clip. `Bksp` copies it from the song again.
+A new clip gets the Follow action that the
+[Song Settings](MODEL.md#song-settings) name, so a song that should always
+play one way needs it set only once.
 
-A scene is done when every clip that does not loop has finished. A scene whose
-clips all loop plays until something else is launched. If the scene below has
-Launch together on, the whole scene starts and everything above it stops.
+A scene counts as done when every clip in it that does not loop has finished.
+If the scene below has Launch together on, a follow action starts that whole
+scene and stops everything above it, which keeps the sections of a song from
+overlapping. [Playing Live](PLAYING_LIVE.md) has more on this.

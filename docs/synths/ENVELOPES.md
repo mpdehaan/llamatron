@@ -1,81 +1,37 @@
 # Envelopes
 
-An envelope shapes how a note rises and falls, such as a quick pluck or a slow
-swell.
-
-Each envelope has a tile of its own.
+An envelope gives a note its shape in time. The same oscillators and filter
+can be a short pluck, a pad that swells in slowly, or an organ tone that is
+simply on and then off, and the difference lies almost entirely in how the
+loudness and the brightness rise when the note starts and fall away when it
+ends. That rise and fall is what an envelope draws. Each built-in instrument
+has three of them, and each has work to do from the start:
 
 ![Env 1 of an instrument](../screenshots/instrument_envelopes.png)
 
 | Envelope | What it controls by default |
 | --- | --- |
-| Env 1 | Loudness |
-| Env 2 | The filter, by its Env amount |
-| Env 3 | Nothing. Route it in the [Mod Matrix](MOD_MATRIX.md). |
+| Env 1 | Loudness. Turn this off with To Amp, and each note then plays at full level for as long as its key is held. |
+| Env 2 | The filter, by its Env amount. Turn this off with To Filter. |
+| Env 3 | Nothing, until it is routed in the [Mod Matrix](MOD_MATRIX.md). Routed to pitch, it makes a falling tom or a laser. |
 
-Any of them can also be routed in the Mod Matrix. Env 3 routed to pitch makes
-a falling tom or a laser.
+Any of the three can be given more to do in the Mod Matrix, so Env 2 can move
+the filter and the pitch at once.
 
-| Setting | What it does |
+## Types
+
+Envelopes come in several types, which differ in the shapes they can draw and
+in how they respond to the way a note is played. The type is chosen on the
+envelope's tile, and any synth can use any of them, so the snappy envelope of
+an acid bass is available to a string sound too.
+
+| Type | What it is |
 | --- | --- |
-| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default, except on Organ, Stringy and Glitch1 (Voice). When To Amp is off, or Env 1 is (none), each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
-| To Filter, under Env 2 | Connects Env 2 to the filter. It is on by default. |
-
-Click the name at the right of an envelope's tile to choose its kind. Any synth
-can use any of them.
-
-## Acid Gate
-
-The envelope of an acid bass. It makes accented notes louder.
-
-See [Acid Gate](envelopes/ACID_GATE.md).
-
-## AD
-
-Rises over Attack and falls over Decay, however long the note is held. Use
-it for struck sounds.
-
-See [AD](envelopes/AD.md).
-
-## ADSR
-
-See [ADSR](envelopes/ADSR.md).
-
-## AR
-
-Rises over Attack, stays up while the note is held, and falls over Release. Use
-it for organs.
-
-See [AR](envelopes/AR.md).
-
-## Chip Steps
-
-The volume envelope of the old sound chips. The level falls or rises in sixteen
-steps.
-
-See [Chip Steps](envelopes/CHIP_STEPS.md).
-
-## SID ADSR
-
-The ADSR of an 8-bit sound chip. Its settings are the chip's own steps, shown
-with their times. Slow fades have a faint staircase.
-
-See [SID ADSR](envelopes/SID_ADSR.md).
-
-## Vactrol
-
-A vactrol is a light and a light sensor, used in the low-pass gates of modular
-synths. Hard hits are quick and soft ones linger, so repeated notes sound
-alive.
-
-See [Vactrol](envelopes/VACTROL.md).
-
-## (none)
-
-An envelope that nothing uses is (none): Env 1 on a synth that starts with To
-Amp off, Env 2 when there is no filter, and Env 3 until the Mod Matrix uses it.
-It becomes an ADSR when something uses it. An envelope stays as it is when you
-change its settings, or when you turn off To Amp or To Filter.
-
-Any envelope can also be set to (none). A drum's envelopes are (none) by
-default, since it shapes each hit itself.
+| [Acid Gate](envelopes/ACID_GATE.md) | The envelope of an acid bass. It makes accented notes louder. |
+| [AD](envelopes/AD.md) | Rises over Attack and falls over Decay, however long the note is held. For struck sounds. |
+| [ADSR](envelopes/ADSR.md) | Attack, decay, sustain and release |
+| [AR](envelopes/AR.md) | Rises over Attack, stays up while the note is held, and falls over Release. For organs. |
+| [Chip Steps](envelopes/CHIP_STEPS.md) | The volume envelope of the old sound chips, which falls or rises in sixteen steps |
+| [SID ADSR](envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip, whose slow fades have a faint staircase |
+| [Vactrol](envelopes/VACTROL.md) | The light and sensor of a modular synth's low-pass gate. Hard hits are quick and soft ones linger. |
+| (none) | An envelope that nothing uses. It becomes an ADSR when something uses it. A drum's envelopes are (none), since a drum shapes each hit itself. |
