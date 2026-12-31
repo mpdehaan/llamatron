@@ -6,7 +6,7 @@
 //! move each note along the scale; and its layout, in its file's order.
 
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::time::TimeKind;
@@ -19,7 +19,9 @@ use llamatron_strings::{errors, marks};
 use crate::constants::tabs;
 use crate::file::constants::file_format::{StepOrderWords, StrumDirectionWords};
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, ENABLED,
+};
 
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
@@ -126,5 +128,6 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(notes);
-    ObjectLayout::filed(entries).tab(tabs::ARP, vec![(MSG_NOTES_HEADING, placed)])
+    let tab = SettingsTab::new(tabs::ARP, vec![(MSG_NOTES_HEADING, placed)]);
+    ObjectLayout::filed(entries).with_tab(tab.with_switch(&ENABLED))
 }

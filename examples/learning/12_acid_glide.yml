@@ -4,14 +4,14 @@ description: |-
   one acid line whose slides and short notes move with rows of 5, 7 and 3 steps
 
   Acid glide: fluid acid techno at 128 beats a minute in A minor, one sixteen-note acid line from
-  start to finish, and Timing generators putting its slides and its short notes
+  start to finish, and Glide and Shorten generators putting its slides and its short notes
   somewhere new each time round. It plays on Oh3 with its Glide switch on: a gliding note runs into the next one,
   and the synth slides between the two, an octave up or down where the line leaps.
   Run it with: llamatron examples/learning/12_acid_glide.yml
 
-  A Timing generator's Glide is a row of steps, each on or off, running from each clip's start at its
-  own step: a note starting on a step that's on glides into the next. Its Shorten is the same, a note
-  starting on a step that's on playing short. Each Timing generator here pairs a Glide with a Shorten
+  A Glide generator is a row of steps, each on or off, running from each clip's start at its
+  own step: a note starting on a step that's on glides into the next. A Shorten is the same, a note
+  starting on a step that's on playing short. Each Glide here is paired with a Shorten
   of the same length. A row shorter than the line, 5 or 7 or 3 steps over 16, lands somewhere new every bar,
   so the slides move through the line though the line never changes.
 
@@ -23,8 +23,8 @@ description: |-
   Scene 5: breakdown: the 5-step rows with a long glide of a 32nd, slow slides.
   Scene 6: build: the 7-step rows running in eighth notes, half as fast.
   Scene 7: drop: everything, the 7-step rows again, and the drums loosened: a Rush pulls some hats
-  early and Drags lay other hats and the claps back, the rows of a Timing generator that move notes in
-  time rather than change them.
+  early and Drags lay other hats and the claps back, which move notes in time rather than
+  change them.
   Scene 8: outro: the 3-step rows over the kick.
 real_time: true
 protected: true
@@ -91,22 +91,22 @@ songs:
       - [1, 4, { patterns: [acid], repeat: 12 }]
       - [2, 1, { patterns: [kick], loop: true }]
       - [2, 2, { patterns: [hats], loop: true }]
-      - [2, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false] } } }]
+      - [2, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, false, false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false, true, false] } } }]
       - [3, 1, { patterns: [kick], loop: true }]
       - [3, 2, { patterns: [hats], loop: true }]
       - [3, 3, { patterns: [clap], loop: true }]
-      - [3, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }]
+      - [3, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, true, false, false, false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false, true, false, false, false] } } }]
       - [4, 1, { patterns: [kick], loop: true }]
       - [4, 2, { patterns: [hats], loop: true }]
       - [4, 3, { patterns: [clap], loop: true }]
-      - [4, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }]
-      - [5, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false], glide_amount: 1/32 } } }]
+      - [4, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false] } } }]
+      - [5, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, false, false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false, true, false], glide_amount: 1/32 } } }]
       - [6, 1, { patterns: [kick], loop: true }]
       - [6, 2, { patterns: [hats], loop: true }]
-      - [6, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], shorten_step: 1/8, shorten_step_unit: whole_notes, glide_steps: [true, false, false, true, false, false, false], glide_step: 1/8, glide_step_unit: whole_notes } } }]
+      - [6, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], shorten_step: 1/8, shorten_step_unit: whole_notes }, glide: { enabled: true, glide_steps: [true, false, false, true, false, false, false], glide_step: 1/8, glide_step_unit: whole_notes } } }]
       - [7, 1, { patterns: [kick], loop: true }]
-      - [7, 2, { patterns: [hats], loop: true, built_in: { timing: { enabled: true, rush_steps: [true, false, false, false, false], rush_step: 1/8, rush_step_unit: whole_notes, drag_steps: [false, false, true, false, true], drag_step: 1/8, drag_step_unit: whole_notes } } }]
-      - [7, 3, { patterns: [clap], loop: true, built_in: { timing: { enabled: true, drag_steps: [false, true, true], drag_step: 1/4, drag_step_unit: whole_notes, drag_amount: 25 } } }]
-      - [7, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }]
+      - [7, 2, { patterns: [hats], loop: true, built_in: { rush: { enabled: true, rush_steps: [true, false, false, false, false], rush_step: 1/8, rush_step_unit: whole_notes }, drag: { enabled: true, drag_steps: [false, false, true, false, true], drag_step: 1/8, drag_step_unit: whole_notes } } }]
+      - [7, 3, { patterns: [clap], loop: true, built_in: { drag: { enabled: true, drag_steps: [false, true, true], drag_step: 1/4, drag_step_unit: whole_notes, drag_amount: 25 } } }]
+      - [7, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, true, false, false, false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false, true, false, false, false] } } }]
       - [8, 1, { patterns: [kick], loop: true }]
-      - [8, 4, { patterns: [acid], repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }]
+      - [8, 4, { patterns: [acid], repeat: 12, built_in: { shorten: { enabled: true, shorten_steps: [false, false, true] }, glide: { enabled: true, glide_steps: [true, false, false] } } }]

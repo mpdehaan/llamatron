@@ -30,6 +30,8 @@ pub const KIND_FIELD: &str = MSG_KIND_LABEL;
 pub const TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
 /// The field above an instrument's tiles that chooses the preset.
 pub const PRESET_FIELD: &str = MSG_PRESET_LABEL;
+/// The switch of a modulator.
+pub const MODULATOR_SWITCH: &str = "On";
 /// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores, and the
 /// wizard song's file there.
 pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/tests/window";

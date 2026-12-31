@@ -27,6 +27,7 @@ pub mod ramp_graph;
 pub mod refused;
 pub mod row;
 pub mod setting;
+pub(crate) mod setting_switch;
 pub mod settings;
 pub mod settings_layout;
 pub(crate) mod tab;

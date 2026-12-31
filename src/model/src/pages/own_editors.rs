@@ -479,8 +479,8 @@ impl OwnEditor {
     }
 
     /// A person's edit of the row stored in the setting of the rows, an edit of its cells' length in the setting that
-    /// says it: nothing where the edit leaves the row as it is or the rows lock it; refused, nothing changed, where the
-    /// setting's check refuses the value.
+    /// says it: nothing where the edit leaves the row as it is or the row cannot be changed; refused, nothing changed,
+    /// where the setting's check refuses the value.
     pub fn edit(
         &self,
         rows: &SharedRows,
@@ -488,7 +488,7 @@ impl OwnEditor {
         edit: StepRowEdit,
     ) -> Result<(), Refused> {
         let Some(scope) = edited.read_scope() else { return Ok(()) };
-        if self.lock(rows, scope).is_some() {
+        if !rows.row(scope, self.setting()).is_some_and(|row| row.can_be_changed()) {
             return Ok(());
         }
         let Some(held) = self.held(rows, scope) else { return Ok(()) };

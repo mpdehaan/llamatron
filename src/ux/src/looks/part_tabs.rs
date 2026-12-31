@@ -11,7 +11,9 @@ use llamatron_model::pages::page_tab::{PageColumn, PageTab};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiTabLabel, UiTabRow,
 };
-use crate::looks::details::{every_field, row_fields, tiled_column_of, UiDetailsNumbers};
+use crate::looks::details::{
+    every_field, heading_switch, row_fields, tiled_column_of, UiDetailsNumbers,
+};
 
 /// The groups of the tab shown of a part that has several: the line of the part's rows that every tab shows, where any
 /// of them shows, and its columns under it.
@@ -52,7 +54,8 @@ fn part_column(
 ) -> UiColumnDescription {
     let frame = UiColumnFrame::Unboxed;
     let widest = tiled_column_of(None, every_field(&column.rows, document), frame);
+    let switch = heading_switch(column, document, numbers);
     let fields = row_fields(&column.rows, document, numbers);
     let shown = tiled_column_of(Some(&column.heading), fields, frame);
-    UiColumnDescription { measure: widest.measure, ..shown }
+    UiColumnDescription { switch, measure: widest.measure, ..shown }
 }

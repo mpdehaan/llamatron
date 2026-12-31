@@ -1588,6 +1588,25 @@
   border-top: var(--box-rule);
 }
 
+/* A heading with a switch: the switch right after its words. */
+.column-heading:has(> .toggle) {
+  display: flex;
+  align-items: center;
+  gap: var(--label-value-gap);
+}
+
+/* What a switch turns off is in the ink of a button that cannot be pressed, its graph too, and takes no press. */
+:is(.field, .ramp-graph).greyed {
+  --glass-ink: var(--off-ink);
+  --over-steps-ink: var(--off-ink);
+  --octave-line-ink: var(--off-ink);
+  color: var(--off-ink);
+}
+
+.field.greyed :is(.toggle, .gauge) {
+  pointer-events: none;
+}
+
 /* A blank line in a box, over a field apart from those before it. */
 .column-blank {
   height: var(--setting-line);
@@ -1898,6 +1917,19 @@
 
 .toggle.on::before {
   background: var(--glass-ink);
+}
+
+/* The light of a tab whose boxes have the switches: a ring, filled while any of them is on. */
+.tab-light {
+  box-sizing: border-box;
+  height: calc(var(--toggle-height) * 0.75);
+  aspect-ratio: 1;
+  border: var(--heavy-line) solid currentColor;
+  border-radius: 50%;
+}
+
+.tab-light.on {
+  background: currentColor;
 }
 
 /* A gauge, and the bar of an audio input's level: a row of segments in the light tint of the text beside it, those lit
@@ -2827,7 +2859,7 @@
 .tab:is(.chosen, .cursor),
 .tile-cell:is(.in-panel, .cursor),
 .table-row:is(.chosen, .cursor),
-.field.cursor,
+:is(.field, .column-heading).cursor,
 .field-cell.cursor,
 .character-grid .role-Cursor,
 :is(.llama, .context-cell).shown,
@@ -2842,7 +2874,7 @@
    corners itself. */
 .tile-cell.cursor,
 .table-row.cursor,
-.field.cursor,
+:is(.field, .column-heading).cursor,
 .field-cell.cursor,
 .character-grid .role-Cursor,
 .name-box:focus,

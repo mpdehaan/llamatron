@@ -275,10 +275,10 @@ pub(crate) fn is_on(slot: &Data) -> bool {
     registry::entry(REGISTRY, &slot_type(slot)).is_some_and(|entry| entry.kind.is_on(slot))
 }
 
-/// A slot type's page: one tab, its settings in one column, which the page shows under the type in its slot's column
-/// of the Modulators tab.
+/// The page shows the settings under the type in the slot's column of the Modulators tab.
 pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
-    ObjectLayout::column(tabs::MODULATORS, entries)
+    let settings: Vec<_> = entries.iter().map(ObjectSetting::id).collect();
+    ObjectLayout::column(tabs::MODULATORS, entries).switched_by(&ON, &settings)
 }
 
 /// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it

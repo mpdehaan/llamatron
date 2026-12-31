@@ -211,13 +211,13 @@ impl UiDetailsDescription {
     /// Every field of the chosen tab's columns, group by group, column by column and line by line.
     pub fn column_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
-        columns.flat_map(|column| &column.fields)
+        columns.flat_map(UiColumnDescription::every_field)
     }
 
     /// Every field of the tiles that show their tabs' settings while another tab is chosen.
     pub fn tile_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let settings = self.tabs.labels.iter().filter_map(|tab| tab.settings.as_ref());
-        settings.flat_map(|shown| &shown.columns).flat_map(|column| &column.fields)
+        settings.flat_map(|shown| &shown.columns).flat_map(UiColumnDescription::every_field)
     }
 
     /// Show the name of each plugin that is loading, by the target of the Plugin field or the tile it loads for, as the
@@ -260,7 +260,7 @@ impl UiDetailsDescription {
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
         let every_column = self.above_tabs.iter_mut().chain(columns).chain(tiles);
-        every_column.flat_map(|column| &mut column.fields)
+        every_column.flat_map(|column| column.switch.iter_mut().chain(&mut column.fields))
     }
 
     /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.
@@ -300,6 +300,11 @@ impl UiDetailsDescription {
 }
 
 impl UiColumnDescription {
+    /// Every field of the column, the switch in its heading first.
+    pub fn every_field(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.switch.iter().chain(&self.fields)
+    }
+
     /// The line of the column a row of its fields is on: past the blank lines above, past the column's heading, past
     /// the fields before it, each with every line it takes, and past the lines over the field.
     pub fn line_of(&self, row: usize) -> u32 {
@@ -337,10 +342,10 @@ impl UiTabRow {
 }
 
 /// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
-/// for a tab that switches something on, such as a generator's, whether it is on, and the tile it is chosen on, where
-/// its page shows its tabs as tiles, with the field of its part's type, where that is chosen on the tile. A page's tab
-/// has its name too, never shown, by which the cursor and the trail find it, and the field on it that a click on its
-/// switch flips.
+/// for a tab of something that is on or off, such as a generator's, whether it is on, and whether the tab has the switch
+/// of it, or its boxes have a switch each, and the tile it is chosen on, where its page shows its tabs as tiles, with the
+/// field of its part's type, where that is chosen on the tile. A page's tab has its name too, never shown, by which the
+/// cursor and the trail find it, and the field on it that a click on its switch flips.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -350,6 +355,7 @@ pub struct UiTabLabel {
     pub is_chosen: bool,
     pub is_group_start: bool,
     pub is_on: Option<bool>,
+    pub has_switch: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tile: Option<TabTile>,
@@ -443,7 +449,7 @@ impl UiColumnGroupDescription {
     /// Every target of the group with the place it is: the rows of its list, then its fields column by column.
     fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let mut places = self.list.as_ref().map(UiListDescription::places).unwrap_or_default();
-        let fields = self.columns.iter().flat_map(|column| &column.fields);
+        let fields = self.columns.iter().flat_map(UiColumnDescription::every_field);
         places.extend(fields.filter_map(UiFieldDescription::place));
         places
     }
@@ -458,13 +464,16 @@ impl UiColumnGroupDescription {
     }
 }
 
-/// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
-/// measure; blank lines at its top, so that a field over a pattern's drawing is on its own line; the graph of its ramps
-/// at its right, where it has one; and the box it is in, where it is in one.
+/// The box at the top of a tab and the columns over a pattern's drawing have no heading. The switch is in the heading,
+/// labeled with its text, and is on where the graph is not gray. The blank lines are at the top of the column, so that a
+/// field over a pattern's drawing is on its own line.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
     pub heading: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub switch: Option<UiFieldDescription>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
     pub blank_lines_above: u32,
@@ -523,6 +532,8 @@ pub struct UiFieldDescription {
     pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
+    /// Whether a switch turns the field off, which is then gray, with its value, and which no cursor goes to.
+    pub is_switched_off: bool,
     /// The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -582,6 +593,7 @@ impl UiFieldDescription {
             control,
             source_text: None,
             is_locked: false,
+            is_switched_off: false,
             remark: None,
             heading_above: None,
             subject: None,
@@ -596,7 +608,8 @@ impl UiFieldDescription {
 
     /// The field's target with the place it is; none on a field that no cursor goes to.
     pub(crate) fn place(&self) -> Option<(UiTargetId, Focus)> {
-        Some((self.target, Focus::Field(self.id()?.clone())))
+        let id = self.id().filter(|_| !self.is_switched_off)?;
+        Some((self.target, Focus::Field(id.clone())))
     }
 
     /// The field, showing a value.

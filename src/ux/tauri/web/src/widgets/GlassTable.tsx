@@ -21,7 +21,7 @@ import type {
   UiTargetId,
 } from '../generated/descriptions';
 import { UiGroupStyleValues } from '../generated/descriptions';
-import { CURSOR } from '../classNames';
+import { CURSOR, GREYED } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ColumnRow } from './ColumnRow';
 import { columnWidth } from './columnWidth';
@@ -121,7 +121,7 @@ function Row({
 function RowButton({ button }: { button: UiRowButton }) {
   return (
     <span
-      class={button.is_enabled ? 'row-button' : 'row-button greyed'}
+      class={button.is_enabled ? 'row-button' : `row-button ${GREYED}`}
       data-target={button.target}
       title={button.hint}
     >

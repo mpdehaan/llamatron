@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The graph of a ramp in and a ramp out beside their settings: its lines and the light shading under its line, drawn to
 // the size of its room, and over them its squares and its texts, each at its place in it.
+import { GREYED } from '../classNames';
 import type { RampPicture, RampPictureSquare, RampPictureText } from '../generated/descriptions';
 import { tokenOf } from './tokens';
 
@@ -53,11 +54,11 @@ function RampText({ shown, side }: { shown: RampPictureText; side: number }) {
   );
 }
 
-/** The graph beside a column's ramps. */
-export function RampGraph({ picture }: { picture: RampPicture }) {
+/** The graph beside a column's ramps, gray as they are where they are off. */
+export function RampGraph({ picture, isGreyed }: { picture: RampPicture; isGreyed: boolean }) {
   const side = tokenOf(SIDE_TOKEN);
   return (
-    <div class="ramp-graph">
+    <div class={isGreyed ? `ramp-graph ${GREYED}` : 'ramp-graph'}>
       <div class="ramp-plot">
         <Lines picture={picture} side={side} />
         {picture.levels.map(({ down, text, is_full: isFull }) => (

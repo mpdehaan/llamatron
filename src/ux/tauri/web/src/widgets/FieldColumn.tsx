@@ -12,7 +12,7 @@ import {
   type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
-import { ColumnHeading, FieldRow } from './FieldRow';
+import { ColumnHeading, FieldRow, SwitchedHeading } from './FieldRow';
 import { gaugeTextCells } from './Gauge';
 import { RampGraph } from './RampGraph';
 
@@ -25,9 +25,11 @@ type UiColumnShown = {
   drag: UiDragDescription | null;
 };
 
-/** The targets of the fields of columns. */
+/** The targets of the fields of columns, each with the switch in its heading, where it has one. */
 export function targetsOf(columns: UiColumnDescription[]): UiTargetId[] {
-  return columns.flatMap((column) => column.fields.map((field) => field.target));
+  return columns
+    .flatMap((column) => [...(column.switch ? [column.switch] : []), ...column.fields])
+    .map((field) => field.target);
 }
 
 /** Whether a drag moves a slot of settings whole, as an effect's, whose tile is marked, and not a row of one. */
@@ -46,15 +48,19 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
   };
   const rowDrag = isOfSlots(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
-  const { heading, graph } = column;
-  const shownHeading = heading !== null && <ColumnHeading heading={heading} />;
+  const { heading, graph, switch: turnedOnBy } = column;
+  const shownHeading = turnedOnBy ? (
+    <SwitchedHeading field={turnedOnBy} cursor={cursor} />
+  ) : (
+    heading !== null && <ColumnHeading heading={heading} />
+  );
   if (graph !== undefined) {
     return (
       <div class="graphed-column box" style={cells}>
         {shownHeading}
         <div class="settings-and-graph">
           <div class="column">{column.fields.map(field)}</div>
-          <RampGraph picture={graph} />
+          <RampGraph picture={graph} isGreyed={column.fields.every((each) => each.is_switched_off)} />
         </div>
       </div>
     );
@@ -74,6 +80,5 @@ export const ShownColumn = memo(Column);
 
 /** The cursor as a column takes it: none where it is on none of its fields. */
 export function cursorIn(column: UiColumnDescription, cursor: UiTargetId | null): UiTargetId | null {
-  const isInside = column.fields.some((field) => field.target === cursor);
-  return isInside ? cursor : null;
+  return cursor !== null && targetsOf([column]).includes(cursor) ? cursor : null;
 }

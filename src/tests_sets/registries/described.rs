@@ -7,7 +7,6 @@
 
 use std::any::type_name;
 
-use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::setting::SettingId;
 use llamatron_importers::import_choices::ImportChoices;
@@ -41,9 +40,8 @@ fn unlisted_placings<O: HasSettings, C>(object: &str, layout: ObjectLayout<O, C>
     let tabs = layout.tab_placements();
     let listed: Vec<SettingId> = layout.into_settings().iter().map(ObjectSetting::id).collect();
     for tab in tabs {
-        let columns = tab.columns().flat_map(PlacedColumn::settings);
-        for setting in tab.top.iter().chain(columns) {
-            if !listed.contains(setting) {
+        for setting in tab.settings() {
+            if !listed.contains(&setting) {
                 unlisted.push(format!(
                     "{object}'s {} tab places {}",
                     tab.name.label(),

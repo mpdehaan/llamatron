@@ -45,9 +45,9 @@ pub enum Edited {
     Refused(String),
 }
 
-/// What an edit of a row's field stores; a locked row's value does not change.
+/// What an edit of a row's field stores; the value of a row that is locked or switched off does not change.
 pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>) -> Edited {
-    if row.locked.is_some() {
+    if !row.can_be_changed() {
         return Edited::Keeps;
     }
     match edit {
@@ -209,7 +209,7 @@ fn typed(row: &ResolvedRow, text: &str) -> Edited {
     }
 }
 
-/// Whether `Bksp` gives the setting back once it has a value of its own: where its row takes `Bksp` and is not locked,
+/// Whether `Bksp` gives the setting back once it has a value of its own: where its row takes `Bksp` and can be changed,
 /// and a switch, a choice or a gauge plays something when left out.
 pub fn can_clear(row: &ResolvedRow) -> bool {
     let plays_left_out = row.default.is_some()
@@ -219,7 +219,7 @@ pub fn can_clear(row: &ResolvedRow) -> bool {
         || row.picker.reset.is_some();
     let needs_something =
         row.choices.is_some() || matches!(row.control, ControlKind::Toggle | ControlKind::Gauge(_));
-    row.can_clear && row.locked.is_none() && (plays_left_out || !needs_something)
+    row.can_clear && row.can_be_changed() && (plays_left_out || !needs_something)
 }
 
 /// A choice as the setting stores it: the value of the choice with its key, else the word picked, such as a name

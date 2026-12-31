@@ -10,7 +10,7 @@ use crate::objects::generators::{
     accompaniment, arp, chords, phrasing, timing, GeneratorSettings, GeneratorSettingsContext,
 };
 
-/// A generator kind as the model knows it: its name, its place in the order the kinds run in, and its layout.
+/// `built_in_place` is where the kind runs among the others, the lowest first.
 #[derive(Clone, Copy, Debug)]
 pub struct GeneratorEntry {
     pub name: &'static str,
@@ -21,17 +21,18 @@ pub struct GeneratorEntry {
     pub(crate) hand_playing: Option<HandPlaying>,
 }
 
+/// In the order of their tabs and of the boxes of a tab that several share, which is not the order they run in.
 pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
-    GeneratorEntry {
-        name: generators::ARP,
-        built_in_place: 20,
-        layout: arp::layout,
-        hand_playing: None,
-    },
     GeneratorEntry {
         name: generators::CHORDS,
         built_in_place: 10,
         layout: chords::layout,
+        hand_playing: None,
+    },
+    GeneratorEntry {
+        name: generators::ARP,
+        built_in_place: 20,
+        layout: arp::layout,
         hand_playing: None,
     },
     GeneratorEntry {
@@ -41,15 +42,33 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         hand_playing: Some(accompaniment::HAND_PLAYING),
     },
     GeneratorEntry {
-        name: generators::PHRASING,
-        built_in_place: 70,
-        layout: phrasing::layout,
+        name: generators::RUSH,
+        built_in_place: 62,
+        layout: timing::rush_layout,
         hand_playing: None,
     },
     GeneratorEntry {
-        name: generators::TIMING,
+        name: generators::DRAG,
+        built_in_place: 63,
+        layout: timing::drag_layout,
+        hand_playing: None,
+    },
+    GeneratorEntry {
+        name: generators::SHORTEN,
+        built_in_place: 61,
+        layout: timing::shorten_layout,
+        hand_playing: None,
+    },
+    GeneratorEntry {
+        name: generators::GLIDE,
         built_in_place: 60,
-        layout: timing::layout,
+        layout: timing::glide_layout,
+        hand_playing: None,
+    },
+    GeneratorEntry {
+        name: generators::PHRASING,
+        built_in_place: 70,
+        layout: phrasing::layout,
         hand_playing: None,
     },
 ];

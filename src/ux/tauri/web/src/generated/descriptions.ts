@@ -153,7 +153,7 @@ export type UiLegendKey = { command: Command, keys: string, title: string, };
 export type UiLegendDescription = { squares: Array<UiBarButton>, is_shown: boolean, keys: Array<UiLegendKey>, rooms: Array<Array<UiLegendKey>>, };
 export type UiBoxButton = { target: UiTargetId, icon: Icon | null, label: string, is_open: boolean, };
 export type UiTabRow = { labels: Array<UiTabLabel>, };
-export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };
+export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, has_switch: boolean, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };
 export type UiTileSettings = { columns: Array<UiColumnDescription>, buttons: Array<UiPlacedButton>, };
 export type UiPlacedButton = { target: UiTargetId, button: UiBarButton, };
 export type TabTile = { place: TilePlace, title: string, detail: string, panel_detail: string | null, tabs_across: number, label: string | null, label_detail: string | null, part: string | null, name: string | null, level_percent: number, is_unused: boolean, is_empty: boolean, is_count: boolean, short_title: string, has_settings: boolean, };
@@ -162,7 +162,7 @@ export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { list: UiListDescription | null, columns: Array<UiColumnDescription>, style: UiGroupStyle, };
 export type UiGroupStyle = "Columns" | "Header";
 export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as const;
-export type UiColumnDescription = { heading: string | null, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, blank_lines_above: number, graph?: RampPicture, frame: UiColumnFrame, };
+export type UiColumnDescription = { heading: string | null, switch?: UiFieldDescription, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, blank_lines_above: number, graph?: RampPicture, frame: UiColumnFrame, };
 export type UiColumnFrame = "Unboxed" | "Boxed";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", } as const;
 export type UiPartPanel = { title: string, detail: string, tabs?: UiTabRow, groups: Array<UiPanelGroup>, };
@@ -174,6 +174,10 @@ export type UiColumnMeasure = { label_cells: number, value_cells: number,
 gauge_text: UiGaugeTextCells, };
 export type UiGaugeTextCells = { number: number, unit: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
+/**
+ * Whether a switch turns the field off, which is then gray, with its value, and which no cursor goes to.
+ */
+is_switched_off: boolean, 
 /**
  * The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
  */

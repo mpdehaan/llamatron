@@ -11,7 +11,6 @@ use std::cell::Cell;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
-use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, SongRef};
 use crate::commands::bars::{Bar, PAGE_BUTTONS};
@@ -292,6 +291,18 @@ pub struct TabDrawings {
     pub lines: fn(&PageObject, ReadScope<'_>) -> Vec<Vec<PageField>>,
 }
 
+/// The tabs of the generators built into an object; generators whose tabs have the same name share one tab.
+fn generator_tabs(object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
+    let mut tabs: Vec<PageTab> = Vec::new();
+    for tab in object.generators(scope).iter().filter_map(|generator| generator.tab(scope)) {
+        match tabs.iter_mut().find(|shared| shared.name == tab.name) {
+            Some(shared) => shared.join(tab),
+            None => tabs.push(tab),
+        }
+    }
+    tabs
+}
+
 /// The object whose tabs a source of its page gives, in the set as it is now, with the names of the object's own tabs that
 /// the page shows each in a window.
 #[derive(Clone, Copy)]
@@ -350,10 +361,7 @@ impl TabSource {
                 }
                 tabs.add_built(placed);
             }
-            TabSource::Generators => {
-                let tab = |generator: GeneratorAddress| generator.tab(scope);
-                tabs.add_built(object.generators(scope).into_iter().filter_map(tab).collect());
-            }
+            TabSource::Generators => tabs.add_built(generator_tabs(object, scope)),
             TabSource::List(list) => tabs.add(list.name, || list.tab(object, scope)),
             TabSource::Drawings(drawings) => {
                 for name in (drawings.names)(object, scope) {

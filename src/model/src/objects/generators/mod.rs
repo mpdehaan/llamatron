@@ -158,9 +158,14 @@ impl GeneratorSettings {
         row.ok_or_else(ValueError::wrong_kind)?.value().store(self, value)
     }
 
-    /// Whether the generator is switched on: written on, as a generator plays only when it says so.
-    pub fn is_switched_on(&self) -> bool {
-        self.own(&ENABLED) == Some(true)
+    /// The generator as a clip plays through it: without the settings that one of its switches turns off; None where
+    /// none of its switches is on.
+    pub(crate) fn played(&self) -> Option<GeneratorSettings> {
+        let (layout, context) = (self.layout()?, GeneratorSettingsContext::new(None));
+        let settings = layout.played_settings(self, &context);
+        layout
+            .is_switched_on(self, &context)
+            .then_some(GeneratorSettings { kind: self.kind, settings })
     }
 
     /// The settings as the file writes them, in its kind's file order, each written at the value it plays with nothing
@@ -193,15 +198,14 @@ mod tests {
     const SIXTEENTH: (i128, i128) = (1, 16);
     const TWO_BARS: i128 = 2;
 
-    /// Every time setting, each with the kind of generator it is a setting of: the Arp's Step, the Timing's four
-    /// steps and the Accompaniment's Bar.
+    /// Every time setting, each with the kind of generator it is a setting of.
     fn time_settings() -> Vec<(&'static str, &'static Setting<TimeKind>)> {
         vec![
             (generators::ARP, &arp::STEP),
-            (generators::TIMING, &timing::RUSH_STEP),
-            (generators::TIMING, &timing::DRAG_STEP),
-            (generators::TIMING, &timing::SHORTEN_STEP),
-            (generators::TIMING, &timing::GLIDE_STEP),
+            (generators::RUSH, &timing::RUSH_STEP),
+            (generators::DRAG, &timing::DRAG_STEP),
+            (generators::SHORTEN, &timing::SHORTEN_STEP),
+            (generators::GLIDE, &timing::GLIDE_STEP),
             (generators::ACCOMPANIMENT, &accompaniment::CELL),
         ]
     }

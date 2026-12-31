@@ -7,9 +7,10 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{AllowedValues, LabeledChoice};
-use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
@@ -105,10 +106,7 @@ const ANY_TEXT: &str = "walked text";
 
 /// The settings an object's page places on its tabs.
 fn placed_settings<O: HasSettings, C>(layout: &ObjectLayout<O, C>) -> Vec<SettingId> {
-    let tabs = layout.tab_placements();
-    let columns =
-        tabs.iter().flat_map(|tab| tab.columns().flat_map(PlacedColumn::settings).chain(&tab.top));
-    columns.copied().collect()
+    layout.tab_placements().iter().flat_map(SettingsTab::settings).collect()
 }
 
 /// Whether a setting typed as any text, on one line, in an area or in a box, refuses a text.

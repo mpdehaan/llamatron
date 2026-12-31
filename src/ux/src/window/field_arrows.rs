@@ -161,26 +161,27 @@ struct UiColumnPlace {
     place: Option<usize>,
 }
 
-/// The fields of one column where they stand, by where the column stands, its left and right edges, and the line its
-/// band starts on, each across the whole of its line.
+/// The fields of one column that the cursor goes to, by where the column is, its left and right edges, and the line its
+/// band starts on: the switch on the line of the heading, then each other field across the whole of its line. The rows
+/// count these fields alone, so that Up and Down pass over the fields that a switch turns off.
 fn column_boxes(
     each: &UiColumnDescription,
     UiColumnPlace { band, column, place }: UiColumnPlace,
     (left, right): (u32, u32),
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
-    each.fields.iter().enumerate().filter_map(move |(row, field)| {
-        let id = Focus::Field(field.id()?.clone());
-        Some(UiFieldBox {
-            id,
-            band,
-            column,
-            row,
-            left,
-            right,
-            line: top + each.line_of(row),
-            place,
-        })
+    let switch = each.switch.iter().map(|switch| (switch, each.blank_lines_above));
+    let fields = each.fields.iter().enumerate().map(|(row, field)| (field, each.line_of(row)));
+    let reached = switch.chain(fields).filter_map(|(field, line)| Some((field.place()?.1, line)));
+    reached.enumerate().map(move |(row, (id, line))| UiFieldBox {
+        id,
+        band,
+        column,
+        row,
+        left,
+        right,
+        line: top + line,
+        place,
     })
 }
 

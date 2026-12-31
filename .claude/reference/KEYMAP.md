@@ -133,7 +133,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the
-  generator on or off
+  generator on or off, and one on the switch in the heading of a box turns the box on or off. The cursor goes from a
+  switch past the fields that it turns off, which are gray, and no key and no click changes them
 - A clip's patterns, the first column of its Settings tab: Left and Right move between the list and the settings ·
   `ENTER` or `J` opens the pattern · `Ctrl+N` or `ENTER` on `+ Add` adds an existing pattern of
   the track's kind or a new one · `Bksp` takes it out (never the last) · `M` move pattern, where the clip plays

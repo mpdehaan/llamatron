@@ -16,12 +16,14 @@ use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue, NamedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
+use crate::editing::kinds::flag::FlagKind;
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::picker::{EmptyPicker, PickerOrder, PickerPage, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
 use crate::editing::refused::Refused;
 use crate::editing::row::{CellLine, HeardNumber, Readout};
 use crate::editing::setting::{Setting, SettingId};
+use crate::editing::setting_switch::SettingSwitch;
 use crate::editing::settings::Settings;
 use crate::editing::settings_layout::{SavedSetting, SettingsLayout};
 use crate::editing::tab::Tab;
@@ -134,6 +136,7 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) format: Format,
     value: MakeValueAccess<O>,
     pub(crate) visibility: Visibility<O, C>,
+    switches: Vec<SettingSwitch<O, C>>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
     pub(crate) line: Option<CellLine>,
     /// The measure the format's second field shows, worked out from the object where it stands, such as the tempo a
@@ -220,6 +223,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             format: setting.format(),
             value: Box::new(move || key_value(setting, set.clone())),
             visibility: Visibility::Always,
+            switches: Vec::new(),
             line: None,
             measured: None,
             heard_by: None,
@@ -526,6 +530,14 @@ impl<O, C> ObjectSetting<O, C> {
         self.visibility.is_visible(object, context)
     }
 
+    /// Whether a switch turns the setting off for the object as it is, where it is.
+    pub(crate) fn is_switched_off(&self, object: &O, context: &C) -> bool
+    where
+        O: HasSettings,
+    {
+        self.switches.iter().any(|switch| switch.is_off(object, context))
+    }
+
     /// Whether the setting's row shows whatever the object's settings are and wherever the object is.
     pub fn is_always_visible(&self) -> bool {
         self.visibility.is_always()
@@ -598,25 +610,30 @@ fn typed_value<K: ValueKind>(
     setting.kind().value_of(plain).map(Some).ok_or_else(ValueError::wrong_kind)
 }
 
-/// A page's tab as its settings are placed: its name, the settings it shows above its columns, its column groups, each a
-/// row of columns side by side and each after the first starting a new row under the one before, and its remarks, the
-/// lines under them.
+/// The switch is first on the tab, and turns every other setting of it off. The settings of `top` are above the columns.
+/// Each group of columns after the first starts a new row under the one before. The remarks are the lines under them.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
+    pub switch: Option<&'static Setting<FlagKind>>,
     pub top: Vec<SettingId>,
     pub column_groups: Vec<Vec<PlacedColumn>>,
     pub remarks: &'static [&'static str],
 }
 
 impl SettingsTab {
-    /// A tab of one column group, each column under a heading of its own, with nothing above it and no remarks.
+    /// A tab of one column group, each column under a heading of its own, with no switch, nothing above it and no
+    /// remarks.
     pub fn new(name: TabName, columns: Vec<(&'static str, Vec<SettingId>)>) -> SettingsTab {
         let placed = |(heading, settings): (&'static str, _)| {
             PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
         };
         let column_groups = vec![columns.into_iter().map(placed).collect()];
-        SettingsTab { name, top: Vec::new(), column_groups, remarks: &[] }
+        SettingsTab { name, switch: None, top: Vec::new(), column_groups, remarks: &[] }
+    }
+
+    pub fn with_switch(self, switch: &'static Setting<FlagKind>) -> SettingsTab {
+        SettingsTab { switch: Some(switch), ..self }
     }
 
     /// A tab of one column under the heading of the place that shows the object.
@@ -635,6 +652,24 @@ impl SettingsTab {
     /// Every column of the tab, its column groups one after another.
     pub fn columns(&self) -> impl Iterator<Item = &PlacedColumn> {
         self.column_groups.iter().flatten()
+    }
+
+    /// Each switch of the tab with the settings of its place, which are those that it turns off.
+    fn switches(&self) -> Vec<(&'static Setting<FlagKind>, Vec<SettingId>)> {
+        let of_tab = self.switch.map(|switch| (switch, self.settings()));
+        let of_column = |column: &PlacedColumn| {
+            column.switch.map(|switch| (switch, column.settings().copied().collect()))
+        };
+        of_tab.into_iter().chain(self.columns().filter_map(of_column)).collect()
+    }
+
+    /// Every setting that the tab places, its switches included.
+    pub fn settings(&self) -> Vec<SettingId> {
+        let above = self.switch.map(Setting::id).into_iter().chain(self.top.iter().copied());
+        let columns = self.columns().flat_map(|column| {
+            column.switch.map(Setting::id).into_iter().chain(column.settings().copied())
+        });
+        above.chain(columns).collect()
     }
 
     /// The tab with only the settings of its columns that a question is true of, a column left with none taken out.
@@ -720,8 +755,45 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
     /// share.
     pub fn with_tab(mut self, tab: SettingsTab) -> ObjectLayout<O, C> {
+        let switches = tab.switches();
         self.tabs.push(tab);
+        let with_switch = |layout: ObjectLayout<O, C>, (switch, settings): (_, Vec<SettingId>)| {
+            layout.switched_by(switch, &settings)
+        };
+        switches.into_iter().fold(self, with_switch)
+    }
+
+    /// The layout with some settings turned off by a switch, which is one of its entries and never turns itself off.
+    pub fn switched_by(
+        mut self,
+        switch: &'static Setting<FlagKind>,
+        settings: &[SettingId],
+    ) -> ObjectLayout<O, C> {
+        let visibility =
+            self.setting(switch.id()).map_or(Visibility::Always, |entry| entry.visibility);
+        for entry in &mut self.entries {
+            if entry.id != switch.id() && settings.contains(&entry.id) {
+                entry.switches.push(SettingSwitch { setting: switch, visibility });
+            }
+        }
         self
+    }
+
+    /// Whether a switch that shows for the object where it is, is on.
+    pub fn is_switched_on(&self, object: &O, context: &C) -> bool {
+        let shows = |switch: &Setting<FlagKind>| {
+            self.setting(switch.id()).is_some_and(|entry| entry.is_visible(object, context))
+        };
+        let switches = self.tabs.iter().flat_map(SettingsTab::switches);
+        switches.into_iter().any(|(switch, _)| shows(switch) && object.get(switch))
+    }
+
+    /// The object's settings as it plays, without those that are switched off.
+    pub fn played_settings(&self, object: &O, context: &C) -> Settings {
+        let is_off = |entry: &&ObjectSetting<O, C>| entry.is_switched_off(object, context);
+        let off: Vec<&str> =
+            self.entries.iter().filter(is_off).map(ObjectSetting::file_key).collect();
+        object.settings().clone().without(&off)
     }
 
     /// How the object's data saves its settings and the tabs its page places them on, with none of what depends on the
@@ -800,7 +872,6 @@ mod tests {
     use super::*;
     use crate::editing::edited::{ObjectRow, SavedObject, SavedObjectAccess};
     use crate::editing::facts::ResolvedRow;
-    use crate::editing::kinds::flag::FlagKind;
     use crate::editing::kinds::optional_list::OptionalListKind;
     use crate::editing::kinds::whole::WholeKind;
     use crate::editing::kinds::whole_list::WholeListKind;

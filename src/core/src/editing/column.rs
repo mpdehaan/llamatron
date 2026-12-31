@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A column of a page: what it is under, groups of settings, a gap between each group and the next, and the graph beside
-//! them, its size the front end's.
+//! A column of a page: what it is under, the switch in its heading, groups of settings, a gap between each group and the
+//! next, and the graph beside them, its size the front end's.
 
 use crate::editing::described::ObjectSetting;
+use crate::editing::kinds::flag::FlagKind;
 use crate::editing::ramp_graph::RampGraph;
-use crate::editing::setting::SettingId;
+use crate::editing::setting::{Setting, SettingId};
 
 /// What a column is under: a heading of its own, or that of the place that shows its object, such as the FX slot an
 /// effect is in.
@@ -33,23 +34,27 @@ pub struct PlacedGroup {
     pub settings: Vec<SettingId>,
 }
 
-/// A column that a tab places: what it is under, its groups of settings, top to bottom, and the graph beside them, where
-/// it has one.
-#[derive(Clone, Debug)]
+/// The switch is in the heading, and turns every setting of the groups off.
+#[derive(Clone)]
 pub struct PlacedColumn {
     pub heading: ColumnHeading,
+    pub switch: Option<&'static Setting<FlagKind>>,
     pub groups: Vec<PlacedGroup>,
     pub graph: Option<RampGraph>,
 }
 
 impl PlacedColumn {
-    /// A column of one group, with no heading inside it and no graph.
+    /// A column of one group, with no heading inside it, no switch and no graph.
     pub fn new(heading: ColumnHeading, settings: Vec<SettingId>) -> PlacedColumn {
         let groups = vec![PlacedGroup { heading: None, settings }];
-        PlacedColumn { heading, groups, graph: None }
+        PlacedColumn { heading, switch: None, groups, graph: None }
     }
 
-    /// Every setting of the column, its groups in order.
+    pub fn with_switch(self, switch: &'static Setting<FlagKind>) -> PlacedColumn {
+        PlacedColumn { switch: Some(switch), ..self }
+    }
+
+    /// The settings of its groups, without its switch.
     pub fn settings(&self) -> impl Iterator<Item = &SettingId> {
         self.groups.iter().flat_map(|group| &group.settings)
     }

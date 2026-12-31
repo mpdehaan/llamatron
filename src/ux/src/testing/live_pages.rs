@@ -172,12 +172,12 @@ pub fn test_clip_generator(document: &Document, kind: &'static str) -> Generator
     GeneratorAddress { holder: GeneratorOwner::Clip(ClipRef { scene, track }), kind }
 }
 
-/// A reader of the window on the tests' set, the tests' clip's page open on its generator of a kind.
+/// A reader of the window on the tests' set, the tests' clip's page open on its generator of a kind, switched on.
 pub fn reader_on_generator(kind: &'static str) -> UiDescriptionReader {
     reader_on_generator_of(test_window(), kind)
 }
 
-/// A reader of a window on the tests' set, the tests' clip's page open on its generator of a kind.
+/// A reader of a window on the tests' set, the tests' clip's page open on its generator of a kind, switched on.
 #[expect(clippy::expect_used, reason = "a test names a kind of generator there is")]
 pub fn reader_on_generator_of(window: UiWindow, kind: &'static str) -> UiDescriptionReader {
     let layout = GeneratorSettings::of_kind(kind).and_then(|settings| settings.layout());
@@ -186,6 +186,7 @@ pub fn reader_on_generator_of(window: UiWindow, kind: &'static str) -> UiDescrip
     let mut reader = UiDescriptionReader::of(window);
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader.click(&tab, UiClickCount::Single);
+    reader.turn_on_switches();
     reader
 }
 

@@ -314,10 +314,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index)?,
             GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
-            GeneratorKind::Timing => {
-                let timing = TimingGenerator::of(&step.settings, self.pattern_step()?, bar)?;
+            GeneratorKind::Timing(part) => {
                 let glides = Glides::of(self.realizer.glides_on(self.track));
-                Generator::Timing(timing.with_glides(glides))
+                let lengths = (self.pattern_step()?, bar);
+                TimingGenerator::of(&step.settings, part, glides, lengths)
+                    .map_or(Generator::Unchanged, Generator::Timing)
             }
             GeneratorKind::Arp => {
                 let seed =

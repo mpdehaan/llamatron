@@ -557,6 +557,7 @@ fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_wa
             let mut reader = UiDescriptionReader::new();
             reader.click_place(&place, UiClickCount::Double);
             reader.click(tab, UiClickCount::Single);
+            reader.turn_on_switches();
             assert_heard_on_editor(&mut reader, field);
         }
     }

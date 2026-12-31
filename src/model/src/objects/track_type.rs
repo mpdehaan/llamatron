@@ -105,13 +105,8 @@ impl TrackType {
 
     /// The generators built into a track of the kind and its clips, in the order of their tabs.
     pub fn built_in_kinds(self) -> Vec<&'static str> {
-        let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
-            .iter()
-            .filter(|entry| self.suits(entry.name))
-            .map(|entry| (entry.built_in_place, entry.name))
-            .collect();
-        kinds.sort();
-        kinds.into_iter().map(|(_, name)| name).collect()
+        let names = GENERATOR_REGISTRY.iter().map(|entry| entry.name);
+        names.filter(|name| self.suits(name)).collect()
     }
 
     /// Whether a kind of generator is offered on a track of the kind: a drum track, a kit or a single drum, has no

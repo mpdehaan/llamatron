@@ -7,8 +7,9 @@ change, and other clips that play it are not affected.
 ## Using a Generator
 
 Turn one on in the Chords, Arp, Style, Timing or Phrasing tab of a clip
-or a track. One on a track plays on every clip of the track, and one on a clip
-replaces the track's of the same kind.
+or a track. The Timing tab contains four, Rush, Drag, Shorten and Glide. One on
+a track plays on every clip of the track, and one on a clip replaces the
+track's of the same kind.
 
 Generators run in the order of their tabs.
 
@@ -24,10 +25,14 @@ Generators run in the order of their tabs.
 
 [About Demos](DEMOS.md) shows which features every demo uses.
 
-## Enabled
+## Turning a Generator On
 
-Every generator has an Enabled setting, which is off by default. Turn it on or
-off with `Space` or `ENTER`, or a click.
+Every generator is off by default. Its switch is Enabled at the top of its tab,
+or, on the Timing tab, the switch in the heading of each box. Turn it on or off
+with `Space` or `ENTER`, or a click.
+
+The settings of a generator that is off are gray. They show their values, and
+cannot be changed until it is on.
 
 ## Time Settings
 

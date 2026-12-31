@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Timing generator: four rows of steps, each with its own step and amount. Its Glide marks every note starting on a
-//! lit step as gliding and, where the instrument's Glide is on, holds a single one into a next note of another pitch,
-//! and its Shorten plays a single note for a share of its length, both as a step of the clip's generators; its Rush and
-//! Drag move the notes on their lit steps early or late after every generator has run, on top of the groove.
+//! The four generators of the tab Timing, each a row of steps with its own step and amount. A Glide marks every note
+//! starting on a lit step as gliding and, where the instrument's Glide is on, holds a single one into a next note of
+//! another pitch, and a Shorten plays a single note for a share of its length, each as a step of the clip's generators; a
+//! Rush and a Drag move the notes on their lit steps early or late after every generator has run, on top of the groove.
 
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{
@@ -50,57 +50,50 @@ enum NoteChange {
     Shorten(Rational),
 }
 
-/// Glide and then Shorten, the parts that change notes, each a lit row, and whether the track's instrument plays glides.
+/// A Glide or a Shorten with a lit row; where the track's instrument ignores glides, a Glide only marks its notes.
 pub(crate) struct TimingGenerator {
-    rows: Vec<(StepRow, NoteChange)>,
+    row: StepRow,
+    change: NoteChange,
     glides: Glides,
 }
 
 impl TimingGenerator {
+    /// None where the part has no lit step, and for a Rush and a Drag, whose notes move after every generator has run.
     pub(crate) fn of(
         settings: &GeneratorSettings,
-        pattern_step: Rational,
-        bar: Rational,
-    ) -> Rendered<TimingGenerator> {
-        let mut rows = Vec::new();
-        if let Some(row) = StepRow::of(settings, TimingPart::Glide, pattern_step, bar) {
-            rows.push((row, NoteChange::Glide(glide_amount(settings))));
-        }
-        if let Some(row) = StepRow::of(settings, TimingPart::Shorten, pattern_step, bar) {
-            let shorten = part_share(settings, TimingPart::Shorten);
-            rows.push((row, NoteChange::Shorten(shorten)));
-        }
-        Ok(TimingGenerator { rows, glides: Glides::Played })
-    }
-
-    /// The generator for a track whose instrument plays glides or ignores them, where a glide only marks its notes.
-    pub(crate) fn with_glides(self, glides: Glides) -> TimingGenerator {
-        TimingGenerator { glides, ..self }
+        part: TimingPart,
+        glides: Glides,
+        (pattern_step, bar): (Rational, Rational),
+    ) -> Option<TimingGenerator> {
+        let change = match part {
+            TimingPart::Glide => NoteChange::Glide(glide_amount(settings)),
+            TimingPart::Shorten => NoteChange::Shorten(part_share(settings, part)),
+            TimingPart::Rush | TimingPart::Drag => return None,
+        };
+        let row = StepRow::of(settings, part, pattern_step, bar)?;
+        Some(TimingGenerator { row, change, glides })
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut sounds = clip.resolved_sounds()?;
-        for (row, change) in &self.rows {
-            if let NoteChange::Glide(_) = change {
-                sounds = glide_marked(row, sounds);
-                if self.glides == Glides::Ignored {
-                    continue;
-                }
+        if let NoteChange::Glide(_) = self.change {
+            sounds = glide_marked(&self.row, sounds);
+            if self.glides == Glides::Ignored {
+                return Ok(Clip { sounds, ..clip.clone() });
             }
-            let mut result = Vec::new();
-            let mut now = Rational::ZERO;
-            for (place, sound) in sounds.iter().enumerate() {
-                match sound {
-                    Playable::Note(note) if row.is_on(now) => {
-                        result.extend(changed(note, change, &sounds[place + 1..]));
-                    }
-                    other => result.push(other.clone()),
-                }
-                now = now + sound.place();
-            }
-            sounds = result;
         }
-        Ok(Clip { sounds, ..clip.clone() })
+        let mut result = Vec::new();
+        let mut now = Rational::ZERO;
+        for (place, sound) in sounds.iter().enumerate() {
+            match sound {
+                Playable::Note(note) if self.row.is_on(now) => {
+                    result.extend(changed(note, &self.change, &sounds[place + 1..]));
+                }
+                other => result.push(other.clone()),
+            }
+            now = now + sound.place();
+        }
+        Ok(Clip { sounds: result, ..clip.clone() })
     }
 }
 
@@ -151,22 +144,19 @@ pub(crate) struct MovingRow {
 }
 
 impl MovingRow {
-    /// A Timing generator's lit Rush and Drag rows.
+    /// None where the part has no lit step, and for a Glide and a Shorten, which move no note.
     pub(crate) fn of(
         settings: &GeneratorSettings,
+        part: TimingPart,
         pattern_step: Rational,
         bar: Rational,
-    ) -> Rendered<Vec<MovingRow>> {
-        let mut rows = Vec::new();
-        for (part, later) in [(TimingPart::Rush, false), (TimingPart::Drag, true)] {
-            let Some(row) = StepRow::of(settings, part, pattern_step, bar) else {
-                continue;
-            };
-            let share = part_share(settings, part);
-            let amount = if later { share } else { Rational::ZERO - share };
-            rows.push(MovingRow { row, amount });
-        }
-        Ok(rows)
+    ) -> Option<MovingRow> {
+        let amount = match part {
+            TimingPart::Rush => Rational::ZERO - part_share(settings, part),
+            TimingPart::Drag => part_share(settings, part),
+            TimingPart::Glide | TimingPart::Shorten => return None,
+        };
+        Some(MovingRow { row: StepRow::of(settings, part, pattern_step, bar)?, amount })
     }
 
     fn moved(&self, time: Rational) -> Rational {

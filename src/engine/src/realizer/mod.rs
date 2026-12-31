@@ -368,15 +368,15 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(milliseconds_as_whole_notes(milliseconds, tempo)))
     }
 
-    /// How a clip's notes are moved early or late, by every lit Rush and Drag of the Timing generators its generators name,
-    /// or None where nothing moves them.
+    /// How a clip's notes are moved early or late, by every lit Rush and Drag of its generators, or None where nothing
+    /// moves them.
     fn nudge_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<NudgePlan>> {
         let mut plan = NudgePlan::default();
         for step in self.generator_steps(scene, track)?.iter() {
-            if step.kind == GeneratorKind::Timing {
+            if let GeneratorKind::Timing(part) = step.kind {
                 let pattern_step = self.first_step_size(scene, track);
                 let bar = self.time_signature.bar_length();
-                plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar)?);
+                plan.rows.extend(MovingRow::of(&step.settings, part, pattern_step, bar));
             }
         }
         Ok((!plan.is_empty()).then_some(plan))

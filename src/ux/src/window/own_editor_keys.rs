@@ -34,12 +34,12 @@ impl UiWindow {
         (self.page_cursor_place() == Some(Focus::GridCell)).then_some(edited)
     }
 
-    /// Whether the cursor is in a setting's own editor whose setting is locked, such as a factory groove's cells, so
-    /// that none of its edits is offered.
+    /// Whether the cursor is in a setting's own editor whose setting cannot be changed, such as a factory groove's cells,
+    /// so that none of its edits is offered.
     pub(crate) fn is_own_editor_locked(&self) -> bool {
         let Some(edited) = self.own_editor() else { return false };
         let row = edited.rows.row(self.session.document.scope(), edited.setting);
-        row.is_some_and(|row| row.locked.is_some())
+        row.is_some_and(|row| !row.can_be_changed())
     }
 
     /// Whether the step under the cursor of a setting's own editor takes a key.

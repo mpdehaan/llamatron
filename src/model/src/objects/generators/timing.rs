@@ -1,13 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Timing generator's settings, each declared once and reached through its declaration (`timing.get(&RUSH_AMOUNT)`):
-//! four parts, Rush, Drag, Shorten and Glide, each a row of steps lit or not, how long each step is, and how much a lit
-//! step changes a note; and its layout, in its file's order, its page showing each part under its heading.
+//! The settings of the four generators of the tab Timing, Rush, Drag, Shorten and Glide, each declared once and reached
+//! through its declaration (`rush.get(&RUSH_AMOUNT)`): a row of steps lit or not, how long each step is, and how much a
+//! lit step changes a note; and the one layout of the four.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -21,7 +22,9 @@ use llamatron_strings::{errors, marks};
 use crate::constants::tabs;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, ENABLED,
+};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The first step a timing generator's step rows name.
@@ -81,8 +84,7 @@ const GLIDE_AMOUNTS: [Rational; 5] = [
     Rational::from_lowest_terms(1, 16),
 ];
 
-/// One of a Timing's four parts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TimingPart {
     Glide,
     Shorten,
@@ -90,9 +92,8 @@ pub enum TimingPart {
     Drag,
 }
 
-/// A Timing part's settings: its row of steps, one flag a step, a lit step true (left out, none lit); how long each
-/// step is, as written (left out, the pattern's step); and how many percent of its step a lit step changes a note by,
-/// None for the Glide, whose amount is a length.
+/// `steps` is a flag a step, true where the step is lit, and with none written no step is lit. With no `step` written, a
+/// step is as long as the pattern's. `percent` is None for the Glide, whose amount is a length.
 pub struct TimingPartSettings {
     pub steps: &'static Setting<CheckedDataKind>,
     pub step: &'static Setting<TimeKind>,
@@ -100,7 +101,16 @@ pub struct TimingPartSettings {
 }
 
 impl TimingPart {
-    /// The part's settings.
+    /// The word that a set's file writes the part's generator as.
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            TimingPart::Glide => generators::GLIDE,
+            TimingPart::Shorten => generators::SHORTEN,
+            TimingPart::Rush => generators::RUSH,
+            TimingPart::Drag => generators::DRAG,
+        }
+    }
+
     pub fn settings(self) -> TimingPartSettings {
         let (steps, step, percent) = match self {
             TimingPart::Glide => (&GLIDE_STEPS, &GLIDE_STEP, None),
@@ -193,7 +203,6 @@ fn glide_amounts() -> &'static [Rational] {
     &GLIDE_AMOUNTS
 }
 
-/// A part's row of steps, each lit or not; None where the Timing writes none.
 pub fn part_steps(timing: &GeneratorSettings, part: TimingPart) -> Option<Vec<bool>> {
     let steps = timing.own(part.settings().steps)?;
     Some(steps.as_list()?.iter().map(Data::is_true).collect())
@@ -226,40 +235,42 @@ pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
     Rational::new(i128::from(percent), PERCENT)
 }
 
-/// A Timing's settings in its file's order, each part's row, step and amount; its page showing each part under its
-/// heading, its step and amount above its row.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
-    let parts = [
-        (
-            MSG_RUSH_HEADING,
-            ObjectSetting::of(&RUSH_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&RUSH_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
-            ObjectSetting::of(&RUSH_AMOUNT),
-        ),
-        (
-            MSG_DRAG_HEADING,
-            ObjectSetting::of(&DRAG_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&DRAG_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
-            ObjectSetting::of(&DRAG_AMOUNT),
-        ),
-        (
-            MSG_SHORTEN_HEADING,
-            ObjectSetting::of(&SHORTEN_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&SHORTEN_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
-            ObjectSetting::of(&SHORTEN_AMOUNT),
-        ),
-        (
-            MSG_GLIDE_HEADING,
-            ObjectSetting::of(&GLIDE_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&GLIDE_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
-            ObjectSetting::of(&GLIDE_AMOUNT),
-        ),
-    ];
-    let mut entries = vec![enabled_entry()];
-    let mut columns = Vec::new();
-    for (heading, steps, step, amount) in parts {
-        columns.push((heading, vec![step.id(), amount.id(), steps.id()]));
-        entries.extend([steps, step, amount]);
-    }
-    ObjectLayout::filed(entries).tab(tabs::TIMING, columns)
+type TimingSetting = ObjectSetting<GeneratorSettings, GeneratorSettingsContext>;
+type TimingLayout = ObjectLayout<GeneratorSettings, GeneratorSettingsContext>;
+
+pub(crate) fn rush_layout() -> TimingLayout {
+    let amount = ObjectSetting::of(&RUSH_AMOUNT);
+    layout_of_part(MSG_RUSH_HEADING, &RUSH_STEPS, &RUSH_STEP, amount)
+}
+
+pub(crate) fn drag_layout() -> TimingLayout {
+    let amount = ObjectSetting::of(&DRAG_AMOUNT);
+    layout_of_part(MSG_DRAG_HEADING, &DRAG_STEPS, &DRAG_STEP, amount)
+}
+
+pub(crate) fn shorten_layout() -> TimingLayout {
+    let amount = ObjectSetting::of(&SHORTEN_AMOUNT);
+    layout_of_part(MSG_SHORTEN_HEADING, &SHORTEN_STEPS, &SHORTEN_STEP, amount)
+}
+
+pub(crate) fn glide_layout() -> TimingLayout {
+    let amount = ObjectSetting::of(&GLIDE_AMOUNT);
+    layout_of_part(MSG_GLIDE_HEADING, &GLIDE_STEPS, &GLIDE_STEP, amount)
+}
+
+/// A part's settings are in one box of the tab that the four parts share, with the switch of the part in its heading.
+fn layout_of_part(
+    heading: &str,
+    steps: &'static Setting<CheckedDataKind>,
+    step: &'static Setting<TimeKind>,
+    amount: TimingSetting,
+) -> TimingLayout {
+    let steps = ObjectSetting::of(steps).shown_by(steps_shown);
+    let step = ObjectSetting::of(step).none_labeled(marks::MSG_PATTERN_STEP_SHOWN);
+    let placed = vec![step.id(), amount.id(), steps.id()];
+    let column = PlacedColumn::new(ColumnHeading::Own(heading.to_string()), placed);
+    ObjectLayout::filed(vec![enabled_entry(), steps, step, amount]).with_tab(SettingsTab {
+        column_groups: vec![vec![column.with_switch(&ENABLED)]],
+        ..SettingsTab::new(tabs::TIMING, Vec::new())
+    })
 }

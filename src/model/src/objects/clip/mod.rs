@@ -101,7 +101,7 @@ impl ClipSlot {
         self.get(&PATTERNS).into_iter().next().unwrap_or_default()
     }
 
-    /// The built-in generators the clip plays through on its track, in the order their tabs run, each its kind and
+    /// The built-in generators the clip plays through on its track, in the order they run, each its kind and
     /// its settings: of each kind the clip's own where it is switched on, otherwise the one the track plays through.
     pub fn built_ins_played(&self, track: &Track) -> Vec<(&'static str, GeneratorSettings)> {
         let mut kinds: Vec<_> = GENERATOR_REGISTRY.iter().collect();
@@ -115,7 +115,7 @@ impl ClipSlot {
         track: &Track,
         kind: &'static str,
     ) -> Option<(&'static str, GeneratorSettings)> {
-        let own = self.built_in(kind).filter(GeneratorSettings::is_switched_on);
+        let own = self.built_in(kind).and_then(|settings| settings.played());
         let own = own.map(|settings| track.tuned_to_instrument(kind, settings));
         Some((kind, own.or_else(|| track.built_in_played(kind))?))
     }

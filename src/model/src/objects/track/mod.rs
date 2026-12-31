@@ -145,7 +145,7 @@ impl Track {
     pub(crate) fn built_in_played(&self, kind: &str) -> Option<GeneratorSettings> {
         match self.hand_playing(kind) {
             Some(_) => self.shown_built_in(kind),
-            None => self.built_in(kind).filter(GeneratorSettings::is_switched_on),
+            None => self.built_in(kind)?.played(),
         }
     }
 

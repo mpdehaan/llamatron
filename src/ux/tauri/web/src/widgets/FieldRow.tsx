@@ -11,7 +11,8 @@
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
 // lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
 // among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
-import { CURSOR } from '../classNames';
+// The heading of a box may have a switch, and the fields that a switch turns off are gray.
+import { CURSOR, GREYED } from '../classNames';
 import {
   type UiBarButton,
   type UiDragDescription,
@@ -125,7 +126,6 @@ function FieldValue({ field }: { field: UiFieldDescription }) {
   );
 }
 
-/** A heading over the fields of a box, or over a group of them. */
 export function ColumnHeading({ heading }: { heading: string }) {
   return (
     <div class={COLUMN_HEADING}>
@@ -134,8 +134,18 @@ export function ColumnHeading({ heading }: { heading: string }) {
   );
 }
 
-/** A field, and where the page's cursor is. */
 type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
+
+/** The heading of a box that a switch turns on and off, which is a place of the cursor as a field's row is. */
+export function SwitchedHeading({ field, cursor }: UiFieldShown) {
+  const classes = field.target === cursor ? `${COLUMN_HEADING} ${CURSOR}` : COLUMN_HEADING;
+  return (
+    <div class={classes} data-target={field.target}>
+      <span>{field.label}</span>
+      <Value field={field} />
+    </div>
+  );
+}
 
 /** What is over the first field of a group: its heading under a blank line; nothing over any other field. */
 function LinesAbove({ field }: { field: UiFieldDescription }) {
@@ -149,7 +159,6 @@ function LinesAbove({ field }: { field: UiFieldDescription }) {
   );
 }
 
-/** A field's row, with the marks of the drag under way where the row is moved by itself. */
 export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
   if (field.control.kind === UiFieldControlKinds.Button) {
@@ -160,7 +169,8 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
       </>
     );
   }
-  const marks = [isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
+  const ownMarks = [isCursor && CURSOR, field.is_switched_off && GREYED];
+  const marks = [...ownMarks, ...dragMarks(field.target, drag)].filter(Boolean);
   const beside = landingBeside(field.target, drag);
   return (
     <>

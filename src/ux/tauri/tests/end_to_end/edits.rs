@@ -213,6 +213,7 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
     };
     for (tab, label) in GENERATOR_ROWS {
         open_track_on(tour, TrackHalf::Track, tab);
+        tour.turn_on_switches();
         enter_field(tour, label);
         stop_at_row(tour);
     }
@@ -427,7 +428,9 @@ fn changeable_fields(window: &UiWindow) -> Vec<UiFieldDescription> {
     let fields: Vec<UiFieldDescription> =
         page.iter().flat_map(|page| page.column_fields().cloned()).collect();
     let labeled = |label: &str| fields.iter().filter(|field| field.label == label).count();
-    let is_changed = |field: &&UiFieldDescription| !field.is_locked && labeled(&field.label) == 1;
+    let is_changed = |field: &&UiFieldDescription| {
+        !field.is_locked && !field.is_switched_off && labeled(&field.label) == 1
+    };
     fields.iter().filter(is_changed).cloned().collect()
 }
 

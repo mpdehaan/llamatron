@@ -9,13 +9,13 @@
 // cursor on the button where the button is a place of the page; whether it does anything is Rust's to say. Each
 // button's element is its action's own (its key), so that a button the top bar hides leaves no other hidden once the
 // bar's buttons change.
-import { CURSOR } from '../classNames';
+import { CURSOR, GREYED } from '../classNames';
 import { AvailabilityValues, type Command, type UiBarButton, type UiTargetId } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
 function buttonClass(button: UiBarButton, cursor: Command | null): string {
   const marks = {
-    greyed: button.availability === AvailabilityValues.Disabled,
+    [GREYED]: button.availability === AvailabilityValues.Disabled,
     lit: button.availability === AvailabilityValues.Active,
     idle: button.availability === AvailabilityValues.Idle,
     loading: button.availability === AvailabilityValues.Loading,

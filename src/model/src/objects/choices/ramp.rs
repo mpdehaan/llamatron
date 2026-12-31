@@ -113,9 +113,9 @@ pub(crate) fn ramps_box<K: ValueKind>(
     let graph =
         RampGraph { ramp_in: ramp_in.ids(), ramp_out: ramp_out.ids(), spacing, measured_as };
     PlacedColumn {
-        heading: ColumnHeading::Own(heading.to_string()),
         groups: vec![ramp_in.placed(), ramp_out.placed()],
         graph: Some(graph),
+        ..PlacedColumn::new(ColumnHeading::Own(heading.to_string()), Vec::new())
     }
 }
 

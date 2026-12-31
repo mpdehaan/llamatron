@@ -6,7 +6,7 @@
 //! order.
 
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -16,7 +16,9 @@ use llamatron_strings::{marks, shown};
 
 use crate::constants::tabs;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, ENABLED,
+};
 
 pub const MSG_TAB_LABEL: &str = "Phrasing";
 pub const MSG_LINE_LABEL: &str = "Line";
@@ -95,5 +97,6 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = shown.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(shown);
-    ObjectLayout::filed(entries).tab(tabs::PHRASING, vec![(MSG_LINES_HEADING, placed)])
+    let tab = SettingsTab::new(tabs::PHRASING, vec![(MSG_LINES_HEADING, placed)]);
+    ObjectLayout::filed(entries).with_tab(tab.with_switch(&ENABLED))
 }

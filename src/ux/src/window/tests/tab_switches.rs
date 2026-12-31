@@ -11,6 +11,9 @@ use crate::testing::constants::{TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
+/// A tab of a track's Instrument page that shows a modulator.
+const MODULATOR: &str = "Mod 1";
+
 /// The tests' track's page, and its clip's.
 fn holders() -> Vec<UiDescriptionReader> {
     let mut on_track = UiDescriptionReader::new();
@@ -22,7 +25,55 @@ fn holders() -> Vec<UiDescriptionReader> {
 
 /// The tabs of the page shown that have a switch, by their titles.
 fn switched_tabs(reader: &UiDescriptionReader) -> Vec<String> {
-    reader.tab_titles().into_iter().filter(|title| reader.is_tab_on(title).is_some()).collect()
+    reader.tab_titles().into_iter().filter(|title| reader.has_tab_switch(title)).collect()
+}
+
+/// The fields that a switch turns off, each by its label and its value.
+fn shown_values(reader: &UiDescriptionReader, switch: &str) -> Vec<(String, String)> {
+    let fields = reader.switched_fields(switch);
+    fields.iter().map(|field| (field.label.clone(), field.value_text.clone())).collect()
+}
+
+/// Whether every field that a switch turns off, or none of them, is off.
+fn are_fields_off(reader: &UiDescriptionReader, switch: &str) -> Option<bool> {
+    let fields = reader.switched_fields(switch);
+    let off = fields.iter().filter(|field| field.is_switched_off).count();
+    (off == 0 || off == fields.len()).then_some(off > 0)
+}
+
+/// Each switch over some fields, in the heading of a box, at the top of a generator's tab and of a modulator: off, it
+/// turns its own fields off, which show their values and which no cursor goes to, and on, it turns them on; the tab of a
+/// generator is on where any of its switches is.
+#[test]
+fn a_switch_turns_the_fields_it_covers_on_and_off() {
+    let every_tab = |reader: UiDescriptionReader| (reader.tab_titles(), reader);
+    let mut on_instrument = UiDescriptionReader::new();
+    on_instrument.open_instrument(TEST_TRACK);
+    let modulator = (vec![MODULATOR.to_string()], on_instrument);
+    let mut seen = 0;
+    for (tabs, mut reader) in holders().into_iter().map(every_tab).chain([modulator]) {
+        for tab in tabs {
+            reader.click(&tab, UiClickCount::Single);
+            let switches = reader.switches();
+            for switch in &switches {
+                reader.turn_off(switch);
+            }
+            for switch in switches {
+                assert_ne!(reader.is_tab_on(&tab), Some(true), "{tab} with {switch} off");
+                assert_eq!(are_fields_off(&reader, &switch), Some(true), "{tab}: {switch}");
+                let (values, cursor) = (shown_values(&reader, &switch), reader.cursor());
+                reader.click_switched_fields(&switch);
+                assert_eq!(reader.cursor(), cursor, "{tab}: no click reaches what {switch} covers");
+                reader.turn_on(&switch);
+                assert_eq!(are_fields_off(&reader, &switch), Some(false), "{tab}: {switch}");
+                assert_eq!(shown_values(&reader, &switch), values, "{tab}: {switch}");
+                assert_ne!(reader.is_tab_on(&tab), Some(false), "{tab} with {switch} on");
+                reader.turn_off(&switch);
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 0, "some tabs have a switch");
 }
 
 /// A click on the switch of every tab that has one, from another tab, switches its generator the other way and shows

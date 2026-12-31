@@ -14,7 +14,7 @@ use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, TIMING};
+use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, GLIDE};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::{accompaniment, GeneratorSettings};
@@ -182,11 +182,11 @@ fn a_guitars_accented_strokes_are_marked_and_its_others_are_not() {
 /// The Timing's Glide steps mark their notes, chords too, on an instrument with Glide off, whose notes last as they did.
 #[test]
 fn the_timings_glide_steps_mark_their_notes_and_lengthen_none_where_glide_is_off() {
-    let mut timing = generator(TIMING);
+    let mut glide = generator(GLIDE);
     let lit = (0..STEPS).map(|step| step == GLIDED_STEP).collect();
-    set_part_steps(&mut timing, TimingPart::Glide, Some(lit)).expect("the Glide steps");
+    set_part_steps(&mut glide, TimingPart::Glide, Some(lit)).expect("the Glide steps");
     let (plain, glided) =
-        (unmarked_through(TIMING, generator(TIMING)), unmarked_through(TIMING, timing));
+        (unmarked_through(GLIDE, generator(GLIDE)), unmarked_through(GLIDE, glide));
     let glided_at = Rational::new(GLIDED_STEP as i128, STEPS as i128);
     for (start, number, marks) in notes_of(&glided) {
         let expected = if start == glided_at { GLIDED } else { PLAIN };

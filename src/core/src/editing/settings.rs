@@ -120,6 +120,11 @@ impl Settings {
         self.values.retain(|(name, _)| *name != setting.name());
     }
 
+    pub(crate) fn without(mut self, names: &[&str]) -> Settings {
+        self.values.retain(|(name, _)| !names.contains(name));
+        self
+    }
+
     /// The store with another's values it does not hold standing after its own, in the other's order.
     pub fn followed_by(mut self, other: Settings) -> Settings {
         let more: Vec<_> =

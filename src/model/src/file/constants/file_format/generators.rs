@@ -7,6 +7,7 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::timing::TimingPart;
 
 /// A kind of generator, a closed set: each knows the word a set's file writes it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -15,17 +16,20 @@ pub enum GeneratorKind {
     Arp,
     Chords,
     Phrasing,
-    Timing,
+    Timing(TimingPart),
 }
 
 impl GeneratorKind {
     /// Every kind, in the order of their words.
-    pub const ALL: [GeneratorKind; 5] = [
+    pub const ALL: [GeneratorKind; 8] = [
         GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
+        GeneratorKind::Timing(TimingPart::Drag),
+        GeneratorKind::Timing(TimingPart::Glide),
         GeneratorKind::Phrasing,
-        GeneratorKind::Timing,
+        GeneratorKind::Timing(TimingPart::Rush),
+        GeneratorKind::Timing(TimingPart::Shorten),
     ];
 
     /// The word a set's file writes the kind as.
@@ -35,7 +39,7 @@ impl GeneratorKind {
             GeneratorKind::Arp => generators::ARP,
             GeneratorKind::Chords => generators::CHORDS,
             GeneratorKind::Phrasing => generators::PHRASING,
-            GeneratorKind::Timing => generators::TIMING,
+            GeneratorKind::Timing(part) => part.word(),
         }
     }
 

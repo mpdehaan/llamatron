@@ -10,6 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -20,7 +21,7 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
-use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
+use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page_tab::{PageRow, PageTab, TabSwitch};
 
@@ -56,10 +57,9 @@ impl GeneratorAddress {
         Some(ResolvedRow::of(&row, &settings, &self.context(scope), &settings))
     }
 
-    /// The generator's tab as it is now: at its top its Enabled, where that shows, in place of the tab's mark, and the
-    /// settings its layout draws there that show, then its columns of the others that show, a column left out where it
-    /// shows none of its own, only settings that another column has too, so that a setting in two modes' columns shows in
-    /// the column of the mode in force; None for no kind.
+    /// The generator's tab as its layout places it, with only the settings that show as it is now. A column is left out
+    /// where it shows none of its own, only settings that another column has too, so that a setting in two modes' columns
+    /// shows in the column of the mode in force. None for no kind.
     fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
         let settings = self.settings(scope)?;
         let layout = settings.layout()?;
@@ -79,8 +79,8 @@ impl GeneratorAddress {
             own.map(|column| column.clone().retaining(is_shown)).collect()
         };
         placed.column_groups = placed.column_groups.iter().map(shown).collect();
-        let on_top = std::iter::once(ENABLED.id()).chain(placed.top);
-        placed.top = on_top.filter(is_shown).collect();
+        placed.switch = placed.switch.filter(|switch| is_shown(&switch.id()));
+        placed.top.retain(is_shown);
         Some(placed)
     }
 
@@ -106,23 +106,21 @@ impl GeneratorAddress {
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let (placed, rows) = (self.shown_tab(scope)?, self.shared());
         let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
-        let enabled = EditedSetting { rows: self.shared(), setting: ENABLED.id() };
-        let flips = (!self.context(scope).is_always_on).then_some(enabled);
-        let switch = Some(TabSwitch { flips, is_on: self.is_enabled(scope) });
-        Some(PageTab { first_rows, switch, ..PageTab::from_placed(placed, &rows) })
+        let flipped = |switch: &'static Setting<FlagKind>| EditedSetting {
+            rows: self.shared(),
+            setting: switch.id(),
+        };
+        let mark = TabSwitch { flips: placed.switch.map(flipped), is_on: self.is_on(scope) };
+        Some(PageTab { first_rows, switch: Some(mark), ..PageTab::from_placed(placed, &rows) })
     }
 
-    /// Whether the generator plays: always on where it is, else as it is written, else as its Enabled plays there.
-    pub fn is_enabled(&self, scope: ReadScope<'_>) -> bool {
-        if self.context(scope).is_always_on {
-            return true;
-        }
-        let Some(facts) = self.row_facts(scope, ENABLED.id()) else { return false };
-        let in_effect = match facts.own {
-            PlainValue::Nothing => facts.default,
-            own => Some(own),
+    /// Whether the generator plays: always on where it is, else where a switch of its is on.
+    pub fn is_on(&self, scope: ReadScope<'_>) -> bool {
+        let context = self.context(scope);
+        let is_switched_on = |settings: GeneratorSettings| {
+            settings.layout().is_some_and(|layout| layout.is_switched_on(&settings, &context))
         };
-        in_effect == Some(PlainValue::Flag(true))
+        context.is_always_on || self.settings(scope).is_some_and(is_switched_on)
     }
 
     /// Changes the generator's settings in the set being edited, or says why they refused the change, leaving them as

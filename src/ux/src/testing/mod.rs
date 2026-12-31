@@ -44,13 +44,14 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
+use llamatron_strings::labels::MSG_ENABLED_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::boot::UiBootDescription;
 use crate::description::button_bar::UiBarButton;
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
+    UiColumnDescription, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
 };
 use crate::description::drag::UiDragDescription;
 use crate::description::drawing::UiDrawing;
@@ -64,7 +65,7 @@ use crate::description::top_bar::UiTopBarDescription;
 use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::lights::{UiLightReport, UiLightState};
-use crate::testing::constants::TEST_SET;
+use crate::testing::constants::{MODULATOR_SWITCH, TEST_SET};
 use crate::testing::finding::expect_shown;
 use crate::testing::sent::UiLastSent;
 use crate::window::engine_request::UiEngineRequest;
@@ -886,10 +887,76 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Whether the switch of a tab, by the tab's title, is on; none where the tab has no switch.
+    /// The boxes of the tab shown.
+    fn boxes(&self) -> impl Iterator<Item = &UiColumnDescription> {
+        self.details().into_iter().flat_map(|page| &page.groups).flat_map(|group| &group.columns)
+    }
+
+    /// Each switch of the tab shown that turns other fields off, by its label.
+    pub fn switches(&self) -> Vec<String> {
+        let switches = self.details().into_iter().flat_map(switches_of);
+        switches.map(|switch| switch.label.clone()).collect()
+    }
+
+    /// The fields that a switch of the tab shown turns off, by the switch's label: those of the box whose heading it is
+    /// in, else every other field of the tab.
+    #[track_caller]
+    pub fn switched_fields(&self, switch: &str) -> Vec<&UiFieldDescription> {
+        let is_in_heading = |column: &&UiColumnDescription| {
+            column.switch.as_ref().is_some_and(|field| field.label == switch)
+        };
+        if let Some(column) = self.boxes().find(is_in_heading) {
+            return column.fields.iter().collect();
+        }
+        let every_field = self.boxes().flat_map(|column| &column.fields);
+        every_field.filter(|field| field.label != switch).collect()
+    }
+
+    #[track_caller]
+    pub fn click_switched_fields(&mut self, switch: &str) {
+        let targets = self.switched_fields(switch).into_iter().map(|field| field.target);
+        for target in targets.collect::<Vec<_>>() {
+            self.click_target(target, UiClickCount::Single);
+        }
+    }
+
+    /// Turns a switch of the tab shown on, with the keys.
+    #[track_caller]
+    pub fn turn_on(&mut self, switch: &str) {
+        if self.is_on(switch) == Some(false) {
+            self.flip(switch);
+        }
+    }
+
+    /// Turns a switch of the tab shown off, with the keys.
+    #[track_caller]
+    pub fn turn_off(&mut self, switch: &str) {
+        if self.is_on(switch) == Some(true) {
+            self.flip(switch);
+        }
+    }
+
+    #[track_caller]
+    fn flip(&mut self, switch: &str) {
+        self.move_to(switch);
+        self.press(Key::Space);
+    }
+
+    pub fn turn_on_switches(&mut self) {
+        for switch in self.switches() {
+            self.turn_on(&switch);
+        }
+    }
+
+    /// Whether what a tab shows is on, by the tab's title; none where it is nothing that is on or off.
     #[track_caller]
     pub fn is_tab_on(&self, title: &str) -> Option<bool> {
         self.tab_label(title).is_on
+    }
+
+    #[track_caller]
+    pub fn has_tab_switch(&self, title: &str) -> bool {
+        self.tab_label(title).has_switch
     }
 
     /// Click the switch of a tab, by the tab's title, as the page sends it: a press on the tab, then the switch's own.
@@ -1116,11 +1183,14 @@ impl UiDescriptionReader {
         expect_shown(has_moved.then_some(()), "row the arrows reach", name, || self.place_names());
     }
 
-    /// From each place Down passes from the page's top, Right a column at a time and down each column met until on a
-    /// named row; whether it got there.
+    /// Down from the page's top until on a named row, else from each place that Down passes, Right a column at a time and
+    /// down each column met; whether it got there.
     fn move_across(&mut self, name: &str) -> bool {
         let mut line = Vec::new();
         while line.len() < MOST_ROWS && line.last() != Some(&self.cursor()) {
+            if self.is_cursor_on(name) {
+                return true;
+            }
             line.push(self.cursor());
             self.press(Key::Down);
         }
@@ -1422,6 +1492,16 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
     }
 }
 
+/// Each switch of a page's tab that turns other fields off: that in the heading of each box, and the tab's Enabled or a
+/// modulator's On.
+pub fn switches_of(details: &UiDetailsDescription) -> impl Iterator<Item = &UiFieldDescription> {
+    let columns = || details.groups.iter().flat_map(|group| &group.columns);
+    let of_tab = columns().flat_map(|column| &column.fields);
+    let of_tab = of_tab
+        .filter(|field| [MSG_ENABLED_LABEL, MODULATOR_SWITCH].contains(&field.label.as_str()));
+    columns().filter_map(|column| column.switch.as_ref()).chain(of_tab)
+}
+
 /// The name of a page's tab of a title, as a person reads it.
 pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName> {
     details.tabs.labels.iter().filter(|label| label.title == title).find_map(|label| label.name)
@@ -1439,6 +1519,7 @@ pub fn headed_fields(details: &UiDetailsDescription) -> Vec<(Option<&str>, &UiFi
     let mut above = panel;
     for column in details.groups.iter().flat_map(|group| &group.columns) {
         above = column.heading.as_deref().or(above.filter(|_| panel.is_some()));
+        headed.extend(column.switch.iter().map(|switch| (above, switch)));
         for field in &column.fields {
             above = field.heading_above.as_deref().or(above);
             headed.push((above, field));

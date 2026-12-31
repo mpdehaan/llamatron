@@ -536,6 +536,7 @@ fn tab_labels(
         is_chosen: place == chosen,
         is_group_start: place == 0 || tab.is_group_start,
         is_on: tab.switch.as_ref().map(|switch| switch.is_on),
+        has_switch: tab.switch.as_ref().is_some_and(|switch| switch.flips.is_some()),
         tile: tab.tile.clone(),
         settings: None,
         name: Some(tab.name),
@@ -703,6 +704,7 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         control: control_of(row, text),
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
+        is_switched_off: row.is_switched_off,
         remark: row.remark.clone(),
         heading_above: None,
         subject: None,
@@ -815,6 +817,7 @@ pub(crate) fn column_of(
 ) -> UiColumnDescription {
     UiColumnDescription {
         heading: heading.map(str::to_string),
+        switch: None,
         measure: column_measure(&fields, frame),
         fields,
         blank_lines_above: 0,
@@ -829,12 +832,23 @@ const TABLE_HEADING_LINES: usize = 1;
 /// The lines the heading of a box takes.
 pub(super) const HEADING_LINES: u32 = 1;
 
+/// The switch in a column's heading, labeled with the heading, which it is drawn beside; None in a heading of no switch.
+pub(super) fn heading_switch(
+    column: &PageColumn,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Option<UiFieldDescription> {
+    let switch = row_fields(column.switch.as_slice(), document, numbers).pop()?;
+    Some(UiFieldDescription { label: column.heading.clone(), ..switch })
+}
+
 /// A column of a tab with its fields that show; None where none shows.
 fn described_column(
     column: &PageColumn,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Option<UiColumnDescription> {
+    let switch = heading_switch(column, document, numbers);
     let fields = row_fields(&column.rows, document, numbers);
     if fields.is_empty() {
         return None;
@@ -844,7 +858,7 @@ fn described_column(
         UiColumnFacts { rows: &column.rows, facts: &facts }.picture(graph, document)
     });
     let shown = column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed);
-    Some(UiColumnDescription { graph, ..shown })
+    Some(UiColumnDescription { switch, graph, ..shown })
 }
 
 /// A tab's groups of columns, one above another, a new group at each column that starts a row.

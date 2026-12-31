@@ -4,6 +4,8 @@
 //! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
 //! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
 
+use std::ops::RangeInclusive;
+
 use llamatron_math::Rational;
 use llamatron_strings::{fill, named, ValueText};
 
@@ -55,6 +57,8 @@ pub struct ResolvedRow {
     pub is_visible: bool,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
+    /// Whether a switch of the object turns the setting off, which then shows its value and cannot be changed.
+    pub is_switched_off: bool,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
     pub unset_text: Option<String>,
     /// What a text typed into the row's box may hold.
@@ -117,6 +121,17 @@ fn footnote_texts<O: HasSettings, C>(
     Some(choices.iter().map(text).collect())
 }
 
+fn numbers_heard<O: HasSettings, C>(
+    row: &ObjectSetting<O, C>,
+    object: &O,
+    context: &C,
+    range: Option<RangeInclusive<i64>>,
+) -> Vec<f64> {
+    row.heard_by.zip(range).map_or_else(Vec::new, |(heard, range)| {
+        range.map(|number| heard(object, context, number)).collect()
+    })
+}
+
 impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
@@ -137,9 +152,6 @@ impl ResolvedRow {
             |default| Some(default(settings_only, context)),
         );
         let range = allowed.range(object, context);
-        let heard = row.heard_by.zip(range.clone()).map_or_else(Vec::new, |(heard, range)| {
-            range.map(|number| heard(object, context, number)).collect()
-        });
         ResolvedRow {
             label: row.label,
             short_label: row.short_label,
@@ -155,6 +167,7 @@ impl ResolvedRow {
             effective: effective_or_default(value.effective(object), default.as_ref()),
             default,
             unset_value: row.unset_value.clone(),
+            heard: numbers_heard(row, object, context, range.clone()),
             range: range.map(|range| (*range.start(), *range.end())),
             inherited: row.inherited.iter().find_map(|above| above.value_for(object, context)),
             value_to_copy: row.value_to_copy(object, context),
@@ -162,13 +175,13 @@ impl ResolvedRow {
             control: row.control,
             is_visible: row.visibility.is_visible(object, context),
             locked: row.locked.and_then(|locked| locked(object, context)),
+            is_switched_off: row.is_switched_off(object, context),
             unset_text: row.unset_text.and_then(|text| text(object, context)),
             text_limit: row.text_limit(object, context),
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             joins_steps: row.joins_steps,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
-            heard,
             title: title.or_else(|| row.title.clone()),
             picker: row.picker,
             list_title: list_title.filter(|title| !title.is_empty()),
@@ -221,6 +234,11 @@ impl ResolvedRow {
             (PlainValue::Nothing, None) => &self.effective,
             (own, _) => own,
         }
+    }
+
+    /// Whether a person can change the setting: it is neither locked nor switched off.
+    pub fn can_be_changed(&self) -> bool {
+        self.locked.is_none() && !self.is_switched_off
     }
 
     /// Whether a switch is on where the object stands, as it plays.

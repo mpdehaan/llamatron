@@ -48,12 +48,11 @@ const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
 /// The tab of a track's page whose last column runs past the glass at the window's least size, that column's heading and
-/// its first label; and the names of its columns, which the pictures' window shows whole: the box over the others, by its
-/// first label, and those beside each other under it, by their headings.
+/// its first label; and the headings of its columns, which the pictures' window shows whole.
 const WIDE_TAB: &str = "Timing";
 const LAST_COLUMN: &str = "Glide";
 const PAST_THE_EDGE: &str = "Glide step";
-const SHOWN_WHOLE: [&str; 5] = ["Enabled", "Rush", "Drag", "Shorten", LAST_COLUMN];
+const SHOWN_WHOLE: [&str; 4] = ["Rush", "Drag", "Shorten", LAST_COLUMN];
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
@@ -63,7 +62,8 @@ const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Timing";
 const GAUGE: &str = "Rush amount";
-/// The label of the switch on a generator's tab.
+/// The tab of a track's page with a switch, and the label of the same switch on the tab.
+const SWITCHED_TAB: &str = "Arp";
 const ENABLED: &str = "Enabled";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
 /// octave, only stepped.
@@ -170,6 +170,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
     a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour);
+    tour.turn_on_switches();
     a_drag_along_a_gauge_moves_its_value(tour);
     a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour);
     stepping_a_gauge_through_its_range_moves_no_field(tour);
@@ -318,11 +319,11 @@ fn a_click_on_the_square_of_a_tab_switches_its_generator(
     tabs: &[(TrackHalf, UiDetailsDescription)],
 ) {
     for is_on in [true, false] {
-        let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: GAUGE_TAB.into() });
+        let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCHED_TAB.into() });
         let enabled: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: ENABLED.into() });
         tour.expect(
             enabled.is_on == is_on,
-            format!("a click on {GAUGE_TAB}'s square leaves Enabled {}", enabled.is_on),
+            format!("a click on {SWITCHED_TAB}'s square leaves Enabled {}", enabled.is_on),
         );
     }
     if let Some((_, first)) = tabs.first() {

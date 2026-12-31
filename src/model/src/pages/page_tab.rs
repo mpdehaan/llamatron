@@ -6,8 +6,9 @@
 
 use llamatron_core::editing::column::PlacedGroup;
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
+use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::ramp_graph::RampGraph;
-use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
@@ -56,12 +57,13 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading, its rows, the graph beside them, where it has one, the fewest lines it takes, its
-/// heading's counted, so that a column whose rows come and go does not change its height, and whether it starts a new
-/// row of columns under the row before.
+/// `switch` is the row of the switch in the heading, which turns every other row of the column off, and its graph with
+/// them. `fewest_lines` counts the heading, so that a column whose rows come and go does not change its height.
+/// `is_row_start` says that the column starts a new row of columns under the row before.
 #[derive(Clone, Debug)]
 pub struct PageColumn {
     pub heading: String,
+    pub switch: Option<PageRow>,
     pub rows: Vec<PageRow>,
     pub graph: Option<RampGraph>,
     pub fewest_lines: usize,
@@ -70,7 +72,18 @@ pub struct PageColumn {
 
 impl PageColumn {
     pub fn new(heading: String, rows: Vec<PageRow>) -> PageColumn {
-        PageColumn { heading, rows, graph: None, fewest_lines: 0, is_row_start: false }
+        PageColumn {
+            heading,
+            switch: None,
+            rows,
+            graph: None,
+            fewest_lines: 0,
+            is_row_start: false,
+        }
+    }
+
+    pub fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
+        self.switch.iter().chain(&self.rows)
     }
 
     /// The column's rows as a group of a longer column's, under its heading.
@@ -185,8 +198,8 @@ impl TabTile {
     }
 }
 
-/// The mark a tab shows beside its name, such as a generator's: the setting of the tab's that a click on it flips, none
-/// where the generator is always on, and whether it is on.
+/// The mark beside the name of a generator's tab: `flips` is the switch of the whole tab, which a click on the mark
+/// flips, None where the tab has no switch of its own; `is_on` is whether a switch of the tab is on.
 #[derive(Clone, Debug)]
 pub struct TabSwitch {
     pub flips: Option<EditedSetting>,
@@ -262,6 +275,14 @@ impl PageTab {
         }
     }
 
+    /// Adds the columns of another generator that shares the tab, whose mark is then on where either generator is on.
+    pub(crate) fn join(&mut self, other: PageTab) {
+        self.columns.extend(other.columns);
+        if let (Some(switch), Some(joined)) = (&mut self.switch, other.switch) {
+            switch.is_on |= joined.is_on;
+        }
+    }
+
     /// Every row of the tab, in the order the tab places them.
     pub fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
         self.above_tabs
@@ -269,7 +290,7 @@ impl PageTab {
             .chain(&self.type_row)
             .chain(self.lines.iter().flatten().map(|field| &field.row))
             .chain(&self.top)
-            .chain(self.columns.iter().flat_map(|column| &column.rows))
+            .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
             .chain(self.table.iter().flat_map(PageTable::placed_rows))
     }
 
@@ -283,6 +304,10 @@ impl PageTab {
     /// name.
     pub fn from_placed(placed: SettingsTab, rows: &SharedRows) -> PageTab {
         let of_tab = placed.name.label();
+        let switch_row = |switch: &'static Setting<FlagKind>| PageRow::Setting {
+            rows: rows.clone(),
+            setting: switch.id(),
+        };
         let mut columns = Vec::new();
         for (row, group) in placed.column_groups.into_iter().enumerate() {
             for (at, placed) in group.into_iter().enumerate() {
@@ -290,11 +315,13 @@ impl PageTab {
                     placed.groups.iter().flat_map(|group| PageRow::group(rows, group)).collect();
                 let column = PageColumn::new(placed.heading.text(&of_tab), rows);
                 let is_row_start = row > 0 && at == 0;
-                columns.push(PageColumn { is_row_start, graph: placed.graph, ..column });
+                let switch = placed.switch.map(switch_row);
+                columns.push(PageColumn { switch, is_row_start, graph: placed.graph, ..column });
             }
         }
+        let switch = placed.switch.map(switch_row);
         PageTab {
-            top: PageRow::settings(rows, &placed.top),
+            top: switch.into_iter().chain(PageRow::settings(rows, &placed.top)).collect(),
             columns,
             remarks: placed.remarks,
             ..PageTab::new(placed.name)

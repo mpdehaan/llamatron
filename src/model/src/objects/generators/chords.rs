@@ -24,6 +24,7 @@ use crate::kinds::octave::octave;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    ENABLED,
 };
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
@@ -214,6 +215,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ROOT_IN_BASS),
     ])
     .with_tab(SettingsTab {
+        switch: Some(&ENABLED),
         top: vec![MODE.id()],
         ..SettingsTab::new(
             tabs::CHORDS,

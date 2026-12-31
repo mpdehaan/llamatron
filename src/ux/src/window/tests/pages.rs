@@ -624,6 +624,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), folk_strum);
     reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single);
     assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), MSG_CONFIGURE_STEPS);
+    reader.turn_on_switches();
     reader.move_to(timing::MSG_RUSH_STEPS_LABEL);
     reader.press(Key::Enter);
     assert!(!reader.is_shown(timing::MSG_RUSH_STEPS_LABEL), "the editor opens");

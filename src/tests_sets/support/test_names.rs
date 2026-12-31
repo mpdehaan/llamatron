@@ -53,5 +53,8 @@ pub mod unsampled {
         "sound",
     ];
     pub const OF_AN_ACCOMPANIMENT: [&str; 2] = ["bar", "accents"];
-    pub const OF_TIMING: [&str; 4] = ["rush_steps", "drag_steps", "shorten_steps", "glide_steps"];
+    pub const OF_A_RUSH: [&str; 1] = ["rush_steps"];
+    pub const OF_A_DRAG: [&str; 1] = ["drag_steps"];
+    pub const OF_A_SHORTEN: [&str; 1] = ["shorten_steps"];
+    pub const OF_A_GLIDE: [&str; 1] = ["glide_steps"];
 }

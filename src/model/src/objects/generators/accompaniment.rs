@@ -46,6 +46,7 @@ use crate::objects::generators::ready_bars::{
 };
 use crate::objects::generators::{
     enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    ENABLED,
 };
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
@@ -564,6 +565,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
     ])
     .with_tab(SettingsTab {
+        switch: Some(&ENABLED),
         top: vec![MODE.id(), PRESET.id().again()],
         ..SettingsTab::new(
             tabs::ACCOMPANIMENT,

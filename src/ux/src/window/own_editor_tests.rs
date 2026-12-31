@@ -32,7 +32,7 @@ const NEW_ROW_STEPS: usize = 4;
 
 /// A reader on the editor of a clip's Timing's Rush steps, opened by ENTER on the field.
 fn on_rush_steps() -> UiDescriptionReader {
-    let mut reader = reader_on_generator(generators::TIMING);
+    let mut reader = reader_on_generator(generators::RUSH);
     reader.move_to(MSG_RUSH_STEPS_LABEL);
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
@@ -43,10 +43,10 @@ fn is_on_editor(reader: &UiDescriptionReader) -> bool {
     matches!(reader.window().page_address(), PageAddress::OwnEditor(_))
 }
 
-/// The Rush steps the Timing has, none where it has none.
+/// The Rush steps the clip has, none where it has none.
 fn rush_steps(reader: &UiDescriptionReader) -> Option<Vec<bool>> {
-    let timing = test_clip_generator(&reader.window().session.document, generators::TIMING);
-    let settings = timing.settings(reader.window().session.document.scope())?;
+    let rush = test_clip_generator(&reader.window().session.document, generators::RUSH);
+    let settings = rush.settings(reader.window().session.document.scope())?;
     part_steps(&settings, TimingPart::Rush)
 }
 

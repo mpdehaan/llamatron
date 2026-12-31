@@ -17,6 +17,7 @@ use llamatron_model::objects::generators::accompaniment::{
 };
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ENABLED;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
@@ -360,6 +361,7 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
     }
     let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
     let set = [
+        ENABLED.name(),
         BAR.name(),
         ACCENTS.name(),
         CELL.name(),

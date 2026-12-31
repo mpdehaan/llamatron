@@ -34,7 +34,15 @@ import { PANEL_HEAD } from '../widgets/PartPanel';
 import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
 import { characterSize } from '../widgets/room';
-import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_ROW, boxOfShown } from '../widgets/scrolling';
+import {
+  COLUMN_HEADING,
+  FIELD,
+  SCROLL_AREA,
+  SCROLL_BLOCK,
+  SCROLL_MARK,
+  TAB_ROW,
+  boxOfShown,
+} from '../widgets/scrolling';
 import { CUT, TAB, chosenTab, titleOf, brokenRules, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
 import { shownGlass } from '../shell/shownGlass';
 
@@ -53,9 +61,12 @@ export const EDGE_GRAIN = 0.5;
 /** The buttons under a pattern's notes that open a box. */
 const BOX_BUTTON = `.${BOX_BUTTONS} > [data-target]`;
 
-/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell, a name, the button of
- * a box under the notes or the heading of a box that takes a press. */
-const WORDS = `.tab-title, .label, .cell, .name, ${BOX_BUTTON}, [data-press-target]`;
+/** The heading of a box with a switch. */
+const SWITCHED_HEADING = `.${COLUMN_HEADING}[data-target]`;
+
+/** The words a thing on the page is pointed at by: a tab's title, a field's label, the heading of a box with a switch, a
+ * table's cell, a name, the button of a box under the notes or the heading of a box that takes a press. */
+const WORDS = `.tab-title, .label, ${SWITCHED_HEADING} > :first-child, .cell, .name, ${BOX_BUTTON}, [data-press-target]`;
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';
@@ -278,8 +289,8 @@ export function contextBar(): object[] {
 /** A field on the glass by its label: the value it shows, whether its switch is on, and whether the status shows a
  * refusal. */
 export function field(label: string): object {
-  const rows = [...(shownGlass()?.querySelectorAll('.field') ?? [])];
-  const row = rows.find((each) => each.querySelector('.label')?.textContent === label);
+  const rows = [...(shownGlass()?.querySelectorAll(`.${FIELD}, ${SWITCHED_HEADING}`) ?? [])];
+  const row = rows.find((each) => words(each) === label);
   return {
     value: row?.querySelector('.value')?.textContent ?? null,
     is_on: Boolean(row?.querySelector(`.${TOGGLE}.on`)),

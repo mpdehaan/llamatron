@@ -46,10 +46,12 @@ pub struct DialogField {
 }
 
 impl DialogField {
-    /// Whether the field is changed by choosing from a list, as every field with choices is but a switch and a locked one.
+    /// Whether the field is changed by choosing from a list, as every field with choices that can be changed is but a
+    /// switch.
     fn has_list(&self) -> bool {
-        let is_free = self.row.locked.is_none();
-        is_free && self.row.control != ControlKind::Toggle && self.row.choices.is_some()
+        self.row.can_be_changed()
+            && self.row.control != ControlKind::Toggle
+            && self.row.choices.is_some()
     }
 }
 
@@ -177,9 +179,9 @@ impl SettingsDialog {
     }
 
     /// ENTER on the field under the cursor: a switch flipped; the list of a field of choices asked for; a text's or a
-    /// number's box opened with its value in it; nothing on a locked field.
+    /// number's box opened with its value in it; nothing on a field that cannot be changed.
     fn open_field(&mut self, scope: ReadScope<'_>) -> Option<DialogPress> {
-        let field = self.field(scope).filter(|field| field.row.locked.is_none())?;
+        let field = self.field(scope).filter(|field| field.row.can_be_changed())?;
         if field.has_list() {
             return Some(DialogPress::OpenChoices);
         }

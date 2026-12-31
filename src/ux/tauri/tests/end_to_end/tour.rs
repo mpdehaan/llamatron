@@ -16,7 +16,9 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::global::glass_color::{GlassColor, GLASS_COLOR};
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_ux::testing::test_window;
+use llamatron_ux::description::details::UiFieldControl;
+use llamatron_ux::testing::live_pages::details;
+use llamatron_ux::testing::{switches_of, test_window};
 use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
 use llamatron_ux::window::testing::every_drag;
 use llamatron_ux::window::UiWindow;
@@ -182,6 +184,20 @@ impl UiTour {
     /// The thing on the glass, or else in the sidebar, with these words clicked; a problem where none is.
     pub(crate) fn click(&mut self, text: &str) {
         self.click_by(&UiDoorStep::Click { text: text.to_string() });
+    }
+
+    /// Each switch of the tab shown that turns other fields off clicked where it is off, so that all of them are on.
+    pub(crate) fn turn_on_switches(&mut self) {
+        let off = self.door_window(|window| {
+            let page = details(window);
+            let switches = page.iter().flat_map(switches_of);
+            let off =
+                switches.filter(|field| field.control == UiFieldControl::Toggle { is_on: false });
+            off.map(|switch| switch.label.clone()).collect::<Vec<_>>()
+        });
+        for label in off {
+            let _: Value = self.ask(&UiDoorStep::ClickToggle { label });
+        }
     }
 
     /// The type of a part clicked on the part's tile, by the title of its tab, which opens the list of its types; a

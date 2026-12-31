@@ -10,6 +10,9 @@ Matrix uses it. A
 slot that reads one makes it an LFO. Set a modulator to (none) and the slots
 that read it are emptied.
 
+A modulator plays while its switch On is on. While it is off, its other
+settings are gray and cannot be changed.
+
 ![Mod 1 of an instrument](../screenshots/instrument_modulators.png)
 
 ## LFO
