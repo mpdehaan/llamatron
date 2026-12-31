@@ -44,9 +44,7 @@ pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::PATTERN
 /// What is between two words of a text shown on one line.
 const WORD_GAP: &str = " ";
 
-/// The room the glass has for a pattern's drawing in a window 1308 by 800, in cells, as the page measures it on a
-/// pattern's Roll in the glass's first type size, until the page has measured its own: the window's least size is
-/// wider, so this room fits every window.
+/// The room for a pattern's drawing, in cells, until the page has measured its own.
 const BODY: PatternRoom = PatternRoom { width: 97, note_rows: 14, text_lines: 21 };
 
 /// The room the glass has for a pattern's drawing, in cells: as the page measured it, else in the window's least size.

@@ -378,9 +378,9 @@
   /* The context bar: the room over its buttons and under them; the gap between two of its buttons, a button's height and
      its most width, the room at its ends, its icon, and its two lines' type; the llama; and the squares of Help and of
      the legend, the two of them, which share a line, as high as a button, and the size of their signs. */
-  --context-bar-room: 6px;
+  --context-bar-room: 8px;
   --context-gap: 8px;
-  --context-place-height: 44px;
+  --context-place-height: 58px;
   --context-place-width: 226px;
   --context-room: 9px;
   --context-icon-size: 25px;
@@ -388,7 +388,8 @@
   --context-name-size: 14px;
   --context-line: 17px;
   --llama-size: 36px;
-  --context-square-size: calc((var(--context-place-height) + var(--heavy-line)) / 2);
+  --context-square-width: 23px;
+  --context-square-height: calc((var(--context-place-height) + var(--heavy-line)) / 2);
   --context-square-sign: 14px;
   /* The open sidebar: the room over its heading and between its list and the line before the page, its width, its list
      250 pixels of it, the heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */

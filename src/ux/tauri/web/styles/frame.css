@@ -295,8 +295,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--context-square-size);
-  height: var(--context-square-size);
+  width: var(--context-square-width);
+  height: var(--context-square-height);
   box-sizing: border-box;
   border: var(--part-line);
   background: var(--glass-backlight);
