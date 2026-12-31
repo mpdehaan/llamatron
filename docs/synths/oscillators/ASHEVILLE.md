@@ -35,7 +35,7 @@ Each oscillator has these settings:
 | Model | Classic, Continuous | Seven waves to choose from, or one Shape to sweep |
 | Character | Warm, Cold Start, Worn | Warm is settled. Cold Start drifts more for half a minute. Worn beats more, and goes flat on high notes. |
 | Noise | 0% to 100% | Adds white noise |
-| Ring | 0% to 100% | Adds Osc 1 multiplied by Osc 2, for bells and clangs |
+| Ring | 0% to 100% | Adds Osc 1 multiplied by Osc 2, for bells and clangs. Both must be on. To hear Ring alone, set their Mix to 0%. |
 | Snap | on or off | Pulls Tune toward unisons, fifths and octaves |
 | Drift | 0% to 100% | How much the oscillators wander from their tuning |
 | Feedback | 0% to 100% | Feeds the mixer back into itself, for growl |

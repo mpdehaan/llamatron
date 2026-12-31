@@ -8,7 +8,7 @@
 //! through saw and square to a narrow pulse. Drift wanders each oscillator's tuning slowly, its
 //! own way, and Character sets how settled the instrument is: Warm, Cold Start (wandering further for its first half
 //! minute, as if just switched on) or Worn (beating more and slipping flat high up). Ring is a mixer channel of its own,
-//! Osc 1 times Osc 2, the clangorous sum and difference tones of a ring modulator; Snap pulls each oscillator's Tune
+//! Osc 1 times Osc 2, heard only while both are on; Snap pulls each oscillator's Tune
 //! toward unison, fifths and octaves, after the detuning curve of Plaits' virtual-analog engine (Emilie Gillet, MIT).
 //! Each oscillator also has a Sine among its waves, and a Sub, a square one or two octaves under it,
 //! mixed in at a Sub level of its own.
@@ -125,7 +125,7 @@ pub struct Asheville {
     pub(crate) feedback: f64,
     /// The white noise's level in the mix, 0 for none.
     pub(crate) noise: f64,
-    /// The ring modulator's level in the mix, Osc 1 times Osc 2, 0 for none.
+    /// The level of Osc 1 times Osc 2 in the mix.
     pub(crate) ring: f64,
     /// Whether each oscillator's Tune is pulled toward unison, fifths and octaves.
     pub(crate) snap: bool,
@@ -196,6 +196,16 @@ fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
     }
 }
 
+/// Ring multiplies Osc 1 by Osc 2, so it is silent unless both are on.
+fn ring_level(settings: &AshevilleOscillators) -> f64 {
+    let [first, second, _] = &OSCILLATORS;
+    if settings.get(&first.on) && settings.get(&second.on) {
+        share(settings.get(&RING))
+    } else {
+        0.0
+    }
+}
+
 pub(crate) fn compiled(settings: &AshevilleOscillators) -> Asheville {
     let oscillators = std::array::from_fn(|place| oscillator(settings, place));
     let mut asheville = Asheville {
@@ -205,7 +215,7 @@ pub(crate) fn compiled(settings: &AshevilleOscillators) -> Asheville {
         drift: share(settings.get(&DRIFT)),
         feedback: share(settings.get(&FEEDBACK)),
         noise: share(settings.get(&NOISE_LEVEL)),
-        ring: share(settings.get(&RING)),
+        ring: ring_level(settings),
         snap: settings.get(&TUNE_SNAP),
         spread: [0.0; OSCILLATOR_COUNT],
         wander_phases: [[0.0; WANDERINGS]; OSCILLATOR_COUNT],
@@ -375,7 +385,7 @@ impl Asheville {
         if self.noise > 0.0 {
             mix += white(&mut state.noise_state) * self.noise * NOISE_GAIN;
         }
-        // The ring modulator hears Osc 1 and Osc 2 whether or not they sound in the mix themselves.
+        // Ring reads the oscillators before their Mix, so it can be heard alone with both at 0%.
         mix += state.sides[0] * state.sides[1] * self.ring * MIX_GAIN;
         // The mixer overloads softly as it is turned up; Feedback loops the last output back into it.
         let fed = mix + self.feedback * MOST_FEEDBACK * state.last_out;
@@ -453,16 +463,20 @@ mod tests {
         assert!(most > heard, "{most}");
     }
 
-    /// Ring alone, Osc 1 times Osc 2 with both out of the mix, still sounds; Snap pulls a Tune near a fifth onto it and
-    /// leaves one far from every interval alone.
     #[test]
-    fn ring_sounds_alone_and_snap_pulls_toward_fifths() {
-        let mut ringing = all_off(LOW_RANGE);
-        ringing.push((spec::RING, Data::whole(FULL_PERCENT)));
-        let mut state = OscillatorState::default();
-        let most = loudest(&panel(&ringing), &mut state);
+    fn ring_sounds_while_osc_1_and_osc_2_are_on_and_snap_pulls_toward_fifths() {
         let heard = 0.05;
-        assert!(most > heard, "{most}");
+        for (first, second, sounds) in
+            [(true, true, true), (false, true, false), (true, false, false)]
+        {
+            let mut settings: Vec<(&str, Data)> =
+                MIXES.iter().map(|mix| (*mix, Data::whole(0))).collect();
+            settings.push((spec::OSC1_ON, first.into()));
+            settings.push((spec::OSC2_ON, second.into()));
+            settings.push((spec::RING, Data::whole(FULL_PERCENT)));
+            let most = loudest(&panel(&settings), &mut OscillatorState::default());
+            assert_eq!(most > heard, sounds, "Osc 1 {first}, Osc 2 {second}: {most}");
+        }
         let (near_fifth, fifth, far) = (690.0, 700.0, 350.0);
         let pulled_within = 3.0;
         assert!((snapped(near_fifth) - fifth).abs() < pulled_within);
