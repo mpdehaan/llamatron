@@ -1,7 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The words that the record of the check's runs is written with.
+//! The folders of what the check records of its runs, and the words that the record of its runs is written with.
+
+/// In the main checkout, which every lane's checks share: the passes, the times of the tests, and the runs of each lane.
+pub(crate) const PASSES: &str = "scratch/check_passes";
+pub(crate) const TEST_TIMES: &str = "scratch/test_times";
+pub(crate) const CHECK_RUNS: &str = "scratch/check_runs";
+/// How the path of each run's own folder starts in the worktree where it runs.
+pub(crate) const RUN_FOLDERS: &str = "scratch/run/check_steps.";
 
 /// The first word of a line: a run of the check that started, one that ended, a test that ran, and before the stamp of
 /// the files that check-changes passed on.

@@ -136,10 +136,15 @@ src/target/release/llamatron-helper check-shell-command   # before every shell c
                                                  #     reads: a check- of the code, count-code-lines, explain, show-lane, show-times;
                                                  #   - a script is bash, sh or zsh on a .sh, or python3 on a .py, saved in the scratch/scripts/ of the main
                                                  #     checkout or of a worktree, never by its path alone, inline or from standard input;
-                                                 #   - nothing is joined after a build, the check or a push but with &&, and the check goes into no pipe;
-                                                 #   - a commit is make -f Makefile.dev commit FILES='FILE ...', or git commit -F - -- for rule files
-                                                 #     alone, each path typed out, the message in a heredoc and nothing joined to it; git add, rm, reset,
-                                                 #     stash, restore, push and checkout of a file are refused (git add passes in a stopped rebase);
+                                                 #   - nothing is joined after a build, check, check-changes or a push but with &&, and neither check goes
+                                                 #     into a pipe;
+                                                 #   - a commit is make -f Makefile.dev commit FILES='FILE ...', or git commit -F - -- for CLAUDE.md and
+                                                 #     the rule files of .claude/ alone, each path typed out, the message in a heredoc and nothing joined
+                                                 #     to it; git add, rm, reset, stash, restore, push and checkout of a file are refused (git add passes
+                                                 #     in a stopped rebase), and so are merge, pull, cherry-pick, revert, am, commit-tree and update-ref,
+                                                 #     which make or move commits that no check passed;
+                                                 #   - only the check changes what it records of its runs: scratch/check_passes, scratch/test_times,
+                                                 #     scratch/check_runs and scratch/run/check_steps.*; any command may read them;
                                                  #   - echo, printf and a heredoc write into no file, and nothing typed writes into or edits in place a
                                                  #     file of the repository; mkdir, cp, mv, rm and touch work in the repository, the designs folder and
                                                  #     the folders of /private/tmp that start with claude; a new thing directly in scratch/ must be in

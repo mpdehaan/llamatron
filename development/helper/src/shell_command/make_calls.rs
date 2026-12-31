@@ -14,7 +14,7 @@ use super::shell_text::Operator;
 use super::{file_name, resolved};
 use crate::constants::allowed_programs::OPTION_START;
 use crate::constants::make_calls::{
-    ALONE_TARGETS, CHECK_TARGET, FILE_OPTION, LANE_WORK, MAKE, MAKEFILE, MAKEFILES, PLAIN_OPTIONS,
+    ALONE_TARGETS, CHECK_TARGETS, FILE_OPTION, LANE_WORK, MAKE, MAKEFILE, MAKEFILES, PLAIN_OPTIONS,
     PRINT_OPTIONS, PUSH_TARGET, SHELL_MARKS, TARGET_VARIABLES,
 };
 use crate::constants::shell_command::FOLDER_OPTION;
@@ -151,7 +151,9 @@ fn is_failure_hidden(command: &ShellCommand, at: usize, started: &StartedCommand
     let Some(call) = MakeCall::from_command(command) else {
         return false;
     };
-    if call.only_prints || !ALONE_TARGETS.iter().any(|target| call.has_target(target)) {
+    let has_any = |targets: &[&str]| targets.iter().any(|target| call.has_target(target));
+    let is_check = has_any(&CHECK_TARGETS);
+    if call.only_prints || !(is_check || has_any(&ALONE_TARGETS)) {
         return false;
     }
     let is_after =
@@ -163,5 +165,5 @@ fn is_failure_hidden(command: &ShellCommand, at: usize, started: &StartedCommand
         .is_some_and(|placed| placed.operator == Operator::Pipe);
     let is_hiding =
         |placed: &PlacedOperator| matches!(placed.operator, Operator::Next | Operator::IfFailed);
-    (is_piped && call.has_target(CHECK_TARGET)) || after.any(is_hiding)
+    (is_piped && is_check) || after.any(is_hiding)
 }

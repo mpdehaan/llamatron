@@ -12,7 +12,7 @@ use std::{fmt, fs};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::constants::check_runs::{CHANGES_PASSED, ENDED, STARTED, TEST};
+use crate::constants::check_runs::{CHANGES_PASSED, CHECK_RUNS, ENDED, STARTED, TEST};
 use crate::constants::records::DIGEST_LENGTH;
 use crate::constants::test_plan::{CHECK, CHECK_CHANGES};
 use crate::test_results::{TestOutcome, TestResult};
@@ -22,9 +22,6 @@ use crate::text::{
     MSG_TEST_RUN_COUNTS, MSG_TIMES_OFTEN, MSG_UNRELIABLE_TESTS,
 };
 use crate::work_lanes::WorkLanes;
-
-/// The folder of the record in the main checkout.
-const CHECK_RUNS: &str = "scratch/check_runs";
 
 pub(crate) struct CheckRuns {
     file: PathBuf,

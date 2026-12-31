@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 use std::{env, fs};
 
+use crate::constants::check_runs::PASSES;
 use crate::constants::records::{DESCRIPTION_END, TOURS_PROGRAM, WINDOW_PACKAGE};
 use crate::constants::test_plan::{TEST_DIGESTS, TEST_LIST};
 use crate::records::{descriptions_folder, file_names, pictures_folder};
@@ -17,9 +18,7 @@ use crate::test_results::{TestOutcome, TestResult};
 use crate::test_times::{append_text, problem_at, time_now};
 use crate::work_lanes::WorkLanes;
 
-/// The folder of the record in the main checkout, which every lane's checks share, and how long a file of this record or
-/// of that of the times stays.
-const PASSES: &str = "scratch/check_passes";
+/// How long a file of the passes or of the times stays.
 const STAYS_FOR: Duration = Duration::from_hours(14 * 24);
 /// The variable that gives a step or a test the folder of the run that started it, and the one in which cargo-nextest
 /// gives a test the name of its program.

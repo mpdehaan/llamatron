@@ -18,6 +18,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{named, template};
 use llamatron_synthesis::dsp::threads::cores_to_use;
 
+use crate::constants::check_runs::TEST_TIMES;
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::program_output::output_of;
 use crate::record_names::{PICTURES_VARIABLE, RECORD_VARIABLE};
@@ -31,8 +32,7 @@ use crate::text::{
 };
 use crate::work_lanes::WorkLanes;
 
-/// The folder of the record in the main checkout, and the end of each file's name.
-const TEST_TIMES: &str = "scratch/test_times";
+/// The end of the name of each file of the record.
 const RECORD_END: &str = ".tsv";
 /// The variables the check sets: the day and time it started, and how many tests it runs side by side.
 pub(crate) const STARTED: &str = "LLAMATRON_CHECK_STARTED";

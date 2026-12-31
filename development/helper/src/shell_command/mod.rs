@@ -11,7 +11,6 @@ mod command_reader;
 mod commit_form;
 mod folder_change;
 pub(crate) mod git_calls;
-mod lane_record;
 pub(crate) mod make_calls;
 mod program_options;
 pub(crate) mod program_starts;
@@ -22,6 +21,7 @@ pub(crate) mod shell_text;
 #[cfg(test)]
 mod tests;
 mod throwaway_worktree;
+mod tool_records;
 mod written_files;
 
 use std::env::current_exe;
@@ -39,8 +39,8 @@ use self::allowed_programs::unlisted_program;
 use self::command_reader::StartedCommands;
 use self::commit_form::misformed_commit;
 use self::folder_change::left_open_lane;
-use self::lane_record::used_lane_record;
 use self::make_calls::{closed_lane, followed};
+use self::tool_records::{changed_check_record, used_lane_record, written_record};
 use self::written_files::{
     edited_in_place, printed_into, unlisted_path, unlisted_target, written_into,
 };
@@ -76,7 +76,9 @@ fn refused_call(asked: &str) -> Option<String> {
         .unwrap_or_default();
     let lanes = WorkLanes::of_this_build();
     match given(WRITTEN_FILE) {
-        Some(file) => unlisted_path(file, &folder, &lanes),
+        Some(file) => {
+            written_record(file, &folder, &lanes).or_else(|| unlisted_path(file, &folder, &lanes))
+        }
         None => refused_command(given(COMMAND)?, &folder, &lanes),
     }
 }
@@ -84,13 +86,14 @@ fn refused_call(asked: &str) -> Option<String> {
 /// Why a rule refuses a command, or none where it lets it pass.
 type CommandRule = fn(&StartedCommands, &WorkLanes) -> Option<String>;
 
-const RULES: [CommandRule; 10] = [
+const RULES: [CommandRule; 11] = [
     misformed_commit,
     unlisted_program,
     followed,
     closed_lane,
     left_open_lane,
     used_lane_record,
+    changed_check_record,
     printed_into,
     written_into,
     edited_in_place,

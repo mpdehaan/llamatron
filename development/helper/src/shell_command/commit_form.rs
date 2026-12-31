@@ -11,7 +11,7 @@ use super::git_calls::GitCall;
 use super::make_calls::MakeCall;
 use super::shell_text::Operator;
 use crate::constants::git_calls::{
-    COMMIT, NOT_RULE_FILES, RULE_COMMIT_OPTIONS, RULE_FILES, RULE_FOLDER,
+    COMMIT, NOT_RULE_FILES, RULE_COMMIT_OPTIONS, RULE_FILE, RULE_FOLDER,
 };
 use crate::constants::make_calls::{COMMIT_TARGET, FILES_VARIABLE, FILE_PATTERNS};
 use crate::text::MSG_COMMIT_FORM;
@@ -67,11 +67,12 @@ fn is_alone(command: &ShellCommand, started: &StartedCommands) -> bool {
     started.commands.len() == 1 && !is_joined && has_message && is_written_out
 }
 
-/// Whether a path from the top folder names a rule file, never climbing out of the folder that it names.
+/// Whether a path from the top folder names a rule file that is committed without the check, never climbing out of the
+/// folder that it names.
 fn is_rule_file(path: &str) -> bool {
     let climbs = Path::new(path)
         .components()
         .any(|part| part == Component::ParentDir);
     let is_in_folder = path.starts_with(RULE_FOLDER) && !NOT_RULE_FILES.contains(&path);
-    !climbs && (is_in_folder || RULE_FILES.contains(&path))
+    !climbs && (is_in_folder || path == RULE_FILE)
 }

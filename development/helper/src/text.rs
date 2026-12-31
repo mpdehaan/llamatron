@@ -133,7 +133,8 @@ pub(crate) const MSG_MAKE_FORM: &str =
     "make runs only the targets of Makefile and Makefile.dev, from the top folder \
 of a copy of the repository: make -f Makefile.dev TARGET, with -C FOLDER for another copy";
 pub(crate) const MSG_MAKE_VARIABLE: &str = "{name}= is no variable that a target takes, or its value has a mark that \
-the target's shell would read as a command: make -f Makefile.dev lists the targets and their variables";
+the target's shell would read as a command: make -f Makefile.dev lists the targets and their variables, and \
+make -f Makefile.dev check-changes finds out by itself which tests to run";
 pub(crate) const MSG_HELPER_CHANGES: &str =
     "llamatron-helper {name} does more than read, so make runs it: \
 make -f Makefile.dev lists the targets";
@@ -174,9 +175,12 @@ pub(crate) const MSG_CARGO_TREE: &str =
 show-library-users LIBRARY=NAME, which crates use a library";
 pub(crate) const MSG_GIT_ADD: &str =
     "git add stages files outside a rebase stopped mid-way: make -f Makefile.dev commit stages the files in FILES=";
+pub(crate) const MSG_GIT_UNCHECKED: &str =
+    "this command of git makes or moves commits that no check has passed: make -f Makefile.dev commit commits, and \
+make -f Makefile.dev land merges, on the user's yes";
 pub(crate) const MSG_COMMIT_FORM: &str = "a commit is make -f Makefile.dev commit FILES='FILE ...', or git commit -F \
-- -- FILE ... for rule files alone, the path of each file typed out with no $(...), variable or *, its message in a \
-heredoc and nothing joined to it";
+- -- FILE ... for CLAUDE.md and the rule files in .claude/ alone, the path of each file typed out with no $(...), \
+variable or *, its message in a heredoc and nothing joined to it";
 pub(crate) const MSG_GIT_STASH: &str =
     "git stash puts work where every worktree sees it: commit it on the lane's \
 branch with make -f Makefile.dev commit";
@@ -271,7 +275,10 @@ ARGUMENTS=lane makes the lane's branch or moves it forward to main, and make -f 
 pub(crate) const MSG_LANE_RECORD: &str =
     "scratch/open_lane is the tool's own record: make -f Makefile.dev show-lane says \
 which lane is open, and make -f Makefile.dev open-lane ARGUMENTS=lane opens one";
-pub(crate) const MSG_NOT_LISTED: &str = "{path} would be new in scratch/ and is not in \
+pub(crate) const MSG_CHECK_RECORD: &str = "scratch/check_passes, scratch/test_times, scratch/check_runs and the \
+folders scratch/run/check_steps.* are the check's own record of its runs, which only the check changes: \
+make -f Makefile.dev check-changes tests what changed";
+pub(crate) const MSG_NOT_LISTED: &str ="{path} would be new in scratch/ and is not in \
 development/made_paths.tsv: what is temporary goes in scratch/run/, and what is to last in one of the lasting folders \
 that the file names";
 

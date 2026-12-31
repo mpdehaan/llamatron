@@ -189,9 +189,16 @@ and a call of git that makes, moves or deletes a worktree or a branch, which
 `open-lane` does, but for a throwaway worktree in the lane's
 `scratch/throwaway/`.
 
-That file is the one list of what the tools make in a copy of the repository and
-what Claude writes there, with what each thing is. `make clean` deletes what it
-lists as made by a build or a tool. A merge deletes the worktree's temporary
+Nothing that Claude types may change what the check records about its own runs:
+`scratch/check_passes/`, `scratch/test_times/`, `scratch/check_runs/` and the
+folders `scratch/run/check_steps.*`. Reading them is fine. The commands of git
+that make or move a commit without the check, such as `git merge` and
+`git cherry-pick`, are refused too. A change to `development/test_plan.yml` is
+committed like code, after `check-changes`.
+
+`development/made_paths.tsv` is the one list of what the tools make in a copy of
+the repository and what Claude writes there, with what each thing is.
+`make clean` deletes what it lists as made by a build or a tool. A merge deletes the worktree's temporary
 files, `scratch/run/` and `scratch/tests/`, once `main` has moved. It does not
 start where what was made in the main checkout and the worktree takes more than
 70 GB, and names the ten largest folders of builds, each of which can be deleted

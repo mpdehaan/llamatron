@@ -13,11 +13,12 @@ use super::*;
 use crate::constants::git_calls::{GIT_PATH, REBASE_FOLDERS};
 use crate::constants::shell_command::SHELL;
 use crate::text::{
-    MSG_CARGO, MSG_CARGO_FORMAT, MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLDER_OUTSIDE_LANE,
-    MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_BRANCH, MSG_GIT_PUSH, MSG_GIT_RESET, MSG_GIT_RM,
-    MSG_GIT_STASH, MSG_GIT_UNDO, MSG_GIT_WORKTREE, MSG_LANE_NOT_OPEN, MSG_LANE_RECORD,
-    MSG_NOT_ALLOWED, MSG_NOT_LISTED, MSG_OTHER_LANGUAGE, MSG_PGREP, MSG_PRINTED_INTO,
-    MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ, MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
+    MSG_CARGO, MSG_CARGO_FORMAT, MSG_CHECK_RECORD, MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE,
+    MSG_FOLDER_OUTSIDE_LANE, MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_BRANCH, MSG_GIT_PUSH,
+    MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNCHECKED, MSG_GIT_UNDO, MSG_GIT_WORKTREE,
+    MSG_LANE_NOT_OPEN, MSG_LANE_RECORD, MSG_MAKE_VARIABLE, MSG_NOT_ALLOWED, MSG_NOT_LISTED,
+    MSG_OTHER_LANGUAGE, MSG_PGREP, MSG_PRINTED_INTO, MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ,
+    MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
 };
 use crate::work_lanes::testing::{record_open, test_lanes, LANES};
 
@@ -26,6 +27,7 @@ mod test_names {
     pub(super) const PGREP: &str = "pgrep";
     pub(super) const PYTHON: &str = "python3";
     pub(super) const TEE: &str = "tee";
+    pub(super) const TESTS: &str = "TESTS";
 }
 
 /// Where a command is typed: the repository's top folder, the worktree of the open lane or of one that is not open, or
@@ -45,7 +47,7 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 84] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 97] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -148,10 +150,17 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 84] = [
         Some((MSG_COMMIT_FORM, None)),
     ),
     (
-        "git commit -F - -- CLAUDE.md development/test_plan.yml <<'M'\nText.\nM",
+        "git commit -F - -- CLAUDE.md .claude/core/WORDS.md <<'M'\nText.\nM",
         TopFolder,
         None,
     ),
+    (
+        "git commit -F - -- development/test_plan.yml <<'M'\nText.\nM",
+        TopFolder,
+        Some((MSG_COMMIT_FORM, None)),
+    ),
+    ("git merge lane", TopFolder, Some((MSG_GIT_UNCHECKED, None))),
+    ("git merge-base main lane", TopFolder, None),
     (
         "make -f Makefile.dev commit FILES=src/lib.rs < scratch/run/message.txt",
         TopFolder,
@@ -191,6 +200,33 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 84] = [
     ),
     ("grep -rn open_lane development", TopFolder, None),
     (
+        "cp scratch/run/pass scratch/check_passes/",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    (
+        "ls > scratch/run/check_steps.1_2/test_results",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    (
+        "cd scratch && rm -r Check_Pass*",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    (
+        "cp -r scratch/run/copy/check_runs scratch",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    (
+        "mv scratch/run/copy/scratch .",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    ("cat scratch/check_passes/*", TopFolder, None),
+    ("cp scratch/check_runs/lane scratch/run/", TopFolder, None),
+    (
         "cd scratch && mkdir -p found/pictures",
         TopFolder,
         Some((MSG_NOT_LISTED, Some((fill::PATH, "found/pictures")))),
@@ -211,6 +247,20 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 84] = [
             Some((fill::NAME, "make -f Makefile.dev check")),
         )),
     ),
+    (
+        "make -f Makefile.dev check-changes | tail -5",
+        TopFolder,
+        Some((
+            MSG_FOLLOWED,
+            Some((fill::NAME, "make -f Makefile.dev check-changes")),
+        )),
+    ),
+    (
+        "make -f Makefile.dev check TESTS=gauge",
+        TopFolder,
+        Some((MSG_MAKE_VARIABLE, Some((fill::NAME, test_names::TESTS)))),
+    ),
+    ("make -f Makefile.dev check RECORD=edits", TopFolder, None),
     ("cargo build", TopFolder, Some((MSG_CARGO, None))),
     ("cargo fmt --all", TopFolder, Some((MSG_CARGO_FORMAT, None))),
     (

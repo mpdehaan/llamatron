@@ -13,6 +13,7 @@ use super::plan::{placeholder, Plan, PlanStep};
 use super::read_digests::ReadDigests;
 use super::NEXTEST_CONFIG;
 use crate::check_runs::CheckRuns;
+use crate::constants::check_runs::RUN_FOLDERS;
 use crate::constants::made_paths::RUN_FILES;
 use crate::constants::subcommands::TIME_TEST;
 use crate::constants::test_plan::{
@@ -27,8 +28,7 @@ use crate::test_results::TestResult;
 use crate::test_times::{problem_at, time_now, CORES, STARTED};
 use crate::text::{MSG_NO_TEST_NEEDED, MSG_PASSED_BEFORE};
 
-/// The start of the name of each run's folder, and what is between the parts of the name.
-const RUN_FOLDER_START: &str = "check_steps.";
+/// What is between the two parts of the name of a run's folder: when it started, and its process.
 const BETWEEN_PARTS: char = '_';
 
 /// A run of a stage in a copy of the repository: its folder, which no other run writes into, and the passes it uses
@@ -61,15 +61,12 @@ impl<'plan> StageRun<'plan> {
     pub(super) fn new(plan: &'plan Plan, stage: &'plan str, top: &'plan Path) -> Self {
         let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
         let seconds = now.unwrap_or_default().as_secs();
-        let name = format!(
-            "{RUN_FOLDER_START}{seconds}{BETWEEN_PARTS}{}",
-            process::id()
-        );
+        let folder = format!("{RUN_FOLDERS}{seconds}{BETWEEN_PARTS}{}", process::id());
         StageRun {
             plan,
             stage,
             top,
-            folder: top.join(RUN_FILES).join(name),
+            folder: top.join(folder),
             passes: None,
         }
     }
@@ -192,13 +189,13 @@ pub(super) fn record_results(
 /// Delete the folder of each run that has ended without deleting it, once how its tests ended is recorded: that of a run
 /// that was stopped, and that of a run that failed, whose results are recorded already.
 pub(super) fn clean_left_folders(top: &Path, digests: &ReadDigests<'_>) -> Result<(), String> {
-    let run_files = top.join(RUN_FILES);
-    for name in file_names(&run_files) {
-        let process = name
-            .strip_prefix(RUN_FOLDER_START)
+    for name in file_names(&top.join(RUN_FILES)) {
+        let path = format!("{RUN_FILES}/{name}");
+        let process = path
+            .strip_prefix(RUN_FOLDERS)
             .and_then(|rest| rest.rsplit(BETWEEN_PARTS).next());
         if process.is_some_and(|process| !is_running(process)) {
-            let folder = run_files.join(&name);
+            let folder = top.join(&path);
             let has_changed = digests
                 .files()
                 .has_changed_since(top, &folder.join(TEST_DIGESTS));

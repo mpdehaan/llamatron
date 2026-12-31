@@ -13,7 +13,7 @@ pub(crate) const PLAIN_OPTIONS: [&str; 5] = ["-s", "--silent", "-k", "-j", "--no
 pub(crate) const PRINT_OPTIONS: [&str; 3] = ["-n", "--dry-run", "--help"];
 /// The variables that the targets take. Any other would change what a target runs, such as the program that it builds
 /// with.
-pub(crate) const TARGET_VARIABLES: [&str; 9] = [
+pub(crate) const TARGET_VARIABLES: [&str; 8] = [
     "ARGUMENTS",
     FILES_VARIABLE,
     "LIBRARY",
@@ -21,7 +21,6 @@ pub(crate) const TARGET_VARIABLES: [&str; 9] = [
     "RECORD",
     "SET",
     "SETS",
-    "TESTS",
     "TRIAL",
 ];
 /// The marks in a variable's value that a target's shell would read as another command or as something to put in their
@@ -33,10 +32,10 @@ pub(crate) const FILES_VARIABLE: &str = "FILES";
 /// The marks that no file's path in a commit has, since the target's shell puts files in their place.
 pub(crate) const FILE_PATTERNS: [char; 5] = ['*', '?', '[', '{', '~'];
 
-/// The targets whose failure no other command may hide, and the one whose output goes into no pipe.
-pub(crate) const ALONE_TARGETS: [&str; 4] =
-    ["build", CHECK_TARGET, PUSH_TARGET, "unused-code-scan"];
-pub(crate) const CHECK_TARGET: &str = "check";
+/// The targets whose failure no other command may hide, besides the two of the check, whose output goes into no pipe
+/// either.
+pub(crate) const ALONE_TARGETS: [&str; 3] = ["build", PUSH_TARGET, "unused-code-scan"];
+pub(crate) const CHECK_TARGETS: [&str; 2] = ["check", "check-changes"];
 
 /// How the names of the targets start that build, test, check, compare or land, which a lane that is not open may not
 /// run.
