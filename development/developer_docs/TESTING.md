@@ -159,7 +159,7 @@ what Claude writes there, with what each thing is. `make clean` deletes what it
 lists as made by a build or a tool. A merge deletes the worktree's temporary
 files, `scratch/run/` and `scratch/tests/`, once `main` has moved. It does not
 start where what was made in the main checkout and the worktree takes more than
-56 GB, and names the ten largest folders of builds, each of which can be deleted
+70 GB, and names the ten largest folders of builds, each of which can be deleted
 alone; `output/` and the other worktrees do not count. A merge deletes no build
 but those that a newer build of the same thing replaced. At its end it names the
 trials that are left in the worktree, and says how much the whole folder of the

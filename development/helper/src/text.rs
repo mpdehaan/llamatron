@@ -409,9 +409,10 @@ pub(crate) const MSG_RECORD_STEP_TIME: &str =
 removes the file; make -f Makefile.dev runs it after each build.";
 pub(crate) const MSG_PRUNE_BUILDS_ARGUMENTS: &str = "[PROFILE]";
 pub(crate) const MSG_PRUNE_BUILDS: &str =
-    "Deletes the builds of llamatron's own crates that a newer build of the same thing replaced, in src/target/ and in \
-scratch/cargo/ of the main checkout: of each crate the newest is left for each name, set of features, profile and \
-target. Only the PROFILE named, or else every one. The check and make build do this for what they build.";
+    "Deletes the builds that a newer build of the same thing replaced: of llamatron's own crates in src/target/, and of \
+the trials in scratch/cargo/ of the main checkout. Of each crate the newest is left for each name, set of features, \
+profile and target. In src/target/ only the PROFILE named, or else every one. A folder that cargo compiles into now is \
+left as it is. The check and make build do this after they build.";
 /// What is said of the replaced builds, before their number and size, and where there is none.
 pub(crate) const MSG_BUILDS_DELETED: &str = "replaced builds deleted: ";
 pub(crate) const MSG_NO_BUILD_REPLACED: &str = "no build is replaced";

@@ -20,8 +20,8 @@ use crate::text::{
     MSG_LAND_TRIALS_LEFT,
 };
 
-/// Four times what everything built once takes.
-const MOST_GIGABYTES: u64 = 56;
+/// Five times what everything built once takes.
+const MOST_GIGABYTES: u64 = 70;
 const LARGEST_NAMED: usize = 10;
 
 /// The bytes of what was made in the main checkout and in the worktree of the branch to land.

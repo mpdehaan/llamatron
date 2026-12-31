@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Deletes the builds of llamatron's own crates that a newer build of the same thing replaced, which cargo never
-//! deletes: for each crate the newest is left of each name, set of features, profile and target. The outside libraries
-//! change only with their versions, and are not deleted.
+//! Deletes the builds of llamatron's own crates and of the trials that a newer build of the same thing replaced, which
+//! cargo never deletes: for each crate the newest is left of each name, set of features, profile and target. The outside
+//! libraries change only with their versions, and are not deleted.
 
-use std::collections::BTreeMap;
-use std::fs;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::SystemTime;
@@ -15,8 +15,8 @@ use llamatron_checks::command_line::MISUSED;
 use serde_json::{from_str, Value};
 
 use crate::constants::builds::{
-    BUILDS, FINGERPRINT, FINGERPRINT_END, OWN_PACKAGE, SAVED_FOR_NEXT, SCRIPT_RUN, TRIAL_BUILDS,
-    WHAT_IT_IS,
+    BUILDS, COMPILE_LOCKS, FINGERPRINT, FINGERPRINT_END, OWN_PACKAGE, SAVED_FOR_NEXT, SCRIPT_RUN,
+    TRIAL_BUILDS, WHAT_IT_IS,
 };
 use crate::folder_sizes::{gigabytes, whole_size};
 use crate::shell_command::repository;
@@ -50,19 +50,23 @@ pub(crate) fn prune_builds(arguments: &[String]) -> ExitCode {
     }))
 }
 
-/// Delete the replaced builds of a profile, or of every one, of a copy of the repository and of the trials; what is
-/// said of them, where there were any.
+/// Delete the replaced builds of a profile, or of every one, of a copy of the repository, and those of the trials in
+/// every profile, since a trial may be built in another than the check is; what is said of them, where there were any.
 pub(crate) fn delete_replaced_builds(
     top: &Path,
     profile: Option<&str>,
 ) -> Result<Option<String>, String> {
-    let own = own_builds(top);
     let of_trials = WorkLanes::of_this_build().main().join(TRIAL_BUILDS);
+    let mut folders = profile_folders(&own_builds(top), profile);
+    folders.extend(profile_folders(&of_trials, None));
     let mut replaced = Vec::new();
-    for folder in [own, of_trials]
-        .iter()
-        .flat_map(|built| profile_folders(built, profile))
-    {
+    // The locks are released where the function ends, once everything is deleted.
+    let mut locks = Vec::new();
+    for folder in folders {
+        let Some(taken) = lock_against_compiles(&folder)? else {
+            continue;
+        };
+        locks.extend(taken);
         let (left, older) = newest_of_each(builds_in(&folder));
         replaced.extend(older.into_iter().map(|build| build.folder));
         replaced.extend(replaced_saved(&folder.join(SAVED_FOR_NEXT), &left));
@@ -78,6 +82,24 @@ pub(crate) fn delete_replaced_builds(
         "{MSG_BUILDS_DELETED}{}, {size}",
         replaced.len()
     )))
+}
+
+/// Take cargo's locks of the folder of a profile, so that nothing is compiled into it until they are dropped; none
+/// where something is being compiled into it now.
+fn lock_against_compiles(profile: &Path) -> Result<Option<Vec<File>>, String> {
+    let mut locks = Vec::new();
+    for path in COMPILE_LOCKS.map(|name| profile.join(name)) {
+        if !path.is_file() {
+            continue;
+        }
+        let file = File::open(&path).map_err(problem_at(path.display()))?;
+        match file.try_lock() {
+            Ok(()) => locks.push(file),
+            Err(TryLockError::WouldBlock) => return Ok(None),
+            Err(TryLockError::Error(problem)) => return Err(problem_at(path.display())(problem)),
+        }
+    }
+    Ok(Some(locks))
 }
 
 /// The folders of builds in a copy of the repository that can each be deleted alone, the programs that were built left
@@ -111,11 +133,14 @@ fn profile_folders(built: &Path, profile: Option<&str>) -> Vec<PathBuf> {
     beside.into_iter().chain(inside).filter(is_asked).collect()
 }
 
-/// Every build of llamatron's own crates in the folder of a profile.
+/// Every build of llamatron's own crates and of the trials' in the folder of a profile. A trial's crate has a name of
+/// its own, and is known by what cargo saves of it for the next compile, which it does for no outside library.
 fn builds_in(profile: &Path) -> Vec<CrateBuild> {
+    let saved = folders_in(&profile.join(SAVED_FOR_NEXT));
+    let saved: BTreeSet<String> = saved.iter().filter_map(|path| saved_crate(path)).collect();
     let is_own = |folder: &PathBuf| {
-        let name = folder.file_name().unwrap_or_default();
-        name.to_string_lossy().starts_with(OWN_PACKAGE)
+        let name = folder.file_name().unwrap_or_default().to_string_lossy();
+        name.starts_with(OWN_PACKAGE) || saved.contains(&name.replace('-', "_"))
     };
     let packages = folders_in(&profile.join(BUILDS)).into_iter().filter(is_own);
     let builds = packages.flat_map(|package| folders_in(&package));
@@ -168,17 +193,9 @@ fn newest_of_each(mut builds: Vec<CrateBuild>) -> (Vec<CrateBuild>, Vec<CrateBui
 fn replaced_saved(folder: &Path, left: &[CrateBuild]) -> Vec<PathBuf> {
     let mut of_crates: BTreeMap<String, Vec<(SystemTime, PathBuf)>> = BTreeMap::new();
     for saved in folders_in(folder) {
-        let name = saved
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
         let changed = fs::metadata(&saved).and_then(|about| about.modified());
-        if let (Some((name, _)), Ok(changed)) = (name.rsplit_once('-'), changed) {
-            of_crates
-                .entry(name.to_string())
-                .or_default()
-                .push((changed, saved));
+        if let (Some(name), Ok(changed)) = (saved_crate(&saved), changed) {
+            of_crates.entry(name).or_default().push((changed, saved));
         }
     }
     let replaced = of_crates.into_iter().flat_map(|(name, mut saved)| {
@@ -187,6 +204,13 @@ fn replaced_saved(folder: &Path, left: &[CrateBuild]) -> Vec<PathBuf> {
         saved.into_iter().skip(used).map(|(_, folder)| folder)
     });
     replaced.collect()
+}
+
+/// The crate that a folder of what cargo saved for the next compile is of, whose name is before the last dash.
+fn saved_crate(folder: &Path) -> Option<String> {
+    let name = folder.file_name()?.to_string_lossy();
+    let (of_crate, _) = name.rsplit_once('-')?;
+    Some(of_crate.to_string())
 }
 
 fn folders_in(folder: &Path) -> Vec<PathBuf> {

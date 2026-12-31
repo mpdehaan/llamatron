@@ -9,6 +9,8 @@ pub(crate) const TRIAL_BUILDS: &str = "scratch/cargo";
 /// what it saves of each crate so that the next compile is faster.
 pub(crate) const BUILDS: &str = "build";
 pub(crate) const SAVED_FOR_NEXT: &str = "incremental";
+/// The files in the folder of a profile that cargo locks while it compiles into it.
+pub(crate) const COMPILE_LOCKS: [&str; 2] = [".cargo-lock", ".cargo-build-lock"];
 /// The folder in a build's own that says what the build is, and the end of the name of the file that says it.
 pub(crate) const FINGERPRINT: &str = "fingerprint";
 pub(crate) const FINGERPRINT_END: &str = "json";
