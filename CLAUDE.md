@@ -103,7 +103,6 @@ This section comes before every rule but the section above.
 
 **MUST NOT**
 - Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
-- Claude MUST NOT call a feature working until a person, a test there already was, or a trial in `scratch/trials/` has used it as a person does and seen the result, nor call a sound good, which it cannot hear. Claude MUST NOT write a test in order to be able to say that a feature works.
 
 ## The flow of work
 
@@ -134,8 +133,9 @@ This section comes before every rule but the section above.
   - To try or measure something by calling llamatron's code, Claude MUST write a separate small crate in the worktree's `scratch/trials/{name}/`, which uses llamatron's crates by path.
   - Where a trial must change llamatron's own code, such as to try an idea or put in a fault, Claude MUST first ask the user, saying what it changes and why. It then makes the change only in a throwaway worktree, `scratch/throwaway/{name}/` inside the lane's worktree.
   - Both MUST be deleted when the trial ends, and nothing from a throwaway worktree is merged, except the code of a prototype that the user approved, which is moved into the program as above.
-  - A trial MUST have one of these purposes: to develop a sound with the user; to use a feature of the program as a person does and see the result; or to measure the speed or the sound of the running program.
+  - A trial MUST have one of these purposes: to develop a sound with the user; or to measure the speed or the sound of the running program. A trial MUST NOT press keys or click in the window's page: a window test or a walk does that.
   - A trial MUST NOT run tests or the check, analyze the code, build anything but itself, change a file of the repository, or commit, push or merge. The commands in the table under "The check, commits and pushes" do that work.
+- Claude MUST avoid opening screenshots unless one is needed to answer a question of the user, to fix a bug or to plan a feature. The tests MUST NOT be what makes Claude read a screenshot. A picture for the user is named for what it shows, with no number of a run or a try, so that a new take replaces the last one, and a run MUST delete, before it hands back, each picture that its report does not name.
 
 **MUST NOT**- Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
 - Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.

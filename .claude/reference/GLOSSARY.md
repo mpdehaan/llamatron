@@ -17,7 +17,7 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 | clip | a clip on Arrange; messages always say clip |
 | pattern | a pattern, shared by every song |
 | landing | a work lane moving its finished commits onto main through `make -f Makefile.dev land` |
-| step | one step of a pattern, as long as the pattern's step size (else the set's). Never "whole step" or "half step" for it: those are intervals in music |
+| step | one step of a pattern, as long as the pattern's step size. Never "whole step" or "half step" for it: those are intervals in music |
 | sample | a recorded sound, or one value of an audio signal; never a profiler's measurement, whose results are given as a share of the time or in seconds |
 | gate, gate length | how long a note sounds, a step's Gate; and the Vactrol's Trigger choice "Gate" |
 | toggle, toggle light | a toggle, drawn `▣` on and `□` off. Always "toggle" to the user; "light" never means a toggle, nor what opens a vactrol, which is its Trigger |
@@ -57,7 +57,7 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 | protected | the Protected toggle on the Set Info tab of the song's page |
 | the demos, the examples | the sets in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `../llamatron_designs/`, one a topic |
-| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Follow action on the Set Defaults tab of the song's page |
+| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Follow action on the Song Settings tab of the song's page |
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off |
 | an instrument, a device | a track's Instrument page, with its Device and Channel |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment |

@@ -56,7 +56,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - A list a page adds to MUST end in a new-item row, where ENTER does what `Ctrl+N` does.
 - A picker MUST open with the cursor on the current choice.
 - A picker with 10 or more choices MUST narrow its list as a person types. A picker with fewer MUST have no search.
-- A picker MUST list every choice the program can use for that field. A default, such as a subgenre's, MUST NOT shorten the list.
+- A picker MUST list every choice the program can use for that field. A default MUST NOT shorten the list.
 - A picker of tracks or scenes MUST list them in Arrange's order. Any other picker MUST list its choices by name, ignoring case, unless the choices have an order of their own, such as note lengths.
 - Sorting a picker MUST NOT change the order of the things in the set.
 - The keys that step a field's value MUST follow the picker's order.
