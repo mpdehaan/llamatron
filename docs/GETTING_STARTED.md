@@ -79,15 +79,16 @@ In the right corner:
   the clip. Play glows while something plays, and a click on it then stops
   it.
 
-**The line under the top bar.** The llama's button, `HOME`, shows Arrange
+**The bottom bar.** The llama's button, `HOME`, shows Arrange
 from any page, as `Ctrl+A` does. It has a lighter color while Arrange is shown.
-In the middle is a button for each thing the page belongs to, in this order:
-Clip, Scene, Track, Instrument and Pattern. Open a clip from Arrange, and its
-clip, scene, track and instrument are all there. Click one to show its page,
+After it is a button for each thing the page belongs to, in this order:
+Scene, Track, Clip and Pattern. Open a clip from Arrange, and its
+scene, its track and the clip are all there. Click one to show its page,
 and another to go on to that, as often as you like. The button of the page
 shown has the lighter color. The button of a scale, a mixer, a draw or a groove
-comes before Clip. A name too long for its button ends in `…`, and
-the whole name shows under the pointer.
+comes before Scene. A name too long for its button ends in `…`, and
+the whole name shows under the pointer. At the right end are two squares, `?`
+over `L`.
 
 **Messages.** A message in a small box at the bottom, in the middle of the page,
 says what the last key or click did, or why it did nothing. The next key or
@@ -111,7 +112,7 @@ its right edge shows how far down the list you are.
 you looked at before. It shows each page once, however often you went back and
 forth between them, and Arrange at the end.
 
-**The legend.** The square marked `L` at the lower right corner of the page
+**The legend.** The square marked `L` in the bottom bar
 shows and hides the legend, a list of the keys that act where the cursor is,
 such as `L Loop` on a scene's name on Arrange. It starts with `ESC Back`. Keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
@@ -120,17 +121,17 @@ legend lists its keys in place of the page's, such as `ESC Close` and
 `Tab Next part`. llamatron shows the legend the first time it starts, and
 after that as you left it.
 
-**Help.** The square marked `?` beside it opens Help, as `F1` does. Help lists
+**Help.** The square marked `?` over it opens Help, as `F1` does. Help lists
 the keys of the page shown and shows About.
 
 ## Basic Keys and Clicks
 
 - The arrows move the cursor. Left from the page's left edge goes to the
   sidebar's list while one is open, and Right comes back.
-  Up from the top of the page goes to the line over it, where Left and Right
-  move along the llama and the names and `ENTER` shows the page of one. Up
-  again goes to the top bar's buttons. Down from the bottom of the page goes to
-  its own buttons.
+  Up from the top of the page goes to the top bar's buttons. Down from the
+  bottom of the page goes to its own buttons, where it has any, and then to the
+  bottom bar, where Left and Right move along the llama, the names and the
+  squares and `ENTER` presses one. Up and Down go from one square to the other.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.
 - In a list of 10 choices or more, type part of a name to narrow the list to
@@ -192,7 +193,7 @@ quits.
 ## Screen Map
 
 An arrow's label says how the page opens. `ESC` shows the page shown before,
-and the llama or `Ctrl+A` shows Arrange. From a clip's page, the line over it
+and the llama or `Ctrl+A` shows Arrange. From a clip's page, the bottom bar
 also opens the clip's scene and track.
 
 <!-- the map of screens, edited by hand -->

@@ -275,7 +275,7 @@ pub fn least_window() -> (u32, u32) {
 /// under the pointer; press a row of the sidebar or a list's button and hold it while the page answers, then let go;
 /// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say which of the top
-/// bar's things are shown; say what the line over the page names; say what the subwindow
+/// bar's things are shown; say what the context bar names; say what the subwindow
 /// shows; click in the corner cut from a tab and say which tab is chosen; click the llama and say how the page area is
 /// covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole and which texts a chevron stands over; double-click a named

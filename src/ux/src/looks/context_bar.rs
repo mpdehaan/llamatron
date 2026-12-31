@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The places of the line over the page, described from the things that the session says belong to the page shown.
+//! The places of the context bar, described from the things that the session says belong to the page shown.
 
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::pages::page::Page;
@@ -11,7 +11,8 @@ use llamatron_session::navigation::open_pages::{ContextCell, OpenPages};
 use crate::description::context_bar::UiContextCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The buttons of the line that show, from the left, each with a target that goes by its place in the order of the kinds.
+/// The buttons of the things that show, from the left, each with a target that goes by its place in the order of the
+/// kinds.
 pub fn describe_places(open_pages: &OpenPages, scope: ReadScope<'_>) -> Vec<UiContextCell> {
     let cells = open_pages.context_cells(scope);
     let at_place = |(target, place): (u32, ContextPlace)| {
@@ -32,7 +33,7 @@ fn describe_cell(
         target,
         icon: kind.icon,
         kind: kind.word.to_string(),
-        name: cell.object.name_over_page(scope)?,
+        name: cell.object.context_name(scope)?,
         is_shown: cell.is_shown,
     })
 }

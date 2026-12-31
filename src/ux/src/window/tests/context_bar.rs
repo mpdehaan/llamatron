@@ -1,21 +1,23 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The line over every page: the llama, which shows Arrange, and the places of the things that belong to the page
-//! shown, each of which shows its own page by a click or ENTER; and ESC, which shows the page looked at before.
+//! The context bar under every page: the llama, which shows Arrange, the places of the things that belong to the page
+//! shown, each of which shows its own page by a click or ENTER, and the squares of Help and of the legend; and ESC,
+//! which shows the page looked at before.
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::PageName;
+use llamatron_strings::text::window::ActionTitle;
 
 use super::choose;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
 
-/// The names on the tests' set's line: the clip on the tests' track in the tests' scene; a pattern that the bass alone
-/// plays; another pattern; and the first scale.
+/// The names on the tests' set's context bar: the clip on the tests' track in the tests' scene; a pattern that the bass
+/// alone plays; another pattern; and the first scale.
 pub(super) mod test_names {
     pub(in crate::window::tests) const CLIP: &str = "stabs";
     pub(in crate::window::tests) const PATTERN: &str = "bounce";
@@ -25,15 +27,16 @@ pub(super) mod test_names {
 }
 use test_names::{CLIP, OTHER_PATTERN, PATTERN, PATTERN_TRACK, SCALE};
 
-/// The words of the line's places for the tests' clip, from the left.
+/// The words of the bar's places for the tests' clip, from the left.
 const OF_CLIP: [(&str, &str); 3] =
-    [(PageName::CLIP, CLIP), (PageName::SCENE, TEST_SCENE), (PageName::TRACK, TEST_TRACK)];
+    [(PageName::SCENE, TEST_SCENE), (PageName::TRACK, TEST_TRACK), PLACE_OF_CLIP];
+const PLACE_OF_CLIP: (&str, &str) = (PageName::CLIP, CLIP);
 
-/// The most presses of Up from any place of a page to the line over it.
-const MOST_UPS: usize = 150;
+/// The most presses of an arrow from any place of a page past its edge.
+const MOST_PRESSES: usize = 150;
 
-/// A page opened a way: the way, the words of the line's places over it, and the kind of the one lit.
-struct UiLineCase {
+/// A page opened a way: the way, the words of the bar's places under it, and the kind of the one lit.
+struct UiContextCase {
     name: &'static str,
     open: UiReaderOpening,
     places: &'static [(&'static str, &'static str)],
@@ -99,58 +102,63 @@ fn on_set_page() -> UiDescriptionReader {
 const OF_PATTERN: [(&str, &str); 2] =
     [(PageName::TRACK, PATTERN_TRACK), (PageName::PATTERN, PATTERN)];
 
-/// The line over a page of each kind, by the way the page was opened.
-fn line_cases() -> Vec<UiLineCase> {
+/// The bar under a page of each kind, by the way the page was opened.
+fn context_cases() -> Vec<UiContextCase> {
     vec![
-        UiLineCase { name: "Arrange", open: UiDescriptionReader::new, places: &[], shown: None },
-        UiLineCase { name: "a clip", open: on_clip, places: &OF_CLIP, shown: Some(PageName::CLIP) },
-        UiLineCase {
+        UiContextCase { name: "Arrange", open: UiDescriptionReader::new, places: &[], shown: None },
+        UiContextCase {
+            name: "a clip",
+            open: on_clip,
+            places: &OF_CLIP,
+            shown: Some(PageName::CLIP),
+        },
+        UiContextCase {
             name: "a clip's track",
             open: on_clips_track,
             places: &OF_CLIP,
             shown: Some(PageName::TRACK),
         },
-        UiLineCase {
+        UiContextCase {
             name: "a track",
             open: on_track,
             places: &[(PageName::TRACK, TEST_TRACK)],
             shown: Some(PageName::TRACK),
         },
-        UiLineCase {
+        UiContextCase {
             name: "a scene",
             open: on_scene,
             places: &[(PageName::SCENE, TEST_SCENE)],
             shown: Some(PageName::SCENE),
         },
-        UiLineCase {
+        UiContextCase {
             name: "a pattern of the sidebar",
             open: on_sidebars_pattern,
             places: &OF_PATTERN,
             shown: Some(PageName::PATTERN),
         },
-        UiLineCase {
+        UiContextCase {
             name: "a scale of the sidebar",
             open: on_sidebars_scale,
             places: &[(PageName::SCALE, SCALE)],
             shown: Some(PageName::SCALE),
         },
-        UiLineCase { name: "the set's page", open: on_set_page, places: &[], shown: None },
+        UiContextCase { name: "the set's page", open: on_set_page, places: &[], shown: None },
     ]
 }
 
-/// The line names what belongs to the page shown by what the page was opened from: a clip's scene and track, and never
+/// The bar names what belongs to the page shown by what the page was opened from: a clip's scene and track, and never
 /// its pattern, whose name the clip has; a track alone; a pattern of the sidebar with the one track that plays it, and
-/// no clip; a scale alone; and nothing over Arrange and the set's page.
+/// no clip; a scale alone; and nothing under Arrange and the set's page.
 #[test]
-fn the_line_names_what_belongs_to_the_page_shown() {
-    for UiLineCase { name, open, places, shown } in line_cases() {
+fn the_context_bar_names_what_belongs_to_the_page_shown() {
+    for UiContextCase { name, open, places, shown } in context_cases() {
         let reader = open();
         assert_eq!(reader.context(), places, "{name}");
         assert_eq!(reader.shown_place().map(|(kind, _)| kind), shown, "{name}");
     }
 }
 
-/// A click on each place of a clip's line shows its page and moves no place; a click on the llama shows Arrange.
+/// A click on each place of a clip's bar shows its page and moves no place; a click on the llama shows Arrange.
 #[test]
 fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
     let mut reader = on_clip();
@@ -161,7 +169,7 @@ fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
     }
     reader.click_button(KeyRegion::ContextBar, Command::BackToArrange);
     assert!(reader.is_on_arrange());
-    let bar = reader.context_bar().expect("the line is shown");
+    let bar = reader.context_bar().expect("the bar is shown");
     assert_eq!((bar.llama_word.as_str(), bar.is_on_arrange), ("HOME", true));
     assert!(reader.cursor().is_some(), "the keys are on Arrange, its cursor shown");
 }
@@ -186,19 +194,19 @@ fn esc_shows_the_page_looked_at_before_each_once_and_then_arrange() {
         reader.click_context(kind);
     }
     reader.press(Key::Escape);
-    assert_eq!(reader.shown_place(), Some(OF_CLIP[0]), "the clip was looked at before");
+    assert_eq!(reader.shown_place(), Some(PLACE_OF_CLIP), "the clip was looked at before");
     reader.press(Key::Escape);
     assert!(reader.is_on_arrange());
 }
 
-/// From a pattern of the sidebar a click on a second one and one ESC show the page left for the sidebar, with its line.
+/// From a pattern of the sidebar a click on a second one and one ESC show the page left for the sidebar, with its bar.
 #[test]
 fn esc_from_a_row_of_the_sidebar_shows_the_page_left_for_the_sidebar() {
     let mut reader = on_sidebars_pattern();
     open_row(&mut reader, PageName::PATTERNS, OTHER_PATTERN);
     assert_eq!(reader.shown_place(), Some((PageName::PATTERN, OTHER_PATTERN)));
     reader.press(Key::Escape);
-    assert_eq!(reader.shown_place(), Some(OF_CLIP[0]));
+    assert_eq!(reader.shown_place(), Some(PLACE_OF_CLIP));
     assert_eq!(reader.context(), OF_CLIP);
 }
 
@@ -217,36 +225,45 @@ fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
     assert_eq!(open_row(&reader), None);
 }
 
-/// Up from the top of a page goes on to the line, its cursor on the place of the page shown; Left and Right move along
-/// the llama and the buttons; ENTER shows the page there; and Down goes back to the page.
+fn go_down_to_context_bar(reader: &mut UiDescriptionReader) {
+    let mut presses = 0;
+    while reader.keys_region() != KeyRegion::ContextBar && presses < MOST_PRESSES {
+        reader.press(Key::Down);
+        presses += 1;
+    }
+    assert_eq!(reader.keys_region(), KeyRegion::ContextBar);
+}
+
+/// Down from the foot of a page goes on to the bar, its cursor on the place of the page shown; Left and Right move along
+/// the llama, the things and the squares, and Up and Down between the squares; ENTER does what the cursor is on; and Up
+/// goes back to the page.
 #[test]
-fn the_keys_reach_the_line_by_up_and_move_along_it() {
+fn the_keys_reach_the_context_bar_by_down_and_move_along_it() {
     let mut reader = on_clip();
-    let cursor = |reader: &UiDescriptionReader| reader.context_bar().and_then(|bar| bar.cursor);
-    let go_up = |reader: &mut UiDescriptionReader| {
-        let mut presses = 0;
-        while cursor(reader).is_none() && presses < MOST_UPS {
-            reader.press(Key::Up);
-            presses += 1;
-        }
-    };
-    go_up(&mut reader);
-    let after_llama = |kind: &str| {
-        OF_CLIP.iter().position(|(each, _)| *each == kind).map(|at| at.saturating_add(1))
-    };
-    assert_eq!(cursor(&reader), after_llama(PageName::CLIP));
-    reader.press(Key::Right);
-    reader.press(Key::Right);
-    assert_eq!(cursor(&reader), after_llama(PageName::TRACK));
+    go_down_to_context_bar(&mut reader);
+    reader.arrow_to(Key::Left, PageName::TRACK);
+    reader.arrow_to(Key::Right, PageName::CLIP);
+    reader.arrow_at_edge(Key::Down);
+    reader.arrow_to(Key::Right, ActionTitle::HELP);
+    reader.arrow_at_edge(Key::Right);
+    reader.arrow_to(Key::Down, ActionTitle::LEGEND);
+    reader.arrow_at_edge(Key::Down);
+    reader.press(Key::Enter);
+    assert!(reader.legend_entries().is_empty(), "ENTER on L hides the legend");
+    reader.arrow_to(Key::Up, ActionTitle::HELP);
+    reader.arrow_to(Key::Down, ActionTitle::LEGEND);
+    reader.arrow_to(Key::Left, PageName::CLIP);
+    reader.press(Key::Up);
+    assert_eq!(reader.keys_region(), KeyRegion::Page);
+    reader.arrow_to(Key::Down, PageName::CLIP);
+    reader.arrow_to(Key::Left, PageName::TRACK);
     reader.press(Key::Enter);
     assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)));
-    reader.press(Key::Down);
-    assert_eq!(cursor(&reader), None, "the keys are on the page");
-    go_up(&mut reader);
-    for _ in 0..=OF_CLIP.len() {
-        reader.press(Key::Left);
-    }
-    assert_eq!(cursor(&reader), Some(0), "on the llama");
+    assert_eq!(reader.keys_region(), KeyRegion::Page);
+    go_down_to_context_bar(&mut reader);
+    reader.arrow_to(Key::Left, PageName::SCENE);
+    reader.arrow_to(Key::Left, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_at_edge(Key::Left);
     reader.press(Key::Enter);
     assert!(reader.is_on_arrange());
 }

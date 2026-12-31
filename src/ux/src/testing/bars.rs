@@ -89,12 +89,12 @@ impl UiDescriptionReader {
         self.send(UiUserInput::SecondClick(UiChosenAction { action }));
     }
 
-    /// Click the square of the keys list, at the bottom right of the glass.
+    /// Click the square of the keys list, which the page sends with no region before it.
     #[track_caller]
     pub fn click_help_square(&mut self) {
         let titles = || self.legend_squares().iter().map(|square| square.title.clone()).collect();
         let square = self.legend_squares().iter().find(|square| square.title == ActionTitle::HELP);
-        let square = expect_shown(square, "square of the glass", ActionTitle::HELP, titles);
+        let square = expect_shown(square, "square of the context bar", ActionTitle::HELP, titles);
         let action = square.action;
         self.choose_action(action);
     }

@@ -1,18 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The legend at the foot of the page, and the squares at the page's lower right corner, the last of which shows and
-// hides it: the keys of the page, or of the window or dialog open over it, that act where its cursor is, each its keys in
-// reverse video beside its title, a click on it giving its command as its keys do (2474, LOOP-1.2). While it is hidden
-// it takes no room.
-import { LEGEND_KEY, LEGEND_SQUARE } from '../classNames';
-import {
-  AvailabilityValues,
-  type UiBarButton,
-  type UiLegendDescription,
-  type UiLegendKey,
-} from '../generated/descriptions';
-import { ICON_DRAWINGS, Icon } from '../icons';
+// The legend at the foot of the page: the keys of the page, or of the window or dialog open over it, that act where its
+// cursor is, each its keys in reverse video beside its title, a click on it giving its command as its keys do (2474,
+// LOOP-1.2). While it is hidden it takes no room.
+import { LEGEND_KEY } from '../classNames';
+import type { UiLegendDescription, UiLegendKey } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
 /** The class of the legend. */
@@ -54,23 +47,5 @@ export function Legend({ legend }: { legend: UiLegendDescription | null }) {
         ))}
       </div>
     </div>
-  );
-}
-
-/** The squares, each with its icon or else its letter, at the same spot whether the legend is shown or not. */
-export function LegendSquares({ squares }: { squares: UiBarButton[] }) {
-  return (
-    <nav class="legend-squares">
-      {squares.map((square) => (
-        <span
-          class={square.availability === AvailabilityValues.Active ? `${LEGEND_SQUARE} lit` : LEGEND_SQUARE}
-          data-action={square.action}
-          title={square.hint}
-          key={square.action}
-        >
-          {square.icon ? <Icon icon={ICON_DRAWINGS[square.icon]} /> : square.title}
-        </span>
-      ))}
-    </nav>
   );
 }

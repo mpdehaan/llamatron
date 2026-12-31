@@ -371,9 +371,10 @@ The application's page (`src/ux/tauri/web/`) is drawn as one LCD display set
 into a flat black case. Every color, size and shadow is named once in
 `styles/tokens.css`. The display is backlit, with its own ink and faint
 scanlines, and has rounded corners. Everything in the window is on it, thin
-lines of its ink between the parts: the bar of buttons at the top, the line
-over the page with the llama, the things the page belongs to and the clock, the
-sidebar while its list is open, the page, and the legend. `styles/frame.css`
+lines of its ink between the parts: the top bar with its buttons and the clock,
+the sidebar while its list is open, the page, the legend, and the bottom bar
+with the llama, the things the page belongs to and the squares of Help and the
+legend. `styles/frame.css`
 draws what is around the page.
 
 Everything on the display is drawn in its own ink and tints, its scanlines

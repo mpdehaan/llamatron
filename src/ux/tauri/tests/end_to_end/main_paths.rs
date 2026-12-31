@@ -848,9 +848,9 @@ fn walk_along(tour: &mut UiTour, read: fn(&UiKeysCursor) -> Option<String>) -> V
     walked
 }
 
-/// The layout rules of the top bar and the line over the page, by the start of their problems: nothing runs past its bar
-/// or over another (3), the bar and the line start on one edge (13) and end on one edge (14), and the bar's buttons are
-/// one height on one line (33).
+/// The layout rules of the top bar, by the start of their problems: nothing runs past the bar or over another (3), it
+/// starts and ends on the edges of the context bar (13) and has as much room at one end as at the other (14), and its
+/// buttons are one height on one line (33).
 const WHOLE_TOP_BAR_RULES: [&str; 4] = [NOTHING_RUNS_PAST_RULE, "13:", "14:", "33:"];
 
 /// On Arrange at the window's size as it is: the top bar shows every button the window offers and follows its layout
@@ -867,8 +867,7 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     tour.press(&[UP; PRESSES_TO_AN_EDGE]);
     let walked = walk_along(tour, |cursor| cursor.top_bar.clone());
     tour.expect(walked == offered, format!("the arrows reach {walked:?}, not {offered:?}"));
-    tour.press(&[DOWN, DOWN]);
-    tour.press(&[NEXT_GLASS]);
+    tour.press(&[DOWN, NEXT_GLASS]);
     let after: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
     tour.expect(shown.glass != after.glass, "the key of the next glass color changes none");
     tour.press(&vec![NEXT_GLASS; GlassColor::ALL.len() - 1]);
@@ -976,9 +975,9 @@ fn top_bar_actions(tour: &mut UiTour) -> Vec<String> {
     shown.into_iter().map(|button| format!("{:?}", button.action)).collect()
 }
 
-/// The whole window by the arrows alone, from Arrange: Up past the page's top reaches the line over it and then the top
-/// bar, whose every button Left and Right reach, and ENTER presses the one the keys are on, whatever it opens closed by
-/// ESC; then the foot of a list opened.
+/// The whole window by the arrows alone, from Arrange: Up past the page's top reaches the top bar, whose every button
+/// Left and Right reach, and ENTER presses the one the keys are on, whatever it opens closed by ESC; then the foot of a
+/// list opened.
 fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk.tour);
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
@@ -993,8 +992,7 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     walk.tour.expect(opened.is_some(), format!("ENTER on {pressed} opens nothing"));
     walk.back_to_arrange();
     walk.arrange_still_opens(&format!("ENTER on {pressed}"));
-    // Down from the top bar, over the line, to the page.
-    walk.tour.press(&[DOWN, DOWN]);
+    walk.tour.press(&[DOWN]);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
 }
 

@@ -125,7 +125,7 @@ tab_buttons: Array<UiPlacedButton>, cursor: UiTargetId | null, buttons: Array<Ui
 export type PageArtwork = { picture: Artwork, label: string, };
 export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Fishbowl" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
 export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Fishbowl: "Fishbowl", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
-export type UiContextBarDescription = { visit: VisitId, llama: UiBarButton | null, llama_word: string, is_on_arrange: boolean, places: Array<UiContextCell>, cursor: number | null, };
+export type UiContextBarDescription = { visit: VisitId, llama: UiBarButton | null, llama_word: string, is_on_arrange: boolean, places: Array<UiContextCell>, squares: Array<UiBarButton>, cursor: number | null, };
 export type UiContextCell = { target: UiTargetId, icon: Icon, kind: string, name: string, is_shown: boolean, };
 export type VisitId = number;
 export type UiDrawing = { target: UiTargetId | null, height: UiDrawingHeight, drawing: Drawing, };
@@ -150,7 +150,7 @@ export type PlayHeadSpan = { first_step: number, last_step: number, left: number
 export type RowsMap = { first: number, shown: number, count: number, top: number, bottom: number, left: number, width: number, shapes: Array<Primitive>, names: Array<RowName>, };
 export type RowName = { row: number, name: string, };
 export type UiLegendKey = { command: Command, keys: string, title: string, };
-export type UiLegendDescription = { squares: Array<UiBarButton>, is_shown: boolean, keys: Array<UiLegendKey>, rooms: Array<Array<UiLegendKey>>, };
+export type UiLegendDescription = { is_shown: boolean, keys: Array<UiLegendKey>, rooms: Array<Array<UiLegendKey>>, };
 export type UiBoxButton = { target: UiTargetId, icon: Icon | null, label: string, is_open: boolean, };
 export type UiTabRow = { labels: Array<UiTabLabel>, };
 export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };

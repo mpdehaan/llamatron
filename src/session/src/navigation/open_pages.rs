@@ -118,7 +118,7 @@ impl PageVisit {
         self.context.track()
     }
 
-    /// The place of what the page shows on the line over it; none for a page of nothing that the line has a place for.
+    /// The place of what the page shows on the context bar; none for a page of nothing that the bar has a place for.
     pub fn context_place(&self, scope: ReadScope<'_>) -> Option<ContextPlace> {
         Some(Page::of(&self.address.page_object(scope)?).kind()?.place)
     }
@@ -265,7 +265,7 @@ impl Default for OpenPages {
     }
 }
 
-/// What a place of the line over the page names: the thing, the page a click on it shows, and whether the page on top
+/// What a place of the context bar names: the thing, the page a click on it shows, and whether the page on top
 /// shows it.
 pub struct ContextCell {
     pub place: ContextPlace,
@@ -348,7 +348,7 @@ impl OpenPages {
         self.over.push(shown);
     }
 
-    /// What the places of the line over the page name now, from the left, the places with nothing to name left out: each
+    /// What the places of the context bar name now, from the left, the places with nothing to name left out: each
     /// thing that belongs to what the page on top was opened from, and in any other place the thing whose page was looked
     /// at last among the pages opened from the same. A clip's page names no pattern, since the clip's name is there.
     pub fn context_cells(&self, scope: ReadScope<'_>) -> Vec<ContextCell> {

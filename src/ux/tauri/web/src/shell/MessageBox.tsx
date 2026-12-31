@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the last input told, in a small box on the line of the legend, in the middle of the page, until the next input:
-// the one line at the foot of every page with no button but the legend's own; it takes no key and no press.
+// What the last input told, in a small box at the foot of the page, in its middle, until the next input: the one line
+// of every page with no button but the legend's own; it takes no key and no press.
 import { STATUS } from '../classNames';
 import type { StatusMessage } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';

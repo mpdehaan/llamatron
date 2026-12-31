@@ -7,8 +7,8 @@ change how they play there without changing the patterns.
 
 ## Clip Page
 
-On Arrange, double click a clip, or press `ENTER` or `J` on it. The line over the
-page shows the clip with its scene, its track and its instrument. Click one to
+On Arrange, double click a clip, or press `ENTER` or `J` on it. The bottom bar
+shows the clip after its scene and its track. Click one to
 show its page, and click the clip to come back. The page has two tabs, Patterns
 and Settings, and opens on Patterns, in the notes of the clip's first pattern.
 

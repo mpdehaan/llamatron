@@ -65,8 +65,8 @@ pub const TOP_BAR_ORDER: [Bar; 8] = [
     TOP_BAR_PLAY,
 ];
 
-/// The squares at the bottom right of the glass, on every page: the keys list, then the one that shows and hides the
-/// legend, in the corner.
+/// The squares at the right end of the context bar, on every page: the keys list, and under it the one that shows and
+/// hides the legend.
 pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::KeysList, Command::Legend]]);
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in

@@ -2914,9 +2914,8 @@
 :is(.field, .column-heading).cursor,
 .field-cell.cursor,
 .character-grid .role-Cursor,
-:is(.llama, .context-cell).shown,
+:is(.llama, .context-cell, .context-square).shown,
 .name-box:focus,
-.legend-square.lit,
 .pattern-name.chosen,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,
 .bar-button.lit,
@@ -3105,7 +3104,7 @@
 .page-legend {
   display: grid;
   box-sizing: border-box;
-  padding: calc(var(--gap) / 2) calc(var(--legend-squares-width) + var(--gap)) 0 0;
+  padding-top: calc(var(--gap) / 2);
   border-top: var(--box-outline);
   font-size: var(--page-legend-size);
   letter-spacing: var(--page-legend-spacing);
@@ -3154,7 +3153,7 @@
    right, against its right edge inset by the margin the text keeps on the left and on its bottom margin; drawn smooth
    in solid shades. A sidebar mode's is at the foot of the list, its right edge on that of the rows' icons; a page's at
    the page's lower right, a little above its foot, its words inside its own foot, left out where it would cover anything
-   the page shows, and at the left of the legend's square while the legend is hidden. */
+   the page shows. */
 .artwork {
   position: absolute;
   right: 0;
@@ -3220,10 +3219,6 @@
 .page-artwork {
   bottom: var(--page-artwork-rise);
   width: var(--page-artwork-width);
-}
-
-.glass-page:last-child .page-artwork {
-  right: calc(var(--legend-squares-width) + 2 * var(--gap));
 }
 
 .page-artwork[data-unseen] {

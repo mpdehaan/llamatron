@@ -11,6 +11,7 @@ import {
   CLOCK,
   CONTEXT_BAR,
   CONTEXT_CELL,
+  CONTEXT_SQUARE,
   CURSOR,
   CUT_TEXT,
   DROPDOWN,
@@ -18,7 +19,6 @@ import {
   GLASS_PAGE,
   GLASS_STACK,
   LEGEND_KEY,
-  LEGEND_SQUARE,
   SET_NAME,
   SIDEBAR_LIST,
   SONG_BUTTON,
@@ -105,7 +105,7 @@ const RULE = {
   OneCursor: 8,
   DrawingsInOneGrid: 9,
   PageBesideSidebar: 11,
-  BarsStartOnOneEdge: 13,
+  BarsShareTheirEdges: 13,
   TopBarFillsItsWidth: 14,
   ContextButtonsLineUp: 15,
   DialogTabsWhole: 16,
@@ -639,7 +639,7 @@ function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
 const boxShown = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
 
 /** Rule 11: the page's glass is just right of the open sidebar, the two of one height, and the sidebar's list, or what
- * the page shows while the sidebar is closed, starts under the llama's button. */
+ * the page shows while the sidebar is closed, starts on the edge that the llama's button does. */
 function pageBesideSidebar(): string[] {
   const [sidebar, page] = [boxShown('.sidebar'), boxShown(`.${GLASS_STACK}`)];
   const [shown, llama] = [shownGlass()?.querySelector(`.${GLASS_PAGE}`)?.getBoundingClientRect(), boxShown('.llama')];
@@ -648,16 +648,14 @@ function pageBesideSidebar(): string[] {
     return [];
   }
   if (!sidebar || !list) {
-    const starts: [string, number[]][] = [
-      ["the page does not start under the llama's button", [llama.left, shown.left]],
-    ];
+    const starts: [string, number[]][] = [["the page does not start on the llama's edge", [llama.left, shown.left]]];
     return unevenEdges(lookedAt(RULE.PageBesideSidebar, starts)).map((problem) => `11: ${problem}`);
   }
   const edges: [string, number[]][] = [
     ['the sidebar and the page start on different lines', [sidebar.top, page.top]],
     ['the sidebar and the page end on different lines', [sidebar.bottom, page.bottom]],
     ['the page does not start where the sidebar ends', [sidebar.right, page.left]],
-    ["the sidebar's list does not start under the llama's button", [llama.left, list.left]],
+    ["the sidebar's list does not start on the llama's edge", [llama.left, list.left]],
   ];
   return unevenEdges(lookedAt(RULE.PageBesideSidebar, edges)).map((problem) => `11: ${problem}`);
 }
@@ -667,13 +665,19 @@ function unevenEdges(edges: [string, number[]][]): string[] {
   return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `${problem}: ${both.join(', ')}`);
 }
 
-/** Rule 13: the top bar's first button and the llama under it start on one edge. */
-function barsStartOnOneEdge(): string[] {
-  const [first, llama] = [boxShown(`.${TOP_BAR} > .button-bar:first-child`), boxShown('.llama')];
-  if (!first || !llama || isOneEdge(lookedAt(RULE.BarsStartOnOneEdge, [first.left, llama.left]))) {
+/** Rule 13: the top bar's first button and the llama start on one edge, and the top bar's last button and the context
+ * bar's squares end on one. */
+function barsShareTheirEdges(): string[] {
+  const [first, last] = ['first', 'last'].map((at) => boxShown(`.${TOP_BAR} > .button-bar:${at}-child`));
+  const [llama, square] = [boxShown('.llama'), boxShown(`.${CONTEXT_SQUARE}`)];
+  if (!first || !last || !llama || !square) {
     return [];
   }
-  return [`13: the top bar's first button starts at ${first.left}, the llama at ${llama.left}`];
+  const edges: [string, number[]][] = [
+    ["the top bar's first button and the llama start on different edges", [first.left, llama.left]],
+    ["the top bar's last button and the squares end on different edges", [last.right, square.right]],
+  ];
+  return unevenEdges(lookedAt(RULE.BarsShareTheirEdges, edges)).map((problem) => `13: ${problem}`);
 }
 
 /** Rule 14: the top bar's last button ends as far from the bar's right end as its first starts from its left end. */
@@ -687,35 +691,35 @@ function topBarFillsItsWidth(): string[] {
   return isOneEdge(rooms) ? [] : [`14: the top bar has ${rooms.join(' and ')} pixels at its ends`];
 }
 
-/** Rule 15: the llama's button and the other buttons of the line over the page are on one line and of one height; the
- * others are of one width and one gap apart, and in the middle of the line, or else one gap from the llama. */
+/** Rule 15: the llama's button, the things' buttons after it and the column of the squares are on one line and of one
+ * height; the things' buttons are of one width, and each is one gap from the one before, the first from the llama. */
 function contextButtonsLineUp(): string[] {
   const boxes = (selector: string) => all(document.body, selector).map((element) => element.getBoundingClientRect());
   const cells = lookedAt(RULE.ContextButtonsLineUp, boxes(`.${CONTEXT_CELL}`));
-  const [line, llama] = [document.querySelector<HTMLElement>(`.${CONTEXT_BAR}`), boxShown('.llama')];
-  const [first, last] = [cells[0], cells[cells.length - 1]];
-  if (!line || !llama || !first || !last) {
+  const [bar, llama] = [document.querySelector<HTMLElement>(`.${CONTEXT_BAR}`), boxShown('.llama')];
+  const squares = boxShown('.context-squares');
+  if (!bar || !llama || !squares) {
     return [];
   }
-  const gap = parseFloat(getComputedStyle(line).columnGap);
-  const bar = line.getBoundingClientRect();
-  const inTheMiddle = (bar.left + bar.right - (last.right - first.left)) * HALF;
+  const gap = parseFloat(getComputedStyle(bar).columnGap);
   const problems = unevenEdges([
-    ['the buttons start on different lines', [llama, ...cells].map((box) => box.top)],
-    ['the buttons end on different lines', [llama, ...cells].map((box) => box.bottom)],
+    ['the buttons start on different lines', [llama, ...cells, squares].map((box) => box.top)],
+    ['the buttons end on different lines', [llama, ...cells, squares].map((box) => box.bottom)],
     ['the buttons are of different widths', cells.map((box) => box.width)],
-    ['the buttons are different gaps apart', [gap, ...pairs(cells).map(([one, next]) => next.left - one.right)]],
-    ['the buttons are not in the middle', [first.left, Math.max(inTheMiddle, llama.right + gap)]],
+    [
+      'the buttons are different gaps apart',
+      [gap, ...pairs([llama, ...cells]).map(([one, next]) => next.left - one.right)],
+    ],
   ]);
   return problems.map((problem) => `15: ${problem}`);
 }
 
 /** Rule 45: the status, where one is told, is in the middle of the page's part of the window, covers no button and no
- * play button but the legend's keys, and is cut only where it is as near to the legend's squares as it gets. */
+ * play button but the legend's keys, and is cut only where it is as wide as what the page shows. */
 function statusOverNoButton(): string[] {
   const status = document.querySelector<HTMLElement>(`.${GLASS_STACK} > .${STATUS}`);
-  const [page, squares] = [boxShown(`.${GLASS_STACK}`), boxShown('.legend-squares')];
-  if (!status || !page || !squares) {
+  const [page, glass] = [boxShown(`.${GLASS_STACK}`), shownGlass()];
+  if (!status || !page || !glass) {
     return [];
   }
   lookedAt(RULE.StatusOverNoButton, [status]);
@@ -724,12 +728,12 @@ function statusOverNoButton(): string[] {
     (button) => button.closest(`.${LEGEND_LINE}`) === null && isSeen(button) && overlaps(placeInView(button), told),
   );
   const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
-  const room = squares.left - told.right - parseFloat(getComputedStyle(status).columnGap);
+  const room = page.right - parseFloat(getComputedStyle(glass).paddingRight) - told.right;
   const problems: [boolean, string][] = [
     [!isInside(told, page), 'the status runs past the page'],
     [!isOneEdge([told.left - page.left, page.right - told.right]), 'the status is not in the middle of the page'],
     [covered.length > 0, `the status covers ${covered.map((button) => button.dataset.action).join(', ')}`],
-    [isCut && room > SAME_EDGE, `the status is cut with ${room} pixels left before the legend's squares`],
+    [isCut && room > SAME_EDGE, `the status is cut with ${room} pixels left before the page's edge`],
   ];
   return problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`);
 }
@@ -903,13 +907,13 @@ function buttonsClearOfLegend(glass: HTMLElement): string[] {
   return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
 }
 
-/** Rule 35: every key of the legend shows its keys and its whole title inside the glass and left of the squares at its
- * corner, none cut, with "…" or without, nor past the glass's foot (3622 A). */
+/** Rule 35: every key of the legend shows its keys and its whole title inside the glass, none cut, with "…" or without,
+ * nor past the glass's foot (3622 A). */
 function legendKeysWhole(glass: HTMLElement): string[] {
   const style = getComputedStyle(glass);
   const box = glass.getBoundingClientRect();
   const [left, top] = [box.left + parseFloat(style.paddingLeft), box.top + parseFloat(style.paddingTop)];
-  const right = boxShown(`.${LEGEND_SQUARE}`)?.left ?? box.right - parseFloat(style.paddingRight);
+  const right = box.right - parseFloat(style.paddingRight);
   const room = new DOMRect(left, top, right - left, box.bottom - parseFloat(style.paddingBottom) - top);
   return lookedAt(RULE.LegendKeysWhole, all(glass, `.${LEGEND_KEY}`))
     .filter((key) => {
@@ -1479,13 +1483,13 @@ export function brokenRules(): string[] {
       ].map((problem) => `top bar: ${problem}`)
     : [];
   const drawn = [...drawingsSitInOneGrid(glass), ...charactersFitOneCell(glass), ...scrollMarksClear(glass)];
-  // The page shows the keys' cursor only while the keys are on it: not in the sidebar, on the top bar or on the line.
+  // The page shows the keys' cursor only while the keys are on it: not in the sidebar or on a bar.
   const isOnBars = document.querySelector(`:is(.${TOP_BAR}, .${CONTEXT_BAR}) .${CURSOR}`) !== null;
   const isKeysOnPage = !sidebar?.dataset.keysIn && !isOnBars;
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [
     ...pageBesideSidebar(),
-    ...barsStartOnOneEdge(),
+    ...barsShareTheirEdges(),
     ...topBarFillsItsWidth(),
     ...contextButtonsLineUp(),
     ...statusOverNoButton(),

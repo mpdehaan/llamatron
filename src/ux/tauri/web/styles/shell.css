@@ -147,8 +147,8 @@ body {
   min-width: 0;
 }
 
-/* The page's glass round a dialog, left as it is, a click on which closes the dialog; over what the line over the page
-   tells, as the dialog on it may cover that. */
+/* The page's glass round a dialog, left as it is, a click on which closes the dialog; over the message
+   box, as the dialog on it may cover that. */
 .subwindow-shade {
   position: absolute;
   inset: 0;

@@ -19,8 +19,8 @@ fn has_next_tab_in_legend(reader: &UiDescriptionReader) -> bool {
     reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::NEXT_TAB)
 }
 
-/// The page of a scale opens with no row of tabs and the cursor on its name, from where Up goes to the line over the
-/// page; its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
+/// The page of a scale opens with no row of tabs and the cursor on its name, from where Up goes to the top bar;
+/// its legend has no key for the next tab, and Tab and Shift+Tab do nothing.
 #[test]
 fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
     let mut reader = UiDescriptionReader::new();
@@ -33,8 +33,7 @@ fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
         assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "before {key:?}");
         reader.press(key);
     }
-    let region = reader.window().session.navigation.region();
-    assert_eq!(region, KeyRegion::ContextBar, "Up from the page's top");
+    assert_eq!(reader.keys_region(), KeyRegion::TopBar, "Up from the page's top");
 }
 
 /// A clip's page has its row of tabs, and its legend the key for the next one while the cursor is on a tab.

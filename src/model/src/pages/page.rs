@@ -39,7 +39,7 @@ pub fn times_tabs_built() -> usize {
     TIMES_TABS_BUILT.get()
 }
 
-/// A page: the kind of thing it shows, where the line over the page has a place for it; what is above its tabs, where
+/// A page: the kind of thing it shows, where the context bar has a place for it; what is above its tabs, where
 /// its tabs come from and the groups they are in, and the picture printed under its glass, where it has one.
 pub struct Page {
     kind: Option<&'static PageKind>,
@@ -196,7 +196,7 @@ impl Page {
         self.tabs.tab_row_buttons
     }
 
-    /// The kind of thing the page shows; none for a page for which the line over the page has no place.
+    /// The kind of thing the page shows; none for a page for which the context bar has no place.
     pub fn kind(&self) -> Option<&'static PageKind> {
         self.kind
     }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a page was opened from, which every page opened from it shares: the clip, scene or track chosen on Arrange, or
-//! the row of the sidebar's list; and the pages that belong to it, which the line over the page names.
+//! the row of the sidebar's list; and the pages that belong to it, which the context bar names.
 
 use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;

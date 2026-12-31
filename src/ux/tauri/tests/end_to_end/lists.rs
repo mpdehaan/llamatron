@@ -62,7 +62,7 @@ const SWINGING_GROOVE: &str = "8th swing 58";
 
 /// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
 /// whether the sidebar's row is in view inside the list's area, whether the keys are in the filter box, the action of
-/// the top bar's, the foot's or the page's button they are on, and the words of the place of the line over the page they
+/// the top bar's, the foot's or the page's button they are on, and the words of the button of the context bar they
 /// are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
@@ -164,8 +164,9 @@ fn the_keys_stand_on_a_button_of_the_page_and_of_the_foot(tour: &mut UiTour) {
     tour.stop_named("the keys on a button of the foot");
     let buttons = tour.door_window(|window| window.foot_buttons().len());
     tour.press(&vec![RIGHT; buttons]);
-    let on_page = cursor_after(tour, &[DOWN; DOWNS_PAST_A_GROOVE]);
-    tour.expect(on_page.page_button.is_some(), format!("Down past the page's rows: {on_page:?}"));
+    let downs = (0..DOWNS_PAST_A_GROOVE).map(|_| cursor_after(tour, &[DOWN]));
+    let on_button = downs.into_iter().find(|on| on.page_button.is_some());
+    tour.expect(on_button.is_some(), "Down past the page's rows reaches no button of the page");
     tour.stop_named("the keys on a button of the page");
 }
 

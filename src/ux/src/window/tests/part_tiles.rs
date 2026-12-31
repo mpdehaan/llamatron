@@ -195,7 +195,7 @@ fn up_from_the_tiles_reaches_the_line_above_and_down_comes_back() {
 
 /// Two rows of buttons follow Preset on the line above the tiles: Right from Preset goes along the first to its last, Left
 /// from the first of either row comes back to Preset, Up and Down go from row to row, ENTER opens the window of the
-/// button under the cursor, Down from the second row goes to the tile shown, and Down from the last setting stays.
+/// button under the cursor, and Down from the second row goes to the tile shown.
 #[test]
 fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
@@ -231,12 +231,6 @@ fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     reader.press(Key::Right);
     reader.arrow_to(Key::Down, Focus::Button(style));
     reader.arrow_to(Key::Down, reader.tab_place(MSG_AMP_TAB));
-
-    let settings = reader.details().map(|page| page.column_fields().count()).unwrap_or_default();
-    for _ in 0..=settings {
-        reader.press(Key::Down);
-    }
-    assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "Down from the last setting");
 }
 
 /// A drum's pictures on its tile are as high as its Level: a step of the Level down lowers them at once, those of no

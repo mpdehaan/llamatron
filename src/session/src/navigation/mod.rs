@@ -23,8 +23,8 @@ use crate::navigation::sidebar::SidebarState;
 use crate::pattern_page::roll_behind::RollChoices;
 
 /// The regions that take the keys: the sidebar's, its filter box, its list and the buttons at its foot; the page; the
-/// top bar's buttons; the llama and the cells of the line over the page; and the page's own buttons under its tab box,
-/// such as Copy.
+/// top bar's buttons; the page's own buttons under its tab box, such as Copy; and the context bar at the foot of the
+/// glass, with the llama, the cells of the page's things and the squares of Help and of the legend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum KeyRegion {
@@ -56,8 +56,8 @@ impl KeyRegion {
 }
 
 /// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons, of the
-/// line's over the page and of the page's own buttons the keys' cursor is on there, each counted from the left of those
-/// shown, and what the person chose to see behind the notes of the patterns' piano rolls.
+/// context bar's and of the page's own buttons the keys' cursor is on there, each counted from the left of those shown,
+/// and what the person chose to see behind the notes of the patterns' piano rolls.
 pub struct Navigation {
     open_pages: OpenPages,
     sidebar: SidebarState,
@@ -163,7 +163,7 @@ impl Navigation {
         }
     }
 
-    /// Where the keys' cursor is along a bar of buttons, the top bar's, the line's over the page, the sidebar's foot's or
+    /// Where the keys' cursor is along a bar of buttons, the top bar's, the context bar's, the sidebar's foot's or
     /// the page's own, counted from its left.
     pub fn bar_cursor(&self, region: KeyRegion) -> usize {
         match region {
@@ -204,7 +204,7 @@ impl Navigation {
         self.open_pages.top_mut().show_tab(None);
     }
 
-    /// Show a page that a cell of the line over the page names, as a person left it where it is open, the cells staying
+    /// Show a page that a cell of the context bar names, as a person left it where it is open, the cells staying
     /// as they are.
     pub(crate) fn show_named_page(&mut self, address: PageAddress) {
         let context = self.open_pages.on_glass().context.clone();
@@ -244,14 +244,14 @@ impl Navigation {
     }
 
     /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons or on the
-    /// line over it.
+    /// context bar.
     pub fn close_page(&mut self) {
         self.open_pages.close();
         self.leave_page_bars();
     }
 
     /// Show the page at a place among those open, Arrange at the first (`ARRANGE_PLACE`), every page over it closed, the
-    /// keys given back to the page where they were on its buttons or on the line over it.
+    /// keys given back to the page where they were on its buttons or on the context bar.
     pub fn show_page(&mut self, at: usize) {
         self.open_pages.close_from(at);
         self.leave_page_bars();
@@ -266,7 +266,7 @@ impl Navigation {
         self.give_keys(KeyRegion::Page);
     }
 
-    /// The keys given back to the page where they were on the buttons of a page just closed, or on the line over it.
+    /// The keys given back to the page where they were on the buttons of a page just closed, or on the context bar.
     fn leave_page_bars(&mut self) {
         if matches!(self.region, KeyRegion::PageButtons | KeyRegion::ContextBar) {
             self.give_keys(KeyRegion::Page);

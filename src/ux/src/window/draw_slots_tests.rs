@@ -112,8 +112,6 @@ fn cursor_slot(reader: &UiDescriptionReader) -> usize {
 #[test]
 fn down_from_the_last_setting_goes_into_the_slots_and_up_comes_back() {
     let mut reader = in_slots();
-    reader.press(Key::Down);
-    assert!(is_in_slots(&reader), "there is no line under the slots");
     reader.press(Key::Up);
     assert!(!is_in_slots(&reader));
     let cursor = reader.window().page_cursor_place();

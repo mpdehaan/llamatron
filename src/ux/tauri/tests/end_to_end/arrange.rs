@@ -126,8 +126,8 @@ pub(crate) struct UiGridCursor {
 /// large as the thing dragged, as a clip where that came from the sidebar, or one row high for a box of settings and
 /// leaves more than half of the landing's outline seen, and is under the pointer; whether the place it came from is
 /// marked, the kind of the move's bar, where there is one, and whether it is on the edge of the place dragged onto that
-/// its kind names, whether a box is outlined as where it would be dropped and whether the place dragged onto is drawn
-/// so, and whether the pointer says it cannot land.
+/// its kind names, whether a box is outlined as where it would be dropped, what cuts the outline of the place dragged
+/// onto, none where that has no outline, and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiDragShown {
     name: Option<String>,
@@ -137,7 +137,7 @@ pub(crate) struct UiDragShown {
     bar: Option<LandingKind>,
     is_bar_on_edge: bool,
     is_outlined: bool,
-    is_onto_outlined: bool,
+    outline_cuts: Option<Vec<String>>,
     cannot_land: bool,
 }
 
@@ -176,7 +176,7 @@ impl UiDragShown {
         self.is_block_drawn(carried)
             && self.is_from_marked
             && self.bar.is_none()
-            && self.is_onto_outlined
+            && self.outline_cuts.as_ref().is_some_and(Vec::is_empty)
             && !self.cannot_land
     }
 }
@@ -370,8 +370,8 @@ fn the_arrows_reach_each_plus_in_view(tour: &mut UiTour, shown: &str, rows: &[Ve
     let expected: Vec<String> = first_row.into_iter().skip(1).collect();
     tour.expect(targets_of(&right) == expected, format!("{shown}: Right reaches {right:?}"));
     if press_until_the_cursor_stops(tour, UP).last().is_some_and(Option::is_none) {
-        // Up past the headers goes to the line over the page and then to the top bar.
-        tour.press(&[DOWN, DOWN]);
+        // Up past the headers goes to the top bar.
+        tour.press(&[DOWN]);
     }
     let left = press_until_the_cursor_stops(tour, LEFT);
     let headers = rows.first().cloned().unwrap_or_default();

@@ -35,7 +35,7 @@ import {
   field,
   focused,
   isBarOnEdge,
-  isOutlineDrawn,
+  outlineCuts,
   middle,
   middleOf,
   named,
@@ -215,8 +215,8 @@ function isAround(element: Element, [x, y]: [number, number]): boolean {
  * a clip where it came from the sidebar, or the name alone of a box of settings or of an item over a field that takes
  * it, and is under the pointer, whether the place it came from is marked, the kind of the move's bar where there is one
  * and whether it is on the edge of the place dragged onto that its kind names, whether a box is outlined as where it
- * would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether the pointer says it
- * cannot land. Each named thing is looked for on the glass first, or in the sidebar first. */
+ * would be dropped, what cuts the outline of the place dragged onto, and whether the pointer says it cannot land. Each
+ * named thing is looked for on the glass first, or in the sidebar first. */
 export async function dragOver(from: string, onto: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
   const [start, end] = [named(from, first), named(onto, first)];
   if (!start || !end) {
@@ -253,7 +253,7 @@ function dragShown(start: HTMLElement, end: HTMLElement): object {
     bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
     is_bar_on_edge: bar !== null && isBarOnEdge(bar, end),
     is_outlined: document.querySelector(`.${DRAG_ONTO}`) !== null,
-    is_onto_outlined: isOutlineDrawn(end),
+    outline_cuts: outlineCuts(end),
     cannot_land: document.documentElement.hasAttribute(CANNOT_LAND),
   };
 }
@@ -277,7 +277,8 @@ type Expected = { landing: number; look: UiDragLook };
 /** The place a target names pressed and moved over another's, each in its middle on whatever the page shows there and
  * scrolled into view first, as a person drags it with the wheel, not yet let go: what the window then draws of the
  * drag, on the boxes a drag of that look marks. A place that only a drag shows is found by a first drag, called off;
- * the second goes to it in one move, before the page has shown it, and rests there. */
+ * the second goes to it in one move, before the page has shown it, and rests there, on the middle of the place once more
+ * where the page has scrolled between the two. */
 export async function dragPlaces(from: number, onto: number, { landing, look }: Expected): Promise<object> {
   const start = reachable(from);
   if (!start) {
@@ -298,9 +299,9 @@ export async function dragPlaces(from: number, onto: number, { landing, look }: 
     press();
   }
   await movePressed(start.place, over.at);
-  await lastAnswer;
-  await painted();
-  return dragShown(boxOfPlace(from, look.kind) ?? start.place, boxOfPlace(landing, look.kind) ?? over.place);
+  const rest = reachable(onto) ?? over;
+  await movePressed(start.place, rest.at);
+  return dragShown(boxOfPlace(from, look.kind) ?? start.place, boxOfPlace(landing, look.kind) ?? rest.place);
 }
 
 /** The drag the last step left held let go where the pointer stands: the scenes' names after. */
@@ -640,15 +641,16 @@ export function pressKey(name: string, isRepeat = false): void {
 }
 
 /** An arrow pressed on the page as one held down and answered, the cursor staying at the page's edge: held, it never
- * crosses to the sidebar (1454 A); Up past the page's top gives the keys to the line over the page, and Down brings
- * them back. */
+ * crosses to the sidebar (1454 A); past the page's top and its foot it gives the keys to a bar, and the opposite arrow
+ * brings them back. */
 export async function stepOnPage(key: string): Promise<void> {
   pressKey(key, true);
   await lastAnswer;
-  if (cursor().context_bar === null) {
+  const { top_bar: topBar, context_bar: contextBar } = cursor();
+  if (topBar === null && contextBar === null) {
     return;
   }
-  pressKey(DOWN);
+  pressKey(topBar === null ? UP : DOWN);
   await lastAnswer;
 }
 

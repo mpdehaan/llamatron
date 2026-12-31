@@ -1,15 +1,14 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The frame round the page, drawn on the one glass, in the same place and of the same size on every page: the bar of
-   buttons, the line over the page, the sidebar at the page's left, and the legend's square at the page's lower right
-   corner. */
+/* The frame round the page, drawn on the one glass, in the same place and of the same size on every page: the top bar,
+   the context bar at the foot of the glass, and between them the sidebar at the page's left. */
 
-/* The bar of buttons over the line over the page, one shaded area from edge to edge of the glass with a line at its
-   foot. */
+/* Both bars are shaded from edge to edge of the glass, each with a line on its side toward the page. */
 .top-bar,
 .context-bar {
   position: relative;
+  display: flex;
   flex-shrink: 0;
   align-items: center;
   box-sizing: border-box;
@@ -19,9 +18,9 @@
 /* The gaps share the room that the bar's contents leave. */
 .top-bar {
   --bar-gap-share: round(down, (100vw - var(--top-bar-contents)) / var(--top-bar-gaps), 1px);
-  display: flex;
   gap: clamp(var(--least-bar-gap), var(--bar-gap-share), var(--bar-group-gap));
-  padding: var(--top-bar-room) var(--chevron-margin) 0;
+  padding: var(--top-bar-room) var(--chevron-margin);
+  border-bottom: var(--part-line);
 }
 
 /* In a narrow window the box of the set's file name is narrower too, so that the song's name shows more. */
@@ -162,7 +161,7 @@
   filter: drop-shadow(var(--light-glow) var(--green-glow)) drop-shadow(var(--light-glow) var(--green-glow));
 }
 
-/* What the keys' cursor is on, on the bar and on the line: a heavy outline round it. */
+/* What the keys' cursor is on, on either bar: a heavy outline round it. */
 .top-bar .cursor,
 .context-bar .cursor {
   z-index: 1;
@@ -203,21 +202,23 @@
   display: none;
 }
 
-/* The line over the page. The columns beside the buttons share the room left over evenly, so that the buttons are in the
-   middle of the line, and the first is as wide as the llama at least, so that where the middle is too near to the llama
-   the buttons start beside it. */
 .context-bar {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) 1fr;
-  column-gap: var(--context-gap);
+  gap: var(--context-gap);
   padding: var(--context-bar-room) var(--chevron-margin);
-  border-bottom: var(--part-line);
+  border-top: var(--part-line);
+}
+
+.context-places {
+  display: flex;
+  flex: 1;
+  gap: var(--context-gap);
+  min-width: 0;
 }
 
 /* The llama's button with its word, as high as the buttons beside it, its dots the glass's own, drawn sharp (UX-96). */
 .llama {
   display: flex;
-  justify-self: start;
+  flex: none;
   align-items: center;
   gap: var(--gap);
   height: var(--context-place-height);
@@ -238,14 +239,7 @@
   shape-rendering: crispEdges;
 }
 
-.context-cells {
-  display: flex;
-  grid-column: 2;
-  gap: var(--context-gap);
-  min-width: 0;
-}
-
-/* The button of a thing, shaded as a clip of Arrange is, each as wide as the next. */
+/* The button of a thing, shaded as a clip of Arrange is; all are narrower alike where the bar has no room for them. */
 .context-cell {
   display: flex;
   align-items: center;
@@ -288,21 +282,57 @@
   font-size: var(--context-name-size);
 }
 
-/* What the last input told, in a small box in the middle of the page, on the line of the legend and as tall as its
-   squares, which it never reaches, taking no press; a refusal in reverse video, with its mark, until the next input. */
+/* The squares of Help and of the legend, which share the line between them and together are as high as the buttons beside
+   them. A sign drawn as an icon is as heavy as the label font's letter. */
+.context-squares {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  font-size: var(--context-square-sign);
+}
+
+.context-square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--context-square-size);
+  height: var(--context-square-size);
+  box-sizing: border-box;
+  border: var(--part-line);
+  background: var(--glass-backlight);
+  font-family: var(--font-labels);
+  font-weight: var(--heading-weight);
+  cursor: pointer;
+}
+
+.context-square > .icon {
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 45;
+}
+
+.context-square:not(:first-child) {
+  margin-top: calc(-1 * var(--heavy-line));
+}
+
+.context-square:hover:not(.shown) {
+  background: var(--hover-fill);
+}
+
+/* What the last input told, in a small box in the middle of the page's foot, taking no press; a refusal in reverse
+   video, with its mark, until the next input. */
 .status {
-  --status-side-room: calc(var(--legend-square-right) + var(--legend-squares-width) + var(--gap));
   position: absolute;
   right: 0;
-  bottom: var(--legend-square-foot);
+  bottom: var(--page-foot-room);
   left: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--gap);
   width: fit-content;
-  max-width: calc(100% - 2 * var(--status-side-room));
-  height: var(--legend-square-size);
+  max-width: calc(100% - 2 * var(--chevron-margin));
+  height: var(--glass-line);
   margin-inline: auto;
   padding: 0 calc(2 * var(--gap));
   box-sizing: border-box;
@@ -335,7 +365,7 @@
   max-width: 100%;
 }
 
-/* The sidebar beside the page while a list is open, its list starting under the llama's button. */
+/* The sidebar beside the page while a list is open. */
 .middle {
   display: flex;
   flex: 1;
@@ -489,42 +519,4 @@
 
 .sidebar-foot .bar-button .icon {
   display: none;
-}
-
-/* The squares at the page's lower right corner, on the last row of the legend, which touch: each a frame with its letter
-   in it. A letter drawn as an icon is as heavy as the label font's. */
-.legend-squares {
-  position: absolute;
-  right: var(--legend-square-right);
-  bottom: var(--legend-square-foot);
-  display: flex;
-  font-size: var(--legend-square-sign);
-}
-
-.legend-square {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--legend-square-size);
-  height: var(--legend-square-size);
-  box-sizing: border-box;
-  border: var(--part-line);
-  background: var(--glass-backlight);
-  font-family: var(--font-labels);
-  font-weight: var(--heading-weight);
-  cursor: pointer;
-}
-
-.legend-square > .icon {
-  overflow: visible;
-  stroke: currentColor;
-  stroke-width: 45;
-}
-
-.legend-square:not(:first-child) {
-  margin-left: calc(-1 * var(--heavy-line));
-}
-
-.legend-square:hover {
-  background: var(--hover-fill);
 }

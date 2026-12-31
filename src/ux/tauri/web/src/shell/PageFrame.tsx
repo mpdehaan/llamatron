@@ -1,11 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the page's part of the glass shows, under the line over the page (ContextBar.tsx).
+// What the page's part of the glass shows, between the top bar and the context bar.
 // Arrange's glass, or a list's, lies under every details page, whose own glass covers it. Each glass shows its page's
-// legend at its foot, and is drawn again only where what it shows is another than before. The squares beside the legend
-// are over them all, at one spot. A dialog is drawn over them all, centered on the window, and may cover the legend and
-// its squares (3537).
+// legend at its foot, and is drawn again only where what it shows is another than before. A dialog is drawn over them
+// all, centered on the window, and may cover the legend (3537).
 import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { GLASS_PAGE } from '../classNames';
@@ -21,7 +20,7 @@ import {
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import type { PicturesByPart } from '../widgets/PartTiles';
-import { Legend, LegendSquares } from './Legend';
+import { Legend } from './Legend';
 import { Subwindow } from './Subwindow';
 
 type Frame = {
@@ -64,7 +63,6 @@ export function PageFrame({ visit, page, pictures, partPictures, legend, subwind
           <ShownLegend legend={legend} />
         </div>
       )}
-      <LegendSquares squares={legend?.squares ?? []} />
       <Subwindow subwindow={subwindow} />
     </>
   );

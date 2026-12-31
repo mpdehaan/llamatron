@@ -128,14 +128,14 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 }
 
 #[test]
-fn the_line_over_the_editor_is_the_one_over_the_instrument_page_its_field_is_on() {
+fn the_context_bar_under_the_editor_is_the_one_of_the_page_its_field_is_on() {
     let mut reader = on_arpeggio_field();
-    let line = reader.context_bar().map(|bar| bar.places.clone());
+    let places = reader.context_bar().map(|bar| bar.places.clone());
     reader.move_to(MSG_ARPEGGIO_LABEL);
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
-    let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
-    assert_eq!(line_over_editor, line, "the Instrument place is lit");
+    let places_of_editor = reader.context_bar().map(|bar| bar.places.clone());
+    assert_eq!(places_of_editor, places, "the Track place is lit");
 }
 
 #[test]

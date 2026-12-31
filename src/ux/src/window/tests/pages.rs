@@ -18,9 +18,9 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SETTINGS_TAB,
-    MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL,
+    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB,
+    MSG_RESET_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB,
+    MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -45,12 +45,12 @@ const HEADERS_ROW: usize = 0;
 const FIRST_SCENE_ROW: usize = HEADERS_ROW + 1;
 
 #[test]
-fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
+fn the_arrows_move_over_arranges_headers_and_cells_and_up_and_down_go_on_to_the_bars() {
     let mut reader = UiDescriptionReader::new();
     reader.arrow_at_edge(Key::Left);
     let (first_scene, first_track) = ("intro", "chords");
     reader.arrow_to(Key::Up, reader.corner());
-    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Up, MSG_NEW_SET_BUTTON);
     reader.arrow_to(Key::Down, reader.corner());
     reader.arrow_to(Key::Down, reader.scene_header(first_scene));
     reader.arrow_to(Key::Right, reader.cell(first_track, first_scene));
@@ -62,14 +62,14 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     for scene in &scenes {
         reader.arrow_to(Key::Down, reader.add_drum_track_place(Some(scene)));
     }
-    reader.arrow_at_edge(Key::Down);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Up, reader.add_drum_track_place(scenes.last().map(String::as_str)));
     let (last_track, last_scene) = ("drums", "ending");
     assert_eq!(scenes.last().map(String::as_str), Some(last_scene));
     reader.arrow_to(Key::Left, reader.cell(last_track, last_scene));
     reader.click_scene(last_scene, UiClickCount::Single);
     reader.arrow_to(Key::Down, reader.add_scene_place());
     reader.arrow_at_edge(Key::Right);
-    reader.arrow_at_edge(Key::Down);
 }
 
 fn go_right_to_end(reader: &mut UiDescriptionReader, row: usize) {
@@ -134,7 +134,6 @@ fn on_a_song_of_no_scenes_the_cursor_starts_on_the_corner_and_reaches_every_plus
     go_right_to_end(&mut reader, HEADERS_ROW);
     go_left_to_start(&mut reader, HEADERS_ROW);
     reader.arrow_to(Key::Down, reader.add_scene_place());
-    reader.arrow_at_edge(Key::Down);
 }
 
 #[test]
@@ -316,7 +315,7 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
     for label in ["Repeat", "Launch together", "Scale", "Groove", "Tempo", "Velocity"] {
         reader.arrow_to(Key::Down, reader.field_place(Some("Playing"), label));
     }
-    reader.arrow_at_edge(Key::Down);
+    reader.arrow_to(Key::Down, PageName::SCENE);
 }
 
 #[test]
@@ -540,13 +539,13 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 
 /// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
 /// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor over
-/// the track's page, which a click on the track's place on the line leaves the editor for.
+/// the track's page, which a click on the track's place on the context bar leaves the editor for.
 #[test]
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
     reader.click(bass, UiClickCount::Double);
-    let line = reader.context_bar().map(|bar| bar.places.clone());
+    let places = reader.context_bar().map(|bar| bar.places.clone());
     reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), folk_strum);
     reader.press(Key::Escape);
@@ -556,8 +555,8 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     reader.move_to(timing::MSG_RUSH_STEPS_LABEL);
     reader.press(Key::Enter);
     assert!(!reader.is_shown(timing::MSG_RUSH_STEPS_LABEL), "the editor opens");
-    let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
-    assert_eq!(line_over_editor, line, "the line is the track's page's");
+    let places_of_editor = reader.context_bar().map(|bar| bar.places.clone());
+    assert_eq!(places_of_editor, places, "the places are the track's page's");
     reader.click_context(PageName::TRACK);
     assert_eq!(reader.shown_place(), Some((PageName::TRACK, bass)));
     assert!(reader.is_shown(ENGINE_FIELD), "a click there shows the track's page");

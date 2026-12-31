@@ -15,7 +15,7 @@ use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
 /// What opens a page, which decides what goes with it: a link of the page shown; a key or a button, the keys going to
-/// the page; a cell of the line over the page, which shows the page as a person left it, the keys going to it; a row of
+/// the page; a cell of the context bar, which shows the page as a person left it, the keys going to it; a row of
 /// the sidebar's list opened, the keys going to the page and a pattern's Listen going on with the pattern shown (3550 A);
 /// or the sidebar's list browsed, Listen going on too, the keys staying on the list and the page replacing a row's page
 /// shown.
@@ -76,7 +76,7 @@ impl SetSession {
     }
 
     /// Show a page opened, on its tab, in a window of settings where it is shown in one, or as a person left it from a
-    /// cell of the line over the page, the keys going to it where what opens it gives them.
+    /// cell of the context bar, the keys going to it where what opens it gives them.
     fn show_opened(&mut self, opening: PageOpening) {
         let PageOpening { address, tab, by } = opening;
         if by == PageOpener::Browsing && self.navigation.trail().top().is_row_opened() {

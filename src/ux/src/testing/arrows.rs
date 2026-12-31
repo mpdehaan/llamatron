@@ -110,11 +110,13 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The line's cursor counts its llama first and then its places.
+    /// The bar's cursor counts its llama first, then its places and then its squares.
     fn context_bar_words_under_cursor(&self) -> Option<String> {
         let bar = self.context_bar()?;
         let llama = bar.llama.iter().map(|llama| &llama.title);
-        llama.chain(bar.places.iter().map(|cell| &cell.kind)).nth(bar.cursor?).cloned()
+        let squares = bar.squares.iter().map(|square| &square.title);
+        let mut titles = llama.chain(bar.places.iter().map(|cell| &cell.kind)).chain(squares);
+        titles.nth(bar.cursor?).cloned()
     }
 
     fn words_under_dialog_cursor(&self) -> Option<String> {

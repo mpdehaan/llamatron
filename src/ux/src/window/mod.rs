@@ -12,6 +12,7 @@ mod clip_patterns;
 pub mod command_context;
 mod command_host;
 pub mod constants;
+mod context_bar;
 pub mod description_cache;
 mod dialogs;
 pub mod dragging;
@@ -132,7 +133,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::GestureOwner;
-use llamatron_session::navigation::open_pages::{ContextCell, VisitId, ARRANGE_PLACE};
+use llamatron_session::navigation::open_pages::{VisitId, ARRANGE_PLACE};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::KeyRegion;
@@ -142,7 +143,7 @@ use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HOME};
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
@@ -164,7 +165,6 @@ use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, tempo_text, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::clip_pictures::UiClipPictures;
-use crate::looks::context_bar::{cell_of, describe_places};
 use crate::looks::drag::describe_drag;
 use crate::looks::lists::{describe_sidebar, place_cursor};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
@@ -183,9 +183,6 @@ use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::part_pictures::{UiPartPictures, UiPicturesByPart};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
-
-/// The llama's place on the line over the page, before every cell.
-const LLAMA_PLACE: usize = 0;
 
 /// What the sidebar's cursor is placed from: what it shows and the place its list's cursor is on.
 type UiSidebarPlacing = (SidebarShown, Option<Focus>);
@@ -698,8 +695,8 @@ impl UiWindow {
 
     /// A key on a bar of buttons, the top bar, the sidebar's foot or the page's own: Left and Right move the cursor
     /// along its buttons, stopping at either end, but Right from the foot's last going on to the page; Down from the top
-    /// bar gives the keys to the line over the page, Up from the foot back to the sidebar's list and Up from the page's
-    /// buttons back to the page; ENTER presses the button under the cursor, as a click does.
+    /// bar gives the keys to the page, Up from the foot back to the sidebar's list, and Up and Down from the page's
+    /// buttons back to the page and on to the context bar; ENTER presses the button under the cursor, as a click does.
     fn press_on_bar(&mut self, key: Key) {
         let region = self.session.navigation.region();
         let last = self.bar_actions(region).len().saturating_sub(1);
@@ -713,7 +710,8 @@ impl UiWindow {
             Key::Right if is_foot => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Up if is_foot => self.leave_sidebar_foot_upward(),
             Key::Up if !is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
-            Key::Down if is_top_bar => self.enter_context_bar(),
+            Key::Down if is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
+            Key::Down if !is_foot => self.enter_context_bar(),
             Key::Enter => {
                 if let Some(action) = self.bar_action(region) {
                     self.act(action);
@@ -937,74 +935,10 @@ impl UiWindow {
         self.session.navigation.show_page(ARRANGE_PLACE);
     }
 
-    /// The line over the page: the llama, the places of what belongs to the page shown, and the keys' cursor on one of
-    /// them while the keys are on the line.
-    pub(crate) fn context_bar(&self) -> UiContextBarDescription {
-        let navigation = &self.session.navigation;
-        let places = describe_places(navigation.trail(), self.session.document.scope());
-        let cursor = navigation.bar_cursor(KeyRegion::ContextBar).min(places.len());
-        UiContextBarDescription {
-            visit: navigation.trail().top().id,
-            llama: action_button(&self.dispatcher(), Command::BackToArrange),
-            llama_word: MSG_WINDOW_HOME.to_string(),
-            is_on_arrange: *self.page_address() == PageAddress::Arrange,
-            places,
-            cursor: (navigation.region() == KeyRegion::ContextBar).then_some(cursor),
-        }
-    }
-
-    /// The thing that a place of the line over the page under a target names; none for another target.
-    fn context_cell(&self, target: UiTargetId) -> Option<ContextCell> {
-        cell_of(self.session.navigation.trail(), self.session.document.scope(), target)
-    }
-
-    /// Show the page of what a cell of the line over the page names, as a person left it, the keys going to it.
-    fn open_context_cell(&mut self, cell: ContextCell) {
-        self.open_as(PageOpening::new(cell.address, PageOpener::ContextCell));
-    }
-
-    /// Give the keys to the line over the page, their cursor on the cell of the page shown, or on the llama where it has
-    /// none.
-    fn enter_context_bar(&mut self) {
-        let cells = self.context_bar().places;
-        let shown = cells.iter().position(|cell| cell.is_shown);
-        self.session
-            .navigation
-            .set_bar_cursor(KeyRegion::ContextBar, shown.map_or(LLAMA_PLACE, |at| at + 1));
-        self.session.navigation.give_keys(KeyRegion::ContextBar);
-    }
-
-    /// A key on the line over the page: Left and Right move the cursor along the llama and the cells, stopping at either
-    /// end; Up goes on to the top bar and Down to the page; ENTER does what a click there does.
-    fn press_on_context_bar(&mut self, key: Key) {
-        let targets: Vec<UiTargetId> =
-            self.context_bar().places.iter().map(|cell| cell.target).collect();
-        let navigation = &mut self.session.navigation;
-        let at = navigation.bar_cursor(KeyRegion::ContextBar).min(targets.len());
-        match key {
-            Key::Left => navigation.set_bar_cursor(KeyRegion::ContextBar, at.saturating_sub(1)),
-            Key::Right => {
-                navigation.set_bar_cursor(KeyRegion::ContextBar, (at + 1).min(targets.len()));
-            }
-            Key::Up => navigation.give_keys(KeyRegion::TopBar),
-            Key::Down => navigation.give_keys(KeyRegion::Page),
-            Key::Enter if at == LLAMA_PLACE => self.act(Command::BackToArrange),
-            Key::Enter => {
-                let cell = targets.get(at - 1).and_then(|target| self.context_cell(*target));
-                if let Some(cell) = cell {
-                    self.open_context_cell(cell);
-                }
-            }
-            _ => {}
-        }
-    }
-
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or
-    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the line over the page and
-    /// the arrow that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to
-    /// its foot's buttons; and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back
-    /// to the open sidebar where they were, and Right where the sidebar's has nothing to its right giving them to the page
-    /// (1454 A). No arrow leaves a page in a window of settings.
+    /// the page's own move, Down off the end of the sidebar's list going to its foot's buttons, and Right where the
+    /// sidebar's cursor has nothing to its right, pressed fresh, to the page (1454 A). No arrow leaves a page in a window
+    /// of settings.
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
         if let Some(command) = self.dispatcher().command_for(key) {
             return perform(self, command, Some(key));
@@ -1038,12 +972,15 @@ impl UiWindow {
         }
     }
 
-    /// An arrow with nothing more that way on the page: Up gives the keys to the line over the page, Down to the page's
-    /// own buttons, and Left, pressed fresh, to the open sidebar.
+    /// An arrow with nothing more that way on the page: Up gives the keys to the top bar, Down to the page's own buttons,
+    /// or to the context bar where it has none, and Left, pressed fresh, to the open sidebar.
     fn leave_page(&mut self, key: Key, crossing: UiEdgeCrossing) {
         match key {
-            Key::Up => self.enter_context_bar(),
-            Key::Down if !self.bar_actions(KeyRegion::PageButtons).is_empty() => {
+            Key::Up => self.session.navigation.give_keys(KeyRegion::TopBar),
+            Key::Down if self.bar_actions(KeyRegion::PageButtons).is_empty() => {
+                self.enter_context_bar();
+            }
+            Key::Down => {
                 self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
                 self.session.navigation.give_keys(KeyRegion::PageButtons);
             }
@@ -1097,7 +1034,7 @@ impl UiWindow {
 
     /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
     /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
-    /// A click with the main button: on a cell of the line over the page it shows that cell's page as a person left it; on
+    /// A click with the main button: on a cell of the context bar it shows that cell's page as a person left it; on
     /// the sidebar's list it moves the sidebar's cursor, showing the row's page as Up and Down there do, a double-click
     /// doing what ENTER does, and sends keys there; on the page it reaches the page, and sends keys there, as the arrows
     /// had moved the cursor to what was clicked, once the press is let go unmoved where a drag can start from that place,

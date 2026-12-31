@@ -173,30 +173,28 @@ function hasOutline(style: CSSStyleDeclaration): boolean {
   return style.outlineStyle === OUTLINE_SOLID && Number.parseFloat(style.outlineWidth) > 0;
 }
 
-/** Whether a place is marked as where a drag would be dropped and its outline is drawn, round itself or round the box
- * drawn inside its margin: whole inside every box around the place that cuts off what overflows it. */
-export function isOutlineDrawn(place: HTMLElement): boolean {
+/** What cuts the outline of a place marked as where a drag would be dropped, drawn round itself or round the box drawn
+ * inside its margin: each box around the place that cuts off what overflows it, with the pixels cut at its left, right,
+ * top and foot; null where the place has no outline. */
+export function outlineCuts(place: HTMLElement): string[] | null {
   const [own, drawn] = [getComputedStyle(place), getComputedStyle(place, DRAWN_BOX)];
   const style = hasOutline(own) ? own : drawn;
+  if (!place.classList.contains(DRAG_ONTO) || !hasOutline(style)) {
+    return null;
+  }
   const margin = style === own ? 0 : Number.parseFloat(own.borderTopWidth);
   const reach = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset) - margin;
   const box = place.getBoundingClientRect();
-  const isInside = (around: Element) => {
-    const room = around.getBoundingClientRect();
-    return (
-      box.left - reach >= room.left - EDGE_GRAIN &&
-      box.right + reach <= room.right + EDGE_GRAIN &&
-      box.top - reach >= room.top - EDGE_GRAIN &&
-      box.bottom + reach <= room.bottom + EDGE_GRAIN
-    );
-  };
-  const cutting: Element[] = [];
+  const cuts: string[] = [];
   for (let around = place.parentElement; around; around = around.parentElement) {
-    if (getComputedStyle(around).overflow !== OVERFLOW_SHOWN) {
-      cutting.push(around);
+    const room = around.getBoundingClientRect();
+    const across = [room.left - box.left + reach, box.right + reach - room.right];
+    const cut = [...across, room.top - box.top + reach, box.bottom + reach - room.bottom];
+    if (getComputedStyle(around).overflow !== OVERFLOW_SHOWN && Math.max(...cut) > EDGE_GRAIN) {
+      cuts.push(`${around.className} ${cut.join(' ')}`);
     }
   }
-  return place.classList.contains(DRAG_ONTO) && hasOutline(style) && cutting.every(isInside);
+  return cuts;
 }
 
 /** Whether a move's bar stands on the edge of the place dragged onto that its kind names, after it or before it: its
@@ -275,7 +273,7 @@ function isDrawnOver(thing: HTMLElement): boolean {
   return onTop?.closest(`.${DROPDOWN}`) === null;
 }
 
-/** The buttons of the line over the page after the llama, from its left: the word of a thing's kind, the thing's name, the
+/** The buttons of the things on the context bar, from its left: the word of a thing's kind, the thing's name, the
  * whole of it under the pointer, whether that is cut, and whether the thing's page is the page shown. */
 export function contextBar(): object[] {
   return [...document.querySelectorAll<HTMLElement>(`.${CONTEXT_CELL}`)].map((cell) => {
@@ -352,7 +350,7 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
  * glass is scrolled, how many of Arrange's headers and cells show, whether Arrange is the page shown, what the page
- * shown is, empty on Arrange, and the names of the things on the line over the page. */
+ * shown is, empty on Arrange, and the names of the things on the context bar. */
 export function covering(): object {
   const stack = document.querySelector<HTMLElement>(`.${GLASS_STACK}`);
   const glass = shownGlass();
@@ -372,7 +370,7 @@ export function covering(): object {
   };
 }
 
-/** What a page is, its kind before its name ("Track: bass"), by its place on the line over the page; by the titles of its
+/** What a page is, its kind before its name ("Track: bass"), by its place on the context bar; by the titles of its
  * tabs where it has no place there, as the pages of settings. */
 function captionOf(glass: HTMLElement): string {
   const cell = document.querySelector(`.${CONTEXT_CELL}.shown`);
@@ -387,7 +385,7 @@ export const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .c
 /** Every button and icon round the page that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  // The words of the things on the line over the page and in the sidebar's list say what they are.
+  // The words of the things on the context bar and in the sidebar's list say what they are.
   const worded = `.glass, .${SIDEBAR_LIST}, .${CONTEXT_CELL}`;
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable

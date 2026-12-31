@@ -221,7 +221,7 @@ fn hint_of(id: Command) -> String {
     hint(id)
 }
 
-/// From Arrange: Up from the page's top and past the line over it gives the keys to the top bar, on its first button;
+/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button;
 /// Right moves along; Down gives them back and Up brings them to the button left; ENTER on the song's button opens the
 /// window of the songs, as a click on it does; Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {

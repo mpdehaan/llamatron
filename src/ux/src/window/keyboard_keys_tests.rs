@@ -480,7 +480,7 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
 }
 
 /// On a track's page a key sounds the track's instrument however the page was reached: opened from Arrange, after a tab
-/// is chosen, after a setting is stepped, and from a kit pattern's page by the line over it, where C1 plays the kit's
+/// is chosen, after a setting is stepped, and from a kit pattern's page by the context bar, where C1 plays the kit's
 /// first voice, the kick.
 #[test]
 fn a_key_on_a_tracks_page_sounds_however_the_page_was_reached() {

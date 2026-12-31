@@ -323,7 +323,7 @@
   --case-margin: 25px;
   --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
-  /* The bar of buttons: the room over its buttons; its buttons, which touch, their icons, and the gap between two
+  /* The top bar: the room over its buttons and under them; its buttons, which touch, their icons, and the gap between two
      groups; and the set's file name's frame and the song's button, each one width, of whole pixels, so that nothing
      after them moves and the icons are on whole pixels: the frame has room for a name such as "duck_blur.yml", and a
      longer one is cut (3925 C). */
@@ -354,9 +354,9 @@
   --top-bar-contents: 1206px;
   --top-bar-gaps: 8;
   --least-bar-gap: 11px;
-  /* The line over the page: the room between the bar's buttons and its own, and between those and the line at its foot;
-     the gap between two of its buttons, a button's height and its most width, the room at its ends, its icon, and its
-     two lines' type; and the llama. */
+  /* The context bar: the room over its buttons and under them; the gap between two of its buttons, a button's height and
+     its most width, the room at its ends, its icon, and its two lines' type; the llama; and the squares of Help and of
+     the legend, the two of them, which share a line, as high as a button, and the size of their signs. */
   --context-bar-room: 6px;
   --context-gap: 8px;
   --context-place-height: 44px;
@@ -367,6 +367,8 @@
   --context-name-size: 14px;
   --context-line: 17px;
   --llama-size: 36px;
+  --context-square-size: calc((var(--context-place-height) + var(--heavy-line)) / 2);
+  --context-square-sign: 14px;
   /* The open sidebar: the room over its heading and between its list and the line before the page, its width, its list
      250 pixels of it, the heading's height, the box the list is filtered by, and the room at the ends of the list's rows. */
   --sidebar-top-room: 12px;
@@ -375,13 +377,8 @@
   --sidebar-row-room: 4px;
   --sidebar-heading-line: 28px;
   --filter-height: 30px;
-  /* The squares of Help and of the legend: the side of one, a row of the legend high, the size of their signs, the width
-     of the two, which share a line, and how far they are from the page's right edge and its foot. */
-  --legend-square-size: var(--glass-line);
-  --legend-square-sign: calc(var(--legend-square-size) * 0.55);
-  --legend-squares-width: calc(2 * var(--legend-square-size) - var(--heavy-line));
-  --legend-square-right: var(--chevron-margin);
-  --legend-square-foot: 18px;
+  /* The room under the page's last line. */
+  --page-foot-room: 9px;
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
   /* The square of an arrow whose drawing, three quarters of it high, is as high as the capitals of a heading. */

@@ -5,7 +5,7 @@
 //! Arrange and the page beside the sidebar; the top bar reads in its order from its left and nothing in it moves;
 //! the layout rules are followed; one thing at most shows the keys' cursor, and nothing but a text box has the web
 //! engine's focus; every tab shows its icon; every button and icon round the page says what it does under the
-//! pointer; and a page covers the page area whole and is named, by its place on the line over it or by its tabs.
+//! pointer; and a page covers the page area whole and is named, by its place on the context bar or by its tabs.
 //! Measured only when asked, in the real window: a key's answer is painted inside the budget.
 
 use std::collections::BTreeSet;
@@ -92,7 +92,7 @@ impl UiTopBarShown {
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
 /// and cells show, whether Arrange is the page shown, what the page shown is, empty on Arrange, and the names of the
-/// things on the line over the page.
+/// things on the context bar.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiCovering {
     is_inside: bool,

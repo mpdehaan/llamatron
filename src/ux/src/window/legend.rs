@@ -2,19 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The legend at the foot of the glass: the key that goes back and the commands of the page, or of the window or dialog
-//! open over it, whose keys act where its cursor is and do what no click there does, in the order of their keys; and the
-//! squares beside it (LOOP-1.2).
+//! open over it, whose keys act where its cursor is and do what no click there does, in the order of their keys
+//! (LOOP-1.2).
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::availability::{Availability, CommandScope};
-use llamatron_model::commands::bars::LEGEND_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::legend::LEGEND;
 use llamatron_session::commands::dispatcher::CommandDispatcher;
 use llamatron_session::input::key::Key;
 
 use crate::actions::shown_keys;
-use crate::description::button_bar::bar_buttons;
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
 use crate::window::UiWindow;
 
@@ -28,15 +26,12 @@ impl UiWindow {
         self.session.document.global().get(&LEGEND)
     }
 
-    /// The legend, in the rooms of the page on the glass, and the squares beside it: no keys while it is hidden. While a
-    /// window, a dialog or a dropdown is open over the page, its keys are those that act there; the rooms stay the
-    /// page's, so that the page under it does not move.
+    /// While a window, a dialog or a dropdown is open over the page, its keys are those that act there; the rooms stay
+    /// the page's, so that the page under it does not move.
     pub(crate) fn legend(&self, rooms: Vec<Vec<UiLegendKey>>) -> UiLegendDescription {
-        let dispatcher = self.dispatcher();
         let is_shown = self.is_legend_shown();
-        let keys = if is_shown { legend_of(&dispatcher) } else { Vec::new() };
-        let squares = bar_buttons(&dispatcher, &[LEGEND_BUTTONS]);
-        UiLegendDescription { squares, is_shown, keys, rooms }
+        let keys = if is_shown { legend_of(&self.dispatcher()) } else { Vec::new() };
+        UiLegendDescription { is_shown, keys, rooms }
     }
 }
 

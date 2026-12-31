@@ -44,7 +44,7 @@ pub const MSG_ADD_SONG_BUTTON: &str = "+ Song";
 /// Help's tabs: the keys list, and About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
-/// Beside the llama in its button on the line over the page, which shows Arrange.
+/// Beside the llama in its button on the context bar, which shows Arrange.
 pub const MSG_WINDOW_HOME: &str = "HOME";
 /// Under the clock's time, what plays where it is not the song: one clip, or a preview.
 pub const MSG_WINDOW_CLIP_PLAYS: &str = "(clip)";

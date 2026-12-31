@@ -335,12 +335,14 @@ impl UiDescriptionReader {
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
-    /// sidebar; Up past the page's top gives the keys to the line over the page, and Down brings them back.
+    /// sidebar; past the page's top and its foot it gives the keys to a bar, and the opposite arrow brings them back.
     pub fn step(&mut self, key: Key) {
         self.send(UiUserInput::Key(held_stroke(key)));
-        if self.context_bar().is_some_and(|bar| bar.cursor.is_some()) {
-            self.press(Key::Down);
-        }
+        match self.keys_region() {
+            KeyRegion::TopBar => self.press(Key::Down),
+            KeyRegion::ContextBar => self.press(Key::Up),
+            _ => Vec::new(),
+        };
     }
 
     /// Click a thing by its name, on the page first, then in the sidebar's list.
@@ -486,9 +488,9 @@ impl UiDescriptionReader {
         keys.map(|key| (key.keys.as_str(), key.title.as_str())).collect()
     }
 
-    /// The squares at the bottom right of the glass, from the left.
+    /// The squares at the right end of the context bar, from the top.
     pub fn legend_squares(&self) -> &[UiBarButton] {
-        self.legend.as_ref().map_or(&[], |legend| &legend.squares)
+        self.context_bar().map_or(&[], |bar| &bar.squares)
     }
 
     /// Click a button that stands in the page or the sidebar, by its region and its command.
@@ -508,7 +510,7 @@ impl UiDescriptionReader {
         self.frame().lights.first().is_some_and(|song| song.state != UiLightState::Stopped)
     }
 
-    /// The buttons of a region's bars: the top bar's, the llama on the line over the page, the sidebar's foot's or the
+    /// The buttons of a region's bars: the top bar's, the llama on the context bar, the sidebar's foot's or the
     /// page's own; none in any other region.
     pub fn buttons(&self, region: KeyRegion) -> Vec<&UiBarButton> {
         match region {
@@ -721,7 +723,6 @@ impl UiDescriptionReader {
         self.sidebar.as_ref()
     }
 
-    /// The line over the page as last shown.
     pub fn context_bar(&self) -> Option<&UiContextBarDescription> {
         self.context_bar.as_ref()
     }
@@ -730,24 +731,24 @@ impl UiDescriptionReader {
         self.context_bar.iter().flat_map(|bar| &bar.places)
     }
 
-    /// The words of each button of the line over the page after the llama, from the left: its kind, then its name.
+    /// The words of each thing's button on the context bar, from the left: its kind, then its name.
     pub fn context(&self) -> Vec<(&str, &str)> {
         self.context_cells().map(|cell| (cell.kind.as_str(), cell.name.as_str())).collect()
     }
 
-    /// The words of the place of the page shown on the line over the page, its kind and its name; none where the page
+    /// The words of the place of the page shown on the context bar, its kind and its name; none where the page
     /// has none, as Arrange.
     pub fn shown_place(&self) -> Option<(&str, &str)> {
         let shown = self.context_cells().find(|cell| cell.is_shown);
         shown.map(|cell| (cell.kind.as_str(), cell.name.as_str()))
     }
 
-    /// Click the button of a kind of thing on the line over the page, by the kind's word.
+    /// Click the button of a kind of thing on the context bar, by the kind's word.
     #[track_caller]
     pub fn click_context(&mut self, kind: &str) {
         let kinds = || self.context_cells().map(|cell| cell.kind.clone()).collect();
         let cell = self.context_cells().find(|cell| cell.kind == kind);
-        let target = expect_shown(cell, "button of the line over the page", kind, kinds).target;
+        let target = expect_shown(cell, "button of the context bar", kind, kinds).target;
         self.click_target(target, UiClickCount::Single);
     }
 
@@ -800,7 +801,7 @@ impl UiDescriptionReader {
         self.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
     }
 
-    /// Every word the details page shows, a line each: the places on the line over it, its tabs' titles, a clip's patterns,
+    /// Every word the details page shows, a line each: the places on the context bar, its tabs' titles, a clip's patterns,
     /// its fields' labels and values, its drawing's lines, its boxes' buttons, and its remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The kinds of things that the line over every page names, each declared once: its word, its icon, which the sidebar
-//! shows too, and its place in the order of that line; and the name of a thing there.
+//! The kinds of things that the context bar names, each declared once: its word, its icon, which the sidebar shows too,
+//! and its place in the order of that bar; and the name of a thing there.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_strings::labels::PageName;
@@ -11,15 +11,15 @@ use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
 use crate::pages::page_object::PageObject;
 
-/// A place in the order of the line over the page, which shows only the things that belong to the page shown: the kinds
-/// that only the sidebar lists share the first, and each of the others is reserved for one kind.
+/// A place in the order of the context bar, which shows only the things that belong to the page shown: the kinds that
+/// only the sidebar lists share the first, and each of the others is reserved for one kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum ContextPlace {
     Shared,
-    Clip,
     Scene,
     Track,
+    Clip,
     Pattern,
 }
 
@@ -27,14 +27,14 @@ impl ContextPlace {
     /// Every place, from the left.
     pub const ALL: [ContextPlace; 5] = [
         ContextPlace::Shared,
-        ContextPlace::Clip,
         ContextPlace::Scene,
         ContextPlace::Track,
+        ContextPlace::Clip,
         ContextPlace::Pattern,
     ];
 }
 
-/// A kind of thing that has a page: its word, its icon and its place in the order of the line over the page.
+/// A kind of thing that has a page: its word, its icon and its place in the order of the context bar.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PageKind {
     pub word: &'static str,
@@ -58,9 +58,9 @@ pub static DRAW: PageKind = PageKind::new(PageName::DRAW, Icon::Dice, ContextPla
 pub static GROOVE: PageKind = PageKind::new(PageName::GROOVE, Icon::Drum, ContextPlace::Shared);
 
 impl PageObject {
-    /// Its name on the line over the page: a clip's own, else its first pattern's; any other thing's as it is shown
+    /// Its name on the context bar: a clip's own, else its first pattern's; any other thing's as it is shown
     /// everywhere; none for a thing the song does not have.
-    pub fn name_over_page(&self, scope: ReadScope<'_>) -> Option<String> {
+    pub fn context_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(GeneratorOwner::Clip(clip)) => {
                 let scene = scope.song().scenes().get(clip.scene)?;

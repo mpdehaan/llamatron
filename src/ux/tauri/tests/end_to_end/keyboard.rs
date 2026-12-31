@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's map of keys, walked in the page as a person uses it: on Arrange, on a page and beside a list of no rows,
 //! the arrows are pressed from places the layout names, and each lands where the layout's rules say: Up from the page's
-//! top on the line over it, Up again on the top bar, and Down back through the line on the page; Left from the page's
-//! left edge in the sidebar's open list where the keys last left it; Up from the list's first row through the group
-//! headings above it to the filter box; Down from the list's last row on the foot's buttons, where the mode has any;
-//! Right from the foot's last button on the page. After a mouse action of each kind on a field, Up moves on from the
-//! field. Every click and key checks that only a text box typed into has the web engine's focus (`tour.rs`).
+//! top on the top bar, and Down from there back on the page; Left from the page's left edge in the sidebar's open list
+//! where the keys last left it; Up from the list's first row through the group headings above it to the filter box; Down
+//! from the list's last row on the foot's buttons, where the mode has any; Right from the foot's last button on the
+//! page. After a mouse action of each kind on a field, Up moves on from the field. Every click and key checks that only
+//! a text box typed into has the web engine's focus (`tour.rs`).
 
 use llamatron_ux::description::details::UiFieldControl;
 use llamatron_ux::testing::live_pages::details;
@@ -71,25 +71,15 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
 fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     let places = layout_places(tour);
     close_what_opens_at(tour, |tour| tour.click(&places.top));
-    let on_line = cursor_after(tour, &[UP]);
-    tour.expect(
-        on_line.context_bar.is_some(),
-        format!("after {after}, Up from the page's top: {on_line:?}"),
-    );
     let on_top_bar = cursor_after(tour, &[UP]);
     tour.expect(
         on_top_bar.top_bar.is_some(),
-        format!("after {after}, Up from the line over the page: {on_top_bar:?}"),
-    );
-    let on_line = cursor_after(tour, &[DOWN]);
-    tour.expect(
-        on_line.context_bar.is_some(),
-        format!("after {after}, Down from the top bar: {on_line:?}"),
+        format!("after {after}, Up from the page's top: {on_top_bar:?}"),
     );
     let back = cursor_after(tour, &[DOWN]);
     tour.expect(
         back.context_bar.is_none() && back.top_bar.is_none(),
-        format!("after {after}, Down from the line over the page: {back:?}"),
+        format!("after {after}, Down from the top bar: {back:?}"),
     );
     close_what_opens_at(tour, |tour| tour.click(&places.left));
     let in_sidebar = cursor_after(tour, &[LEFT]);

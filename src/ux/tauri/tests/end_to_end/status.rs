@@ -2,13 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The status over the page, brought up as a person's keys, clicks and files bring it up: a message on Arrange and on a
-//! clip's pattern, a refusal of a dialog's answer, and a refusal longer than its box has room for while a dialog is
-//! open, each over no button until the next input, nothing of the page moving; and a name too long for its place on the
-//! line over the page, cut there and whole under the pointer.
+//! clip's pattern, with the legend and without it, a refusal of a dialog's answer, and a refusal longer than its box has
+//! room for while a dialog is open, each over no button until the next input, nothing of the page moving; and a name too
+//! long for its place on the context bar, cut there and whole under the pointer.
 
 use std::path::PathBuf;
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_ux::actions::hint;
 use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
 use serde::Deserialize;
@@ -36,8 +37,9 @@ const MISSING_FILE: &str = "a_set_file_that_is_not_there_";
 const MISSING_FILE_REPEATS: usize = 8;
 /// A pattern's name of the most characters a name has, too long for a place at the window's least size.
 const LONGEST_NAME: &str = "a pattern named at full length";
-/// The place of the clip in the order of the line, after the one that several kinds share.
-const CLIPS_PLACE: u32 = 1;
+/// The places of the track and of the clip in the order of the context bar.
+const TRACKS_PLACE: u32 = ContextPlace::Track as u32;
+const CLIPS_PLACE: u32 = ContextPlace::Clip as u32;
 
 /// The status as the door reads it: its words, the whole of them under the pointer, whether it is a refusal, whether
 /// its words are cut, and whether nothing is drawn over it.
@@ -50,8 +52,8 @@ struct UiStatusShown {
     is_seen: bool,
 }
 
-/// A button of the line that names a thing, as the door reads it: the word of its kind, the name shown and the whole of
-/// it under the pointer, whether it is cut, and whether its page is the page shown.
+/// A button of the context bar that names a thing, as the door reads it: the word of its kind, the name shown and the
+/// whole of it under the pointer, whether it is cut, and whether its page is the page shown.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 struct UiPlaceShown {
     kind: String,
@@ -61,7 +63,6 @@ struct UiPlaceShown {
     is_shown: bool,
 }
 
-/// The buttons of the line that name a thing, from its left.
 fn places(tour: &mut UiTour) -> Vec<UiPlaceShown> {
     tour.ask(&UiDoorStep::ContextBar)
 }
@@ -70,6 +71,7 @@ fn places(tour: &mut UiTour) -> Vec<UiPlaceShown> {
 pub(crate) fn every_message_is_read_over_the_page(tour: &mut UiTour, clip: UiTargetId) {
     on_arrange(tour);
     over_a_clips_pattern(tour, clip);
+    with_the_legend_off(tour, clip);
     in_the_largest_type(tour, clip);
     of_a_dialogs_answer(tour);
     over_an_open_dialog(tour);
@@ -89,7 +91,7 @@ fn on_arrange(tour: &mut UiTour) {
     }
 }
 
-/// A clip's page, on its patterns, the line naming the clip and what belongs to it.
+/// A clip's page, on its patterns, the context bar naming the clip and what belongs to it.
 fn open_clips_pattern(tour: &mut UiTour, clip: UiTargetId) {
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip, SINGLE_CLICK);
@@ -110,6 +112,17 @@ fn over_a_clips_pattern(tour: &mut UiTour, clip: UiTargetId) {
     let shown = at_each_size(tour, "silence on a clip's pattern");
     let is_whole = shown.iter().all(|status| !status.is_cut);
     tour.expect(is_whole, format!("silence on a clip's pattern tells {shown:?}"));
+}
+
+/// The square L clicked, which hides the legend, and clicked again after, which shows it.
+fn with_the_legend_off(tour: &mut UiTour, clip: UiTargetId) {
+    open_clips_pattern(tour, clip);
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Legend) });
+    tour.stop();
+    tour.name_look("a pattern with the legend off");
+    tour.press(&[SILENCE]);
+    at_each_size(tour, "silence with the legend off");
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Legend) });
 }
 
 /// The same with the page's type at its largest.
@@ -153,14 +166,14 @@ fn over_an_open_dialog(tour: &mut UiTour) {
 }
 
 /// A clip whose pattern has the longest name shows that name cut in its place at the window's least size, the whole of
-/// it under the pointer, and a click on the place shows the clip's page again from its scene's.
+/// it under the pointer, and a click on the place shows the clip's page again from its track's.
 fn a_name_too_long_for_its_place_is_cut_and_still_clicked(tour: &mut UiTour, clip: UiTargetId) {
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip, SINGLE_CLICK);
     tour.press(&[ENTER]);
     let shown = places(tour).into_iter().find(|place| place.is_shown);
     let Some(UiPlaceShown { kind: clips_kind, title: pattern, .. }) = shown else {
-        return tour.fault("the line names no clip on the clip's page");
+        return tour.fault("the context bar names no clip on the clip's page");
     };
     choose_mode(tour, PATTERNS);
     tour.click_row(&pattern);
@@ -175,8 +188,8 @@ fn a_name_too_long_for_its_place_is_cut_and_still_clicked(tour: &mut UiTour, cli
         let is_named = shown.as_ref().is_some_and(|place| place.title.contains(LONGEST_NAME));
         tour.expect(is_cut && is_named, format!("the longest name shows as {shown:?}"));
         tour.name_look("Status a name too long for its place");
-        let scene = UiTargetId(UiTargetRange::ContextBar.first() + CLIPS_PLACE + 1);
-        tour.click_place(scene, SINGLE_CLICK);
+        let track = UiTargetId(UiTargetRange::ContextBar.first() + TRACKS_PLACE);
+        tour.click_place(track, SINGLE_CLICK);
         let other = places(tour).into_iter().find(|place| place.is_shown);
         tour.expect(other != shown, format!("a click beside the clip's place shows {other:?}"));
         let clips = UiTargetId(UiTargetRange::ContextBar.first() + CLIPS_PLACE);
