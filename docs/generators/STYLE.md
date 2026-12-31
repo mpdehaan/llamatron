@@ -76,11 +76,14 @@ Lead. Type part of a name to shorten it.
 Figure length, Subdivision and Lead-in show what the chosen style does until
 you set them. Settings that the chosen style does not use are gray.
 
+Where a style strikes a chord, it plays every note that the chord has and no
+other, so a chord written as C E G A is played with its A. A few styles, such as
+shell voicing and funk stabs, play their own notes of the chord.
+
 The box Chords sets how the chords themselves are played:
 
 | Setting | What it does |
 | --- | --- |
-| Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
 | Voice leading, Keep root in bass | The same as in [Voice Leading](#voice-leading). Off, every chord starts on its root. |
 
 The box Style sets what is made of them:

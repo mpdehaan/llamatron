@@ -33,7 +33,6 @@ pub enum ChordTone {
     Fifth,
     Sixth,
     Seventh,
-    Ninth,
 }
 
 /// Octaves are counted from the chord's root.

@@ -135,6 +135,49 @@ fn a_figure_plays_while_a_chord_is_down_and_single_notes_as_they_are_written() {
     }
 }
 
+/// A chord written for a bar, and the notes that a style strikes of it.
+struct StruckChordRow {
+    name: &'static str,
+    style: AccompanimentStyle,
+    written: &'static [i64],
+    struck: &'static [i64],
+}
+
+const STRUCK_CHORD_ROWS: &[StruckChordRow] = &[
+    StruckChordRow {
+        name: "a ninth chord, its ninth over the octave",
+        style: AccompanimentStyle::ChordWholeNotes,
+        written: &[0, 2, 4, 7, 10],
+        struck: &[0, 4, 7, 10, 14],
+    },
+    StruckChordRow {
+        name: "a sixth chord, with no root doubled over it",
+        style: AccompanimentStyle::ShortBeatChords,
+        written: &[0, 4, 7, 9],
+        struck: &[0, 4, 7, 9],
+    },
+    StruckChordRow {
+        name: "a chord with no third",
+        style: AccompanimentStyle::ChordWholeNotes,
+        written: &[0, 7],
+        struck: &[0, 7],
+    },
+];
+
+#[test]
+fn a_struck_chord_is_all_the_notes_that_it_is_written_with_and_no_other() {
+    let c = c_in(MIDDLE_OCTAVE).midi;
+    for row in STRUCK_CHORD_ROWS {
+        let written = clip_written(&[Chord(row.written, SIXTEENTHS)]);
+        let keys_band = KeysBand::from_settings(&style_settings(Some(row.style)), &place());
+        let played = keys_band.generate(&written).expect("the clip plays");
+        let struck: Vec<i64> = row.struck.iter().map(|steps| c + steps).collect();
+        for (_, _, pitches) in heard(&parts_of(&played.sounds)) {
+            assert_eq!(pitches, struck, "{}", row.name);
+        }
+    }
+}
+
 /// A bar of C with a run of sixteenths at the end of it, and a bar of F; how many sixteenths the chord lasts before the
 /// run; and the run's notes.
 const RUN_STARTS: i128 = 12;

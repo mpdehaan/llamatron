@@ -13,9 +13,7 @@ use llamatron_math::Rational;
 use llamatron_strings::{figures as texts, shown};
 
 use crate::file::constants::file_format::AccompanimentWords as Words;
-use crate::objects::choices::figure::{
-    ChordNotes, LeadIn, Subdivision, CHORD_NOTES_NAMES, LEAD_IN_NAMES, SUBDIVISION_NAMES,
-};
+use crate::objects::choices::figure::{LeadIn, Subdivision, LEAD_IN_NAMES, SUBDIVISION_NAMES};
 use crate::objects::generators::accompaniment::{plays_keys_band, STYLE};
 use crate::objects::generators::figures::{figure_of, FigurePart, StyleFigure, STYLE_CHOICES};
 use crate::objects::generators::voicing::{HIGHEST_NOTE, LOWEST_NOTE};
@@ -37,12 +35,6 @@ pub static SUBDIVISION: Setting<ChoiceKind<Subdivision>> = Setting::optional(
 );
 pub static LEAD_IN: Setting<ChoiceKind<LeadIn>> =
     Setting::optional(Words::LEAD_IN, texts::MSG_LEAD_IN_LABEL, ChoiceKind::named(LEAD_IN_NAMES));
-pub static CHORD_NOTES: Setting<ChoiceKind<ChordNotes>> = Setting::new(
-    Words::CHORD_NOTES,
-    texts::MSG_CHORD_NOTES_LABEL,
-    ChoiceKind::named(CHORD_NOTES_NAMES),
-)
-.defaulting_to(ChordNotes::Three);
 
 fn bars_shown(bars: i64) -> String {
     shown::bars(Rational::whole(bars.into()))
@@ -106,7 +98,6 @@ pub(crate) fn entries() -> Vec<ObjectSetting<GeneratorSettings, GeneratorSetting
             .defaulting_by(|settings, _| PlainValue::Text(lead_in(settings).word().to_string()))
             .used_while(plays_strikes),
         ObjectSetting::of(&FOLLOW_BY).used_while(repeats_first_bars),
-        ObjectSetting::of(&CHORD_NOTES).used_while(plays_chords),
     ];
     entries.into_iter().map(|entry| entry.when(plays_keys_band)).collect()
 }

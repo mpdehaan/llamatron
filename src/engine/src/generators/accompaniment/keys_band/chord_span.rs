@@ -9,14 +9,18 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::chord_source::HeardChord;
 use crate::generators::accompaniment::clip_parts::{ClipPart, PartRole};
-use crate::generators::accompaniment::keys_band::chord_tones::{ChordTones, TRIAD_NOTES};
+use crate::generators::accompaniment::keys_band::chord_tones::{
+    chord_pitches, ChordTones, TRIAD_NOTES,
+};
 use crate::generators::accompaniment::keys_band::laid_figure::LaidStrike;
 use crate::generators::note_limits::NoteLimits;
 use crate::generators::voicing::Voicing;
 use crate::sound::NoteSound;
 
+const TRIAD_TONES: [ChordTone; TRIAD_NOTES] = [ChordTone::Root, ChordTone::Third, ChordTone::Fifth];
+
 /// `part` is an index into the clip's parts, `chord_start` is when the chord began, which can be in an earlier
-/// stretch, and `voiced` is the chord's triad, lowest first, where a voicing places it.
+/// stretch, and `voiced` is the chord's notes, lowest first, where a voicing places them.
 #[derive(Clone, Debug)]
 pub(super) struct ChordSpan {
     pub(super) part: usize,
@@ -25,7 +29,7 @@ pub(super) struct ChordSpan {
     pub(super) chord_start: Rational,
     pub(super) chord: HeardChord,
     pub(super) tones: ChordTones,
-    pub(super) voiced: Option<[i64; TRIAD_NOTES]>,
+    pub(super) voiced: Option<Vec<i64>>,
     pub(super) model: NoteSound,
 }
 
@@ -39,58 +43,85 @@ impl ChordSpan {
     }
 
     fn pitches(&self, strike: &LaidStrike, limits: &NoteLimits) -> Vec<i64> {
-        let added: Vec<i64> = strike
-            .added
-            .iter()
-            .filter_map(|voice| Some(self.placed(self.tones.own_pitch(*voice)?, *voice)))
-            .collect();
-        let is_replaced = |voice: &&FigureTone| !added.is_empty() && doubles_root(**voice, strike);
-        let is_triad = strike.voices.iter().all(|voice| triad_index(voice.tone).is_some());
-        let mut pitches: Vec<i64> = strike
-            .voices
-            .iter()
-            .filter(|voice| !is_replaced(voice))
-            .map(|voice| self.pitch(*voice, is_triad))
-            .chain(added.iter().copied())
-            .filter_map(|pitch| limits.moved_inside(pitch))
-            .collect();
+        let struck = match chord_octaves(strike.voices) {
+            Some(octaves) => self.whole_chord(strike.voices, octaves),
+            None => self.figure_notes(strike.voices),
+        };
+        let mut pitches: Vec<i64> =
+            struck.into_iter().filter_map(|pitch| limits.moved_inside(pitch)).collect();
         pitches.sort();
         pitches.dedup();
         pitches
     }
 
+    /// Every note of the chord some octaves up, with the strike's own low notes under it. A root that the strike
+    /// doubles an octave up is left out of a chord of more than three notes.
+    fn whole_chord(&self, voices: &[FigureTone], octaves: i64) -> Vec<i64> {
+        let chord = self.voiced.clone().unwrap_or_else(|| self.written_chord());
+        let is_doubled = |voice: &&FigureTone| {
+            chord.len() <= TRIAD_NOTES && voice.tone == ChordTone::Root && voice.octaves > octaves
+        };
+        let up = |pitch: i64, octaves: i64| pitch + octaves * HALF_STEPS_PER_OCTAVE;
+        let low = voices.iter().filter(|voice| voice.octaves < 0);
+        let low = low.map(|voice| self.tones.pitch(*voice));
+        let doubled = voices.iter().filter(is_doubled);
+        let doubled = doubled.filter_map(|voice| Some(up(*chord.first()?, voice.octaves)));
+        chord.iter().map(|pitch| up(*pitch, octaves)).chain(low).chain(doubled).collect()
+    }
+
+    fn written_chord(&self) -> Vec<i64> {
+        chord_pitches(self.tones.root, &self.chord.1)
+    }
+
+    fn figure_notes(&self, voices: &[FigureTone]) -> Vec<i64> {
+        let is_triad = voices.iter().all(|voice| triad_index(voice.tone).is_some());
+        voices.iter().map(|voice| self.pitch(*voice, is_triad)).collect()
+    }
+
     /// In a voicing, a strike of the triad's notes alone plays them from the lowest up, so that a broken chord still
-    /// rises and falls as it is written.
+    /// rises and falls as it is written, and any other note is in the octave above the lowest of the voicing. The low
+    /// notes of a left hand stay where they are.
     fn pitch(&self, voice: FigureTone, is_triad: bool) -> i64 {
-        let index = triad_index(voice.tone).filter(|_| is_triad && voice.octaves >= 0);
-        match (self.voiced, index) {
-            (Some(voiced), Some(index)) => voiced[index] + voice.octaves * HALF_STEPS_PER_OCTAVE,
-            _ => self.placed(self.tones.pitch(voice), voice),
+        let Some(voiced) = self.voiced.as_ref().filter(|_| voice.octaves >= 0) else {
+            return self.tones.pitch(voice);
+        };
+        let up = voice.octaves * HALF_STEPS_PER_OCTAVE;
+        match triad_index(voice.tone).filter(|_| is_triad) {
+            Some(index) => self.voiced_triad(voiced)[index] + up,
+            None => above_lowest(voiced, self.tones.pitch(voice)) + up,
         }
     }
 
-    /// A pitch moved into the octave above the lowest note of the voicing, or above the highest for a ninth. The low
-    /// notes of a left hand stay where they are.
-    fn placed(&self, pitch: i64, voice: FigureTone) -> i64 {
-        let Some([lowest, _, highest]) = self.voiced.filter(|_| voice.octaves >= 0) else {
-            return pitch;
-        };
-        if voice.tone == ChordTone::Ninth {
-            return highest + (pitch - highest).rem_euclid(HALF_STEPS_PER_OCTAVE);
-        }
-        let above = (pitch - lowest).rem_euclid(HALF_STEPS_PER_OCTAVE);
-        lowest + above + voice.octaves * HALF_STEPS_PER_OCTAVE
+    /// The triad's notes where the voicing has them, lowest first.
+    fn voiced_triad(&self, voiced: &[i64]) -> [i64; TRIAD_NOTES] {
+        let is_same_class =
+            |pitch: i64, note: i64| (pitch - note).rem_euclid(HALF_STEPS_PER_OCTAVE) == 0;
+        let mut triad = self.tones.triad().map(|pitch| {
+            let own = voiced.iter().copied().find(|note| is_same_class(pitch, *note));
+            own.unwrap_or_else(|| above_lowest(voiced, pitch))
+        });
+        triad.sort();
+        triad
     }
+}
+
+/// A pitch moved into the octave above the lowest of some others, which are given lowest first.
+fn above_lowest(voiced: &[i64], pitch: i64) -> i64 {
+    voiced
+        .first()
+        .map_or(pitch, |lowest| lowest + (pitch - lowest).rem_euclid(HALF_STEPS_PER_OCTAVE))
 }
 
 fn triad_index(tone: ChordTone) -> Option<usize> {
-    [ChordTone::Root, ChordTone::Third, ChordTone::Fifth].iter().position(|each| *each == tone)
+    TRIAD_TONES.iter().position(|each| *each == tone)
 }
 
-/// Whether a voice is the root an octave above another root of the strike. An added seventh or ninth replaces it.
-fn doubles_root(voice: FigureTone, strike: &LaidStrike) -> bool {
-    let lower = strike.voices.iter().find(|each| each.octaves >= 0 && each.tone == voice.tone);
-    voice.tone == ChordTone::Root && lower.is_some_and(|lower| voice.octaves > lower.octaves)
+/// How many octaves up a strike plays the chord, or None for a strike of some of its notes. A strike of the root, the
+/// third and the fifth together is the chord.
+fn chord_octaves(voices: &[FigureTone]) -> Option<i64> {
+    let upper: Vec<&FigureTone> = voices.iter().filter(|voice| voice.octaves >= 0).collect();
+    let is_chord = TRIAD_TONES.iter().all(|tone| upper.iter().any(|voice| voice.tone == *tone));
+    upper.first().filter(|_| is_chord).map(|voice| voice.octaves)
 }
 
 /// Sets when each chord began, for a chord that comes back with no rest between. The clip's own notes between two
@@ -131,26 +162,20 @@ pub(super) fn next_stretch<'s>(
 /// climb away from where it is written.
 pub(super) fn voice_nearest(stretches: &mut [ChordSpan], voicing: &Voicing) {
     let Some(first) = stretches.first() else { return };
-    let written = first.tones.triad();
-    let mut before = voiced_triad(written, &written, voicing);
+    let written = first.written_chord();
+    let mut before = voiced_chord(&written, &written, voicing);
     let near_first = voicing.within_an_octave_of(&before);
     for stretch in stretches {
-        let voiced = voiced_triad(stretch.tones.triad(), &before, &near_first);
-        stretch.voiced = Some(voiced);
-        before = voiced;
+        before = voiced_chord(&stretch.written_chord(), &before, &near_first);
+        stretch.voiced = Some(before.clone());
     }
 }
 
 /// A note that fits between the limits in no octave stays where it is, and is left out as it is struck.
-fn voiced_triad(
-    triad: [i64; TRIAD_NOTES],
-    before: &[i64],
-    voicing: &Voicing,
-) -> [i64; TRIAD_NOTES] {
-    let mut voiced = triad;
-    for (pitch, nearest) in voiced.iter_mut().zip(voicing.pitches_nearest(&triad, before)) {
-        *pitch = nearest.unwrap_or(*pitch);
-    }
+fn voiced_chord(chord: &[i64], before: &[i64], voicing: &Voicing) -> Vec<i64> {
+    let nearest = voicing.pitches_nearest(chord, before);
+    let mut voiced: Vec<i64> =
+        chord.iter().zip(nearest).map(|(pitch, nearest)| nearest.unwrap_or(*pitch)).collect();
     voiced.sort();
     voiced
 }

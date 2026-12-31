@@ -12,6 +12,7 @@ pub const WHOLE_NOTE_SECONDS_AT_ONE: i64 =
     QUARTERS_A_WHOLE_NOTE * llamatron_math::constants::units::SECONDS_A_MINUTE;
 
 /// The intervals above a root, in half steps, by the names a musician gives them.
+pub const MINOR_SECOND: i64 = 1;
 pub const MAJOR_SECOND: i64 = 2;
 pub const MINOR_THIRD: i64 = 3;
 pub const MAJOR_THIRD: i64 = 4;

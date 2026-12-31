@@ -6,7 +6,6 @@
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::figures::{
-    MSG_CHORD_NOTES_NINTH, MSG_CHORD_NOTES_SEVENTH, MSG_CHORD_NOTES_THREE, MSG_CHORD_NOTES_TWO,
     MSG_FOLLOW_BY_HALF_STEPS, MSG_FOLLOW_BY_SCALE_STEPS, MSG_LEAD_IN_HALF_STEP, MSG_LEAD_IN_OFF,
     MSG_LEAD_IN_RUN, MSG_LEAD_IN_SCALE_STEP, MSG_SUBDIVISION_EIGHTHS, MSG_SUBDIVISION_SIXTEENTHS,
     MSG_SUBDIVISION_TRIPLETS,
@@ -69,30 +68,6 @@ pub(crate) static LEAD_IN_NAMES: &[(&str, &str)] = &[
     (Words::HALF_STEP, MSG_LEAD_IN_HALF_STEP),
     (Words::SCALE_STEP, MSG_LEAD_IN_SCALE_STEP),
     (Words::RUN, MSG_LEAD_IN_RUN),
-];
-
-/// Seventh and Ninth add those notes only to a chord that has them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChordNotes {
-    Two,
-    Three,
-    Seventh,
-    Ninth,
-}
-
-impl ClosedSet for ChordNotes {
-    const ALL: &'static [ChordNotes] =
-        &[ChordNotes::Two, ChordNotes::Three, ChordNotes::Seventh, ChordNotes::Ninth];
-    const WORDS: &'static [&'static str] =
-        &[Words::TWO, Words::THREE, Words::SEVENTH, Words::NINTH];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
-
-pub(crate) static CHORD_NOTES_NAMES: &[(&str, &str)] = &[
-    (Words::TWO, MSG_CHORD_NOTES_TWO),
-    (Words::THREE, MSG_CHORD_NOTES_THREE),
-    (Words::SEVENTH, MSG_CHORD_NOTES_SEVENTH),
-    (Words::NINTH, MSG_CHORD_NOTES_NINTH),
 ];
 
 /// How notes move with the chords they follow: along the scale, or by the half steps between the roots.

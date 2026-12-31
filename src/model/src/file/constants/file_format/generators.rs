@@ -128,7 +128,6 @@ impl AccompanimentWords {
     pub(crate) const FIGURE_BARS: &'static str = "figure_bars";
     pub(crate) const SUBDIVISION: &'static str = "subdivision";
     pub(crate) const LEAD_IN: &'static str = "lead_in";
-    pub(crate) const CHORD_NOTES: &'static str = "chord_notes";
     pub(crate) const LOWEST_NOTE: &'static str = "lowest_note";
     pub(crate) const HIGHEST_NOTE: &'static str = "highest_note";
 }
@@ -143,10 +142,6 @@ impl FigureWords {
     pub(crate) const HALF_STEP: &'static str = "half_step";
     pub(crate) const SCALE_STEP: &'static str = "scale_step";
     pub(crate) const RUN: &'static str = "run";
-    pub(crate) const TWO: &'static str = "two";
-    pub(crate) const THREE: &'static str = "three";
-    pub(crate) const SEVENTH: &'static str = "seventh";
-    pub(crate) const NINTH: &'static str = "ninth";
     pub(crate) const SCALE_STEPS: &'static str = "scale_steps";
     pub(crate) const HALF_STEPS: &'static str = "half_steps";
 }

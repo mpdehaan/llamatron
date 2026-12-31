@@ -43,7 +43,6 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::figures::STYLE_NAMES;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::hand_playing::HandPlaying;
-use crate::objects::generators::keys_band::CHORD_NOTES;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::voicing::{ModeVoicing, EVERY_NOTE};
 use crate::objects::generators::{
@@ -495,14 +494,13 @@ fn mode_boxes() -> Vec<Vec<PlacedColumn>> {
         LOOSE_TIMING.id().again(),
         UPSTROKE.id().again(),
     ];
-    let voicing = [CHORD_NOTES.id()].into_iter().chain(voicing::chord_settings()).collect();
     vec![
         vec![PlacedColumn::from_settings(vec![PRESET.id().again()])],
         vec![
             PlacedColumn::from_heading(MSG_CHORDS_HEADING, fretting).with_switch(&CHORDS_SWITCH),
             PlacedColumn::from_heading(MSG_STROKES_HEADING, striking).with_switch(&STROKES_SWITCH),
         ],
-        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, voicing)],
+        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, voicing::chord_settings())],
         vec![PlacedColumn::from_heading(MSG_STYLE_LABEL, keys_band::figure_settings())],
         vec![PlacedColumn::from_heading(MSG_STROKES_HEADING, strum)],
     ]
