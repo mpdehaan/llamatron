@@ -1648,6 +1648,12 @@
   gap: var(--glass-column-gap);
 }
 
+/* In a window of settings, the boxes that do not fit beside the others go on the next row. */
+.settings-window .column-row .columns {
+  flex-wrap: wrap;
+  row-gap: var(--box-gap-down);
+}
+
 /* An item of a row of whole items, a tab or a column, hidden whole where it does not fit. */
 [data-first-shown] > [hidden] {
   display: none;

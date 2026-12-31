@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
 //! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's patterns is drawn landing
-//! before the row under the pointer; every tab of a track's page shows its own rows; a window's columns move in blocks,
-//! never cut at the glass's edge; a drag on a gauge changes its value, a double click on a gauge or a stepped number
-//! opens its box, a stepped value moves no field, letters typed into a box are each drawn as themselves, a click where
-//! nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab box taller than the glass shows
-//! text arrows that scroll it a line. In the real window alone: a key pressed as the page opens acts at once.
+//! before the row under the pointer; every tab of a track's page shows its own rows; a drag on a gauge changes its
+//! value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field, letters typed
+//! into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the page or the
+//! sidebar clicked, and a tab box taller than the glass shows text arrows that scroll it a line. In the real window
+//! alone: a key pressed as the page opens acts at once.
 
 use std::collections::BTreeMap;
 
@@ -40,23 +40,15 @@ const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
-/// The window of a track's page whose last column runs past the glass at the window's least size, that column's heading
-/// and its first label; and the headings of its columns, which the pictures' window shows whole.
-const WIDE_WINDOW: &str = "Timing";
-const LAST_COLUMN: &str = "Glide";
-const PAST_THE_EDGE: &str = "Glide step";
-const SHOWN_WHOLE: [&str; 4] = ["Rush", "Drag", "Shorten", LAST_COLUMN];
+/// The window of a track's page that has gauges, one of them, and one of its fields that has a list.
+const WINDOW_WITH_GAUGES: &str = "Timing";
+const GAUGE: &str = "Rush amount";
+const LISTED: &str = "Rush step";
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
-/// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
-const CHEVRON_CLICKS: i32 = 5;
-/// The wide window's columns before its last.
-const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// A part of an instrument, whose settings are under the tiles, and the last of them.
 const PART_UNDER_THE_TILES: &str = "Filter";
 const LAST_SETTING: &str = "Bass comp";
-/// A gauge of the wide window.
-const GAUGE: &str = "Rush amount";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
 /// octave, only stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] =
@@ -154,21 +146,25 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     tour.click(MSG_SETTINGS_TAB);
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     tour.press(&[ESCAPE]);
-    the_gauges_and_the_columns_of_a_window_of_settings(tour);
+    the_gauges_and_a_list_of_a_window_of_settings(tour);
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
     every_tab_of_a_tracks_page_shows_its_own_rows(tour, &track, &tabs);
     tour.open_track_page(&track);
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
 }
 
-/// On a track's page: the window Timing opened by its button, its gauges and its columns used, and closed.
-fn the_gauges_and_the_columns_of_a_window_of_settings(tour: &mut UiTour) {
-    tour.click(WIDE_WINDOW);
+/// On a track's page: the window Timing opened by its button, its gauges and a list of it used, and closed.
+fn the_gauges_and_a_list_of_a_window_of_settings(tour: &mut UiTour) {
+    tour.click(WINDOW_WITH_GAUGES);
     tour.turn_on_switches();
     a_drag_along_a_gauge_moves_its_value(tour);
     a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour);
     stepping_a_gauge_through_its_range_moves_no_field(tour);
-    the_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
+    tour.at_least_size(|tour| {
+        tour.click(LISTED);
+        tour.name_look("a choice field's dropdown at the least size");
+        tour.press(&[ESCAPE]);
+    });
     tour.press(&[ESCAPE]);
 }
 
@@ -377,64 +373,6 @@ pub(crate) fn cut_columns(rows: &[UiColumnRow]) -> Vec<String> {
         .filter(|column| column.is_shown && !column.is_whole)
         .map(|column| column.name.clone())
         .collect()
-}
-
-/// Columns moved to a row's end, held whole.
-fn move_columns(tour: &mut UiTour, chevrons: i32) -> Vec<UiColumnRow> {
-    let rows: Vec<UiColumnRow> = tour.ask(&UiDoorStep::Columns { chevrons });
-    let cut = cut_columns(&rows);
-    tour.expect(
-        cut.is_empty(),
-        format!("after {chevrons} chevrons these columns are cut: {cut:?}"),
-    );
-    rows
-}
-
-fn the_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
-    tour: &mut UiTour,
-) {
-    the_wide_window_shows_every_column_whole_in_the_pictures_window(tour);
-    tour.at_least_size(the_wide_windows_columns_move_in_blocks_to_the_last);
-}
-
-fn the_wide_window_shows_every_column_whole_in_the_pictures_window(tour: &mut UiTour) {
-    let rows = move_columns(tour, 0);
-    let whole: Vec<&str> = rows
-        .iter()
-        .flat_map(|row| &row.columns)
-        .filter(|column| column.is_shown && column.is_whole)
-        .map(|column| column.name.as_str())
-        .collect();
-    tour.expect(whole == SHOWN_WHOLE, format!("{WIDE_WINDOW} shows whole: {whole:?}"));
-}
-
-/// In the window's least size, where the columns of the window of settings do not all fit.
-fn the_wide_windows_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
-    let at_first = move_columns(tour, 0);
-    tour.expect(
-        at_first.iter().any(|row| row.more_after),
-        format!("no column lies past the glass: {at_first:#?}"),
-    );
-    let to_the_last = move_columns(tour, CHEVRON_CLICKS);
-    tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
-    let back_again = move_columns(tour, -CHEVRON_CLICKS);
-    tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Rush step, a choice field of the first column, opens its dropdown too; ESC closes it, the
-    // cursor staying on the field.
-    tour.click("Rush step");
-    tour.name_look("a choice field's dropdown at the least size");
-    tour.press(&["Escape"]);
-    tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
-    let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.expect(
-        cursor.text.as_deref() == Some(PAST_THE_EDGE),
-        format!("the cursor reaches {:?}", cursor.text),
-    );
-    let reached = move_columns(tour, 0);
-    let mut columns = reached.iter().flat_map(|row| &row.columns);
-    let last = columns.find(|column| column.name.starts_with(LAST_COLUMN));
-    let is_whole = last.is_some_and(|column| column.is_shown && column.is_whole);
-    tour.expect(is_whole, format!("the cursor's column is not shown whole: {reached:#?}"));
 }
 
 fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(

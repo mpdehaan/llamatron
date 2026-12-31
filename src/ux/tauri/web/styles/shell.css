@@ -187,7 +187,7 @@ body {
   width: fit-content;
   margin-inline: auto;
   transform: translateY(-50%);
-  max-width: calc(100% - 2 * var(--subwindow-inset));
+  max-width: min(85%, 1200px);
   max-height: calc(100% - 2 * var(--subwindow-inset));
   display: flex;
   flex-direction: column;
@@ -229,12 +229,6 @@ body {
 
 .settings-window > .subwindow-head {
   justify-content: center;
-}
-
-/* One whose columns do not all fit takes the whole room of the glass, so that its width is the same whichever of them
-   it shows. */
-.settings-window:has(.column-row:is([data-more-before], [data-more-after])) {
-  width: 100%;
 }
 
 .settings-window .close-corner {

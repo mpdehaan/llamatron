@@ -203,6 +203,17 @@ function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
   }
 }
 
+/** The CSS value of a row that puts the items with no room on it on a line under it. */
+const WRAPS = 'wrap';
+
+/** A row that wraps shows every item, so only an item wider than the whole room needs its row set closer. */
+function setCloserWhereTooWide(area: HTMLElement, items: HTMLElement[], room: number): void {
+  const widest = items.reduce((one, other) => (reachInRow(one) >= reachInRow(other) ? one : other));
+  if (reachInRow(widest) > room + ROUNDING) {
+    setCloser(area, widest, room);
+  }
+}
+
 /** Measure what is in an area that scrolls, which can be shorter while it is measured, and leave the area scrolled as far
  * as it was, or to its end where it now contains less. */
 function measureInPlace(area: HTMLElement | null, measure: () => void): void {
@@ -242,6 +253,10 @@ function showRun(area: HTMLElement, first: number | null, kept: number): void {
   const gap = padding(style.columnGap);
   const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
   const sizes = items.map((item) => ({ width: widthInRow(item), reach: reachInRow(item) }));
+  if (style.flexWrap === WRAPS) {
+    setCloserWhereTooWide(area, items, room);
+    return;
+  }
   // Everything is measured before the height is given, so that the page is laid out once.
   holdTallestHeight(area);
   // A run fits where the text of each of its items, standing after the ones before it, reaches no further than the room.
