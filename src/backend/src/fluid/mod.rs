@@ -21,9 +21,10 @@ use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 use libloading::Library;
 use llamatron_midi::{
-    CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, KIND_MASK, NOTE_OFF, NOTE_ON, PITCH_BEND,
-    PROGRAM_CHANGE,
+    CHANNELS, CHANNEL_PRESSURE, CONTROL_CHANGE, DRUM_CHANNEL, KIND_MASK, NOTE_OFF, NOTE_ON,
+    PITCH_BEND, PROGRAM_CHANGE,
 };
+use llamatron_plugin_host::shared_block::MIDI_BYTES;
 
 /// The end of a C string, which a value passed to FluidSynth may not hold.
 const NUL: char = '\0';
@@ -35,8 +36,9 @@ const SEVEN_BITS: i32 = 7;
 const SAMPLE_RATE: &str = "synth.sample-rate";
 const GAIN: &str = "synth.gain";
 const THREAD_SAFE: &str = "synth.threadsafe-api";
-/// The settings that give each MIDI channel a stereo pair of its own: as many audio channels as groups, a group a
-/// MIDI channel.
+/// The settings that give each MIDI channel a stereo pair of its own: how many MIDI channels there are, and as many
+/// audio channels as groups, a group a MIDI channel.
+const MIDI_CHANNELS: &str = "synth.midi-channels";
 const AUDIO_CHANNELS: &str = "synth.audio-channels";
 const AUDIO_GROUPS: &str = "synth.audio-groups";
 /// FluidSynth's only effects of its own, its reverb and its chorus, both turned off, so that each channel plays dry
@@ -45,8 +47,17 @@ const OWN_EFFECTS: [&str; 2] = ["synth.reverb.active", "synth.chorus.active"];
 const OFF: c_int = 0;
 const FAILED: c_int = -1;
 
-/// The MIDI channels FluidSynth plays, each into a stereo pair of its own.
-pub const FLUID_CHANNELS: usize = 16;
+/// The ports that FluidSynth is played through, each with MIDI's sixteen channels.
+pub const FLUID_PORTS: usize = 2;
+/// The channels FluidSynth plays, each into a stereo pair of its own, those of the first port first.
+pub const FLUID_CHANNELS: usize = FLUID_PORTS * CHANNELS;
+/// The channels that play the drum kit, counted from 0: General MIDI's own, then all of the second port's, so that each
+/// drum instrument has one.
+pub const DRUM_CHANNELS: [u8; 17] =
+    [DRUM_CHANNEL, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
+/// What FluidSynth calls a channel that plays drums, and the bank of a SoundFont that has its drum kits.
+const DRUM_TYPE: c_int = 1;
+const DRUM_BANK: c_int = 128;
 /// No buffers for FluidSynth's own effects, which are off.
 const NO_EFFECT_BUFFERS: c_int = 0;
 
@@ -92,6 +103,8 @@ struct Calls {
     pitch_bend: TwoWholes,
     channel_pressure: TwoWholes,
     all_sounds_off: OneWhole,
+    set_channel_type: TwoWholes,
+    bank_select: TwoWholes,
     process: Process,
     delete_synth: Delete,
     delete_settings: Delete,
@@ -135,6 +148,8 @@ fn calls_of(library: &Library) -> Result<Calls, FluidError> {
         pitch_bend: call(library, constants::fluid_calls::FLUID_SYNTH_PITCH_BEND)?,
         channel_pressure: call(library, constants::fluid_calls::FLUID_SYNTH_CHANNEL_PRESSURE)?,
         all_sounds_off: call(library, constants::fluid_calls::FLUID_SYNTH_ALL_SOUNDS_OFF)?,
+        set_channel_type: call(library, constants::fluid_calls::FLUID_SYNTH_SET_CHANNEL_TYPE)?,
+        bank_select: call(library, constants::fluid_calls::FLUID_SYNTH_BANK_SELECT)?,
         process: call(library, constants::fluid_calls::FLUID_SYNTH_PROCESS)?,
         delete_synth: call(library, constants::fluid_calls::DELETE_FLUID_SYNTH)?,
         delete_settings: call(library, constants::fluid_calls::DELETE_FLUID_SETTINGS)?,
@@ -147,6 +162,11 @@ pub fn loadable_library<'a>(names: &[&'a str]) -> Option<&'a str> {
     // SAFETY: loading a library runs its initializers; FluidSynth's do nothing but set up its own tables.
     let loads = |name: &str| unsafe { Library::new(name) }.is_ok();
     names.iter().copied().find(|name| loads(name))
+}
+
+/// A port's channel among all of FluidSynth's, each counted from 0.
+pub fn fluid_channel(port: usize, channel: usize) -> usize {
+    port * CHANNELS + channel
 }
 
 fn text(value: &str) -> CString {
@@ -180,15 +200,21 @@ impl Fluid {
             for effect in OWN_EFFECTS {
                 (calls.set_whole)(settings, text(effect).as_ptr(), OFF);
             }
-            let pairs = FLUID_CHANNELS as c_int;
-            (calls.set_whole)(settings, text(AUDIO_CHANNELS).as_ptr(), pairs);
-            (calls.set_whole)(settings, text(AUDIO_GROUPS).as_ptr(), pairs);
+            for channels in [MIDI_CHANNELS, AUDIO_CHANNELS, AUDIO_GROUPS] {
+                (calls.set_whole)(settings, text(channels).as_ptr(), FLUID_CHANNELS as c_int);
+            }
             let synth = (calls.new_synth)(settings);
             if synth.is_null() {
                 (calls.delete_settings)(settings);
                 return Err(FluidError::NoSynth);
             }
             let fluid = Fluid { calls, settings, synth, _library: library };
+            // Before the SoundFont loads, which gives each channel the first sound of its bank. The type alone chooses no
+            // bank; it leaves the kit in place where a controller asks for another bank.
+            for channel in DRUM_CHANNELS.map(c_int::from) {
+                (fluid.calls.set_channel_type)(synth, channel, DRUM_TYPE);
+                (fluid.calls.bank_select)(synth, channel, DRUM_BANK);
+            }
             if (fluid.calls.load_soundfont)(synth, text(soundfont).as_ptr(), 1) == FAILED {
                 return Err(FluidError::SoundFont { path: soundfont.to_string() });
             }
@@ -196,10 +222,10 @@ impl Fluid {
         }
     }
 
-    /// Play one MIDI message, its status byte and two data bytes.
-    pub(crate) fn play(&mut self, status: u8, first: u8, second: u8) {
-        let channel = (status & CHANNEL_MASK) as c_int;
-        let (first, second) = (first as c_int, second as c_int);
+    /// Play one MIDI message, its status byte and two data bytes, on a channel among all of FluidSynth's
+    /// (`fluid_channel`).
+    pub(crate) fn play(&mut self, channel: usize, [status, first, second]: [u8; MIDI_BYTES]) {
+        let (channel, first, second) = (channel as c_int, c_int::from(first), c_int::from(second));
         let calls = &self.calls;
         // SAFETY: the synth is this Fluid's own, alive until it is dropped, and FluidSynth checks every number it is given.
         unsafe {

@@ -19,8 +19,8 @@ use llamatron_strings::labels::{
     MSG_OTHER_TRACK_ENGINE, MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL,
 };
 use llamatron_strings::synths::{
-    MSG_AMP_TAB, MSG_CHANNEL_LABEL, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB,
-    MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOLUME_LABEL,
+    MSG_AMP_TAB, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB, MSG_MATRIX_TAB,
+    MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOLUME_LABEL,
 };
 use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
@@ -289,8 +289,8 @@ fn tile_settings(reader: &UiDescriptionReader, title: &str) -> Vec<String> {
     columns.flat_map(|column| &column.fields).map(|field| field.label.clone()).collect()
 }
 
-/// A sampled sound's FLUIDSYNTH tile shows its GM sound and Channel inside it, and nothing is under the tiles while it
-/// is chosen; FX 1 chosen shows its settings under the tiles, the FLUIDSYNTH tile still showing its own.
+/// A sampled sound's FLUIDSYNTH tile shows its GM sound inside it, and nothing is under the tiles while it is chosen;
+/// FX 1 chosen shows its settings under the tiles, the FLUIDSYNTH tile still showing its own.
 #[test]
 fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
@@ -302,7 +302,7 @@ fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles()
         reader.details().is_some_and(|page| page.panel.is_none()),
         "nothing is under the tiles"
     );
-    assert!(reader.is_shown(MSG_GM_SOUND_LABEL) && reader.is_shown(MSG_CHANNEL_LABEL));
+    assert!(reader.is_shown(MSG_GM_SOUND_LABEL));
     let first_effect = reader.tab_place(EFFECTS[0]);
     reader.click_place(&first_effect, UiClickCount::Single);
     assert!(
@@ -310,7 +310,7 @@ fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles()
         "FX 1's settings are under the tiles"
     );
     let shown = tile_settings(&reader, MSG_FLUIDSYNTH_ENGINE_HEADING);
-    assert_eq!(shown, [MSG_GM_SOUND_LABEL, MSG_CHANNEL_LABEL]);
+    assert_eq!(shown, [MSG_GM_SOUND_LABEL]);
 }
 
 /// The engines the Engine field offers whose sound is made outside the built-in synth: FluidSynth, and a plugin where

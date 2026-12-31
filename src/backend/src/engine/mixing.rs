@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then each turned by its fade's gain and mixed in their order.
 
-use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
+use llamatron_midi::{control, CONTROL_CHANGE, KIND_MASK};
 
 use super::fading::FadeGain;
 use super::metering::{MeteredOutput, OutputTap};
@@ -15,6 +15,7 @@ use super::{
 };
 use crate::constants::audio::STEREO;
 use crate::constants::wire::event::NOTE_ON;
+use crate::fluid::fluid_channel;
 use crate::instrument::patch::{BlockOutcome, Chunk};
 use crate::mixers::{Mixers, OutsideSound};
 
@@ -85,11 +86,11 @@ impl AudioEngine {
             let place = ((event.sample - start).max(0) as usize).min(frames);
             let bytes = [event.status, event.first, event.second];
             match event.target {
-                MidiTarget::FluidSynth => {
+                MidiTarget::FluidSynth(port) => {
                     let Some(fluid) = self.fluid.as_mut() else { continue };
                     fluid.render(&mut self.fluid_block, done, place);
                     done = done.max(place);
-                    fluid.play(event.status, event.first, event.second);
+                    fluid.play(fluid_channel(port, event.channel()), bytes);
                 }
                 MidiTarget::Plugin(slot) => {
                     if let Some(plugin) = self.plugins.get_mut(slot).and_then(Option::as_mut) {
@@ -299,8 +300,8 @@ impl AudioEngine {
             return false;
         }
         let gain = match event.target {
-            MidiTarget::FluidSynth => {
-                self.fluid_gains.get_mut(usize::from(event.status & CHANNEL_MASK))
+            MidiTarget::FluidSynth(port) => {
+                self.fluid_gains.get_mut(fluid_channel(port, event.channel()))
             }
             MidiTarget::Plugin(slot) => self.plugin_gains.get_mut(slot),
             MidiTarget::Input(slot) => self.input_gains.get_mut(slot),

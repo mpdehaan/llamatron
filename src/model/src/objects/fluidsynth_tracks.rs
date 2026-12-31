@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How many melodic tracks of a song play through FluidSynth, which has a channel for 15; its drum tracks share one
-//! channel more, and the refusal of one more. A muted track takes no channel.
+//! How many melodic tracks of a song play through FluidSynth, which has a channel for 15, and the refusal of one more.
+//! Its drum tracks play through channels of their own, which are not counted, and a muted track takes no channel.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;

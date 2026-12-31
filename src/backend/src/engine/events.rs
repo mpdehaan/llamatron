@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use llamatron_midi::KIND_MASK;
+use llamatron_midi::{CHANNEL_MASK, KIND_MASK};
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
@@ -38,11 +38,11 @@ pub enum Trash {
     Recording(Box<RecordingTap>),
 }
 
-/// What plays a MIDI message the engine is sent: FluidSynth, the plugin in a slot, or the sound input in one, which takes
-/// a fade's gain alone; each slot counted from 0.
+/// What plays a MIDI message the engine is sent: FluidSynth through one of its ports, the plugin in a slot, or the sound
+/// input in one, which takes a fade's gain alone; each port and slot counted from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MidiTarget {
-    FluidSynth,
+    FluidSynth(usize),
     Plugin(usize),
     Input(usize),
 }
@@ -58,6 +58,11 @@ pub struct MidiEvent {
 }
 
 impl MidiEvent {
+    /// Which of its port's sixteen channels it is for, counted from 0.
+    pub(crate) fn channel(&self) -> usize {
+        usize::from(self.status & CHANNEL_MASK)
+    }
+
     /// What it is ordered by: its sample, its place among those of one sample, then the order they came in.
     fn key(&self) -> (i64, InstantPlace, u64) {
         (self.sample, InstantPlace::from_midi(self.status & KIND_MASK, self.first), self.order)

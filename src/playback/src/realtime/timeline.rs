@@ -8,6 +8,7 @@
 //! clip's events can be dropped or stopped.
 
 use llamatron_backend::constants::wire::{self, VALUE_PART};
+use llamatron_backend::fluid::FLUID_PORTS;
 use llamatron_backend::instant_place::InstantPlace;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
@@ -24,7 +25,7 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
-use crate::constants::ports::PLUGIN_PORT_PREFIX;
+use crate::constants::ports::{FLUIDSYNTH_PORT_PREFIX, PLUGIN_PORT_PREFIX};
 use crate::realtime::device_routes::input_port;
 use crate::realtime::transport::fluidsynth_port;
 use crate::shared_instrument::{instrument_gains, GainChange};
@@ -144,14 +145,20 @@ impl TrackOutput {
         if let Some(slot) = self.input {
             return Some((input_port(slot), 0));
         }
-        let is_internal =
-            self.sound.is_some() || self.port == fluidsynth_port() || is_plugin_port(&self.port);
+        let is_internal = self.sound.is_some()
+            || is_fluidsynth_port(&self.port)
+            || is_plugin_port(&self.port);
         is_internal.then(|| (self.port.clone(), self.channel))
     }
 
-    /// Each port it sends to: its own, and its audio input's.
+    /// Each port that is opened for it: its own, or all of FluidSynth's, so that an edit may give an instrument any of
+    /// FluidSynth's channels while the song plays; and its audio input's.
     pub(crate) fn ports(&self) -> Vec<String> {
-        std::iter::once(self.port.clone()).chain(self.input.map(input_port)).collect()
+        let own = match is_fluidsynth_port(&self.port) {
+            true => (0..FLUID_PORTS).map(fluidsynth_port).collect(),
+            false => vec![self.port.clone()],
+        };
+        own.into_iter().chain(self.input.map(input_port)).collect()
     }
 }
 
@@ -165,6 +172,11 @@ pub(crate) fn built_in_places(routes: &[(TrackId, TrackOutput)]) -> Vec<(TrackId
         }
     }
     places
+}
+
+/// Whether a port, by its name, is one of FluidSynth's.
+pub(crate) fn is_fluidsynth_port(port: &str) -> bool {
+    port.starts_with(FLUIDSYNTH_PORT_PREFIX)
 }
 
 /// Whether a port, by its name, is a plugin's slot.

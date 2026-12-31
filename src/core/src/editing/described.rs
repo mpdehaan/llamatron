@@ -290,8 +290,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { visibility: Visibility::WhenIn(shows), ..self }
     }
 
-    /// The entry standing a second time on the object's page, apart from its first and shown and locked by rules of its
-    /// own, such as a channel shown fixed on a tab of its own.
+    /// The entry a second time on the object's page, separate from its first and shown and locked by rules of its own.
     pub fn again(self) -> ObjectSetting<O, C> {
         ObjectSetting { id: self.id.again(), ..self }
     }

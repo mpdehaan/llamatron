@@ -26,7 +26,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet as _;
-use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, midi_devices, named, synths};
 use llamatron_synthesis::constants::systems::{HAS_EXTERNAL_MIDI, HOSTS_PLUGINS};
@@ -89,13 +88,6 @@ pub static DEVICE: Setting<TypedTextKind> =
 /// changed nothing.
 pub(super) static DEVICE_CHANGES: Setting<DeviceChangesKind> =
     Setting::optional(InstrumentWords::DEVICE_CHANGES, synths::MSG_DEVICE_LABEL, DeviceChangesKind);
-/// The channel FluidSynth plays it on, which FluidSynth chooses itself: shown, and in no file.
-static CHANNEL: Setting<WholeKind> = Setting::new(
-    InstrumentWords::CHANNEL,
-    synths::MSG_CHANNEL_LABEL,
-    WholeKind::between(MIN_CHANNEL, MAX_CHANNEL),
-)
-.defaulting_to(MIN_CHANNEL);
 /// The General MIDI sound FluidSynth plays it with, by its number from 1; none where it is left out.
 pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     InstrumentWords::GM_SOUND,
@@ -232,17 +224,6 @@ fn plays_a_gm_sound(instrument: &Instrument, around: &InstrumentContext<'_>) -> 
     instrument.uses_fluidsynth() && !around.song.is_drum_track(around.track)
 }
 
-/// The channel FluidSynth chooses itself: the drum channel for drums, else the next free one.
-fn fluidsynth_channel(
-    _instrument: &Instrument,
-    around: &InstrumentContext<'_>,
-) -> Option<&'static str> {
-    match around.song.is_drum_track(around.track) {
-        true => Some(synths::MSG_DRUM_CHANNEL_SHOWN),
-        false => Some(synths::MSG_AUTO_CHANNEL_SHOWN),
-    }
-}
-
 /// The engines it cannot take now: FluidSynth, when it has no channels for the tracks that play this instrument.
 fn unavailable_engines(
     _instrument: &Instrument,
@@ -272,8 +253,6 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let lead =
         limited_prompt(messages::MSG_KEYSWITCH_LEAD_PROMPT, MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD);
-    let fixed_channel = ObjectSetting::of(&CHANNEL).again();
-    let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
         ObjectSetting::of(&SOUND_ENGINE)
             .refusing(engine_refusal)
@@ -310,11 +289,10 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&TRACK).offering(tracks_to_use).when(plays_another_tracks),
         ObjectSetting::of(&SOUND),
         ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),
-        fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
     .with_tab(SettingsTab::of_place(tabs::MIDI, vec![KEYSWITCH_LEAD.id(), GLIDES.id()]))
     .with_tab(SettingsTab::of_place(tabs::OTHER_TRACK, vec![TRACK.id()]))
-    .with_tab(SettingsTab::of_place(tabs::FLUIDSYNTH, voice))
+    .with_tab(SettingsTab::of_place(tabs::FLUIDSYNTH, vec![GM_SOUND.id()]))
     .with_tab(SettingsTab::of_place(tabs::PLUGIN, vec![PLUGIN.id()]))
     .with_tab(SettingsTab::of_place(part_tabs::OUTPUT, vec![MIXER.id(), PAN.id()]))
 }

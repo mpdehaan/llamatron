@@ -147,13 +147,13 @@ pub struct OpenedPort {
     pub kind: PortKind,
 }
 
-/// What a port plays through: a MIDI output, a group of sixteen built-in instruments, FluidSynth, the plugin in a slot, or
-/// the sound input in one, which is sent the gain of its track's fades.
+/// What a port plays through: a MIDI output, a group of sixteen built-in instruments, sixteen of FluidSynth's channels,
+/// the plugin in a slot, or the sound input in one, which is sent the gain of its track's fades.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortKind {
     Midi,
     BuiltIn { group: usize },
-    FluidSynth,
+    FluidSynth { port: usize },
     Plugin { slot: usize },
     Input { slot: usize },
 }
@@ -164,7 +164,7 @@ impl OpenedPort {
         match self.kind {
             PortKind::BuiltIn { group } => Some(group * INSTRUMENTS_PER_PORT),
             PortKind::Midi
-            | PortKind::FluidSynth
+            | PortKind::FluidSynth { .. }
             | PortKind::Plugin { .. }
             | PortKind::Input { .. } => None,
         }

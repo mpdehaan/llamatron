@@ -9,6 +9,7 @@
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::engine::recording::{RecordedSource, Recording};
+use llamatron_backend::fluid::{fluid_channel, DRUM_CHANNELS};
 use llamatron_backend::protocol::answers::InputProblem;
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::live::PlayedOutput;
@@ -24,7 +25,7 @@ use llamatron_document::Document;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::rational::Rational;
-use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS};
+use llamatron_midi::{CHANNELS, MELODIC_CHANNELS};
 use llamatron_model::objects::ids::{SceneId, SongId, TrackId};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
@@ -66,8 +67,8 @@ use crate::realtime::sound_output::find_sound_output;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{
-    built_in_places, tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput,
-    PROGRAM_CHANGE,
+    built_in_places, is_fluidsynth_port, tempo_controls, ClipTag, ControlValue, TimelineEvent,
+    TrackOutput, PROGRAM_CHANGE,
 };
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
@@ -175,7 +176,7 @@ impl Transport {
                     .collect(),
             ));
         }
-        if routes(document).iter().any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
+        if routes(document).iter().any(|(_, route)| is_fluidsynth_port(&route.port))
             && !fluidsynth_installed()
         {
             return Some(cannot_play(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string()));
@@ -1291,8 +1292,9 @@ pub(crate) fn opened_port(name: &str) -> OpenedPort {
         let group = Rational::parse_whole(group).unwrap_or(0);
         return OpenedPort { name: name.to_string(), kind: PortKind::BuiltIn { group } };
     }
-    if name.starts_with(FLUIDSYNTH_PORT_PREFIX) {
-        return OpenedPort { name: name.to_string(), kind: PortKind::FluidSynth };
+    if let Some(port) = name.strip_prefix(FLUIDSYNTH_PORT_PREFIX) {
+        let port = Rational::parse_whole(port).unwrap_or(0);
+        return OpenedPort { name: name.to_string(), kind: PortKind::FluidSynth { port } };
     }
     if let Some(slot) = name.strip_prefix(PLUGIN_PORT_PREFIX) {
         let slot = Rational::parse_whole(slot).unwrap_or(0);
@@ -1305,9 +1307,9 @@ pub(crate) fn opened_port(name: &str) -> OpenedPort {
     OpenedPort { name: name.to_string(), kind: PortKind::Midi }
 }
 
-/// FluidSynth's port, named after this process.
-pub(crate) fn fluidsynth_port() -> String {
-    format!("{FLUIDSYNTH_PORT_PREFIX} {}", std::process::id())
+/// The name of one of FluidSynth's ports, counted from 0.
+pub(crate) fn fluidsynth_port(port: usize) -> String {
+    format!("{FLUIDSYNTH_PORT_PREFIX} {port}")
 }
 
 /// The instrument of any track, by its key.
@@ -1390,10 +1392,12 @@ fn played_instruments(song: &Song) -> Vec<(TrackId, &Instrument)> {
 }
 
 /// The numbers of a song's instruments, by the track each belongs to: of a built-in one, which of the built-in synths it
-/// is, and of one of FluidSynth's melodic ones with a track that is not muted, which melodic channel it plays on.
+/// is; of one of FluidSynth's melodic ones with a track that is not muted, which melodic channel it plays on; and of one
+/// of FluidSynth's drum ones, which drum channel.
 struct InstrumentChannels {
     built_in: Vec<(TrackId, usize)>,
     melodic: Vec<(TrackId, usize)>,
+    drums: Vec<(TrackId, usize)>,
 }
 
 impl InstrumentChannels {
@@ -1422,17 +1426,27 @@ impl InstrumentChannels {
             .map(|(owner, _)| (*owner, number_playing(*owner, melodic_number)))
             .filter(|(owner, number)| number.is_some() || is_heard(*owner))
             .collect();
-        InstrumentChannels { built_in: numbered(&built_in), melodic: numbered(&melodic) }
+        let drums: Vec<(TrackId, Option<usize>)> = owners
+            .iter()
+            .filter(|(owner, held)| held.uses_fluidsynth() && is_drum(song, *owner))
+            .map(|(owner, _)| (*owner, number_playing(*owner, drum_number)))
+            .collect();
+        InstrumentChannels {
+            built_in: numbered(&built_in),
+            melodic: numbered(&melodic),
+            drums: numbered(&drums),
+        }
     }
 
-    /// FluidSynth's channel of a track's own instrument: the drums' for a drum track, else its melodic one; none where
-    /// every track of it is muted.
+    /// FluidSynth's channel of a track's own instrument, more instruments than channels of a kind taking them in turn;
+    /// none for a melodic one whose every track is muted.
     fn fluidsynth_channel(&self, song: &Song, owner: TrackId) -> Option<u8> {
-        if is_drum(song, owner) {
-            return Some(DRUM_CHANNEL);
-        }
-        let number = lookup(&self.melodic, &owner)?;
-        Some(MELODIC_CHANNELS[number % MELODIC_CHANNELS.len()])
+        let (numbers, channels) = match is_drum(song, owner) {
+            true => (&self.drums, &DRUM_CHANNELS[..]),
+            false => (&self.melodic, &MELODIC_CHANNELS[..]),
+        };
+        let number = lookup(numbers, &owner)?;
+        Some(channels[number % channels.len()])
     }
 }
 
@@ -1453,10 +1467,18 @@ fn numbered(owners: &[(TrackId, Option<usize>)]) -> Vec<(TrackId, usize)> {
 
 /// Which melodic channel of FluidSynth's, counted from 0, a route plays through; none for another route.
 fn melodic_number(route: &TrackOutput) -> Option<usize> {
-    MELODIC_CHANNELS
-        .iter()
-        .position(|channel| i64::from(*channel) == route.channel)
-        .filter(|_| route.port == fluidsynth_port())
+    number_among(&MELODIC_CHANNELS, route)
+}
+
+/// Which drum channel of FluidSynth's, counted from 0, a route plays through; none for another route.
+fn drum_number(route: &TrackOutput) -> Option<usize> {
+    number_among(&DRUM_CHANNELS, route)
+}
+
+fn number_among(channels: &[u8], route: &TrackOutput) -> Option<usize> {
+    let PortKind::FluidSynth { port } = opened_port(&route.port).kind else { return None };
+    let played = fluid_channel(port, usize::try_from(route.channel).ok()?);
+    channels.iter().position(|channel| usize::from(*channel) == played)
 }
 
 /// Which of the built-in synths, counted from 0, a route plays through; none for another route.
@@ -1470,12 +1492,13 @@ pub(crate) fn built_in_place(port: &str, channel: i64) -> Option<usize> {
     Some(group * INSTRUMENTS_PER_PORT + usize::try_from(channel).ok()?)
 }
 
-/// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless that
-/// is the drums' channel, and its pan.
+/// The route a track takes through FluidSynth: the channel given it among all of FluidSynth's, its instrument's sound as
+/// the program unless that is a drums' channel, and its pan.
 pub(crate) fn fluidsynth_route(held: &Instrument, channel: u8) -> TrackOutput {
-    let sound = held.own(&GM_SOUND).filter(|_| channel != DRUM_CHANNEL);
+    let sound = held.own(&GM_SOUND).filter(|_| !DRUM_CHANNELS.contains(&channel));
     let program = sound.map(|sound| sound - MIN_GM_SOUND);
-    let route = TrackOutput::new(fluidsynth_port(), i64::from(channel));
+    let place = usize::from(channel);
+    let route = TrackOutput::new(fluidsynth_port(place / CHANNELS), (place % CHANNELS) as i64);
     TrackOutput { program, pan: held.pan_control(), ..route }
 }
 
@@ -1695,7 +1718,7 @@ mod tests {
         let track = TrackId::first_free(std::iter::empty());
         let first_synth = 0;
         let built_in = built_in_route(LEAD, first_synth);
-        let fluid = TrackOutput::new(fluidsynth_port(), built_in.channel);
+        let fluid = TrackOutput::new(fluidsynth_port(0), built_in.channel);
         let transport =
             Transport { ports: vec![opened_port(&built_in.port)], ..Transport::default() };
         assert!(transport.is_open_for(&[(track, built_in)]));

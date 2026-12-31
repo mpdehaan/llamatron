@@ -51,11 +51,9 @@ use crate::plugins::{
 };
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
-    gain_controls, tempo_controls, ControlValue, TrackOutput, SCENE_STARTED,
+    gain_controls, is_fluidsynth_port, tempo_controls, ControlValue, TrackOutput, SCENE_STARTED,
 };
-use crate::realtime::transport::{
-    built_in_route, fluidsynth_port, opened_port, plugin_port, routes,
-};
+use crate::realtime::transport::{built_in_route, opened_port, plugin_port, routes};
 use crate::shared_instrument::timed_instrument;
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
@@ -173,7 +171,7 @@ pub fn render_song(
     // The FluidSynth and plugin tracks take the channels, slots, submixers and effects that playing the song gives them.
     let mut routes = routes(document);
     routes.retain(|(track, route)| {
-        route.port == fluidsynth_port() || (is_plugin_route(route) && sounding.contains(track))
+        is_fluidsynth_port(&route.port) || (is_plugin_route(route) && sounding.contains(track))
     });
     played.extend(routed_instruments(document, &routes));
     let plugins = OfflinePlugins::new(song, &routes, &sounding, progress)?;
@@ -560,8 +558,9 @@ fn fluid_midi(
     let mut midi = Vec::new();
     for tracks in instruments {
         let Some(route) = lookup(routes, &tracks[0]) else { continue };
+        let PortKind::FluidSynth { port } = opened_port(&route.port).kind else { continue };
         if let Some(timed) = timed_instrument(grid, tracks)? {
-            let own = instrument_midi(route, &timed, MidiTarget::FluidSynth);
+            let own = instrument_midi(route, &timed, MidiTarget::FluidSynth(port));
             midi.extend(later_by(&own, plugins.shift(tracks[0])));
         }
     }

@@ -31,6 +31,7 @@ use crate::engine::metering::MeteredOutput;
 use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::recording::RecordingTap;
 use crate::engine::{InstrumentChange, MidiTarget};
+use crate::fluid::fluid_channel;
 use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
@@ -79,9 +80,9 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     };
     let outputs: Vec<PortOutput> =
         setup.ports.iter().map(|port| maker.output(port)).collect::<Result<_, _>>()?;
-    let plays_fluidsynth = outputs
-        .iter()
-        .any(|output| matches!(output, PortOutput::Outside { target: MidiTarget::FluidSynth, .. }));
+    let plays_fluidsynth = outputs.iter().any(|output| {
+        matches!(output, PortOutput::Outside { target: MidiTarget::FluidSynth(_), .. })
+    });
     if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
         load_fluid(setup.fluid.as_ref(), player, rate)?;
     }
@@ -117,9 +118,10 @@ impl OutputMaker {
             (_, _, SoundOutput::Silent) => {
                 Ok(PortOutput::Recording(RecordedPort::new(&port.name, self.scheduled)))
             }
-            (PortKind::FluidSynth, Some(shared), _) => {
-                Ok(PortOutput::Outside { target: MidiTarget::FluidSynth, shared: shared.clone() })
-            }
+            (PortKind::FluidSynth { port }, Some(shared), _) => Ok(PortOutput::Outside {
+                target: MidiTarget::FluidSynth(port),
+                shared: shared.clone(),
+            }),
             _ => self.midi_output(&port.name),
         }
     }
@@ -333,7 +335,10 @@ fn channel_output(port: &OpenedPort, channel: usize) -> Option<MeteredOutput> {
         PortKind::BuiltIn { group } => {
             Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
         }
-        PortKind::FluidSynth => Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel))),
+        PortKind::FluidSynth { port } => {
+            let channel = fluid_channel(port, channel);
+            Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel)))
+        }
         PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
         PortKind::Input { slot } => Some(MeteredOutput::Outside(OutsideSound::Input(slot))),
         PortKind::Midi => None,
@@ -438,7 +443,7 @@ mod tests {
         let ports = vec![
             OpenedPort { name: BUILT_IN.to_string(), kind: PortKind::BuiltIn { group: 0 } },
             OpenedPort { name: MIDI_PORT.to_string(), kind: PortKind::Midi },
-            OpenedPort { name: FLUIDSYNTH_PORT.to_string(), kind: PortKind::FluidSynth },
+            OpenedPort { name: FLUIDSYNTH_PORT.to_string(), kind: PortKind::FluidSynth { port: 0 } },
         ];
         let port_count = ports.len();
         let fluid =

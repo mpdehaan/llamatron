@@ -71,9 +71,6 @@ pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
 pub const MSG_LFO_TYPE_LABEL: &str = "LFO {number} type";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
-pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
-/// A percussion FluidSynth instrument's channel, the drums'.
-pub const MSG_DRUM_CHANNEL_SHOWN: &str = "10 (drums)";
 pub const MSG_KEYSWITCH_LEAD_SHOWN: &str = "{milliseconds} ms";
 /// A number of decibels, and to a tenth of one, a lift's sign shown by its format.
 pub const MSG_DB_SHOWN: &str = "{number} dB";

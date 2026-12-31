@@ -538,7 +538,8 @@ impl BackendSender {
     /// What the sender is opened with: the ports with their kinds, the driver, the sound output found, and FluidSynth's
     /// library, SoundFont and gain where its port is among them.
     fn setup(ports: &[OpenedPort], played: PlayedOutput, buffer: Arc<OutputBuffer>) -> SenderSetup {
-        let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
+        let is_fluidsynth = |port: &OpenedPort| matches!(port.kind, PortKind::FluidSynth { .. });
+        let plays_fluidsynth = ports.iter().any(is_fluidsynth);
         let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
             library: library.display().to_string(),
             soundfont: soundfont_path().display().to_string(),

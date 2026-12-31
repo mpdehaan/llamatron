@@ -5,7 +5,7 @@
 //! keys of a MIDI keyboard and the WAV export. The play's seed, each built-in instrument's sound and the song's mixers
 //! come first; then each built-in instrument is told that playback starts, and the tempo it starts at.
 
-use llamatron_backend::fluid::FLUID_CHANNELS;
+use llamatron_backend::fluid::{fluid_channel, FLUID_CHANNELS};
 use llamatron_backend::mixers::{OutsideSound, OUTSIDE_SOUNDS};
 use llamatron_backend::protocol::live::PortKind;
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -145,7 +145,9 @@ pub fn outside_sounds(played: &[RoutedInstrument<'_>], plugins: PluginBlocks<'_>
 fn outside_index(route: &TrackOutput) -> Option<usize> {
     let (port, channel) = route.place_in_mix()?;
     let sound = match opened_port(&port).kind {
-        PortKind::FluidSynth => OutsideSound::FluidChannel(usize::try_from(channel).ok()?),
+        PortKind::FluidSynth { port } => {
+            OutsideSound::FluidChannel(fluid_channel(port, usize::try_from(channel).ok()?))
+        }
         PortKind::Plugin { slot } => OutsideSound::Plugin(slot),
         PortKind::Input { slot } => OutsideSound::Input(slot),
         PortKind::Midi | PortKind::BuiltIn { .. } => return None,

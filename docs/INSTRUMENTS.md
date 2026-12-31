@@ -84,12 +84,15 @@ it plays inside the tile, and nothing shows under the tiles while it is chosen:
 
 | Setting | What it does |
 | --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
-| Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
+| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum track plays the General MIDI drum kit and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
 
 It has the same four effect slots a built-in synth has (see
 [Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches
 its submixer.
+
+A closed hi-hat cuts off an open one only when one instrument plays both. If
+they are on two tracks, set the Engine of one track to Use from other track and
+choose the other track.
 
 FluidSynth can be used on at most 15 melodic tracks. Muted tracks are not
 counted. Past that, choosing Sampled (FluidSynth) or unmuting a muted track
