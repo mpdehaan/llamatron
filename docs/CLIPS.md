@@ -24,7 +24,7 @@ are pictures without words. Point at one to see its name.
 | --- | --- |
 | Clip settings | The clip's name, its scale and velocity, and how it repeats. See [Clip Settings](#clip-settings). |
 | Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
-| Chords, Arp, Style, Timing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
+| Chords, Arp, Style, Timing | Generators built into the clip, off by default. Turn one on with Enabled. Timing has a switch in the heading of each of its boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
 
 ![The window Fades over a clip's page](screenshots/clip_fades.png)
 

@@ -24,7 +24,7 @@ use crate::objects::generators::accompaniment::{
     STROKES_SWITCH, TUNING,
 };
 use crate::objects::generators::ready_bars::{ReadyBar, AS_WRITTEN_BAR, READY_BARS};
-use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 
 /// The preset that the guitar plays, by its name; nothing where it plays none. It is a second reading of the guitar's
 /// bar, so it has the bar's word, and no word of its own in the file.
@@ -110,12 +110,13 @@ fn played_preset(guitar: &GeneratorSettings) -> Option<&'static ReadyBar> {
     READY_BARS.iter().find(is_played)
 }
 
-/// Sets a guitar to a preset: its bar, and the settings that go with it where the preset has some, else both hands on,
-/// without which the bar is not heard.
+/// Sets a guitar to a preset and turns it on: its bar, and the settings that go with it where the preset has some, else
+/// both hands on, without which the bar is not heard.
 pub(crate) fn load_preset(
     guitar: &mut GeneratorSettings,
     preset: &ReadyBar,
 ) -> Result<(), ValueError> {
+    guitar.set(&ENABLED, Some(true))?;
     preset.load(guitar)?;
     match preset.setup {
         Some(setup) => setup.load(guitar)?,
@@ -134,6 +135,7 @@ pub(crate) fn preset_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettin
         .offering(presets_offered)
         .in_name_order()
         .not_cleared()
+        .not_switched_off()
         .joining_steps()
 }
 

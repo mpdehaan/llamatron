@@ -16,7 +16,7 @@ use llamatron_model::objects::generators::accompaniment::{
 };
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::guitar_presets::PRESET;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
 use llamatron_model::objects::instrument::preset_choice::TYPE;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
@@ -41,8 +41,8 @@ const DROP_D: &str = "drop D";
 const GUITARS_DROP_D: &str = "drop D (from Guitar)";
 const OPEN_G: &str = "open G";
 
-/// An Accompaniment built into a track or a clip: not there, there with neither of the guitar's hands on, and there with
-/// one of them on. The capo is a setting of the hand that plays the chords.
+/// An Accompaniment built into a track or a clip: not there, there and off with the hand that plays the chords on, and
+/// there and on with one of the guitar's hands. The capo is a setting of the hand that plays the chords.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BuiltIn {
     Absent,
@@ -58,7 +58,8 @@ impl BuiltIn {
             return None;
         }
         let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-        accompaniment.set(&CHORDS_SWITCH, Some(self == BuiltIn::ChordsOn)).ok()?;
+        accompaniment.set(&ENABLED, Some(self != BuiltIn::Off)).ok()?;
+        accompaniment.set(&CHORDS_SWITCH, Some(self != BuiltIn::StrokesOn)).ok()?;
         accompaniment.set(&STROKES_SWITCH, Some(self == BuiltIn::StrokesOn)).ok()?;
         accompaniment.set(&CAPO, Some(capo)).ok()?;
         Some(accompaniment)
@@ -138,8 +139,8 @@ impl StyledTrack {
     }
 }
 
-/// A clip plays through its own Accompaniment where a hand of it is on, else through its track's where one is on there,
-/// and a hand that is off plays none of its settings; a Guitar's is in the Guitar's tuning.
+/// A clip plays through its own Accompaniment where it is on, else through its track's where that is on, and a hand that
+/// is off plays none of its settings; a Guitar's is in the Guitar's tuning.
 #[test]
 fn a_clip_plays_through_its_own_accompaniment_else_its_tracks_with_the_hands_that_are_on() {
     use BuiltIn::{Absent, ChordsOn, Off, StrokesOn};

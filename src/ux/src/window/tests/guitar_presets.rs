@@ -16,13 +16,14 @@ use llamatron_model::objects::generators::accompaniment::{
     MSG_UPSTROKE_STRINGS_LABEL, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING,
 };
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ENABLED;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
     MSG_BACKBEAT_EIGHTHS_BAR, MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CHUG_BAR, MSG_CROSSPICK_BAR,
-    MSG_DADGAD_STRUM, MSG_DISCO_BAR, MSG_FIVE_BEAT_BAR, MSG_FOLK_STRUM_BAR, MSG_FOUR_STOMPS_BAR,
-    MSG_FOUR_TO_THE_BAR_BAR, MSG_GALLOP_BAR, MSG_OFFBEAT_STABS_BAR, MSG_OPEN_D_STRUM,
-    MSG_OPEN_G_STRUM, MSG_OWN_BAR, MSG_PEDAL_RIFF_BAR, MSG_PICK_THEN_STRUM_BAR,
+    MSG_DADGAD_STRUM, MSG_DISCO_BAR, MSG_ENABLED_LABEL, MSG_FIVE_BEAT_BAR, MSG_FOLK_STRUM_BAR,
+    MSG_FOUR_STOMPS_BAR, MSG_FOUR_TO_THE_BAR_BAR, MSG_GALLOP_BAR, MSG_OFFBEAT_STABS_BAR,
+    MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM, MSG_OWN_BAR, MSG_PEDAL_RIFF_BAR, MSG_PICK_THEN_STRUM_BAR,
     MSG_POWER_GROOVE_BAR, MSG_ROLL_DOWN_BAR, MSG_ROLL_UP_BAR, MSG_SCRATCH_BAR, MSG_SHUFFLE_BAR,
     MSG_SLOW_PICK_BAR, MSG_STRUM_AND_CLICK_BAR, MSG_THRASH_BAR, MSG_TRAVIS_PICK_BAR,
     MSG_TREMOLO_BAR, MSG_WHOLE_NOTES_BAR,
@@ -320,16 +321,17 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
     }
 }
 
-/// A preset chosen turns the chords and the strokes on, whatever the two switches were, and the preset that plays what is
-/// written turns both off.
+/// A preset chosen while the generator is off turns it on, and the chords and the strokes with it, whatever the two
+/// switches were; the preset that plays what is written turns both of them off.
 #[test]
-fn a_preset_chosen_turns_chords_and_strokes_on_and_as_written_turns_both_off() {
+fn a_preset_chosen_turns_the_style_on_with_its_chords_and_strokes_and_as_written_turns_both_off() {
     let mut reader = on_page();
     for name in PRESETS {
-        for label in SWITCH_LABELS {
+        for label in SWITCH_LABELS.into_iter().chain([MSG_ENABLED_LABEL]) {
             change(&mut reader, label);
         }
         choose(&mut reader, name);
+        assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(true), "{name}");
         let is_on = Some(name != MSG_AS_WRITTEN_BAR);
         assert_eq!((preset(&reader), switches(&reader)), (name, SWITCH_LABELS.map(|_| is_on)));
     }
@@ -358,6 +360,7 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
     }
     let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
     let set = [
+        ENABLED.name(),
         BAR.name(),
         ACCENTS.name(),
         CELL.name(),

@@ -70,7 +70,7 @@ use crate::description::top_bar::UiTopBarDescription;
 use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::lights::{UiLightReport, UiLightState};
-use crate::testing::constants::{MODULATOR_SWITCH, TEST_SET};
+use crate::testing::constants::{MODULATOR_SWITCH, PRESET_FIELD, TEST_SET};
 use crate::testing::finding::expect_shown;
 use crate::testing::sent::UiLastSent;
 use crate::window::engine_request::UiEngineRequest;
@@ -973,7 +973,8 @@ impl UiDescriptionReader {
     }
 
     /// The fields that a switch of the tab shown turns off, by the switch's label: those of the box whose heading it is
-    /// in, else every other field of the tab but those of a box with a switch of its own.
+    /// in, else every other field of the tab but Preset, which turns the switch on, and those of a box with a switch of
+    /// its own.
     #[track_caller]
     pub fn switched_fields(&self, switch: &str) -> Vec<&UiFieldDescription> {
         let is_in_heading = |column: &&UiColumnDescription| {
@@ -984,7 +985,7 @@ impl UiDescriptionReader {
         }
         let others = self.boxes().filter(|column| column.switch.is_none());
         let fields = others.flat_map(|column| &column.fields);
-        fields.filter(|field| field.label != switch).collect()
+        fields.filter(|field| ![switch, PRESET_FIELD].contains(&field.label.as_str())).collect()
     }
 
     #[track_caller]

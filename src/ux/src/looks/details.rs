@@ -90,7 +90,7 @@ pub fn describe_sourced_page(
     name: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
-    let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
+    let chosen = page.shown_index(name);
     let shown = page.tabs.get(chosen)?;
     let has_buttons_under = shown.above_tabs.is_empty();
     let mut measured = page.tabs.iter().filter(|_| has_buttons_under);
@@ -256,6 +256,11 @@ fn column_groups(
 }
 
 impl UiSourcedPage {
+    /// The index of the tab of a name; the first tab's for no name, or for one that the page does not have.
+    pub(super) fn shown_index(&self, name: Option<TabName>) -> usize {
+        self.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0)
+    }
+
     /// Each tile that shows its tab's settings given them while another tab is chosen, its places numbered on; the
     /// chosen tab's are its columns.
     fn show_tile_settings(

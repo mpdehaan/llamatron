@@ -9,6 +9,7 @@ import { RoleValues } from '../generated/descriptions';
 import { SECONDARY_BUTTON, targetElement } from '../input';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { HALF } from '../widgets/sheet';
+import { UNSEEN_TAB } from '../shell/Subwindow';
 import { shownGlass } from '../shell/shownGlass';
 import { FIELD_PLACE } from './layoutRules';
 import { DRAWING, EDGE_GRAIN, characterMiddle, middle, painted, words } from './reading';
@@ -34,7 +35,8 @@ function pressPoint([x, y]: [number, number], isSecond = false): Element | null 
 export function places(): string[] {
   const problems: string[] = [];
   const all = [...(shownGlass()?.querySelectorAll<HTMLElement>(PLACES) ?? [])];
-  for (const place of all.filter((each) => each.getClientRects().length > 0)) {
+  const isDrawn = (place: HTMLElement) => place.getClientRects().length > 0 && !place.closest(`.${UNSEEN_TAB}`);
+  for (const place of all.filter(isDrawn)) {
     const name = words(place) ?? place.className;
     place.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const line = Number.parseFloat(getComputedStyle(place).lineHeight);

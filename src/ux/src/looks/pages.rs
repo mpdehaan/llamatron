@@ -63,6 +63,28 @@ pub fn describe_live_page(
     }
 }
 
+/// The page a visit shows as it is under each other choice of the setting that chooses its tab's columns, such as a mode;
+/// none for a tab without one.
+pub fn describe_other_choices(
+    document: &Document,
+    shown: &UiShownVisit,
+) -> Vec<UiDetailsDescription> {
+    let scope = document.scope();
+    let object = shown.visit.address.page_object(scope);
+    let Some(mut page) = object.and_then(|object| object_page(&object, document)) else {
+        return Vec::new();
+    };
+    let name = shown.visit.shown_tab(scope);
+    let index = page.shown_index(name);
+    let Some(tab) = page.tabs.get_mut(index) else { return Vec::new() };
+    let mut described = Vec::new();
+    for choice in std::mem::take(&mut tab.other_choices) {
+        page.tabs[index] = choice;
+        described.extend(describe_sourced_page(&page, name, document));
+    }
+    described
+}
+
 /// An object's page as the model declares it; None for an object the set does not have.
 pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
     let scope = document.scope();

@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
+use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
@@ -183,17 +183,14 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         entries.extend(VELOCITY_FADE.entries());
         entries.extend(VOLUME_FADE.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
-        let under = |heading: &str, settings| {
-            PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
-        };
         let order =
             vec![REPEAT.id(), LOOP.id(), FOLLOW_ACTION.id(), MORPH_TO.id(), MORPH_STYLE.id()];
         let playing = vec![SCALE.id(), GRAB_TRACK.id(), VELOCITY.id()];
         let settings = SettingsTab {
             top: vec![NAME.id()],
             column_groups: vec![vec![
-                under(labels::MSG_PLAYING_HEADING, playing),
-                under(labels::MSG_ORDER_HEADING, order).with_room_for_hidden(),
+                PlacedColumn::from_heading(labels::MSG_PLAYING_HEADING, playing),
+                PlacedColumn::from_heading(labels::MSG_ORDER_HEADING, order).with_room_for_hidden(),
             ]],
             ..SettingsTab::new(tabs::CLIP_SETTINGS, Vec::new())
         };

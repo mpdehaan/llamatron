@@ -9,10 +9,11 @@ walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
-Open [Style](../GENERATORS.md#using-a-generator) on a clip or a track, and turn on
-the switch in the heading of a box there. In guitar mode, Style: Chords and Style: Strokes each have a
-switch, and choosing one of the [Presets](#presets) turns them on. Everything
-is off by default. Write the chords in the clip, or let [Chords](CHORDS.md)
+Open [Style](../GENERATORS.md#using-a-generator) on a clip or a track, turn on
+Enabled and choose a [Mode](#modes). In guitar mode, the boxes Chords and
+Strokes each have a switch of their own, and choosing one of the
+[Presets](#presets) turns on Enabled and both of them. Everything is off by
+default. Write the chords in the clip, or let [Chords](CHORDS.md)
 make them: Style plays what comes out of Chords, so with AutoChord on it plays
 the chords made from your single notes, and with Follow Progression on it plays
 the chords of the track you follow. A Style that is on in a clip plays in place
@@ -27,24 +28,24 @@ in [Settings by Genre](#settings-by-genre).
 
 | Mode | What it does |
 | --- | --- |
-| guitar | Chooses fingerings with the settings of [Style: Chords](#style-chords) and plays a rhythm with those of [Style: Strokes](#style-strokes). Each has its own switch, and works without the other. |
+| guitar | Chooses fingerings with the settings of [Chords](#guitar-chords) and plays a rhythm with those of [Strokes](#guitar-strokes). Each has its own switch, and works without the other. |
 | keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
-| strum | [Strums](#style-strum) each chord as it is written |
+| strum | [Strums](#strum) each chord as it is written |
 
 By default, the Mode is guitar. Change it with `[` and `]` on the Mode field.
-The settings under the Mode change with it. In guitar mode they are in two
-columns, Style: Chords and Style: Strokes.
+The boxes under the Mode change with it.
 
 ## Presets
 
-In guitar mode, Preset beside the Mode sets the guitar up for a way of playing,
+In guitar mode, Preset under the Mode sets the guitar up for a way of playing,
 such as travis pick, gallop or four to the bar. Press `ENTER` on it to choose
 one by name, type part of the name to narrow the list, or step through the
 presets with `[` and `]`. `Ctrl+Z` takes back all of the presets stepped
 through together.
 
 The preset as written plays the notes and the chords as you wrote them, with
-Style: Chords and Style: Strokes off. Every other preset turns both on.
+the switches of Chords and Strokes off. Every other preset turns both on. A
+preset chosen while Enabled is off turns it on.
 
 A preset writes the Bar. Most also set Tuning, Chord position, Strings played,
 Single notes, Let ring, Spread and Fade to what suits the bar. These set none
@@ -71,6 +72,15 @@ Lead. Type part of a name to shorten it.
 Figure length, Subdivision and Lead-in show what the chosen style does until
 you set them. Settings that the chosen style does not use are gray.
 
+The box Chords sets how the chords themselves are played:
+
+| Setting | What it does |
+| --- | --- |
+| Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
+| Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
+
+The box Style sets what is made of them:
+
 | Setting | What it does |
 | --- | --- |
 | Style | The figure each chord becomes. Short beat chords is the default. |
@@ -78,8 +88,6 @@ you set them. Settings that the chosen style does not use are gray.
 | Lowest note, Highest note | The range of the figure. A note outside it moves by an octave or more. |
 | Subdivision | The steps the figure plays in: eighths, sixteenths or triplets. In sixteenths, a figure of eighths plays twice as fast. |
 | Lead-in | What the figure plays just before the root of the next chord: nothing, one note a half step or a scale step from it, or a run of two or three notes of the scale. |
-| Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
-| Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
 | Follow by | For ostinato, how the first bars move to each chord. See [Follow Progression](CHORDS.md#follow-progression). |
 
 Each chord of the clip becomes the figure, for as long as it lasts. A single
@@ -210,16 +218,18 @@ major seventh.
 | rising | The fifth on 3, the octave on 4 |
 | short pickup | The fifth and the sixth in eighths from 3, the octave on 4 |
 
-## Style: Strum
+## Strum
+
+In strum mode, the box Strokes sets how each chord is strummed:
 
 | Setting | What it does |
 | --- | --- |
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
-| Spread, Fade, Loose timing, Upstroke strings | The same as for [Style: Strokes](#style-strokes) |
+| Spread, Fade, Loose timing, Upstroke strings | The same as for a guitar's [Strokes](#guitar-strokes) |
 
 A Style in strum mode strums a clip after every other generator has played. Single notes are not strummed.
 
-## Style: Chords
+## Guitar: Chords
 
 These settings choose notes that a hand can play, one on each string. C, E and
 G become the open C chord, C E G C E. With this box off, the chords have the
@@ -253,7 +263,7 @@ strings tuned that way, its chords and the tune written in it alike: in drop D
 the lowest string sounds an open D. The next clip is in the Guitar's tuning
 again. A string that still rings where one clip ends rings on at its pitch.
 
-## Style: Strokes
+## Guitar: Strokes
 
 These settings play a bar of strokes over and over on the chords of the clip. A
 chord that no stroke falls on is struck once, where it starts, with the bar's
@@ -265,7 +275,7 @@ it, for as long as you wrote it, so you can write a tune, a fill or a riff
 between chords. The cell that a note starts in sets its accent, whether it is
 picked down or up, and whether it is muted. While a single note sounds, a
 chord ringing under it is strummed on the other strings. Single notes under
-[Style: Chords](#style-chords) makes chords of them, which are strummed.
+[Chords](#guitar-chords) makes chords of them, which are strummed.
 
 | Setting | What it does |
 | --- | --- |
@@ -324,7 +334,7 @@ These are the examples in `examples/learning/21_guitarify.yml`, one to a
 scene after the first, which strums the chords as written. Settings not
 listed are at their defaults.
 
-| Genre | Example Name | Guitar | BPM | Preset | Style: Chords | Style: Strokes |
+| Genre | Example Name | Guitar | BPM | Preset | Chords | Strokes |
 | --- | --- | --- | --- | --- | --- | --- |
 | country | porch | steel | 100 | boom-chick | | Bar: boom-chick, 8 cells of 1/8 |
 | country | thumb and fingers | steel | 92 | travis pick | | Bar: travis pick, 8 cells of 1/8<br>Let ring: on |

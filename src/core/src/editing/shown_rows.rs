@@ -5,7 +5,6 @@
 //! is, so that a page can reserve the room of the most it can show.
 
 use crate::editing::described::ObjectSetting;
-use crate::editing::facts::row_choices;
 use crate::editing::plain::PlainValue;
 
 /// An object waiting to be looked at, and, where a change of one choice reached it, the rows shown before the change and
@@ -86,15 +85,8 @@ impl<'a, O: Clone + 'static, C> ShownRowsSearch<'a, O, C> {
     /// row; values that the object refuses are left out.
     fn with_each_choice_changed(&self, object: &O, shown: &[usize]) -> Vec<(O, usize)> {
         let changed = shown.iter().flat_map(|index| {
-            let row = self.rows[*index];
-            let value = row.value();
-            let current = value.effective(object);
-            let choices = row_choices(row, object, self.context).unwrap_or_default();
-            let others = choices.into_iter().filter(move |choice| choice.value != current);
-            others.filter_map(move |choice| {
-                let mut changed = object.clone();
-                value.store(&mut changed, &choice.value).ok().map(|()| (changed, *index))
-            })
+            let others = self.rows[*index].with_other_choices(object, self.context);
+            others.into_iter().map(|changed| (changed, *index))
         });
         changed.collect()
     }

@@ -13,6 +13,7 @@ use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
 use crate::editing::column::{Column, ColumnHeading, PlacedColumn, PlacedGroup};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
+use crate::editing::facts::row_choices;
 use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue, NamedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
@@ -26,7 +27,6 @@ use crate::editing::setting::{Setting, SettingId};
 use crate::editing::setting_switch::SettingSwitch;
 use crate::editing::settings::Settings;
 use crate::editing::settings_layout::{SavedSetting, SettingsLayout};
-use crate::editing::shown_rows::ShownRowsSearch;
 use crate::editing::tab::Tab;
 use crate::editing::tab_name::TabName;
 use crate::editing::text_limit::TextLimit;
@@ -136,6 +136,7 @@ pub struct ObjectSetting<O, C = ()> {
     value: MakeValueAccess<O>,
     pub(crate) visibility: Visibility<O, C>,
     switches: Vec<SettingSwitch<O, C>>,
+    can_be_switched_off: bool,
     used_while: Option<fn(&O) -> bool>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
     pub(crate) line: Option<CellLine>,
@@ -223,6 +224,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             value: Box::new(move || key_value(setting, set.clone())),
             visibility: Visibility::Always,
             switches: Vec::new(),
+            can_be_switched_off: true,
             used_while: None,
             line: None,
             measured: None,
@@ -298,6 +300,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, gray and unchangeable while the object does not use it, such as the width of a pulse on another wave.
     pub fn used_while(self, is_used: fn(&O) -> bool) -> ObjectSetting<O, C> {
         ObjectSetting { used_while: Some(is_used), ..self }
+    }
+
+    /// The entry, which no switch turns off, such as a preset that turns the switches of its tab on.
+    pub fn not_switched_off(self) -> ObjectSetting<O, C> {
+        ObjectSetting { can_be_switched_off: false, ..self }
     }
 
     /// The entry a second time on the object's page, separate from its first and shown and locked by rules of its own.
@@ -547,6 +554,22 @@ impl<O, C> ObjectSetting<O, C> {
             || self.switches.iter().any(|switch| switch.is_off(object, context))
     }
 
+    /// The object once for each other choice of the entry; a choice that the object refuses is left out.
+    pub(crate) fn with_other_choices(&self, object: &O, context: &C) -> Vec<O>
+    where
+        O: Clone + 'static,
+    {
+        let value = self.value();
+        let current = value.effective(object);
+        let choices = row_choices(self, object, context).unwrap_or_default();
+        let others = choices.into_iter().filter(|choice| choice.value != current);
+        let changed = others.filter_map(|choice| {
+            let mut changed = object.clone();
+            value.store(&mut changed, &choice.value).ok().map(|()| changed)
+        });
+        changed.collect()
+    }
+
     /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.
     pub(crate) fn text_limit(&self, object: &O, context: &C) -> TextLimit {
         self.text_limit_by
@@ -614,15 +637,17 @@ fn typed_value<K: ValueKind>(
     setting.kind().value_of(plain).map(Some).ok_or_else(ValueError::wrong_kind)
 }
 
-/// The switch is first on the tab, and turns every other setting of it off. The settings of `top` are above the columns.
-/// Each group of columns after the first starts a new row under the one before. The introduction is the text above
-/// everything on the tab, and the remarks are the lines under everything.
+/// The switch is first on the tab, and turns every other setting of it off. The settings of `top` are above the columns,
+/// and `column_choice` is the one of them that chooses which columns show, such as a mode. Each group of columns after
+/// the first starts a new row under the one before. The introduction is the text above everything on the tab, and the
+/// remarks are the lines under everything.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
     pub introduction: Option<&'static str>,
     pub switch: Option<&'static Setting<FlagKind>>,
     pub top: Vec<SettingId>,
+    pub column_choice: Option<SettingId>,
     pub column_groups: Vec<Vec<PlacedColumn>>,
     pub remarks: &'static [&'static str],
 }
@@ -630,15 +655,14 @@ pub struct SettingsTab {
 impl SettingsTab {
     /// A tab of one column group, each column under a heading of its own.
     pub fn new(name: TabName, columns: Vec<(&'static str, Vec<SettingId>)>) -> SettingsTab {
-        let placed = |(heading, settings): (&'static str, _)| {
-            PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
-        };
+        let placed = |(heading, settings)| PlacedColumn::from_heading(heading, settings);
         let column_groups = vec![columns.into_iter().map(placed).collect()];
         SettingsTab {
             name,
             introduction: None,
             switch: None,
             top: Vec::new(),
+            column_choice: None,
             column_groups,
             remarks: &[],
         }
@@ -783,10 +807,11 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
     ) -> ObjectLayout<O, C> {
         let visibility =
             self.setting(switch.id()).map_or(Visibility::Always, |entry| entry.visibility);
-        for entry in &mut self.entries {
-            if entry.id != switch.id() && settings.contains(&entry.id) {
-                entry.switches.push(SettingSwitch { setting: switch, visibility });
-            }
+        let is_turned_off = |entry: &ObjectSetting<O, C>| {
+            entry.can_be_switched_off && entry.id != switch.id() && settings.contains(&entry.id)
+        };
+        for entry in self.entries.iter_mut().filter(|entry| is_turned_off(entry)) {
+            entry.switches.push(SettingSwitch { setting: switch, visibility });
         }
         self
     }
@@ -800,6 +825,12 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         };
         let switches = self.tabs.iter().flat_map(SettingsTab::switches);
         switches.into_iter().any(|(switch, _)| has_effect(switch) && object.get(switch))
+    }
+
+    /// The object once for each other choice of a setting; none for a setting that the object does not have.
+    pub fn with_other_choices(&self, setting: SettingId, object: &O, context: &C) -> Vec<O> {
+        let entry = self.setting(setting);
+        entry.map_or_else(Vec::new, |entry| entry.with_other_choices(object, context))
     }
 
     /// The object's settings as it plays, without those that have no effect.
@@ -819,13 +850,6 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// Each tab's name, and its columns of the settings it shows.
     pub fn tab_placements(&self) -> Vec<SettingsTab> {
         self.tabs.clone()
-    }
-
-    /// Each set of settings that shows for the object where it is, as it is now or once some of its choices are changed.
-    pub fn every_shown(&self, object: &O, context: &C) -> Vec<Vec<SettingId>> {
-        let search = ShownRowsSearch::new(self.entries.iter().collect(), context);
-        let ids = |rows: Vec<usize>| rows.into_iter().map(|row| self.entries[row].id).collect();
-        search.every_shown(object).into_iter().map(ids).collect()
     }
 
     /// Every entry, in the file's order.

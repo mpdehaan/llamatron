@@ -15,7 +15,6 @@ use crate::addresses::addressed::SharedRows;
 use crate::commands::bars::Bar;
 use crate::commands::command::Command;
 use crate::pages::artwork::PageArtwork;
-use crate::pages::column_places::ColumnPlace;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
@@ -65,8 +64,8 @@ pub struct PageField {
 }
 
 /// `switch` is the row of the switch in the heading, which turns every other row of the column off, and its graph with
-/// them. `every_row` is every row that can show in the column's place, where a choice changes which do, and
-/// `fewest_lines` the lines reserved for them, the heading counted, so that the column does not change its size.
+/// them. `every_row` is every row that can show in the column's place, where a choice changes which do, and the column
+/// is as wide as the widest of them. `fewest_lines` are the lines reserved for the column, the heading counted.
 /// `is_row_start` says that the column starts a new row of columns under the row before.
 #[derive(Clone, Debug)]
 pub struct PageColumn {
@@ -96,10 +95,15 @@ impl PageColumn {
         self.switch.iter().chain(&self.rows)
     }
 
+    /// The column as tall as every row it has, whichever of them are hidden.
+    fn with_lines_for_hidden(self) -> PageColumn {
+        let fewest_lines = usize::from(self.heading.is_some()) + self.rows.len();
+        PageColumn { fewest_lines, ..self }
+    }
+
     /// The column with the room of every row it has, whichever of them are hidden.
     fn with_room_for_hidden(self) -> PageColumn {
-        let fewest_lines = usize::from(self.heading.is_some()) + self.rows.len();
-        PageColumn { every_row: self.rows.clone(), fewest_lines, ..self }
+        PageColumn { every_row: self.rows.clone(), ..self.with_lines_for_hidden() }
     }
 
     /// The column's rows as a group of a longer column's, under its heading.
@@ -209,7 +213,9 @@ impl TabTile {
 /// `title` replaces the name's label where the object has a name of its own, such as a kit's drum. `label_in_part` is the
 /// tab's label where a part has several tabs, such as the Guitar's Hardware. `type_row` is the setting that chooses the
 /// kind of part, such as a filter's type. `header` is the same on every tab of the page. `lines` are fields side by side
-/// above a drawing, and `top` the rows above the columns. `artwork` is printed under the glass.
+/// above a drawing, and `top` the rows above the columns. `other_choices` are the tab as it is under each other choice of
+/// the setting that chooses its columns, each column as tall as all its rows, so that a window can have the room of the
+/// largest. `artwork` is printed under the glass.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -223,6 +229,7 @@ pub struct PageTab {
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
+    pub other_choices: Vec<PageTab>,
     pub table: Option<PageTable>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
@@ -256,6 +263,7 @@ impl PageTab {
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
+            other_choices: Vec::new(),
             table: None,
             remarks: &[],
             foot_bar: None,
@@ -282,26 +290,29 @@ impl PageTab {
         placed.into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
     }
 
-    /// A tab of an object's rows whose columns have fixed places, a blank column in each place where none shows now.
-    pub(crate) fn from_places(
-        mut placed: SettingsTab,
-        groups: Vec<Vec<ColumnPlace>>,
-        rows: &SharedRows,
-    ) -> PageTab {
-        let room =
-            |place: &ColumnPlace| (PageRow::settings(rows, &place.every_setting), place.most_lines);
-        let rooms: Vec<_> = groups.iter().flatten().map(room).collect();
-        let shown = |place: ColumnPlace| {
-            place.shown.unwrap_or_else(|| PlacedColumn::from_settings(Vec::new()))
+    /// A tab of the columns of an object that a choice such as a mode shows, out of all that the object has. Each column
+    /// is as wide as every column that can show at the same place of its row, so that the choice changes no width.
+    pub(crate) fn from_shown(shown: SettingsTab, all: &SettingsTab, rows: &SharedRows) -> PageTab {
+        let settings_at = |place: usize| -> Vec<SettingId> {
+            let columns = all.column_groups.iter().filter_map(|group| group.get(place));
+            columns.flat_map(PlacedColumn::settings).copied().collect()
         };
-        placed.column_groups =
-            groups.into_iter().map(|group| group.into_iter().map(shown).collect()).collect();
-        let mut tab = PageTab::from_placed(placed, rows);
-        for (column, (every_row, fewest_lines)) in tab.columns.iter_mut().zip(rooms) {
-            column.every_row = every_row;
-            column.fewest_lines = fewest_lines;
+        let mut tab = PageTab::from_placed(shown, rows);
+        let mut place = 0;
+        for column in &mut tab.columns {
+            if column.is_row_start {
+                place = 0;
+            }
+            column.every_row = PageRow::settings(rows, &settings_at(place));
+            place += 1;
         }
         tab
+    }
+
+    /// The tab with each column as tall as every row it has, whichever of them are hidden.
+    pub(crate) fn with_lines_for_hidden(self) -> PageTab {
+        let columns = self.columns.into_iter().map(PageColumn::with_lines_for_hidden).collect();
+        PageTab { columns, ..self }
     }
 
     /// A tab of an object's rows, placed as its layout places them, a column under the heading of its place under the

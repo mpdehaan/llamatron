@@ -8,6 +8,7 @@
 
 use std::ops::RangeInclusive;
 
+use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -201,6 +202,8 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     };
     let voicing =
         vec![VOICE_LEADING.id(), LOWEST_OCTAVE.id(), HIGHEST_OCTAVE.id(), ROOT_IN_BASS.id()];
+    let following = vec![CHORDS_FROM.id(), FOLLOW_BY.id()];
+    let building = vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()];
     ObjectLayout::filed(vec![
         enabled_entry(),
         ObjectSetting::of(&MODE).described_by::<ChordsMode>(),
@@ -216,13 +219,12 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     .with_tab(SettingsTab {
         switch: Some(&ENABLED),
         top: vec![MODE.id()],
-        ..SettingsTab::new(
-            tabs::CHORDS,
-            vec![
-                (MSG_VOICING_HEADING, voicing),
-                (MSG_FOLLOW_HEADING, vec![CHORDS_FROM.id(), FOLLOW_BY.id()]),
-                (MSG_AUTOCHORD_HEADING, vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
-            ],
-        )
+        column_choice: Some(MODE.id()),
+        column_groups: vec![
+            vec![PlacedColumn::from_heading(MSG_VOICING_HEADING, voicing)],
+            vec![PlacedColumn::from_heading(MSG_FOLLOW_HEADING, following)],
+            vec![PlacedColumn::from_heading(MSG_AUTOCHORD_HEADING, building)],
+        ],
+        ..SettingsTab::new(tabs::CHORDS, Vec::new())
     })
 }

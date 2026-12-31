@@ -215,9 +215,13 @@ export function pairs<Thing>(things: Thing[]): [Thing, Thing][] {
   });
 }
 
-/** Every element of a region a selector names that is drawn: one inside a column hidden whole is not. */
+/** What only takes room on the glass: a column hidden whole, and the look of a tab or a choice that a dialog does not
+ * show. */
+const NOT_DRAWN = `[hidden], .${UNSEEN_TAB}`;
+
+/** Every element of a region a selector names that is drawn. */
 function all(region: HTMLElement, selector: string): HTMLElement[] {
-  return [...region.querySelectorAll<HTMLElement>(selector)].filter((element) => !element.closest('[hidden]'));
+  return [...region.querySelectorAll<HTMLElement>(selector)].filter((element) => !element.closest(NOT_DRAWN));
 }
 
 const SETTINGS_ROWS = '.column-row';
@@ -1151,14 +1155,15 @@ function chevronArrowsInView(): string[] {
 const BOXED_COLUMNS = `.column.box:not(.${EMPTY_PLACE})`;
 
 /** Rule 57: every column of a page's boxes has a heading, but those of the first row, where none of them has one: they
- * name the page's thing or choose its type. */
+ * name the page's thing or choose its type; and but one of a single setting, whose label names it. */
 function boxesHaveHeadings(glass: HTMLElement): string[] {
   const hasHeading = (column: HTMLElement) => column.querySelector(`.${COLUMN_HEADING}`) !== null;
+  const hasSingleSetting = (column: HTMLElement) => all(column, `.${FIELD}`).length === 1;
   const rows = all(glass, SETTINGS_ROWS).map((row) => all(row, BOXED_COLUMNS));
   const [first = [], ...others] = rows;
   const headed = [...(first.some(hasHeading) ? first : []), ...others.flat()];
   return lookedAt(RULE.BoxesHaveHeadings, headed)
-    .filter((column) => !hasHeading(column))
+    .filter((column) => !hasHeading(column) && !hasSingleSetting(column))
     .map((column) => `57: the box of "${column.querySelector(`.${FIELD}`)?.textContent}" has no heading`);
 }
 

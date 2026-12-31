@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Accompaniment generator's settings, each declared once and reached through its declaration
-//! (`accompaniment.get(&MODE)`): the switch of each box of its modes; its Mode; in keys/band mode its Style; in strum
+//! (`accompaniment.get(&MODE)`): the switches of a guitar's two hands; its Mode; in keys/band mode its Style; in strum
 //! mode its strum's Direction; in guitar mode its guitar's fretting, its bar of strokes, their accents and their cell,
 //! and how it lets them ring and approaches each chord; the spread, fade, loose timing and upstroke of a strum and of a
 //! stroke; and its layout, in its file's order. What reads more than one setting stays a function here: its bar's
@@ -10,7 +10,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
+use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::Format;
@@ -21,7 +21,7 @@ use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
@@ -44,7 +44,9 @@ use crate::objects::generators::figures::STYLE_NAMES;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
-use crate::objects::generators::{keys_band, GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::generators::{
+    enabled_entry, keys_band, GeneratorSettings, GeneratorSettingsContext, ENABLED,
+};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The highest fret a capo or a hand position sits at.
@@ -66,11 +68,9 @@ pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
 pub const MSG_STRUM: &str = "strum";
 pub const MSG_KEYS_BAND: &str = "keys/band";
-pub const MSG_KEYS_BAND_HEADING: &str = "Style: Keys/Band";
-pub const MSG_CHORDS_HEADING: &str = "Style: Chords";
-pub const MSG_STROKES_HEADING: &str = "Style: Strokes";
+pub const MSG_CHORDS_HEADING: &str = "Chords";
+pub const MSG_STROKES_HEADING: &str = "Strokes";
 pub const MSG_STYLE_LABEL: &str = "Style";
-pub const MSG_STRUM_HEADING: &str = "Style: Strum";
 pub const MSG_SPREAD_LABEL: &str = "Spread";
 pub const MSG_NUMBER_MS_SHOWN: &str = "{number} ms";
 pub const MSG_FADE_LABEL: &str = "Fade";
@@ -202,10 +202,6 @@ pub static CHORDS_SWITCH: Setting<FlagKind> =
     Setting::new(AccompanimentWords::CHORDS, MSG_CHORDS_HEADING, FlagKind);
 pub static STROKES_SWITCH: Setting<FlagKind> =
     Setting::new(AccompanimentWords::STROKES, MSG_STROKES_HEADING, FlagKind);
-pub static STRUM_SWITCH: Setting<FlagKind> =
-    Setting::new(AccompanimentWords::STRUM, MSG_STRUM_HEADING, FlagKind);
-pub static KEYS_BAND_SWITCH: Setting<FlagKind> =
-    Setting::new(AccompanimentWords::KEYS_BAND, MSG_KEYS_BAND_HEADING, FlagKind);
 /// How it plays a clip; as a guitar plays, fretted and struck, where left out.
 pub static MODE: Setting<ChoiceKind<AccompanimentMode, NamedWords>> =
     Setting::new(AccompanimentWords::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
@@ -370,11 +366,6 @@ pub(crate) fn plays_keys_band(accompaniment: &GeneratorSettings) -> bool {
     accompaniment.get(&MODE) == AccompanimentMode::KeysBand
 }
 
-/// Whether it strums or strikes strings, as a guitar does and in strum mode.
-fn plays_strings(accompaniment: &GeneratorSettings) -> bool {
-    !plays_keys_band(accompaniment)
-}
-
 /// The strokes a bar's data writes, where it writes some.
 fn written_strokes(bar: Option<&Data>) -> Option<&[Data]> {
     bar?.as_list().filter(|bar| !bar.is_empty())
@@ -447,12 +438,11 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<Time, NearestValueError
     Ok(accompaniment.get(&CELL))
 }
 
-/// The boxes of the modes. Keys/band has one switch for its two boxes, in the first.
-fn mode_boxes() -> Vec<PlacedColumn> {
-    let strum = vec![DIRECTION.id(), SPREAD.id(), FADE.id(), LOOSE_TIMING.id(), UPSTROKE.id()];
-    let chords =
+/// The boxes of each mode, one under another. A guitar's hands are side by side, each with a switch of its own.
+fn mode_boxes() -> Vec<Vec<PlacedColumn>> {
+    let fretting =
         vec![POSITION.id(), CAPO.id(), STRINGS.id(), SINGLE_NOTES.id(), COLOR.id(), TUNING.id()];
-    let strokes = vec![
+    let striking = vec![
         BAR.id(),
         LET_RING.id(),
         SPREAD.id(),
@@ -461,35 +451,36 @@ fn mode_boxes() -> Vec<PlacedColumn> {
         UPSTROKE.id(),
         APPROACH.id(),
     ];
-    let placed = |(switch, settings): (&'static Setting<FlagKind>, Vec<SettingId>)| {
-        let heading = ColumnHeading::Own(switch.label().to_string());
-        PlacedColumn::new(heading, settings).with_switch(switch)
-    };
-    let keys_band_chords = PlacedColumn::new(
-        ColumnHeading::Own(MSG_CHORDS_HEADING.to_string()),
-        keys_band::chord_settings(),
-    );
+    let strum = vec![
+        DIRECTION.id(),
+        SPREAD.id().again(),
+        FADE.id().again(),
+        LOOSE_TIMING.id().again(),
+        UPSTROKE.id().again(),
+    ];
     vec![
-        placed((&KEYS_BAND_SWITCH, keys_band::figure_settings())),
-        keys_band_chords,
-        placed((&STRUM_SWITCH, strum)),
-        placed((&CHORDS_SWITCH, chords)),
-        placed((&STROKES_SWITCH, strokes)),
+        vec![PlacedColumn::from_settings(vec![PRESET.id().again()])],
+        vec![
+            PlacedColumn::from_heading(MSG_CHORDS_HEADING, fretting).with_switch(&CHORDS_SWITCH),
+            PlacedColumn::from_heading(MSG_STROKES_HEADING, striking).with_switch(&STROKES_SWITCH),
+        ],
+        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, keys_band::chord_settings())],
+        vec![PlacedColumn::from_heading(MSG_STYLE_LABEL, keys_band::figure_settings())],
+        vec![PlacedColumn::from_heading(MSG_STROKES_HEADING, strum)],
     ]
 }
 
-/// Preset is in a box of its own, since only a guitar has presets.
-fn mode_and_preset_boxes() -> Vec<PlacedColumn> {
-    let settings = [MODE.id(), PRESET.id().again()];
-    settings.map(|setting| PlacedColumn::from_settings(vec![setting])).to_vec()
+/// The settings of a strum, which a guitar's strokes have too.
+fn strum_entries(
+) -> impl Iterator<Item = ObjectSetting<GeneratorSettings, GeneratorSettingsContext>> {
+    [&SPREAD, &FADE, &LOOSE_TIMING, &UPSTROKE].into_iter().map(ObjectSetting::of)
 }
 
 pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let mut entries = vec![
+        enabled_entry(),
         ObjectSetting::of(&CHORDS_SWITCH).when(plays_a_guitar),
         ObjectSetting::of(&STROKES_SWITCH).when(plays_a_guitar),
-        ObjectSetting::of(&STRUM_SWITCH).when(strums),
-        ObjectSetting::of(&KEYS_BAND_SWITCH).when(plays_keys_band),
         ObjectSetting::of(&MODE),
         keys_band::style_entry(),
         ObjectSetting::of(&DIRECTION).when(strums),
@@ -508,18 +499,18 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&CAPO).when(plays_a_guitar),
         ObjectSetting::of(&STRINGS).when(plays_a_guitar),
         ObjectSetting::of(&COLOR).when(plays_a_guitar),
-        ObjectSetting::of(&SPREAD).when(plays_strings),
-        ObjectSetting::of(&FADE).when(plays_strings),
-        ObjectSetting::of(&LOOSE_TIMING).when(plays_strings),
-        ObjectSetting::of(&UPSTROKE).when(plays_strings),
-        ObjectSetting::of(&APPROACH).when(plays_a_guitar),
     ];
+    entries.extend(strum_entries().map(|entry| entry.when(plays_a_guitar)));
+    entries.push(ObjectSetting::of(&APPROACH).when(plays_a_guitar));
+    entries.extend(strum_entries().map(|entry| entry.again().when(strums)));
     entries.extend(keys_band::entries());
     ObjectLayout::filed(entries)
         .with_tab(SettingsTab {
-            column_groups: vec![mode_and_preset_boxes(), mode_boxes()],
+            switch: Some(&ENABLED),
+            top: vec![MODE.id()],
+            column_choice: Some(MODE.id()),
+            column_groups: mode_boxes(),
             ..SettingsTab::new(tabs::ACCOMPANIMENT, Vec::new())
         })
         .switched_by(&STROKES_SWITCH, &[ACCENTS.id(), CELL.id()])
-        .switched_by(&KEYS_BAND_SWITCH, &keys_band::chord_settings())
 }

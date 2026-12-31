@@ -22,7 +22,6 @@ use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
-use crate::pages::column_places::ColumnPlaces;
 use crate::pages::page_tab::PageTab;
 
 /// A generator by where it is: the track or the clip it is built into, and its kind.
@@ -58,24 +57,23 @@ impl GeneratorAddress {
         Some(ResolvedRow::of(&row, &settings, &self.context(scope), &settings))
     }
 
-    /// The generator's tab with the settings that show as it is now, each column with the room of all that can show in its
-    /// place; None for no kind.
+    /// The generator's tab with the settings that show as it is now; None for no kind.
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let settings = self.settings(scope)?;
         let layout = settings.layout()?;
         let context = self.context(scope);
-        let mut placed = layout.tab_placements().into_iter().next()?;
-        let is_shown = |id: &SettingId| {
-            layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
+        let placed = layout.tab_placements().into_iter().next()?;
+        let tab_of = |settings: &GeneratorSettings| {
+            let is_shown = |id: &SettingId| {
+                layout.setting(*id).is_some_and(|row| row.is_visible(settings, &context))
+            };
+            PageTab::from_shown(placed.clone().retaining(is_shown), &placed, &self.shared())
         };
-        let shown_now: Vec<SettingId> = placed.settings().into_iter().filter(is_shown).collect();
-        let every_shown = layout.every_shown(&settings, &context);
-        let places =
-            ColumnPlaces { tab: &placed, shown_now: &shown_now, every_shown: &every_shown };
-        let groups = placed.column_groups.iter().map(|group| places.of_group(group)).collect();
-        placed.switch = placed.switch.filter(|switch| is_shown(&switch.id()));
-        placed.top.retain(is_shown);
-        Some(PageTab::from_places(placed, groups, &self.shared()))
+        let other_choices = placed.column_choice.map_or_else(Vec::new, |choice| {
+            let others = layout.with_other_choices(choice, &settings, &context);
+            others.iter().map(|other| tab_of(other).with_lines_for_hidden()).collect()
+        });
+        Some(PageTab { other_choices, ..tab_of(&settings) })
     }
 
     /// None for no kind.

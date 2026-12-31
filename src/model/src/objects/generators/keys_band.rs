@@ -122,21 +122,21 @@ pub(crate) fn figure_settings() -> Vec<SettingId> {
         HIGHEST_NOTE.id(),
         SUBDIVISION.id(),
         LEAD_IN.id(),
+        FOLLOW_BY.id(),
     ]
 }
 
 /// The box of the chords.
 pub(crate) fn chord_settings() -> Vec<SettingId> {
-    vec![CHORD_NOTES.id(), VOICING.id(), FOLLOW_BY.id()]
+    vec![CHORD_NOTES.id(), VOICING.id()]
 }
 
 pub(crate) fn style_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&STYLE).offering(|_, _| STYLE_CHOICES.clone()).when(plays_keys_band)
 }
 
-/// Every setting but Style, in the order of the file. A setting that the style does not use is gray and
-/// not hidden: the page works out the room of its boxes from every choice that hides a row, which takes long with as
-/// many styles as there are.
+/// Every setting but Style, in the order of the file. A setting that the style does not use is gray and not hidden, so
+/// that no row moves as a person steps through the styles.
 pub(crate) fn entries() -> Vec<ObjectSetting<GeneratorSettings, GeneratorSettingsContext>> {
     let entries = vec![
         ObjectSetting::of(&FIGURE_BARS)

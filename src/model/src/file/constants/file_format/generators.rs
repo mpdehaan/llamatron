@@ -104,8 +104,6 @@ pub struct AccompanimentWords;
 impl AccompanimentWords {
     pub(crate) const CHORDS: &'static str = "chords";
     pub(crate) const STROKES: &'static str = "strokes";
-    pub(crate) const STRUM: &'static str = "strum";
-    pub(crate) const KEYS_BAND: &'static str = "keys_band";
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";

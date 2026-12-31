@@ -51,6 +51,11 @@ impl PlacedColumn {
         PlacedColumn { heading: Some(heading), ..PlacedColumn::from_settings(settings) }
     }
 
+    /// A column of one group under a heading of its own.
+    pub fn from_heading(heading: &str, settings: Vec<SettingId>) -> PlacedColumn {
+        PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
+    }
+
     /// A column of one group with nothing over it.
     pub fn from_settings(settings: Vec<SettingId>) -> PlacedColumn {
         let groups = vec![PlacedGroup { heading: None, settings }];

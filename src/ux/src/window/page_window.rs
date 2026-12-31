@@ -9,6 +9,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::looks::pages::describe_other_choices;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -29,15 +30,27 @@ impl UiWindow {
         self.session.navigation.trail().in_window().is_some()
     }
 
-    /// The window of settings that a page is open in: the page under the window's title, the looks of its other tabs giving
-    /// the window the size of the largest; none where no page is open in one.
+    /// The window of settings that a page is open in: the page under the window's title, the looks of its other tabs, and
+    /// of its tab under the other choices of its columns, giving the window the size of the largest; none where no page is
+    /// open in one.
     pub(super) fn page_window(&self) -> Option<UiSubwindowDescription> {
         let title = self.session.page_window_title()?;
         let (page, cursor) = self.described_page();
         let mut look = UiPageDescription::clone(&page);
         look.set_cursor(cursor.target);
-        let others = self.other_tabs(&look).into_iter().map(|tab| self.page_on_tab(tab)).collect();
+        let tabs = self.other_tabs(&look).into_iter().map(|tab| self.page_on_tab(tab));
+        let others = tabs.chain(self.page_under_other_choices()).collect();
         Some(UiSubwindowDescription::settings_window(&title, look).with_tabs(Vec::new(), others))
+    }
+
+    /// The page shown as it is under each other choice of its tab's columns, with no cursor.
+    fn page_under_other_choices(&self) -> impl Iterator<Item = UiPageDescription> {
+        let choices = describe_other_choices(&self.session.document, &self.shown_visit());
+        choices.into_iter().map(|choice| {
+            let mut page = UiPageDescription::Details(Box::new(choice));
+            page.set_cursor(None);
+            page
+        })
     }
 
     /// The tabs of a page that it does not show.

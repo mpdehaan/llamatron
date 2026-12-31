@@ -311,7 +311,7 @@ Twenty-one short scenes of guitar styles on seven guitars, such as strumming,
 country picking, crosspicking, jazz comping, power chords, surf tremolo, funk
 scratching and metal gallops. Each pattern is only a row of chords or low
 notes. The Style generator plays them as a guitarist would, in strum
-mode and in guitar mode with the settings of Style: Chords and Style: Strokes.
+mode and in guitar mode with the settings of its boxes Chords and Strokes.
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks

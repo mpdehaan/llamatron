@@ -28,8 +28,8 @@ Generators run in this order: Chords, Arp, Style, Timing.
 ## Turning a Generator On
 
 Every generator is off by default. Its switch is Enabled at the top of its
-window, or, in the windows Style and Timing, the switch in the heading of each
-box. Turn it on or off with `Space` or `ENTER`, or a click.
+window, or, in the window Timing, the switch in the heading of each box. Turn it
+on or off with `Space` or `ENTER`, or a click.
 
 The settings of a generator that is off are gray. They show their values, and
 cannot be changed until it is on.

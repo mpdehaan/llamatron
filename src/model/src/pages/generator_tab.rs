@@ -28,7 +28,6 @@ impl GeneratorTab {
         tabs
     }
 
-    /// Working out which settings can show takes long, so this is called only for a tab that is shown.
     pub(crate) fn page_tab(&self, scope: ReadScope<'_>) -> PageTab {
         let mut tabs = self.generators.iter().filter_map(|generator| generator.tab(scope));
         let mut shared = tabs.next().unwrap_or_else(|| PageTab::new(self.name));
