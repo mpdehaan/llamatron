@@ -12,7 +12,7 @@ use crate::text::{
 };
 
 /// `commit` is not among them: `commit_form` judges it with the whole line that it is on.
-pub(crate) const REFUSED_COMMANDS: [RefusedGitCommand; 16] = [
+pub(crate) const REFUSED_COMMANDS: [RefusedGitCommand; 18] = [
     RefusedGitCommand::new("add", RefusedWhen::OutsideRebase, MSG_GIT_ADD),
     RefusedGitCommand::new(BRANCH, RefusedWhen::ChangingBranches, MSG_GIT_BRANCH),
     RefusedGitCommand::new(WORKTREE, RefusedWhen::OutsideThrowaway, MSG_GIT_WORKTREE),
@@ -29,7 +29,13 @@ pub(crate) const REFUSED_COMMANDS: [RefusedGitCommand; 16] = [
     RefusedGitCommand::new("am", RefusedWhen::Always, MSG_GIT_UNCHECKED),
     RefusedGitCommand::new("commit-tree", RefusedWhen::Always, MSG_GIT_UNCHECKED),
     RefusedGitCommand::new("update-ref", RefusedWhen::Always, MSG_GIT_UNCHECKED),
+    RefusedGitCommand::new("fetch", RefusedWhen::GivenAColon, MSG_GIT_UNCHECKED),
+    RefusedGitCommand::new("rebase", RefusedWhen::RunningCommands, MSG_GIT_UNCHECKED),
 ];
+/// The options with which a rebase runs commands or stops for them between its commits.
+pub(crate) const REBASE_COMMANDS: [&str; 4] = ["-x", "--exec", "-i", "--interactive"];
+/// How the setting starts that gives a command of git's another name, under which the hook would not know it.
+pub(crate) const ALIAS_START: &str = "alias.";
 /// git's options before its command that take the word after them as their value.
 pub(crate) const GIT_VALUE_OPTIONS: [&str; 7] = [
     FOLDER_OPTION,

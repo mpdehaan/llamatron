@@ -17,8 +17,8 @@ use crate::text::{
     MSG_FOLDER_OUTSIDE_LANE, MSG_FOLLOWED, MSG_GIT_ADD, MSG_GIT_BRANCH, MSG_GIT_PUSH,
     MSG_GIT_RESET, MSG_GIT_RM, MSG_GIT_STASH, MSG_GIT_UNCHECKED, MSG_GIT_UNDO, MSG_GIT_WORKTREE,
     MSG_LANE_NOT_OPEN, MSG_LANE_RECORD, MSG_MAKE_VARIABLE, MSG_NOT_ALLOWED, MSG_NOT_LISTED,
-    MSG_OTHER_LANGUAGE, MSG_PGREP, MSG_PRINTED_INTO, MSG_PYTHON_INLINE, MSG_SCRIPT_NOT_READ,
-    MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
+    MSG_NOT_WRITTEN_OUT, MSG_OTHER_LANGUAGE, MSG_PGREP, MSG_PRINTED_INTO, MSG_PYTHON_INLINE,
+    MSG_SCRIPT_NOT_READ, MSG_SET_FOR_MAKE, MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
 };
 use crate::work_lanes::testing::{record_open, test_lanes, LANES};
 
@@ -47,7 +47,7 @@ type Refusal = (&'static str, Option<(&'static str, &'static str)>);
 const PUSH_REFUSED: Option<Refusal> = Some((MSG_GIT_PUSH, None));
 
 /// Each command, where it is typed, and the refusal it gets, or none where it passes.
-const ANSWERS: [(&str, TypedIn, Option<Refusal>); 97] = [
+const ANSWERS: [(&str, TypedIn, Option<Refusal>); 107] = [
     ("git add src/lib.rs", TopFolder, Some((MSG_GIT_ADD, None))),
     ("git add src/lib.rs", StoppedRebase, None),
     ("git rm src/lib.rs", TopFolder, Some((MSG_GIT_RM, None))),
@@ -162,6 +162,22 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 97] = [
     ("git merge lane", TopFolder, Some((MSG_GIT_UNCHECKED, None))),
     ("git merge-base main lane", TopFolder, None),
     (
+        "git fetch . lane:main",
+        TopFolder,
+        Some((MSG_GIT_UNCHECKED, None)),
+    ),
+    (
+        "git rebase -x 'git log' main",
+        TopFolder,
+        Some((MSG_GIT_UNCHECKED, None)),
+    ),
+    ("git rebase main", OpenLane, None),
+    (
+        "git -c alias.x='commit -a' x",
+        TopFolder,
+        Some((MSG_NOT_WRITTEN_OUT, None)),
+    ),
+    (
         "make -f Makefile.dev commit FILES=src/lib.rs < scratch/run/message.txt",
         TopFolder,
         Some((MSG_COMMIT_FORM, None)),
@@ -227,6 +243,21 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 97] = [
     ("cat scratch/check_passes/*", TopFolder, None),
     ("cp scratch/check_runs/lane scratch/run/", TopFolder, None),
     (
+        "for f in scratch/check_passes; do touch $f/pass; done",
+        TopFolder,
+        Some((MSG_NOT_WRITTEN_OUT, None)),
+    ),
+    (
+        "for f in check_steps.1_2; do touch scratch/run/$f/x; done",
+        TopFolder,
+        Some((MSG_CHECK_RECORD, None)),
+    ),
+    (
+        "for f in a.png b.png; do cp $f scratch/run/; done",
+        TopFolder,
+        None,
+    ),
+    (
         "cd scratch && mkdir -p found/pictures",
         TopFolder,
         Some((MSG_NOT_LISTED, Some((fill::PATH, "found/pictures")))),
@@ -261,6 +292,21 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 97] = [
         Some((MSG_MAKE_VARIABLE, Some((fill::NAME, test_names::TESTS)))),
     ),
     ("make -f Makefile.dev check RECORD=edits", TopFolder, None),
+    (
+        "TESTS=gauge make -f Makefile.dev check-changes",
+        TopFolder,
+        Some((MSG_SET_FOR_MAKE, Some((fill::NAME, test_names::TESTS)))),
+    ),
+    (
+        "export TESTS=gauge && make -f Makefile.dev check-changes",
+        TopFolder,
+        Some((MSG_SET_FOR_MAKE, Some((fill::NAME, test_names::TESTS)))),
+    ),
+    (
+        "env TESTS=gauge make -f Makefile.dev check-changes",
+        TopFolder,
+        Some((MSG_SET_FOR_MAKE, Some((fill::NAME, test_names::TESTS)))),
+    ),
     ("cargo build", TopFolder, Some((MSG_CARGO, None))),
     ("cargo fmt --all", TopFolder, Some((MSG_CARGO_FORMAT, None))),
     (

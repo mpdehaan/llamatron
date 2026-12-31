@@ -27,6 +27,9 @@ pub(crate) const TARGET_VARIABLES: [&str; 8] = [
 /// place.
 pub(crate) const SHELL_MARKS: [char; 10] = [';', '&', '|', '`', '$', '<', '>', '(', ')', '\n'];
 
+/// The program that sets variables for the one that it starts.
+pub(crate) const ENVIRONMENT: &str = "env";
+
 pub(crate) const COMMIT_TARGET: &str = "commit";
 pub(crate) const FILES_VARIABLE: &str = "FILES";
 /// The marks that no file's path in a commit has, since the target's shell puts files in their place.

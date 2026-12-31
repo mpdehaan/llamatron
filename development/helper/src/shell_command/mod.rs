@@ -39,7 +39,7 @@ use self::allowed_programs::unlisted_program;
 use self::command_reader::StartedCommands;
 use self::commit_form::misformed_commit;
 use self::folder_change::left_open_lane;
-use self::make_calls::{closed_lane, followed};
+use self::make_calls::{closed_lane, followed, set_for_make};
 use self::tool_records::{changed_check_record, used_lane_record, written_record};
 use self::written_files::{
     edited_in_place, printed_into, unlisted_path, unlisted_target, written_into,
@@ -86,9 +86,10 @@ fn refused_call(asked: &str) -> Option<String> {
 /// Why a rule refuses a command, or none where it lets it pass.
 type CommandRule = fn(&StartedCommands, &WorkLanes) -> Option<String>;
 
-const RULES: [CommandRule; 11] = [
+const RULES: [CommandRule; 12] = [
     misformed_commit,
     unlisted_program,
+    set_for_make,
     followed,
     closed_lane,
     left_open_lane,

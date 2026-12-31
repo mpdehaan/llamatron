@@ -65,8 +65,16 @@ pub(super) fn edited_in_place(started: &StartedCommands, lanes: &WorkLanes) -> O
     is_refused.then(|| MSG_EDITS_IN_PLACE.to_string())
 }
 
-/// The paths that a program that changes files changes; none for any other program.
+/// The paths that a program that changes files changes, those left out whose start the hook cannot read; none for any
+/// other program.
 pub(super) fn changed_paths(command: &ShellCommand) -> Vec<&str> {
+    let mut paths = typed_changed_paths(command);
+    paths.retain(|path| !path.starts_with(UNREAD));
+    paths
+}
+
+/// The paths that a program that changes files changes, as they are typed; none for any other program.
+pub(super) fn typed_changed_paths(command: &ShellCommand) -> Vec<&str> {
     let mut paths = plain_arguments(command.arguments(), &[]);
     let program = file_name(command.program());
     if program == COPIER {
@@ -76,7 +84,6 @@ pub(super) fn changed_paths(command: &ShellCommand) -> Vec<&str> {
     {
         paths.clear();
     }
-    paths.retain(|path| !path.starts_with(UNREAD));
     paths
 }
 

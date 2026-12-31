@@ -10,7 +10,9 @@ use super::command_reader::ShellCommand;
 use super::program_options::{has_option, plain_arguments, split_options, value_of};
 use super::throwaway_worktree::changes_throwaway;
 use super::{file_name, resolved};
-use crate::constants::git_calls::{GIT_PATH, GIT_VALUE_OPTIONS, REBASE_FOLDERS, REFUSED_COMMANDS};
+use crate::constants::git_calls::{
+    ALIAS_START, GIT_PATH, GIT_VALUE_OPTIONS, REBASE_COMMANDS, REBASE_FOLDERS, REFUSED_COMMANDS,
+};
 use crate::constants::shell_command::{FOLDER_OPTION, GIT};
 use crate::constants::shell_text::UNREAD;
 use crate::constants::worktrees::{
@@ -26,7 +28,11 @@ pub(crate) enum RefusedWhen {
     OutsideRebase,
     GivenAFile,
     ChangingBranches,
+    /// `git fetch` moves a branch of this repository where it is given one after a colon.
+    GivenAColon,
     OutsideThrowaway,
+    /// A rebase commits by itself where it runs commands between its commits.
+    RunningCommands,
 }
 
 pub(crate) struct RefusedGitCommand {
@@ -51,7 +57,9 @@ impl RefusedGitCommand {
                 RefusedWhen::OutsideRebase => !is_rebasing(&call.folder),
                 RefusedWhen::GivenAFile => call.is_given_a_file(),
                 RefusedWhen::ChangingBranches => call.is_changing_branches(),
+                RefusedWhen::GivenAColon => call.arguments.iter().any(|word| word.contains(':')),
                 RefusedWhen::OutsideThrowaway => !changes_throwaway(call, lanes),
+                RefusedWhen::RunningCommands => call.has_any_option(&REBASE_COMMANDS),
             }
     }
 }
@@ -87,13 +95,13 @@ impl<'command> GitCall<'command> {
 
     /// `git branch` makes a branch where it is given a name and no option by which it lists.
     fn is_changing_branches(&self) -> bool {
-        let has_any = |options: &[&str]| {
-            options
-                .iter()
-                .any(|option| has_option(self.arguments, option))
-        };
         let is_named = !plain_arguments(self.arguments, &BRANCH_VALUE_OPTIONS).is_empty();
-        has_any(&BRANCH_CHANGES) || (is_named && !has_any(&BRANCH_LISTS))
+        self.has_any_option(&BRANCH_CHANGES) || (is_named && !self.has_any_option(&BRANCH_LISTS))
+    }
+
+    fn has_any_option(&self, options: &[&str]) -> bool {
+        let has = |option: &&str| has_option(self.arguments, option);
+        options.iter().any(has)
     }
 }
 
@@ -117,7 +125,8 @@ fn is_rebasing(folder: &Path) -> bool {
 
 pub(crate) fn git_refusal(command: &ShellCommand, lanes: &WorkLanes) -> Option<String> {
     let call = GitCall::from_command(command)?;
-    if call.name.contains(UNREAD) {
+    let is_alias = |word: &String| word.to_lowercase().starts_with(ALIAS_START);
+    if call.name.contains(UNREAD) || command.arguments().iter().any(is_alias) {
         return Some(MSG_NOT_WRITTEN_OUT.to_string());
     }
     let refused = REFUSED_COMMANDS

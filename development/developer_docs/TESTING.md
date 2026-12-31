@@ -193,7 +193,8 @@ Nothing that Claude types may change what the check records about its own runs:
 `scratch/check_passes/`, `scratch/test_times/`, `scratch/check_runs/` and the
 folders `scratch/run/check_steps.*`. Reading them is fine. The commands of git
 that make or move a commit without the check, such as `git merge` and
-`git cherry-pick`, are refused too. A change to `development/test_plan.yml` is
+`git cherry-pick`, are refused too, and so is a variable set for `make`, as in
+`NAME=value make check-changes`. A change to `development/test_plan.yml` is
 committed like code, after `check-changes`.
 
 `development/made_paths.tsv` is the one list of what the tools make in a copy of

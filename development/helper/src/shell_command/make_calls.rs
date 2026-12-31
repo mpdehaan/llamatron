@@ -14,13 +14,14 @@ use super::shell_text::Operator;
 use super::{file_name, resolved};
 use crate::constants::allowed_programs::OPTION_START;
 use crate::constants::make_calls::{
-    ALONE_TARGETS, CHECK_TARGETS, FILE_OPTION, LANE_WORK, MAKE, MAKEFILE, MAKEFILES, PLAIN_OPTIONS,
-    PRINT_OPTIONS, PUSH_TARGET, SHELL_MARKS, TARGET_VARIABLES,
+    ALONE_TARGETS, CHECK_TARGETS, ENVIRONMENT, FILE_OPTION, LANE_WORK, MAKE, MAKEFILE, MAKEFILES,
+    PLAIN_OPTIONS, PRINT_OPTIONS, PUSH_TARGET, SHELL_MARKS, TARGET_VARIABLES,
 };
 use crate::constants::shell_command::FOLDER_OPTION;
-use crate::constants::shell_text::UNREAD;
+use crate::constants::shell_text::{SETTERS, UNREAD};
 use crate::text::{
     MSG_FOLLOWED, MSG_LANE_NOT_OPEN, MSG_MAKE_FORM, MSG_MAKE_VARIABLE, MSG_NOT_WRITTEN_OUT,
+    MSG_SET_FOR_MAKE,
 };
 use crate::work_lanes::WorkLanes;
 
@@ -115,6 +116,26 @@ pub(crate) fn make_refusal(command: &ShellCommand, lanes: &WorkLanes) -> Option<
     }
     let variable = call.refused_variable()?;
     Some(named(MSG_MAKE_VARIABLE, &[(fill::NAME, variable.into())]))
+}
+
+/// Why a line with a call of make may not set a variable of the shell for it: make and what it starts would read it,
+/// which changes what a target runs.
+pub(super) fn set_for_make(started: &StartedCommands, _: &WorkLanes) -> Option<String> {
+    let calls_make = |command: &ShellCommand| file_name(command.program()) == MAKE;
+    let mut typed = started.typed();
+    typed.any(calls_make).then_some(())?;
+    let set_by = |command: &ShellCommand| {
+        let program = file_name(command.program());
+        let is_set = |word: &&String| {
+            SETTERS.contains(&program) || (program == ENVIRONMENT && is_assignment(word))
+        };
+        let own = command.assignments.first().filter(|_| calls_make(command));
+        own.or_else(|| command.arguments().iter().find(is_set))
+            .cloned()
+    };
+    let set = started.typed().find_map(set_by)?;
+    let name = set.split('=').next().unwrap_or_default();
+    Some(named(MSG_SET_FOR_MAKE, &[(fill::NAME, name.into())]))
 }
 
 /// Why a build, a test, a check, a comparison or a landing is refused: it is started in the worktree of a lane that is

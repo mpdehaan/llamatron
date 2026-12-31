@@ -7,21 +7,23 @@
 use std::path::{Path, PathBuf};
 
 use super::command_reader::{ShellCommand, StartedCommands};
-use super::program_options::plain_arguments;
-use super::written_files::changed_paths;
+use super::program_options::{has_option, plain_arguments};
+use super::written_files::typed_changed_paths;
 use super::{file_name, resolved};
-use crate::constants::allowed_programs::PATTERN_FIRST;
+use crate::constants::allowed_programs::{COPIER, PATTERN_FIRST};
 use crate::constants::check_runs::{CHECK_RUNS, PASSES, RUN_FOLDERS, TEST_TIMES};
 use crate::constants::made_paths::{MAKES_LAST, REMOVER};
 use crate::constants::make_calls::FILE_PATTERNS;
 use crate::constants::shell_command::SCRATCH;
-use crate::text::{MSG_CHECK_RECORD, MSG_LANE_RECORD};
+use crate::constants::shell_text::UNREAD;
+use crate::text::{MSG_CHECK_RECORD, MSG_LANE_RECORD, MSG_NOT_WRITTEN_OUT};
 use crate::work_lanes::WorkLanes;
 
 /// What the check records of its runs, by its path from the top folder of a copy of the repository.
 const CHECK_RECORDS: [&str; 4] = [PASSES, TEST_TIMES, CHECK_RUNS, RUN_FOLDERS];
-/// The name of whatever a folder contains.
+/// The name of whatever a folder contains, and the options with which `cp` copies folders.
 const ANY_NAME: &str = "*";
+const COPIES_FOLDERS: [&str; 3] = ["-r", "-R", "-a"];
 
 pub(super) fn used_lane_record(started: &StartedCommands, lanes: &WorkLanes) -> Option<String> {
     let record = lanes.record();
@@ -42,26 +44,32 @@ fn files_of(command: &ShellCommand) -> impl Iterator<Item = &str> {
         .chain(command.writes_into.iter().map(String::as_str))
 }
 
-/// Why a command may not change what the check records.
+/// Why a command may not change what the check records, or a typed one a path that the hook cannot read from its start.
 pub(super) fn changed_check_record(started: &StartedCommands, _: &WorkLanes) -> Option<String> {
-    let changes_record = |command: &&ShellCommand| {
+    started.commands.iter().find_map(|command| {
+        let written = written_paths(command);
+        let place = |path: &&str| resolved(path, &command.folder);
         let is_changed_whole = |path: &PathBuf| is_in_record(path) || contains_record(path);
-        written_places(command)
-            .iter()
-            .any(|path| is_in_record(path))
+        let refusal = if written.iter().any(|path| path.starts_with(UNREAD)) {
+            MSG_NOT_WRITTEN_OUT
+        } else if written.iter().map(place).any(|path| is_in_record(&path))
             || whole_places(command).iter().any(is_changed_whole)
-    };
-    let command = started.commands.iter().find(changes_record)?;
-    Some(command.placed(MSG_CHECK_RECORD.to_string()))
+        {
+            MSG_CHECK_RECORD
+        } else {
+            return None;
+        };
+        Some(command.placed(refusal.to_string()))
+    })
 }
 
-/// The places that a command is told to change, and those that it writes into.
-fn written_places(command: &ShellCommand) -> Vec<PathBuf> {
-    changed_paths(command)
-        .into_iter()
-        .chain(command.writes_into.iter().map(String::as_str))
-        .map(|path| resolved(path, &command.folder))
-        .collect()
+/// The paths that a command is told to change, and those that it writes into; of a script's command those alone that
+/// the hook can read whole, since a script works out its paths from what it is given.
+fn written_paths(command: &ShellCommand) -> Vec<&str> {
+    let mut paths = typed_changed_paths(command);
+    paths.extend(command.writes_into.iter().map(String::as_str));
+    paths.retain(|path| command.is_typed() || !path.contains(UNREAD));
+    paths
 }
 
 /// Why an editing tool may not write a file: it is a record of the tools.
@@ -73,8 +81,8 @@ pub(super) fn written_record(file: &str, folder: &Path, lanes: &WorkLanes) -> Op
     is_in_record(&path).then(|| MSG_CHECK_RECORD.to_string())
 }
 
-/// The places that a command changes with all that is in them: what `rm` removes, and each thing that `cp` and `mv` put
-/// into a folder, at its new place there.
+/// The places that a command changes with all that is in them: what `rm` removes, and each folder that `cp` and `mv` may
+/// put into another, at its new place there.
 fn whole_places(command: &ShellCommand) -> Vec<PathBuf> {
     let given = plain_arguments(command.arguments(), &[]);
     let place = |path: &&str| resolved(path, &command.folder);
@@ -82,7 +90,10 @@ fn whole_places(command: &ShellCommand) -> Vec<PathBuf> {
     if program == REMOVER {
         return given.iter().map(place).collect();
     }
-    let Some((into, put)) = given.split_last().filter(|_| MAKES_LAST.contains(&program)) else {
+    let has_folders = |option: &&str| has_option(command.arguments(), option);
+    let puts_folders = MAKES_LAST.contains(&program)
+        && (program != COPIER || COPIES_FOLDERS.iter().any(has_folders));
+    let Some((into, put)) = given.split_last().filter(|_| puts_folders) else {
         return Vec::new();
     };
     let into = place(into);
@@ -129,10 +140,12 @@ fn shared_names(path: &Path) -> impl Iterator<Item = (usize, usize)> {
 /// record's ends with a point, start with it and end with a number.
 fn may_name(given: &str, name: &str) -> bool {
     let is_start = name.ends_with('.');
-    let (Some(first), Some(last)) = (given.find(FILE_PATTERNS), given.rfind(FILE_PATTERNS)) else {
+    let is_filled_in = |mark: char| mark == UNREAD || FILE_PATTERNS.contains(&mark);
+    let (Some(first), Some(last)) = (given.find(is_filled_in), given.rfind(is_filled_in)) else {
         return given == name || (is_start && given.starts_with(name));
     };
-    let (start, end) = (&given[..first], &given[last + 1..]);
+    let start = &given[..first];
+    let end = given[last..].trim_start_matches(is_filled_in);
     let is_end = if is_start {
         end.chars().all(|mark| mark.is_ascii_digit())
     } else {

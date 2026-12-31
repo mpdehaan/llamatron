@@ -142,7 +142,10 @@ src/target/release/llamatron-helper check-shell-command   # before every shell c
                                                  #     the rule files of .claude/ alone, each path typed out, the message in a heredoc and nothing joined
                                                  #     to it; git add, rm, reset, stash, restore, push and checkout of a file are refused (git add passes
                                                  #     in a stopped rebase), and so are merge, pull, cherry-pick, revert, am, commit-tree and update-ref,
-                                                 #     which make or move commits that no check passed;
+                                                 #     fetch into a branch, rebase -x and -i, and an alias of git's: they make or move commits that no
+                                                 #     check passed;
+                                                 #   - no variable of the shell is set for make: NAME=VALUE make, export and env;
+                                                 #   - a path that is typed for mkdir, cp, mv, rm, touch or a redirect starts with text, not a variable;
                                                  #   - only the check changes what it records of its runs: scratch/check_passes, scratch/test_times,
                                                  #     scratch/check_runs and scratch/run/check_steps.*; any command may read them;
                                                  #   - echo, printf and a heredoc write into no file, and nothing typed writes into or edits in place a

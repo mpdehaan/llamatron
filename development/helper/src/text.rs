@@ -135,6 +135,9 @@ of a copy of the repository: make -f Makefile.dev TARGET, with -C FOLDER for ano
 pub(crate) const MSG_MAKE_VARIABLE: &str = "{name}= is no variable that a target takes, or its value has a mark that \
 the target's shell would read as a command: make -f Makefile.dev lists the targets and their variables, and \
 make -f Makefile.dev check-changes finds out by itself which tests to run";
+pub(crate) const MSG_SET_FOR_MAKE: &str =
+    "{name} is set for make, which would change what the target runs: run make in \
+a call of its own, with no variable of the shell set for it";
 pub(crate) const MSG_HELPER_CHANGES: &str =
     "llamatron-helper {name} does more than read, so make runs it: \
 make -f Makefile.dev lists the targets";
