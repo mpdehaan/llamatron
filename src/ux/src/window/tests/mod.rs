@@ -536,7 +536,8 @@ type UiDialogCloser = (&'static str, fn(&mut UiDescriptionReader));
 /// click on the glass around it, leaving the page under it.
 #[test]
 fn the_keys_list_closes_every_way_from_every_area() {
-    let click_square: fn(&mut UiDescriptionReader) = |reader| reader.click_help_square();
+    let click_square: fn(&mut UiDescriptionReader) =
+        |reader| reader.click_stacked_button(Command::KeysList);
     let closers: &[UiDialogCloser] = &[
         ("ESC", press_escape),
         ("F1", press_f1),

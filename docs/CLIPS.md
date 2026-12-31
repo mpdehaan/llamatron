@@ -15,10 +15,9 @@ and Settings, and opens on Patterns, in the notes of the clip's first pattern.
 At the right of the tabs are buttons. Fades, Chords, Arp, Style, Phrasing and
 Timing each open a window of settings of the clip, which `ESC`, its X or a click
 outside closes. The button of a generator is lit while the generator is on, and
-Style or Timing while any of its parts is on. The last two are the
-[marks](MIDI_INPUT.md#marks-in-the-pattern-editor) of Recording and Audition. A
-drum voice's clip has no Chords, Style or Phrasing, and a kit's has Fades and
-Timing alone. In a narrow window the buttons are pictures without words.
+Style or Timing while any of its parts is on. A drum voice's clip has no Chords,
+Style or Phrasing, and a kit's has Fades and Timing alone. In a narrow window
+the buttons are pictures without words.
 
 | Window | What it is for |
 | --- | --- |

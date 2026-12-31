@@ -269,7 +269,9 @@ impl UiWindow {
 
     /// The places of the drawing of the patterns that the page on the glass shows: a kit's grid or a piano roll.
     fn drawing_places(&self) -> Vec<UiPlaceFacts> {
-        if self.shows_note_patterns() {
+        let scope = self.session.document.scope();
+        let object = self.session.navigation.trail().on_glass().address.page_object(scope);
+        if object.is_some_and(|object| object.shows_note_patterns(scope)) {
             vec![ROLL_CELL, BOX_BUTTON]
         } else {
             vec![KIT_CELL, KIT_VELOCITY]

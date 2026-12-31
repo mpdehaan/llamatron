@@ -136,7 +136,7 @@ fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_not
     for auditions in [true, false] {
         let mut reader = roll_of(&[]);
         if !auditions {
-            reader.click_placed_button(Command::AuditionNotes);
+            reader.click_stacked_button(Command::AuditionNotes);
         }
         reader.press(Key::Space);
         assert_eq!(reader.is_heard(), auditions, "the note put");

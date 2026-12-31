@@ -23,7 +23,7 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::button_bar::{UiBarButton, UiButtonFace};
+use crate::description::button_bar::UiBarButton;
 use crate::description::drawing::UiDrawing;
 use crate::description::list::UiListHeading;
 use crate::description::pattern_row::UiPatternRow;
@@ -306,14 +306,6 @@ impl UiDetailsDescription {
         let of_page = self.tab_row_buttons.iter_mut().chain(&mut self.tab_buttons);
         for placed in of_page.chain(of_patterns).chain(of_tabs) {
             placed.button.availability = availability(placed.button.action);
-        }
-    }
-
-    /// Give each button at the right of the tabs that shows a global setting the face it has now.
-    pub fn show_faces(&mut self, faces: &[(Command, UiButtonFace)]) {
-        for placed in &mut self.tab_row_buttons {
-            let face = faces.iter().find(|(command, _)| *command == placed.button.action);
-            placed.button.face = face.map(|(_, face)| Box::new(face.clone()));
         }
     }
 

@@ -65,6 +65,9 @@ pub const TOP_BAR_ORDER: [Bar; 8] = [
     TOP_BAR_PLAY,
 ];
 
+/// The column of buttons on the context bar, on every page, that change the global MIDI Input.
+pub static MIDI_BUTTONS: Bar = Bar::new(&[&[Command::MidiRecording, Command::AuditionNotes]]);
+
 /// The squares at the right end of the context bar, on every page: the keys list, and under it the one that shows and
 /// hides the legend.
 pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::KeysList, Command::Legend]]);
@@ -139,21 +142,16 @@ pub static TRACK_TAB_ROW: Bar = Bar::new(&[
 
 pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades, Command::ResetDraws]]);
 
-/// Each button that opens a window of the clip, then the two marks of the global MIDI Input.
-pub static CLIP_TAB_ROW: Bar = Bar::new(&[
-    &[
-        Command::Fades,
-        Command::Chords,
-        Command::Arp,
-        Command::Style,
-        Command::Phrasing,
-        Command::Timing,
-    ],
-    &[Command::MidiRecording, Command::AuditionNotes],
-]);
+pub static CLIP_TAB_ROW: Bar = Bar::new(&[&[
+    Command::Fades,
+    Command::Chords,
+    Command::Arp,
+    Command::Style,
+    Command::Phrasing,
+    Command::Timing,
+]]);
 
-pub static PATTERN_TAB_ROW: Bar =
-    Bar::new(&[&[Command::Details], &[Command::MidiRecording, Command::AuditionNotes]]);
+pub static PATTERN_TAB_ROW: Bar = Bar::new(&[&[Command::Details]]);
 
 /// The button after a clip's row of patterns, which opens the settings of the pattern chosen in it.
 pub static CLIP_PATTERN_BUTTONS: Bar = Bar::new(&[&[Command::Details]]);

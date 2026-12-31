@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A bar of buttons, each an action: its icon, where it has one, and its title beside it, or the face that a button of a
-// global setting shows in place of both (an icon and a text, the step recording's); what it does and its key under the
-// pointer; greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any other
+// A bar of buttons, each an action: its icon, where it has one, and its title beside it; what it does and its key under
+// the pointer; greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any other
 // (Delete on what cannot be deleted), with a turning mark in place of its word while what it acts on loads, lit where it
 // is on already, ringed where the keys' cursor is on it; a gap before each group. A press sends the action, after putting
 // the cursor on the button where the button is a place of the page; whether it does anything is Rust's to say. Each
@@ -14,7 +13,6 @@ import {
   AvailabilityValues,
   type Command,
   type UiBarButton,
-  type UiButtonFace,
   type UiPlacedButton,
   type UiTargetId,
 } from '../generated/descriptions';
@@ -30,29 +28,6 @@ function buttonClass(button: UiBarButton, cursor: Command | null): string {
     [CURSOR]: button.action === cursor,
   };
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
-}
-
-/** The style sheet's token of the characters of the widest text a face can show, whose room its text takes. */
-const FACE_CELLS_TOKEN = '--face-cells';
-
-function ButtonFace({ face }: { face: UiButtonFace }) {
-  return (
-    <>
-      <Icon icon={ICON_DRAWINGS[face.icon]} />
-      <span class="button-word of-setting" style={{ [FACE_CELLS_TOKEN]: face.widest_cells }}>
-        {face.text}
-      </span>
-    </>
-  );
-}
-
-function ButtonTitle({ button }: { button: UiBarButton }) {
-  return (
-    <>
-      {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
-      <span class="button-word">{button.title}</span>
-    </>
-  );
 }
 
 /** The place on the page of each button is given where buttons are places of the page, as those at the foot of a tab's
@@ -74,7 +49,8 @@ export function ButtonBar({ buttons, cursor = null, targets = {} }: ButtonBarSho
           data-target={targets[button.action]}
           title={button.hint}
         >
-          {button.face ? <ButtonFace face={button.face} /> : <ButtonTitle button={button} />}
+          {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
+          <span class="button-word">{button.title}</span>
         </span>
       ))}
     </nav>

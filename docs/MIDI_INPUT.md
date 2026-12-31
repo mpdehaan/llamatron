@@ -35,14 +35,17 @@ MIDI keyboards work on a Mac only.
 These settings apply to every set and are saved at once in
 `~/.llamatron/settings.yml`, never in a set's file.
 
-## Marks in the Pattern Editor
+## Recording and Audition Buttons
 
-Two marks are at the upper right of a pattern's page and of a clip's page. The
-MIDI port mark shows Recording as `OFF`, `STEP`, `STEP+` or `CURSOR`, lit while it
-is not off. A click on it steps Recording to its next way, after Cursor back to
-Off. The headphones, marked Audition, show Audition notes, lit while it is on and
-slashed while it is off. A click on them turns it on or off. A kit pattern shows
-neither mark, and the keys write nothing into it.
+Two of these settings are also buttons at the right end of the bar with the
+llama, on every page.
+
+- **Recording** shows `Rec: Off`, `Rec: Step`, `Rec: Step+` or `Rec: Cursor`.
+  Click it to change to the next one. It is lit unless Recording is off.
+- **Audition** turns Audition notes on and off. It is lit while they are on, and
+  its headphones are crossed out while they are off.
+
+Keys never write into a drum kit's pattern, whatever Recording is set to.
 
 ## Step Recording
 

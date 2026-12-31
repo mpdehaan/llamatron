@@ -391,7 +391,7 @@ fn every_key_held_sounds_whatever_they_make() {
 #[test]
 fn with_audition_notes_off_a_key_in_the_pattern_editor_sounds_nothing() {
     let mut reader = on_recording_roll(MSG_CURSOR_RECORDING);
-    reader.click_placed_button(Command::AuditionNotes);
+    reader.click_stacked_button(Command::AuditionNotes);
     reader.take_midi_key(pressed(C));
     assert!(reader.sounding_keys().is_empty());
     reader.take_midi_key(released(C));
@@ -418,7 +418,7 @@ static OPEN_TRACK_OR_CLIP: &[fn(&mut UiDescriptionReader)] = &[
 fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    reader.click_placed_button(Command::AuditionNotes);
+    reader.click_stacked_button(Command::AuditionNotes);
     let before = reader.saved_set();
     for open in OPEN_TRACK_OR_CLIP {
         reader.press(ARRANGE_KEY);

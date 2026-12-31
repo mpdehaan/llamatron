@@ -43,7 +43,7 @@ is fixed.
   page that `L` plays; a click on it while it is lit also stops it
 - Buttons with no key: the eighth notes in the top bar, which open the song's page; the song's name beside them, which
   opens and closes the window Songs; Power; a thing's
-  place on the context bar, the square `L` that shows and hides the legend
+  place on the context bar, Recording and Audition, the square `L` that shows and hides the legend
 
 ## Regions
 
@@ -59,8 +59,9 @@ is fixed.
   the window of the button. `Space` plays the song from the scene everywhere on the page but on the switch Launch
   together, which it flips.
 - The context bar, under the top bar (the llama, the places of the page's scene, track, clip and pattern, and at its
-  right end the square `?` over the square `L`): Left and Right move, Up and Down go from one square to the other, `ENTER`
-  shows the thing's page or presses the square, Up goes to the top bar, Down to the page.
+  right end Recording over Audition and the square `?` over the square `L`): Left and Right move, Up and Down go from one
+  button of such a pair to the other, `ENTER` shows the thing's page or presses the button, which steps Recording or turns
+  Audition on or off, Up goes to the top bar, Down to the page.
 - The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
   passing a list of no rows; Right goes to the page; `[` and `]` the previous and next mode.
 - The top bar: Left and Right move, stopping at its ends, `ENTER` presses, on a mode's button opening its list or closing
@@ -156,7 +157,7 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
   dragged from the sidebar onto a name goes in at its place, onto `+ Pattern` last; a name dragged onto another takes
   its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
 - The buttons at the right of a clip's tabs, reached by Right from the last tab, and Details at the right of the row of
-  patterns: `Space`, `ENTER` or a click opens the window of its settings, or steps Recording or turns Audition on or off
+  patterns: `Space`, `ENTER` or a click opens the window of its settings
 - A track's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
   Down enters; `ENTER` on a tile, or a click on the type at its right, opens the list of its types, `[` and `]` step the
   type, and `Bksp` puts back the one it starts with; where a part has tabs of its own, they are on the top line of its
@@ -198,7 +199,7 @@ Down from Slots and a click on a slot go.
 
 ## Pattern Page
 
-The page has no tabs: buttons (Details, then Recording and Audition, which a kit does not have), the pattern's fields
+The page has no tabs: the button Details, the pattern's fields
 (Steps, Step order, Time, Grouping; on the Roll also Chords from and Compare with, on a line of their own in a narrow
 window; Words on a line of its own where a Speech instrument plays it), then the drawing, a Roll (melodic and drum voice)
 or a Kit (drum kit). A clip's tab Patterns has the same fields and drawing. Up and Down go from one line to the next, from

@@ -28,10 +28,9 @@ fn start(settings: &Path) -> UiDescriptionReader {
 }
 
 /// The state the legend's square shows, and whether the legend has keys.
-fn square_and_keys(reader: &UiDescriptionReader) -> (Option<Availability>, bool) {
-    let squares = reader.legend_squares();
-    let square = squares.iter().find(|button| button.action == Command::Legend);
-    (square.map(|button| button.availability), !reader.legend_entries().is_empty())
+fn square_and_keys(reader: &UiDescriptionReader) -> (Availability, bool) {
+    let square = reader.stacked_button(Command::Legend);
+    (square.availability, !reader.legend_entries().is_empty())
 }
 
 /// The legend is shown the first time the program starts; a click on its square hides it, and it is hidden the next time
@@ -43,8 +42,7 @@ fn a_click_on_the_square_hides_and_shows_the_legend_and_the_choice_is_remembered
     // An earlier run of the test may have left it.
     let _ = std::fs::remove_file(&settings);
     let saved = || std::fs::read_to_string(&settings).unwrap_or_default();
-    let (shown, hidden) =
-        ((Some(Availability::Active), true), (Some(Availability::Enabled), false));
+    let (shown, hidden) = ((Availability::Active, true), (Availability::Enabled, false));
 
     let mut reader = start(&settings);
     assert_eq!(square_and_keys(&reader), shown, "the first time");

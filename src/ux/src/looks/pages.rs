@@ -83,7 +83,6 @@ fn tab_row_buttons(object: &PageObject, document: &Document) -> Vec<UiBarButton>
     let scope = document.scope();
     let instrument = object.own_instrument(scope);
     let facts = [
-        (Fact::ShowsNotePatterns, object.shows_note_patterns(scope)),
         (Fact::OnTrackPage, matches!(object, PageObject::Holder(GeneratorOwner::Track(_)))),
         (Fact::HasOwnSound, instrument.is_some()),
         (Fact::SaysWords, instrument.is_some_and(Instrument::says_words)),

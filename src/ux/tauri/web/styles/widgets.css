@@ -3000,7 +3000,7 @@
 :is(.field, .column-heading).cursor,
 .field-cell.cursor,
 .character-grid .role-Cursor,
-:is(.llama, .context-cell, .context-square).shown,
+:is(.llama, .context-cell, .stacked-button).shown,
 .name-box:focus,
 .pattern-name.chosen,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,

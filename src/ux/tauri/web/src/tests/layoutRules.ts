@@ -7,11 +7,11 @@
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after; and rule 37, that
 // no characters join, once a text is typed into a dialog's box.
 import {
+  BUTTON_STACK,
   CHARACTER_GRID,
   CLOCK,
   CONTEXT_BAR,
   CONTEXT_CELL,
-  CONTEXT_SQUARE,
   CURSOR,
   CUT_TEXT,
   DROPDOWN,
@@ -664,7 +664,7 @@ function unevenEdges(edges: [string, number[]][]): string[] {
  * bar's squares end on one. */
 function barsShareTheirEdges(): string[] {
   const [first, last] = ['first', 'last'].map((at) => boxShown(`.${TOP_BAR} > .button-bar:${at}-child`));
-  const [llama, square] = [boxShown('.llama'), boxShown(`.${CONTEXT_SQUARE}`)];
+  const [llama, square] = [boxShown('.llama'), boxShown(`.${BUTTON_STACK}:last-child`)];
   if (!first || !last || !llama || !square) {
     return [];
   }
@@ -686,20 +686,20 @@ function topBarFillsItsWidth(): string[] {
   return isOneEdge(rooms) ? [] : [`14: the top bar has ${rooms.join(' and ')} pixels at its ends`];
 }
 
-/** Rule 15: the llama's button, the things' buttons after it and the column of the squares are on one line and of one
+/** Rule 15: the llama's button, the things' buttons after it and the stacks of buttons are on one line and of one
  * height; the things' buttons are of one width, and each is one gap from the one before, the first from the llama. */
 function contextButtonsLineUp(): string[] {
   const boxes = (selector: string) => all(document.body, selector).map((element) => element.getBoundingClientRect());
   const cells = lookedAt(RULE.ContextButtonsLineUp, boxes(`.${CONTEXT_CELL}`));
   const [bar, llama] = [document.querySelector<HTMLElement>(`.${CONTEXT_BAR}`), boxShown('.llama')];
-  const squares = boxShown('.context-squares');
-  if (!bar || !llama || !squares) {
+  const stacks = boxes(`.${BUTTON_STACK}`);
+  if (!bar || !llama) {
     return [];
   }
   const gap = parseFloat(getComputedStyle(bar).columnGap);
   const problems = unevenEdges([
-    ['the buttons start on different lines', [llama, ...cells, squares].map((box) => box.top)],
-    ['the buttons end on different lines', [llama, ...cells, squares].map((box) => box.bottom)],
+    ['the buttons start on different lines', [llama, ...cells, ...stacks].map((box) => box.top)],
+    ['the buttons end on different lines', [llama, ...cells, ...stacks].map((box) => box.bottom)],
     ['the buttons are of different widths', cells.map((box) => box.width)],
     [
       'the buttons are different gaps apart',

@@ -110,12 +110,12 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The bar's cursor counts its llama first, then its places and then its squares.
+    /// The bar's cursor counts its llama first, then its places and then the buttons at its right end.
     fn context_bar_words_under_cursor(&self) -> Option<String> {
         let bar = self.context_bar()?;
         let llama = bar.llama.iter().map(|llama| &llama.title);
-        let squares = bar.squares.iter().map(|square| &square.title);
-        let mut titles = llama.chain(bar.places.iter().map(|cell| &cell.kind)).chain(squares);
+        let stacked = self.stacked_buttons().map(|button| &button.title);
+        let mut titles = llama.chain(bar.places.iter().map(|cell| &cell.kind)).chain(stacked);
         titles.nth(bar.cursor?).cloned()
     }
 

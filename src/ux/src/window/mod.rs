@@ -147,7 +147,7 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
-use crate::description::button_bar::{action_button, bar_buttons, UiBarButton, UiButtonFace};
+use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::context_bar::UiContextBarDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
@@ -529,7 +529,7 @@ impl UiWindow {
     }
 
     /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is
-    /// on, and the faces of its buttons that show a global setting; Arrange's corner's button.
+    /// on; Arrange's corner's button.
     fn page_additions(&self) -> UiPageAdditions {
         match self.describe_page().as_ref() {
             UiPageDescription::Details(details) => UiPageAdditions::Details {
@@ -537,7 +537,6 @@ impl UiWindow {
                 button_cursor: (self.session.navigation.region() == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten(),
-                faces: self.mark_faces(),
                 loading: self.loading_plugins(details),
                 foot_buttons: self.foot_availability(details),
                 field_buttons: self.field_buttons(details),
@@ -1417,15 +1416,13 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// the faces of its buttons that show a global setting, its fields and tiles whose plugin is loading, with its name, and
-/// the availability of each button that is a place of the page and of each among its fields; Arrange's corner's button
-/// and its play buttons' hint.
+/// its fields and tiles whose plugin is loading, with its name, and the availability of each button that is a place of the
+/// page and of each among its fields; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
-        faces: Vec<(Command, UiButtonFace)>,
         loading: Vec<(UiTargetId, String)>,
         foot_buttons: Vec<(Command, Availability)>,
         field_buttons: Vec<(UiTargetId, Availability)>,
@@ -1446,7 +1443,6 @@ impl UiPageAdditions {
                 UiPageAdditions::Details {
                     buttons,
                     button_cursor,
-                    faces,
                     loading,
                     foot_buttons,
                     field_buttons,
@@ -1454,7 +1450,6 @@ impl UiPageAdditions {
             ) => {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
-                details.show_faces(faces);
                 details.show_loading(loading);
                 let availability = |command| {
                     let found = foot_buttons.iter().find(|(each, _)| *each == command);

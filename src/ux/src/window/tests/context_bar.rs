@@ -5,6 +5,7 @@
 //! shown, each of which shows its own page by a click or ENTER, and the squares of Help and of the legend; and ESC,
 //! which shows the page looked at before.
 
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
@@ -12,6 +13,7 @@ use llamatron_strings::labels::PageName;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::choose;
+use crate::actions::title;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
@@ -235,14 +237,21 @@ fn go_up_to_context_bar(reader: &mut UiDescriptionReader) {
 }
 
 /// Up from the top of a page goes on to the bar, its cursor on the place of the page shown, and Up again to the top bar;
-/// Left and Right move along the llama, the things and the squares, and Up and Down between the squares; ENTER does what
-/// the cursor is on; and Down from the top bar goes back to the bar and then to the page.
+/// Left and Right move along the llama, the things and the two columns at its right end, and Up and Down in a column;
+/// ENTER does what the cursor is on; and Down from the top bar goes back to the bar and then to the page.
 #[test]
 fn the_keys_reach_the_context_bar_by_up_and_move_along_it() {
     let mut reader = on_clip();
     go_up_to_context_bar(&mut reader);
     reader.arrow_to(Key::Left, PageName::TRACK);
     reader.arrow_to(Key::Right, PageName::CLIP);
+    reader.arrow_to(Key::Right, title(Command::MidiRecording));
+    reader.arrow_to(Key::Down, title(Command::AuditionNotes));
+    reader.press(Key::Enter);
+    let audition = reader.stacked_button(Command::AuditionNotes);
+    assert_eq!(audition.availability, Availability::Enabled, "ENTER turns Audition notes off");
+    reader.arrow_to(Key::Right, ActionTitle::HELP);
+    reader.arrow_to(Key::Left, title(Command::MidiRecording));
     reader.arrow_to(Key::Right, ActionTitle::HELP);
     reader.arrow_at_edge(Key::Right);
     reader.arrow_to(Key::Down, ActionTitle::LEGEND);

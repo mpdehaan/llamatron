@@ -281,21 +281,18 @@
   font-size: var(--context-name-size);
 }
 
-/* The squares of Help and of the legend, which share the line between them and together are as high as the buttons beside
-   them. A sign drawn as an icon is as heavy as the label font's letter. */
-.context-squares {
+/* Two buttons that share the line between them and together are as high as the buttons beside them. */
+.button-stack {
   display: flex;
   flex: none;
   flex-direction: column;
-  font-size: var(--context-square-sign);
+  font-size: var(--stacked-button-size);
 }
 
-.context-square {
+.stacked-button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: var(--context-square-width);
-  height: var(--context-square-height);
+  height: var(--stacked-button-height);
   box-sizing: border-box;
   border: var(--part-line);
   background: var(--glass-backlight);
@@ -304,18 +301,35 @@
   cursor: pointer;
 }
 
-.context-square > .icon {
-  overflow: visible;
-  stroke: currentColor;
-  stroke-width: 45;
-}
-
-.context-square:not(:first-child) {
+.stacked-button:not(:first-child) {
   margin-top: calc(-1 * var(--heavy-line));
 }
 
-.context-square:hover:not(.shown) {
+.stacked-button:hover:not(.shown) {
   background: var(--hover-fill);
+}
+
+.midi-buttons > .stacked-button {
+  gap: var(--gap);
+  padding: 0 var(--context-room);
+}
+
+/* It takes the room of the widest text that the button can show, so that the button's width does not change. */
+.face-text {
+  min-width: calc(var(--face-cells) * 1ch);
+  white-space: pre;
+}
+
+.squares > .stacked-button {
+  justify-content: center;
+  width: var(--context-square-width);
+}
+
+/* A sign drawn as an icon is as heavy as the label font's letter. */
+.squares > .stacked-button > .icon {
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 45;
 }
 
 /* What the last input told, in a small box in the middle of the page's foot, taking no press; a refusal in reverse

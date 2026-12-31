@@ -5,7 +5,6 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::text::window::ActionTitle;
 
 use super::finding::expect_shown;
 use super::UiDescriptionReader;
@@ -87,16 +86,6 @@ impl UiDescriptionReader {
         let action = self.titled_button(region, title).action;
         self.click_titled(region, title);
         self.send(UiUserInput::SecondClick(UiChosenAction { action }));
-    }
-
-    /// Click the square of the keys list, which the page sends with no region before it.
-    #[track_caller]
-    pub fn click_help_square(&mut self) {
-        let titles = || self.legend_squares().iter().map(|square| square.title.clone()).collect();
-        let square = self.legend_squares().iter().find(|square| square.title == ActionTitle::HELP);
-        let square = expect_shown(square, "square of the context bar", ActionTitle::HELP, titles);
-        let action = square.action;
-        self.choose_action(action);
     }
 
     /// Click a button of the open dialog by the title it shows.

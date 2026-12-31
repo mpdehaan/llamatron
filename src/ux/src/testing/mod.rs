@@ -488,9 +488,23 @@ impl UiDescriptionReader {
         keys.map(|key| (key.keys.as_str(), key.title.as_str())).collect()
     }
 
-    /// The squares at the right end of the context bar, from the top.
-    pub fn legend_squares(&self) -> &[UiBarButton] {
-        self.context_bar().map_or(&[], |bar| &bar.squares)
+    /// The buttons at the right end of the context bar, a column at a time, from the top.
+    pub fn stacked_buttons(&self) -> impl Iterator<Item = &UiBarButton> {
+        self.context_bar().into_iter().flat_map(|bar| bar.midi_buttons.iter().chain(&bar.squares))
+    }
+
+    #[track_caller]
+    pub fn stacked_button(&self, command: Command) -> &UiBarButton {
+        let button = self.stacked_buttons().find(|button| button.action == command);
+        let titles = || self.stacked_buttons().map(|button| button.title.clone()).collect();
+        expect_shown(button, "button of the context bar", crate::actions::title(command), titles)
+    }
+
+    /// Click a button at the right end of the context bar, which the page sends with no region before it.
+    #[track_caller]
+    pub fn click_stacked_button(&mut self, command: Command) {
+        let action = self.stacked_button(command).action;
+        self.send(UiUserInput::Action(UiChosenAction { action }));
     }
 
     /// Click a button that stands in the page or the sidebar, by its region and its command.
@@ -589,10 +603,9 @@ impl UiDescriptionReader {
         self.send(UiUserInput::Legend(click));
     }
 
-    /// The buttons at the right of the tabs that show a global setting, each by its picture and its word, in order; none
-    /// where the page shows none.
+    /// The buttons that show a global setting, each by its picture and its word, in order.
     pub fn marks(&self) -> Vec<(Icon, String)> {
-        let faces = self.placed_buttons().filter_map(|button| button.face.as_deref());
+        let faces = self.stacked_buttons().filter_map(|button| button.face.as_deref());
         faces.map(|face| (face.icon, face.text.clone())).collect()
     }
 

@@ -357,10 +357,9 @@ body {
   }
 }
 
-/* Where the line is too narrow for the tabs and every button's word, a button is its icon alone, but for the two that
-   show a global setting. */
+/* Where the line is too narrow for the tabs and every button's word, a button is its icon alone. */
 @container tabs-and-buttons (width < 60em) {
-  .tabs-and-buttons .button-word:not(.of-setting) {
+  .tabs-and-buttons .button-word {
     display: none;
   }
 }
@@ -376,11 +375,6 @@ body {
 
     gap: calc(var(--gap) / 4);
   }
-}
-
-/* It takes the room of the widest text that the button can show, so that the button's width does not change. */
-.button-word.of-setting {
-  min-width: calc(var(--face-cells) * 1ch);
 }
 
 /* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog has one size whichever of

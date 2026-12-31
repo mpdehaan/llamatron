@@ -401,7 +401,6 @@ impl UiWindow {
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
             (Fact::HasCellLength, is_open && self.has_cell_length()),
             (Fact::HasReadyMade, is_open && self.offers_ready_made()),
-            (Fact::ShowsNotePatterns, self.shows_note_patterns()),
             (Fact::RecordsKeys, self.records_keys()),
             (Fact::AuditionsNotes, self.session.document.global().get(&AUDITION_NOTES)),
         ]

@@ -88,9 +88,11 @@ scene, its track and the clip are all there. Click one to show its page,
 and another to go on to that, as often as you like. The button of the page
 shown has the lighter color. The button of a scale, a mixer, a draw or a groove
 comes before Scene. A name too long for its button ends in `…`, and
-the whole name shows under the pointer. At the right end are two squares, `?`
-over `L`. A click on the black edge of the window beside a button of either
-bar, or between that edge and the button, presses that button.
+the whole name shows under the pointer. At the right end are the
+[Recording and Audition](MIDI_INPUT.md#recording-and-audition-buttons) buttons,
+for a MIDI keyboard, and two squares, `?` over `L`. A click on the black edge of
+the window beside a button of either bar, or between that edge and the button,
+presses that button.
 
 **Messages.** A message in a small box at the bottom, in the middle of the page,
 says what the last key or click did, or why it did nothing. The next key or
@@ -131,8 +133,9 @@ the keys of the page shown and shows About.
 - The arrows move the cursor. Left from the page's left edge goes to the
   sidebar's list while one is open, and Right comes back.
   Up from the top of the page goes to the second bar, where Left and Right move
-  along the llama, the names and the squares and `ENTER` presses one. Up and
-  Down go from one square to the other. Up again goes to the top bar's buttons.
+  along the bar and `ENTER` presses a button. Where one button is over another at
+  its right end, Up and Down go between them. Up again goes to the top bar's
+  buttons.
   Down from the bottom of the page goes to its own buttons, where it has any.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.

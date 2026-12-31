@@ -115,8 +115,6 @@ pub enum Fact {
     OffersRename,
     OnGroupHeading,
     ManipulateKeyReaches,
-    /// The page on the glass is a pattern's that is not a kit's, or a clip's of such patterns.
-    ShowsNotePatterns,
     RecordsKeys,
     AuditionsNotes,
     HasNoteLengths,

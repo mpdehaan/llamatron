@@ -1167,7 +1167,7 @@ fn delete(context: &CommandContext) -> Availability {
 }
 
 fn recording_mark(context: &CommandContext) -> Availability {
-    if HAS_EXTERNAL_MIDI && context.has(Fact::ShowsNotePatterns) {
+    if HAS_EXTERNAL_MIDI {
         Availability::active_if(context.has(Fact::RecordsKeys))
     } else {
         Availability::Hidden
@@ -1175,11 +1175,7 @@ fn recording_mark(context: &CommandContext) -> Availability {
 }
 
 fn audition_mark(context: &CommandContext) -> Availability {
-    if context.has(Fact::ShowsNotePatterns) {
-        Availability::active_if(context.has(Fact::AuditionsNotes))
-    } else {
-        Availability::Hidden
-    }
+    Availability::active_if(context.has(Fact::AuditionsNotes))
 }
 
 /// The legend's square's availability: active while the legend is shown.

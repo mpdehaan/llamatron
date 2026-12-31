@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's two marks of the global MIDI Input (MIDI-1.2): what each shows as the global settings stand, and
-//! the edit a click on each makes, the MIDI mark stepping Recording to its next way and the headphones turning Audition
-//! notes on or off.
+//! The two buttons of the global MIDI Input, which every page shows: what each shows for the global settings, and the
+//! edit that a click on it makes.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
@@ -29,8 +28,7 @@ pub struct ButtonFace {
     pub text: &'static str,
 }
 
-/// A mark the pattern editor shows of a global setting: the command a click on it gives, what it shows as the global
-/// settings stand, and every text it can show, whose widest it takes the room of whatever it shows.
+/// `texts` gives every text that the button can show, so that it can be as wide as the longest of them.
 #[derive(Clone, Copy)]
 pub struct GlobalMark {
     pub command: Command,
@@ -38,8 +36,7 @@ pub struct GlobalMark {
     pub texts: fn() -> Vec<&'static str>,
 }
 
-/// The pattern editor's marks at its upper right, in order: the MIDI port with Recording's word, then the headphones.
-pub static PATTERN_MARKS: [GlobalMark; 2] = [
+pub static MIDI_MARKS: [GlobalMark; 2] = [
     GlobalMark { command: Command::MidiRecording, face: recording_face, texts: recording_texts },
     GlobalMark { command: Command::AuditionNotes, face: audition_face, texts: audition_texts },
 ];

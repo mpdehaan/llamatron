@@ -9,9 +9,9 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CLIP_PATTERN_BUTTONS, CLIP_TAB_ROW, CONFIRM_BUTTONS, DIALOG_BUTTONS,
-    ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS,
-    PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SCENE_TAB_ROW, SIDEBAR_FOOT, TOP_BAR_ORDER,
-    TRACK_TAB_ROW, WRITE_FILE_BUTTONS,
+    ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_BUTTONS, MIDI_DEVICE_BUTTONS,
+    NOTICE_BUTTONS, PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SCENE_TAB_ROW, SIDEBAR_FOOT,
+    TOP_BAR_ORDER, TRACK_TAB_ROW, WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -78,6 +78,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         WRITE_FILE_BUTTONS,
         TRACK_TAB_ROW,
         SCENE_TAB_ROW,
+        MIDI_BUTTONS,
         LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
         NOTICE_BUTTONS,

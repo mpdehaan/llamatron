@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The context bar under the top bar as the window describes it, and the keys on it.
 
+use std::ops::Range;
+
+use llamatron_math::constants::units::PAIR;
 use llamatron_model::commands::bars::LEGEND_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
@@ -12,7 +15,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_session::page_opening::{PageOpener, PageOpening};
 use llamatron_strings::text::window::MSG_WINDOW_HOME;
 
-use crate::description::button_bar::{action_button, bar_buttons};
+use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::context_bar::UiContextBarDescription;
 use crate::looks::context_bar::{cell_of, describe_places};
 use crate::window::targets::UiTargetId;
@@ -22,26 +25,38 @@ use crate::window::UiWindow;
 const LLAMA_PLACE: usize = 0;
 
 impl UiContextBarDescription {
-    fn first_square(&self) -> usize {
-        LLAMA_PLACE + 1 + self.places.len()
+    /// The places of the two columns of buttons at the right end.
+    fn columns(&self) -> [Range<usize>; PAIR] {
+        let first = LLAMA_PLACE + 1 + self.places.len();
+        let between = first + self.midi_buttons.len();
+        [first..between, between..between + self.squares.len()]
     }
 
     fn last_place(&self) -> usize {
-        (self.first_square() + self.squares.len()).saturating_sub(1)
+        let [_, squares] = self.columns();
+        squares.end.saturating_sub(1)
     }
 
-    /// The llama and the cells are in a row and the squares are a column at its end, so that Left and Right pass the
-    /// squares as one place, on the upper one, and Up and Down go along them.
+    /// The places that are one above another where a place is: those of its column, or itself alone.
+    fn stack_at(&self, at: usize) -> Range<usize> {
+        self.columns().into_iter().find(|column| column.contains(&at)).unwrap_or(at..at + 1)
+    }
+
+    /// Left and Right pass a column as one place, on its upper button, and Up and Down go along it.
     fn place_beside(&self, at: usize, key: Key) -> Option<usize> {
-        let first_square = self.first_square();
-        let is_on_square = at >= first_square;
+        let stack = self.stack_at(at);
         match key {
-            Key::Left if at > LLAMA_PLACE => Some(at.min(first_square) - 1),
-            Key::Right if !is_on_square && at < self.last_place() => Some(at + 1),
-            Key::Up if at > first_square => Some(at - 1),
-            Key::Down if is_on_square && at < self.last_place() => Some(at + 1),
+            Key::Left => Some(self.stack_at(stack.start.checked_sub(1)?).start),
+            Key::Right => Some(stack.end).filter(|place| *place <= self.last_place()),
+            Key::Up => at.checked_sub(1).filter(|place| stack.contains(place)),
+            Key::Down => Some(at + 1).filter(|place| stack.contains(place)),
             _ => None,
         }
+    }
+
+    fn button_at(&self, at: usize) -> Option<&UiBarButton> {
+        let [first, _] = self.columns();
+        self.midi_buttons.iter().chain(&self.squares).nth(at.checked_sub(first.start)?)
     }
 }
 
@@ -55,6 +70,7 @@ impl UiWindow {
             llama_word: MSG_WINDOW_HOME.to_string(),
             is_on_arrange: *self.page_address() == PageAddress::Arrange,
             places: describe_places(navigation.trail(), self.session.document.scope()),
+            midi_buttons: self.midi_buttons(&dispatcher),
             squares: bar_buttons(&dispatcher, &[LEGEND_BUTTONS]),
             cursor: None,
         };
@@ -100,9 +116,8 @@ impl UiWindow {
         if at == LLAMA_PLACE {
             return self.act(Command::BackToArrange);
         }
-        let square = at.checked_sub(bar.first_square()).and_then(|at| bar.squares.get(at));
-        if let Some(square) = square {
-            return self.act(square.action);
+        if let Some(button) = bar.button_at(at) {
+            return self.act(button.action);
         }
         let target = bar.places.get(at - 1).map(|cell| cell.target);
         if let Some(cell) = target.and_then(|target| self.context_cell(target)) {

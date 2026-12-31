@@ -2,13 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar under the top bar, the same on every page: the llama with its word, a button that shows Arrange, lit while
-// Arrange is shown; after it a button for each thing that belongs to the page; and at its right end the squares of Help
-// and of the legend, one over the other.
-import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_SQUARE, CURSOR } from '../classNames';
+// Arrange is shown; after it a button for each thing that belongs to the page; and at its right end two stacks of two
+// buttons, those of the MIDI Input and the squares of Help and of the legend.
+import { BUTTON_STACK, CONTEXT_BAR, CONTEXT_CELL, CURSOR } from '../classNames';
 import {
   AvailabilityValues,
   KeyRegionValues,
   type UiBarButton,
+  type UiButtonFace,
   type UiContextBarDescription,
   type UiContextCell,
 } from '../generated/descriptions';
@@ -42,19 +43,50 @@ function Cell({ cell, isUnderCursor }: { cell: UiContextCell; isUnderCursor: boo
   );
 }
 
-function Square({ square, isUnderCursor }: { square: UiBarButton; isUnderCursor: boolean }) {
-  const isOn = square.availability === AvailabilityValues.Active;
+/** The style sheet's token of the characters of the widest text a face can show, whose room its text takes. */
+const FACE_CELLS_TOKEN = '--face-cells';
+
+function ButtonFace({ face }: { face: UiButtonFace }) {
   return (
-    <span class={buttonClass(CONTEXT_SQUARE, isOn, isUnderCursor)} data-action={square.action} title={square.hint}>
-      {square.icon ? <Icon icon={ICON_DRAWINGS[square.icon]} /> : square.title}
+    <>
+      <Icon icon={ICON_DRAWINGS[face.icon]} />
+      <span class="face-text" style={{ [FACE_CELLS_TOKEN]: face.widest_cells }}>
+        {face.text}
+      </span>
+    </>
+  );
+}
+
+function StackedButton({ button, isUnderCursor }: { button: UiBarButton; isUnderCursor: boolean }) {
+  const isOn = button.availability === AvailabilityValues.Active;
+  const sign = button.icon ? <Icon icon={ICON_DRAWINGS[button.icon]} /> : button.title;
+  return (
+    <span class={buttonClass('stacked-button', isOn, isUnderCursor)} data-action={button.action} title={button.hint}>
+      {button.face ? <ButtonFace face={button.face} /> : sign}
     </span>
   );
 }
 
-/** The bar's cursor counts the llama, then the things, then the squares. The squares are outside the region that a click
- * gives the keys to, since they act on the page or dialog that has the keys. */
+type ButtonStackShown = { own: string; buttons: UiBarButton[]; first: number; cursor: number | null };
+
+/** `first` is the place that the bar's cursor counts for the stack's upper button. */
+function ButtonStack({ own, buttons, first, cursor }: ButtonStackShown) {
+  return (
+    <div class={`${BUTTON_STACK} ${own}`}>
+      {buttons.map((button, at) => (
+        <StackedButton button={button} isUnderCursor={cursor === first + at} key={button.action} />
+      ))}
+    </div>
+  );
+}
+
+/** The bar's cursor counts the llama, then the things, then the stacks' buttons. The stacks are outside the region that a
+ * click gives the keys to, since the squares act on the page or dialog that has the keys. */
 export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
-  const firstSquare = (bar?.places.length ?? 0) + 1;
+  const [midiButtons, squares] = [bar?.midi_buttons ?? [], bar?.squares ?? []];
+  const firstMidiButton = (bar?.places.length ?? 0) + 1;
+  const firstSquare = firstMidiButton + midiButtons.length;
+  const cursor = bar?.cursor ?? null;
   return (
     <nav class={CONTEXT_BAR}>
       <div class="context-places" data-keys={KeyRegionValues.ContextBar}>
@@ -70,11 +102,8 @@ export function ContextBar({ bar }: { bar: UiContextBarDescription | null }) {
           <Cell cell={cell} isUnderCursor={bar.cursor === place + 1} key={cell.target} />
         ))}
       </div>
-      <div class="context-squares">
-        {bar?.squares.map((square, place) => (
-          <Square square={square} isUnderCursor={bar.cursor === firstSquare + place} key={square.action} />
-        ))}
-      </div>
+      <ButtonStack own="midi-buttons" buttons={midiButtons} first={firstMidiButton} cursor={cursor} />
+      <ButtonStack own="squares" buttons={squares} first={firstSquare} cursor={cursor} />
     </nav>
   );
 }
