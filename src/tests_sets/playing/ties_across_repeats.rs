@@ -21,7 +21,7 @@ const LAST_STEP: usize = STEPS - 1;
 const REPEATS: i64 = 2;
 const DEGREE: i64 = 1;
 const GATE: Rational = Rational::from_lowest_terms(1, 8);
-const KEYSWITCH: &str = "sustain";
+const KEYSWITCH: &str = "long bow";
 const KEYSWITCH_NOTE: i64 = 24;
 /// What is read of a clip: its first note and its first keyswitch.
 const NOTE_AND_KEYSWITCH: usize = 2;
@@ -69,10 +69,7 @@ fn first_spans(clip: &FinishedClip) -> [(Rational, Rational); NOTE_AND_KEYSWITCH
 #[test]
 fn a_tie_on_the_first_step_lengthens_the_last_steps_note_of_the_repeat_before_and_no_earlier_one() {
     let before_last = LAST_STEP - 1;
-    let ends = [
-        (LAST_STEP, start_of(STEPS + 1)),
-        (before_last, start_of(before_last) + GATE),
-    ];
+    let ends = [(LAST_STEP, start_of(STEPS + 1)), (before_last, start_of(before_last) + GATE)];
     for (note_step, end) in ends {
         let spans = first_spans(&clip_of_note_on(note_step));
         assert_eq!(spans, [(start_of(note_step), end); NOTE_AND_KEYSWITCH], "step {note_step}");

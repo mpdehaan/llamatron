@@ -53,68 +53,69 @@ impl UsedTrack {
         Some(UsedTrack { set, scene, first, used, third })
     }
 
-    fn song(&self) -> &Song {
-        self.set.song(SONG).expect("the song")
+    fn song(&self) -> Option<&Song> {
+        self.set.song(SONG)
     }
 
-    /// Cuts the used track, and returns what the clipboard then has.
-    fn cut(&mut self) -> ArrangeItem {
+    /// Cuts the used track, and returns what the clipboard then has; none where the cut is refused.
+    fn cut(&mut self) -> Option<ArrangeItem> {
         let place = ArrangePlace::Track(self.used);
-        let item = ArrangeItem::of(self.song(), place).expect("the track");
+        let item = ArrangeItem::of(self.song()?, place)?;
         let target = Target::Arranged { place, is_playing: false };
-        apply(&mut self.set, &CUT, target, Vec::new()).expect("the track cut");
-        item
+        apply(&mut self.set, &CUT, target, Vec::new()).ok()?;
+        Some(item)
     }
 
-    /// Pastes a track cut after the first track.
-    fn paste(&mut self, item: ArrangeItem) {
+    /// Pastes a track cut after the first track; none where the paste is refused.
+    fn paste(&mut self, item: ArrangeItem) -> Option<()> {
         let after = ArrangePlace::Track(self.first);
         let target = Target::Paste { item, taking: Taking::Cut, after };
-        apply(&mut self.set, &PASTE, target, Vec::new()).expect("the track pasted");
+        apply(&mut self.set, &PASTE, target, Vec::new()).ok().map(drop)
     }
 
     /// The track that the third track's clip grabs from.
     fn grabbed(&self) -> Option<TrackId> {
-        let place = self.song().scene_index(self.scene)?;
-        self.song().scene(place)?.clip_slot(self.third)?.own(&GRAB_TRACK)
+        let song = self.song()?;
+        song.scene(song.scene_index(self.scene)?)?.clip_slot(self.third)?.own(&GRAB_TRACK)
     }
 }
 
 #[test]
 fn a_track_cut_and_pasted_is_used_by_its_song_as_before() {
     let mut used = UsedTrack::new().expect("a song that uses its second track");
-    let before = used.song().clone();
-    let item = used.cut();
-    assert_ne!(*used.song(), before);
-    used.paste(item);
-    assert_eq!(*used.song(), before);
+    let before = used.song().cloned();
+    let item = used.cut().expect("the track cut");
+    assert_ne!(used.song(), before.as_ref());
+    used.paste(item).expect("the track pasted");
+    assert_eq!(used.song(), before.as_ref());
 }
 
 #[test]
 fn a_clip_and_an_instrument_changed_after_the_cut_stay_as_they_are() {
     let mut used = UsedTrack::new().expect("a song that uses its second track");
-    let item = used.cut();
+    let item = used.cut().expect("the track cut");
     let song = used.set.song_mut(SONG).expect("the song");
     let place = song.scene_index(used.scene).expect("the scene");
     let clip = song.scene_mut(place).and_then(|scene| scene.clip_slot_mut(used.third));
     clip.expect("the clip").set(&NAME, Some(RIFF.to_string())).expect("the clip renamed");
-    let turned_off = |instrument: &mut Instrument| {
-        instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off))
-    };
+    let turned_off =
+        |instrument: &mut Instrument| instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off));
     song.change_instrument(used.third, turned_off).expect("the engine changed");
-    used.paste(item);
+    used.paste(item).expect("the track pasted");
     assert_eq!(used.grabbed(), None);
-    assert_eq!(used.song().instrument_owner(used.third), Some(used.third));
-    assert_eq!(used.song().instrument_owner(used.first), Some(used.used));
+    let song = used.song().expect("the song");
+    assert_eq!(song.instrument_owner(used.third), Some(used.third));
+    assert_eq!(song.instrument_owner(used.first), Some(used.used));
 }
 
 #[test]
 fn a_track_cut_and_pasted_into_another_song_is_used_by_nothing_there() {
-    let item = UsedTrack::new().expect("a song that uses its second track").cut();
+    let mut used = UsedTrack::new().expect("a song that uses its second track");
+    let item = used.cut().expect("the track cut");
     let mut other = UsedTrack::new().expect("another song");
-    other.cut();
-    other.paste(item);
-    let song = other.song();
+    other.cut().expect("the other song's track cut");
+    other.paste(item).expect("the track pasted");
+    let song = other.song().expect("the other song");
     assert_eq!(other.grabbed(), None);
     assert_eq!(song.own(&PREVIEW_INSTRUMENT), None);
     assert_eq!(song.instrument_owner(other.first), Some(other.first));

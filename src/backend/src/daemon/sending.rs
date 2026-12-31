@@ -443,7 +443,10 @@ mod tests {
         let ports = vec![
             OpenedPort { name: BUILT_IN.to_string(), kind: PortKind::BuiltIn { group: 0 } },
             OpenedPort { name: MIDI_PORT.to_string(), kind: PortKind::Midi },
-            OpenedPort { name: FLUIDSYNTH_PORT.to_string(), kind: PortKind::FluidSynth { port: 0 } },
+            OpenedPort {
+                name: FLUIDSYNTH_PORT.to_string(),
+                kind: PortKind::FluidSynth { port: 0 },
+            },
         ];
         let port_count = ports.len();
         let fluid =

@@ -145,9 +145,8 @@ impl TrackOutput {
         if let Some(slot) = self.input {
             return Some((input_port(slot), 0));
         }
-        let is_internal = self.sound.is_some()
-            || is_fluidsynth_port(&self.port)
-            || is_plugin_port(&self.port);
+        let is_internal =
+            self.sound.is_some() || is_fluidsynth_port(&self.port) || is_plugin_port(&self.port);
         is_internal.then(|| (self.port.clone(), self.channel))
     }
 

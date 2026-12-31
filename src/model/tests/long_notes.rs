@@ -33,7 +33,7 @@ const INSIDE: usize = 4;
 /// A tune whose last note lasts through the two ties on the first steps, on each repeat after the first.
 const TIED_AROUND: &str = "--1234";
 /// The pattern that is interleaved and spliced with the tune.
-const OTHER: &str = "56";
+const OTHER: [char; 2] = ['5', '6'];
 
 /// Writes the notes, ties and rests in place of what the pattern has; none where it cannot have them.
 fn write(pattern: &mut Pattern, written: &str) -> Option<()> {
@@ -64,7 +64,8 @@ fn read(pattern: &Pattern) -> String {
 /// A set with the tune written, and the other pattern.
 fn set_of(tune: &str) -> Option<Setlist> {
     let mut set = one_song_set()?;
-    for (name, written) in [(RIFF, tune), (SECOND_RIFF, OTHER)] {
+    let other = String::from_iter(OTHER);
+    for (name, written) in [(RIFF, tune), (SECOND_RIFF, &other)] {
         add_pattern(&mut set, name)?;
         write(set.pattern_mut(name)?, written)?;
     }

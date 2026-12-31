@@ -418,7 +418,7 @@ impl Paste<'_> {
             pasted.put(&track::NAME, Some(copy_name(&track.name(), &song.track_names())));
         }
         let place = song.place_after_track(after).unwrap_or_default();
-        let id = song.insert_track(place, pasted);
+        let id = song.insert_track(place, &pasted);
         for (index, clip) in clips {
             song.put_clip(*index, id, clip.clone());
         }

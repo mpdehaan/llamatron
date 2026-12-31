@@ -306,8 +306,8 @@ impl Song {
     /// Puts a track at a place in the file's order, as a paste of a track cut puts it back: under its own id while no
     /// track has it, else the lowest id no track has; its id. A track whose MIDI device another track plays through uses
     /// that track's instrument, since one track plays a device.
-    pub fn insert_track(&mut self, place: usize, track: Track) -> TrackId {
-        let id = self.id_to_insert(&track);
+    pub fn insert_track(&mut self, place: usize, track: &Track) -> TrackId {
+        let id = self.id_to_insert(track);
         let mut track = track.with_new_id(id);
         let device = track.own_instrument().played_device();
         if let Some(user) = device.and_then(|device| self.track_on_midi_device(&device, None)) {

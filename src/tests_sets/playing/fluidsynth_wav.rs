@@ -8,6 +8,7 @@
 use llamatron_backend::constants::audio::STEREO;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
@@ -71,7 +72,7 @@ impl DrumStep {
 }
 
 /// A song of two drum tracks, each with an instrument of its own, whose second submixer is silent.
-fn two_drums([first, second]: [DrumStep; 2]) -> Setlist {
+fn two_drums([first, second]: [DrumStep; PAIR]) -> Setlist {
     let second_name = "second drum";
     let mut set = song_of_pattern(first.pattern(), TrackType::Drum, first.instrument());
     set.add_item(SetSectionWords::PATTERNS, second_name, Item::Pattern(second.pattern()))

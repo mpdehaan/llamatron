@@ -387,7 +387,11 @@ fn widest_header_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells)
 /// that a value of its own moves no field after it.
 fn header_marks_cells(field: &UiFieldDescription) -> u32 {
     let is_from_above = choices_of(field).is_some_and(|choices| choices.above.is_some());
-    if is_from_above { MARKS_CELLS } else { marks_cells(field) }
+    if is_from_above {
+        MARKS_CELLS
+    } else {
+        marks_cells(field)
+    }
 }
 
 /// The choices of a field whose list opens on it.
@@ -435,9 +439,7 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
         let fewest = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
         match row_lines(&column.rows, document) {
             0 => fewest,
-            fields => {
-                fewest.max(column.heading.as_ref().map_or(0, |_| HEADING_LINES) + fields)
-            }
+            fields => fewest.max(column.heading.as_ref().map_or(0, |_| HEADING_LINES) + fields),
         }
     };
     let group_lines = |group: Vec<&PageColumn>| group.iter().map(lines_of).max().unwrap_or(0);

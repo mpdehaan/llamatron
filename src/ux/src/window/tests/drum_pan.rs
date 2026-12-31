@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_document::testing::test_names::OTHER;
+use llamatron_math::constants::units::PAIR;
 use llamatron_midi::{CONTROL_CHANGE, DRUM_CHANNEL, PAN_CONTROL};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::ids::TrackId;
@@ -51,7 +52,7 @@ fn pan_drums_on_fluidsynth(window: &mut UiWindow) -> TrackId {
 }
 
 /// The song's first drum track and a copy of it, made right after it.
-fn drum_track_and_its_copy(document: &mut Document) -> [TrackId; 2] {
+fn drum_track_and_its_copy(document: &mut Document) -> [TrackId; PAIR] {
     let first = *drum_tracks(document).first().expect("the song has a drum track");
     let song = document.current_song_name().to_string();
     let mut copy = None;

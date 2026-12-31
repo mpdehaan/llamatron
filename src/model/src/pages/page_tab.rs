@@ -289,9 +289,8 @@ impl PageTab {
         groups: Vec<Vec<ColumnPlace>>,
         rows: &SharedRows,
     ) -> PageTab {
-        let room = |place: &ColumnPlace| {
-            (PageRow::settings(rows, &place.every_setting), place.most_lines)
-        };
+        let room =
+            |place: &ColumnPlace| (PageRow::settings(rows, &place.every_setting), place.most_lines);
         let rooms: Vec<_> = groups.iter().flatten().map(room).collect();
         let shown = |place: ColumnPlace| {
             place.shown.unwrap_or_else(|| PlacedColumn::from_settings(Vec::new()))

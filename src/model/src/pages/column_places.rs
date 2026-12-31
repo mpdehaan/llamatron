@@ -43,7 +43,8 @@ impl ColumnPlaces<'_> {
         for column in group {
             let shows: Vec<_> =
                 self.every_shown.iter().filter(|shown| self.is_shown(column, shown)).collect();
-            let is_beside = |other: &PlacedColumn| shows.iter().any(|now| self.is_shown(other, now));
+            let is_beside =
+                |other: &PlacedColumn| shows.iter().any(|now| self.is_shown(other, now));
             let before = group.iter().zip(&indexes).filter(|(other, _)| is_beside(other));
             let after = before.filter_map(|(_, index)| *index).max().map_or(0, |last| last + 1);
             indexes.push((!shows.is_empty()).then_some(after));
