@@ -27,10 +27,10 @@ use crate::synth_playing::{instrument, route, sound, switched_on, text, typed, w
 const DRONE_TANGLE: i128 = 80;
 /// Drone's Voices past its first pair, where Tuning places the further pairs and Spread sets them about their pitches.
 const DRONE_SWARM_VOICES: i128 = 4;
-/// A chip's sweep and level paces that move, and the level a falling level starts at.
+/// A pace at which a chip's sweep moves.
 const TRIED_SWEEP_PACE: i128 = 3;
-const TRIED_LEVEL_PACE: i128 = 3;
-const TRIED_START_LEVEL: i128 = 8;
+/// An eighth of a second, in the 64ths of a second that a Chip steps length is in.
+const TRIED_LENGTH: i128 = 8;
 /// An attack long enough to curve, in milliseconds, and a sustain that holds into the release, in percent.
 const CURVED_ATTACK_MS: i128 = 200;
 const HELD_SUSTAIN_PERCENT: i128 = 80;
@@ -204,11 +204,9 @@ fn settings_needed(part_type: &str, setting: &str) -> Vec<(&'static str, Data)> 
             (spec::SWEEP_PACE, whole(TRIED_SWEEP_PACE)),
             (spec::SWEEP_DIRECTION, text(file_format::ChipDirection::UP)),
         ],
-        (spec::CHIP_FALL, spec::LOOP) => vec![(spec::LEVEL_PACE, whole(1))],
-        (spec::CHIP_STEPS, spec::LEVEL_DIRECTION) => vec![
-            (spec::START_LEVEL, whole(TRIED_START_LEVEL)),
-            (spec::LEVEL_PACE, whole(TRIED_LEVEL_PACE)),
-        ],
+        (spec::CHIP_STEPS, spec::LEVEL_DIRECTION | spec::LOOP) => {
+            vec![(spec::LENGTH, whole(TRIED_LENGTH))]
+        }
         (spec::ADSR, spec::ATTACK_CURVE)
         | (spec::AD, spec::ATTACK_CURVE)
         | (spec::AR, spec::ATTACK_CURVE) => vec![(spec::ATTACK, whole(CURVED_ATTACK_MS))],

@@ -47,11 +47,14 @@ impl ReadoutNumber {
 }
 
 /// A number the object stores as its row's box takes it typed, with no unit: what a person hears at it where the row
-/// shows that in its place, else the number in the numbering the row shows.
+/// shows that in its place, else the number in the numbering the row shows. Zero is typed as a number, also where the
+/// row shows a word for it.
 pub fn typed_number(row: &ResolvedRow, held: i64) -> String {
-    match row.heard_at(held) {
-        Some(_) => shown_measured(&row.format, ReadoutNumber::of_row(row, held)).number,
-        None => numbered(&row.format, held).to_string(),
+    let is_shown_by_word = held == 0 && row.format.zero().is_some();
+    if row.heard_at(held).is_some() && !is_shown_by_word {
+        shown_measured(&row.format, ReadoutNumber::of_row(row, held)).number
+    } else {
+        numbered(&row.format, held).to_string()
     }
 }
 
@@ -63,13 +66,14 @@ pub fn shown_measured(format: &Format, number: ReadoutNumber) -> ValueText {
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
         return ValueText::from_word(zero);
     }
-    let read = match (format.readout(), number.measured) {
+    let read: TemplateValue = match (format.readout(), number.measured) {
         (Some(Readout::Hertz), Some(hertz)) => return shown::measured_hertz(hertz),
-        (Some(Readout::Whole), Some(heard)) => heard.round() as i64,
-        _ => shown,
+        (Some(Readout::Whole), Some(heard)) => (heard.round() as i64).into(),
+        (Some(Readout::Decimal), Some(heard)) => heard.into(),
+        _ => divided(format, shown),
     };
     if let Some(template) = format.template_for(shown) {
-        let mut fields = vec![(template.field, divided(format, read))];
+        let mut fields = vec![(template.field, read)];
         let measure = format.measure().and_then(|field| measure_value(field, shown, number));
         fields.extend(measure);
         return ValueText::from_template(template.text, template.field, &fields);

@@ -1,16 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the envelopes' tests share: an envelope's data, one played for a time and let go, and the levels a chip
-//! envelope reaches.
+//! What the envelopes' tests share: an envelope's data, and one played for a time and let go.
 
 use llamatron_core::data::Data;
 
 use super::*;
 use crate::dsp::smoother::SETTLED;
 use crate::dsp::MILLISECONDS_A_SECOND;
-
-pub(crate) const CHIP_TOP_LEVEL: i64 = 15;
 
 /// A sustain of half, in percent.
 pub(crate) const HALF_PERCENT: i64 = 50;

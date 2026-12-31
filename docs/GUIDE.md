@@ -131,8 +131,7 @@ llamatron's built-in synthesizers.
 | [AD](synths/envelopes/AD.md) | Attack and decay, for struck sounds. |
 | [ADSR](synths/envelopes/ADSR.md) | Attack, decay, sustain and release. |
 | [AR](synths/envelopes/AR.md) | Attack, sustain and release, for organs. |
-| [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
-| [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
+| [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of the old sound chips. |
 | [SID ADSR](synths/envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip. |
 | [Vactrol](synths/envelopes/VACTROL.md) | The light and sensor of a modular synth's low-pass gate. |
 

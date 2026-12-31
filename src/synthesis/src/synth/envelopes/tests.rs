@@ -9,7 +9,7 @@ use super::*;
 use crate::constants::spec;
 use crate::dsp::smoother::SETTLED;
 use crate::synth::constants::part_values;
-use crate::synth::envelopes::testing::{spec, struck, CHIP_TOP_LEVEL, HALF_PERCENT};
+use crate::synth::envelopes::testing::{spec, struck, HALF_PERCENT};
 use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
 /// An envelope set to Off holds at nothing while its note sounds and after it ends, so that Env2 sweeps no filter and
@@ -160,11 +160,7 @@ fn snappiest_settings() -> Vec<Data> {
             (spec::SOFT_ATTACK, Data::whole(shortest_soft_attack)),
             (spec::AMP_DECAY, Data::whole(shortest_amp_decay)),
         ]),
-        spec(&[
-            (spec::TYPE, Data::text(spec::CHIP_STEPS)),
-            (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
-        ]),
-        spec(&[(spec::TYPE, Data::text(spec::CHIP_FALL))]),
+        spec(&[(spec::TYPE, Data::text(spec::CHIP_STEPS))]),
     ]
 }
 

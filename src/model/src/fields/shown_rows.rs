@@ -164,7 +164,7 @@ pub fn gauge_texts(row: &ResolvedRow) -> Vec<ValueText> {
     let (lowest, highest) = row.range.unwrap_or_default();
     let numbers = match row.format.readout() {
         Some(Readout::Hertz) => return shown::widest_hertz().chain(unset).collect(),
-        Some(Readout::Whole) => (lowest..=highest).collect(),
+        Some(Readout::Whole | Readout::Decimal) => (lowest..=highest).collect(),
         None => row.format.widest_numbers((lowest, highest)),
     };
     let shown = |held| shown_measured(&row.format, ReadoutNumber::of_row(row, held));

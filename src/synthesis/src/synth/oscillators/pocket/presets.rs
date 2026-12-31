@@ -56,7 +56,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::POCKET))])),
             (
                 spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))])]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LENGTH, Whole(30))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,
@@ -105,7 +105,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             ),
             (
                 spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(1))])]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LENGTH, Whole(15))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,
@@ -121,7 +121,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             ),
             (
                 spec::ENVELOPES,
-                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LEVEL_PACE, Whole(2))])]),
+                List(&[Map(&[(spec::TYPE, Text(spec::CHIP_STEPS)), (spec::LENGTH, Whole(30))])]),
             ),
             NO_FILTER,
             CLEAN_AMP,

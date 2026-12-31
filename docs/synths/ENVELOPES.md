@@ -48,16 +48,10 @@ it for organs.
 
 See [AR](envelopes/AR.md).
 
-## Chip Fall
-
-The volume envelope of an early home console. The level falls in sixteen
-steps.
-
-See [Chip Fall](envelopes/CHIP_FALL.md).
-
 ## Chip Steps
 
-The volume envelope of a 4-bit chip.
+The volume envelope of the old sound chips. The level falls or rises in sixteen
+steps.
 
 See [Chip Steps](envelopes/CHIP_STEPS.md).
 

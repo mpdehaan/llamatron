@@ -1,18 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The handheld chip's envelope: sixteen steps of level, stepping up or down at its pace, or held.
+//! The volume envelope of the old sound chips: sixteen steps of level, up or down over its length, once or again and
+//! again, or held at full.
 
 mod settings;
 mod sound;
 pub(crate) mod text;
 
-use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::format::Format;
+use llamatron_core::editing::control::{ControlKind, Gauge, Growth, Strides};
+use llamatron_core::editing::format::{Format, Readout};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::marks;
+use llamatron_strings::synths;
 use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::{ChipStepDirection, ChipStepsEnvelope};
@@ -20,24 +22,24 @@ pub(crate) use self::sound::*;
 use super::pictures;
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
-use crate::{declared, Part};
+use crate::Part;
 
-/// The Chip steps' loudest level, where it starts, and its slowest pace, at whose zero it holds its level.
-const LOUDEST_LEVEL: i64 = 15;
-const SLOWEST_PACE: i64 = 7;
+/// A length is in 64ths of a second, the handheld chip's clock, and 0 is held. The shortest is the home console's and
+/// the longest the handheld's.
+const LENGTHS_A_SECOND: i64 = 64;
+const SHORTEST_LENGTH: i64 = 4;
+const LONGEST_LENGTH: i64 = 105;
+/// A step up from held goes to the shortest length.
+const LENGTH_STRIDES: Strides =
+    Strides { bounds: &[(SHORTEST_LENGTH, SHORTEST_LENGTH)], longest: 1 };
 
-pub(crate) static START_LEVEL: Setting<WholeKind> = declared::bounded(
-    spec::START_LEVEL,
-    text::MSG_START_LEVEL,
-    (0, LOUDEST_LEVEL),
-    marks::MSG_LEVEL_SHOWN,
-)
-.defaulting_to(LOUDEST_LEVEL);
-pub(crate) static LEVEL_PACE: Setting<WholeKind> =
-    Setting::new(spec::LEVEL_PACE, text::MSG_LEVEL_PACE, WholeKind::between(0, SLOWEST_PACE))
-        .drawn(ControlKind::GAUGE)
+pub(crate) static LENGTH: Setting<WholeKind> =
+    Setting::new(spec::LENGTH, text::MSG_LENGTH, WholeKind::between(0, LONGEST_LENGTH))
+        .drawn(ControlKind::Gauge(Gauge { growth: Growth::Logarithmic, strides: LENGTH_STRIDES }))
         .formatted_as(
-            Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)),
+            Format::filled(synths::MSG_HUNDREDTH_SECONDS_SHOWN, fill::NUMBER)
+                .read_as(Readout::Decimal)
+                .with_zero(Some(text::MSG_HELD)),
         );
 pub(crate) static LEVEL_DIRECTION: Setting<ChoiceKind<ChipStepDirection>> = Setting::new(
     spec::LEVEL_DIRECTION,
@@ -45,6 +47,7 @@ pub(crate) static LEVEL_DIRECTION: Setting<ChoiceKind<ChipStepDirection>> = Sett
     ChoiceKind::named(text::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES),
 )
 .defaulting_to(ChipStepDirection::Down);
+pub(crate) static LOOP: Setting<FlagKind> = Setting::new(spec::LOOP, text::MSG_LOOP, FlagKind);
 
 pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 

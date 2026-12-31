@@ -25,7 +25,7 @@ outside it also play.
 | Fine | Tunes it in tenths of a cent |
 
 PowerCart is designed to use the envelope
-[Chip Fall](../envelopes/CHIP_FALL.md).
+[Chip Steps](../envelopes/CHIP_STEPS.md).
 
 ## Presets
 

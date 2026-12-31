@@ -83,6 +83,7 @@ pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
 pub(crate) const MSG_HERTZ_TO_PLACES_SHOWN: &str = "{number:.{places}f} Hz";
 pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
 pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
+pub const MSG_HUNDREDTH_SECONDS_SHOWN: &str = "{number:.2f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
 pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
 pub const MSG_MILLIMETERS_SHOWN: &str = "{number} mm";

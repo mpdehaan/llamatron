@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The envelope parts a voice's three slots hold (../llamatron_designs/notes/synthesis/ENVELOPES.md, CHIP_ENVELOPES.md): the snappy
 //! ADSR, AD and AR, the SID chip's own ADSR from its rate table, the vactrol with its hyperbolic fall, age and stability,
-//! the acid bass's gate with its accent and charging capacitor, and the handheld chip's sixteen steps.
+//! the acid bass's gate with its accent and charging capacitor, and the old sound chips' sixteen steps.
 //!
 //! Each answers a level from 0 to about 1 at a time into its note, in closed form, so that no sample ever depends on the
 //! chunk it falls in. Env1 is the amp, Env2 the filter's sweep and Env3 the pitch envelope.
@@ -12,7 +12,6 @@ pub(crate) mod acid_gate;
 pub(crate) mod ad;
 pub mod adsr;
 pub(crate) mod ar;
-pub(crate) mod chip_fall;
 pub(crate) mod chip_steps;
 pub(crate) mod pictures;
 pub(crate) mod sid_adsr;
@@ -41,7 +40,6 @@ use self::acid_gate::AcidGateEnvelope;
 use self::ad::AdEnvelope;
 use self::adsr::AdsrEnvelope;
 use self::ar::ArEnvelope;
-use self::chip_fall::ChipFallEnvelope;
 use self::chip_steps::ChipStepsEnvelope;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
@@ -76,9 +74,6 @@ const SNAP_SPEED: f64 = 8.0;
 const ACCENT_ATTACK: f64 = 0.001;
 const END_FADE: f64 = 0.008;
 const ACCENT_LOUDER: f64 = 0.7;
-const CHIP_TICKS: f64 = 64.0;
-const CHIP_LEVELS: f64 = 15.0;
-const CHIP_FADE: f64 = 0.005;
 
 /// What a note tells its envelope: its age and, once it has ended, its age then, in seconds.
 #[derive(Clone, Copy)]
@@ -149,7 +144,6 @@ pub enum CompiledEnvelope {
     Photocell(Photocell),
     AcidGate(acid_gate::AcidGate),
     ChipSteps(chip_steps::ChipSteps),
-    ChipFall(chip_fall::ChipFall),
     /// No envelope: a level of nothing throughout, so that Env2 sweeps no filter and Env3 bends no pitch. Env1, the
     /// loudness, never holds it.
     Off,
@@ -188,22 +182,6 @@ impl EnvelopeMemory {
     }
 }
 
-/// The chip release: a chip envelope's level out of the chip's levels, its first eased in over the shortest attack, from
-/// silence or where a restruck note's last had reached, so that a note's start does not click, and faded straight to
-/// silence once the note is released, the envelope done then.
-pub(crate) fn chip_release(level: f64, state: &mut EnvelopeState, note: NoteTime) -> f64 {
-    let rise = (note.age / SHORTEST_ATTACK).min(1.0);
-    let mut out = level / CHIP_LEVELS * rise + state.start_level * (1.0 - rise);
-    if let Some(released) = note.released {
-        let since = note.age - released;
-        out *= (1.0 - since / CHIP_FADE).clamp(0.0, 1.0);
-        if since >= CHIP_FADE {
-            state.done = true;
-        }
-    }
-    out
-}
-
 /// The envelope type that is no envelope.
 pub const OFF: &str = spec::NONE;
 
@@ -225,7 +203,6 @@ pub(crate) enum EnvelopeType {
     Ad,
     Adsr,
     Ar,
-    ChipFall,
     ChipSteps,
     SidAdsr,
     Vactrol,
@@ -240,7 +217,6 @@ impl EnvelopeType {
             EnvelopeType::Ad => AdEnvelope::from_data(data).compiled(),
             EnvelopeType::Adsr => AdsrEnvelope::from_data(data).compiled(),
             EnvelopeType::Ar => ArEnvelope::from_data(data).compiled(),
-            EnvelopeType::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
             EnvelopeType::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
             EnvelopeType::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
             EnvelopeType::Vactrol => VactrolEnvelope::from_data(data).compiled(),
@@ -345,13 +321,6 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
         pictures: ar::PICTURES,
     },
     EnvelopeEntry {
-        name: chip_fall::CHIP_FALL.name,
-        part: Some(&chip_fall::CHIP_FALL),
-        kind: EnvelopeType::ChipFall,
-        editor: Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
-        pictures: chip_fall::PICTURES,
-    },
-    EnvelopeEntry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
         kind: EnvelopeType::ChipSteps,
@@ -445,7 +414,6 @@ impl CompiledEnvelope {
             CompiledEnvelope::Photocell(cell) => cell.level(state, note),
             CompiledEnvelope::AcidGate(gate) => gate.level(state, note),
             CompiledEnvelope::ChipSteps(steps) => steps.level(state, note),
-            CompiledEnvelope::ChipFall(fall) => fall.level(state, note),
             CompiledEnvelope::Off => 0.0,
         }
     }

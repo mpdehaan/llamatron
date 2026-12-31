@@ -57,6 +57,8 @@ pub enum Readout {
     Hertz,
     /// A whole number filled into the format's text, such as the milliseconds a step of a chip's rate table takes.
     Whole,
+    /// A number filled into the format's text with the decimals the text asks for, such as a length in seconds.
+    Decimal,
 }
 
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
