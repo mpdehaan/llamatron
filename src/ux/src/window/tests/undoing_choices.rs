@@ -82,19 +82,19 @@ fn status(reader: &UiDescriptionReader) -> String {
 }
 
 fn value(reader: &UiDescriptionReader, label: &str) -> String {
-    reader.value(label).unwrap_or_else(|| panic!("the page shows {label}")).to_string()
+    reader.value(label).to_string()
 }
 
 /// Tempo reached by the arrows and made one faster.
 fn raise_tempo(reader: &mut UiDescriptionReader) {
-    assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
+    reader.move_to(labels::MSG_TEMPO_LABEL);
     reader.press(STEP_UP);
 }
 
 /// The current song's page on the tab that shows its tempo.
 fn show_song_settings(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::SongSettings));
-    assert!(reader.click(labels::MSG_SONG_SETTINGS_TAB, UiClickCount::Single));
+    reader.click(labels::MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
 }
 
 /// A song of the set opened from the window of the songs, on the tab that shows its tempo.
@@ -124,9 +124,9 @@ fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
     turn_to(&mut reader, NEW_SONG);
     let shown = value(&reader, labels::MSG_TEMPO_LABEL);
     let number = shown.split_whitespace().next().expect("the tempo is a number").to_string();
-    assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
+    reader.move_to(labels::MSG_TEMPO_LABEL);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(&number));
+    reader.type_in_box(&number);
     reader.press(Key::Enter);
     reader.press(REDO_KEY);
     turn_to(&mut reader, &first);
@@ -155,7 +155,7 @@ fn digits_typed_after_an_undo_start_a_number_of_their_own() {
 
 /// What the Import MIDI dialog shows of a choice.
 fn dialog_value(reader: &UiDescriptionReader, label: &str) -> String {
-    reader.dialog_field(label).expect("the dialog shows the field").value_text.clone()
+    reader.dialog_field(label).value_text.clone()
 }
 
 /// Ctrl+Z in the Import MIDI dialog puts its last choice back, the cursor on it, and with none left, or with a box open,
@@ -190,8 +190,8 @@ fn undo_in_the_import_dialog_puts_its_choices_back_and_never_reaches_the_set() {
         assert!(reader.is_dialog_cursor_on(label), "the cursor shows {label}");
         assert_eq!(UiSetBehind::of(&reader), behind, "{key:?} never reaches the set");
     }
-    assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double));
-    assert!(reader.type_in_box(NEW_SONG), "the name's box is open");
+    reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double);
+    reader.type_in_box(NEW_SONG);
     reader.press(UNDO_KEY);
     assert_eq!(values(&reader), both, "with a box open nothing is undone");
     assert_eq!(UiSetBehind::of(&reader), behind);
@@ -202,7 +202,7 @@ type UiDialogOpening = (&'static str, fn(&mut UiDescriptionReader));
 
 /// A pattern of the tests' set opened from its clip, the cursor in its drawing.
 fn open_pattern(reader: &mut UiDescriptionReader) {
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
     reader.press(JUMP_KEY);
 }
 
@@ -213,7 +213,7 @@ const SETTINGS_WINDOWS: [UiDialogOpening; 2] = [
         reader.press(CHORD_KEY);
     }),
     ("a Keyswitch Map", |reader| {
-        assert!(reader.open_instrument(TEST_TRACK));
+        reader.open_instrument(TEST_TRACK);
         reader.send(choose(Command::KeyswitchMap));
     }),
 ];
@@ -222,16 +222,16 @@ const SETTINGS_WINDOWS: [UiDialogOpening; 2] = [
 /// with a choice made.
 const DIALOGS: [UiDialogOpening; 7] = [
     ("a question", |reader| {
-        assert!(reader.click(TEST_SCENE, UiClickCount::Single));
+        reader.click(TEST_SCENE, UiClickCount::Single);
         reader.press(Key::Backspace);
     }),
     ("a box", |reader| {
-        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+        reader.click(TEST_SCENE, UiClickCount::Double);
         reader.press(NAME_KEY);
     }),
     ("a dropdown", |reader| {
-        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-        assert!(reader.click(labels::MSG_GROOVE_LABEL, UiClickCount::Single));
+        reader.click(TEST_SCENE, UiClickCount::Double);
+        reader.click(labels::MSG_GROOVE_LABEL, UiClickCount::Single);
     }),
     ("a picker", |reader| {
         open_pattern(reader);

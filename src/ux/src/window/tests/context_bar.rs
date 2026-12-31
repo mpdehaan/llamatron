@@ -50,21 +50,21 @@ struct UiLineCase {
 
 /// The page of a row of the sidebar's list, opened from there by a click.
 fn open_row(reader: &mut UiDescriptionReader, mode: &str, row: &str) {
-    assert!(reader.show_mode(mode), "the sidebar has {mode}");
-    assert!(reader.click(row, UiClickCount::Single), "the list has {row}");
+    reader.show_mode(mode);
+    reader.click(row, UiClickCount::Single);
 }
 
 /// The page of the tests' clip, opened from Arrange.
 pub(super) fn on_clip() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader
 }
 
 /// The page of the tests' clip's first pattern, opened from the clip's.
 pub(super) fn on_clips_pattern() -> UiDescriptionReader {
     let mut reader = on_clip();
-    assert!(reader.move_to(CLIP), "the clip lists its pattern");
+    reader.move_to(CLIP);
     reader.press(Key::Enter);
     reader
 }
@@ -72,21 +72,21 @@ pub(super) fn on_clips_pattern() -> UiDescriptionReader {
 /// The page of a clip's instrument, opened from the clip's.
 pub(super) fn on_clips_instrument() -> UiDescriptionReader {
     let mut reader = on_clip();
-    assert!(reader.click_context(PageName::INSTRUMENT));
+    reader.click_context(PageName::INSTRUMENT);
     reader
 }
 
 /// The page of the tests' track, opened from its header.
 pub(super) fn on_track() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    reader.click(TEST_TRACK, UiClickCount::Double);
     reader
 }
 
 /// The page of the tests' scene, opened from its header.
 pub(super) fn on_scene() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double), "the scene opens");
+    reader.click(TEST_SCENE, UiClickCount::Double);
     reader
 }
 
@@ -185,7 +185,7 @@ fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
     let mut reader = on_clip();
     let kinds = [PageName::INSTRUMENT, PageName::SCENE, PageName::TRACK, PageName::CLIP];
     for kind in kinds {
-        assert!(reader.click_context(kind), "the line has {kind}");
+        reader.click_context(kind);
         assert_eq!(reader.context(), OF_CLIP, "{kind}: every place is as it was");
         assert_eq!(reader.shown_place().map(|(shown, _)| shown), Some(kind));
     }
@@ -200,10 +200,10 @@ fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
 #[test]
 fn a_page_shown_again_by_its_place_has_its_cursor_where_it_was() {
     let mut reader = on_clip();
-    assert!(reader.move_to(CLIP), "the clip lists its pattern");
+    reader.move_to(CLIP);
     let cursor = reader.cursor();
-    assert!(reader.click_context(PageName::INSTRUMENT));
-    assert!(reader.click_context(PageName::CLIP));
+    reader.click_context(PageName::INSTRUMENT);
+    reader.click_context(PageName::CLIP);
     assert_eq!(reader.cursor(), cursor);
 }
 
@@ -213,7 +213,7 @@ fn a_page_shown_again_by_its_place_has_its_cursor_where_it_was() {
 fn esc_shows_the_page_looked_at_before_each_once_and_then_arrange() {
     let mut reader = on_clip();
     for kind in [PageName::INSTRUMENT, PageName::CLIP, PageName::INSTRUMENT] {
-        assert!(reader.click_context(kind));
+        reader.click_context(kind);
     }
     reader.press(Key::Escape);
     assert_eq!(reader.shown_place(), Some(OF_CLIP[0]), "the clip was looked at before");
@@ -243,7 +243,7 @@ fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
     };
     assert_eq!(open_row(&on_sidebars_pattern()).as_deref(), Some(PATTERN));
     let mut reader = on_clips_pattern();
-    assert!(reader.click_mode(PageName::PATTERNS));
+    reader.click_mode(PageName::PATTERNS);
     assert_eq!(open_row(&reader), None);
 }
 

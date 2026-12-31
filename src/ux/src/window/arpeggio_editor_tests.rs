@@ -34,15 +34,15 @@ const REMOVE_STEP_KEY: Key = Key::Character('d');
 /// click on Type and one on its row of the picker.
 pub(super) fn on_arpeggio_field() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(MATRIX_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "Type's picker opens");
+    reader.open_instrument(MATRIX_TRACK);
+    reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single);
+    reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single);
     for row in reader.subwindow_rows() {
-        assert!(reader.click_subwindow_row(&row), "{row} is offered");
-        if reader.field(MSG_ARPEGGIO_LABEL).is_some() {
+        reader.click_subwindow_row(&row);
+        if reader.is_shown(MSG_ARPEGGIO_LABEL) {
             return reader;
         }
-        assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "Type's picker opens");
+        reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single);
     }
     panic!("no Type shows Arpeggio");
 }
@@ -55,7 +55,7 @@ fn is_on_editor(reader: &UiDescriptionReader) -> bool {
 /// A reader on the Arpeggio's editor, opened by ENTER on the field, with one step put in.
 pub(super) fn on_arpeggio() -> UiDescriptionReader {
     let mut reader = on_arpeggio_field();
-    assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
+    reader.move_to(MSG_ARPEGGIO_LABEL);
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
     assert_eq!(steps(&reader), Vec::new(), "the SID holds no arpeggio yet");
@@ -109,18 +109,18 @@ fn insert_step_puts_in_a_step_at_none_and_remove_step_on_the_last_takes_the_arpe
     let mut reader = on_arpeggio();
     assert_eq!(steps(&reader), vec![Some(0)]);
     reader.press(Key::Escape);
-    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), Some(MSG_SET_SHOWN), "its field says so");
+    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), MSG_SET_SHOWN, "its field says so");
     reader.press(Key::Enter);
     reader.press(REMOVE_STEP_KEY);
     assert_eq!(steps(&reader), Vec::new(), "no step left leaves the arpeggio out");
     reader.press(Key::Escape);
-    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), Some(MSG_NONE_SHOWN), "its field says so");
+    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), MSG_NONE_SHOWN, "its field says so");
 }
 
 #[test]
 fn a_double_click_on_arpeggio_opens_its_editor() {
     let mut reader = on_arpeggio_field();
-    assert!(reader.click(MSG_ARPEGGIO_LABEL, UiClickCount::Double), "the field is clicked twice");
+    reader.click(MSG_ARPEGGIO_LABEL, UiClickCount::Double);
     assert!(is_on_editor(&reader), "a double click opens the editor");
     reader.press(Key::Escape);
     assert!(!is_on_editor(&reader), "ESC goes back");
@@ -131,7 +131,7 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 fn the_line_over_the_editor_is_the_one_over_the_instrument_page_its_field_is_on() {
     let mut reader = on_arpeggio_field();
     let line = reader.context_bar().map(|bar| bar.places.clone());
-    assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
+    reader.move_to(MSG_ARPEGGIO_LABEL);
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
     let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
@@ -146,7 +146,7 @@ fn a_double_click_on_a_gauge_asks_the_number_its_first_click_set_in_a_box() {
         click_at(&mut reader, level, (UiPointerButton::Main, clicks));
     }
     assert_eq!(reader.box_text(), Some(level.to_string().as_str()));
-    assert!(reader.type_in_box(&answered.to_string()));
+    reader.type_in_box(&answered.to_string());
     reader.press(Key::Enter);
     assert_eq!(steps(&reader), vec![Some(answered)]);
     reader.press(UNDO_KEY);

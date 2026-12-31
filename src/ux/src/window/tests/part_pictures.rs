@@ -47,8 +47,8 @@ const STEPS_TO_A_WIDER_BAND: usize = 30;
 /// A track's Filter tab with the cursor on the Cutoff, every picture of its instrument arrived.
 fn on_cutoff() -> UiDescriptionReader {
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
-    assert!(reader.click(CUTOFF, UiClickCount::Single), "the filter has a Cutoff");
-    assert!(reader.wait_for_pictures(), "every picture arrives");
+    reader.click(CUTOFF, UiClickCount::Single);
+    reader.wait_for_pictures();
     reader
 }
 
@@ -83,13 +83,13 @@ fn is_of_one_part(pictures: &[(String, &'static str)]) -> bool {
 #[test]
 fn the_pictures_of_an_instruments_parts_arrive_once_its_page_opens() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     assert!(reader.part_pictures().is_empty(), "Arrange shows none");
     assert_eq!(made_count(&reader), 0, "none is made while another page is shown");
     for track in [TEST_TRACK, KIT_TRACK] {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.open_instrument(track));
-        assert!(reader.wait_for_pictures(), "{track}");
+        reader.open_instrument(track);
+        reader.wait_for_pictures();
         let pictures = reader.part_pictures();
         assert!(
             pictures.values().any(|shown| !shown.pictures().is_empty()),
@@ -122,10 +122,10 @@ fn the_panel_shows_the_pictures_that_no_tile_does_and_their_room_is_there_before
     ];
     for (track, part, expected) in cases {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.open_instrument(track));
+        reader.open_instrument(track);
         let (has_room, _) = panel_pictures(&reader, &part);
         assert_eq!(has_room, !expected.is_empty(), "{part}, before they arrive");
-        assert!(reader.wait_for_pictures(), "{track}");
+        reader.wait_for_pictures();
         assert_eq!(panel_pictures(&reader, &part), (has_room, expected), "{part}");
     }
 }
@@ -134,18 +134,18 @@ fn the_panel_shows_the_pictures_that_no_tile_does_and_their_room_is_there_before
 fn a_changed_setting_makes_again_only_the_picture_it_moves() {
     let mut reader = on_cutoff();
     let (before, made) = (reader.part_pictures().clone(), made_count(&reader));
-    let value = reader.value(CUTOFF).map(str::to_string);
+    let value = reader.value(CUTOFF).to_string();
 
     reader.press(STEP_UP);
-    assert_ne!(reader.value(CUTOFF).map(str::to_string), value, "the value shows at once");
-    assert!(reader.wait_for_pictures());
+    assert_ne!(reader.value(CUTOFF), value, "the value shows at once");
+    reader.wait_for_pictures();
     let changed = changed_pictures(&before, &reader);
     assert!(is_of_one_part(&changed), "the filter's alone: {changed:?}");
     let moved = made_count(&reader) - made;
     assert!((1..=changed.len()).contains(&moved), "{moved} are made, for {changed:?}");
 
     reader.press(UNDO_KEY);
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     assert_eq!(made_count(&reader) - made, moved, "undo finds the pictures made before");
     assert_eq!(changed_pictures(&before, &reader), Vec::new());
 }
@@ -158,9 +158,9 @@ fn fast_steps_end_with_the_pictures_of_the_last_value() {
     for _ in 0..FAST_STEPS {
         fast.press(STEP_UP);
         waiting.press(STEP_UP);
-        assert!(waiting.wait_for_pictures());
+        waiting.wait_for_pictures();
     }
-    assert!(fast.wait_for_pictures());
+    fast.wait_for_pictures();
     assert_eq!(changed_pictures(waiting.part_pictures(), &fast), Vec::new());
     assert!(made_count(&fast) <= made_count(&waiting), "none is made that no step asked for");
 }
@@ -170,17 +170,17 @@ fn fast_steps_end_with_the_pictures_of_the_last_value() {
 #[test]
 fn a_drums_value_follows_each_key_before_its_picture_is_made() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(KIT_TRACK), "the page opens on the first drum");
-    assert!(reader.wait_for_pictures());
-    assert!(reader.click(DRUM_DECAY, UiClickCount::Single), "the first drum has a Decay");
+    reader.open_instrument(KIT_TRACK);
+    reader.wait_for_pictures();
+    reader.click(DRUM_DECAY, UiClickCount::Single);
     let before = reader.part_pictures().clone();
     for _ in 0..FAST_STEPS {
-        let value = reader.value(DRUM_DECAY).map(str::to_string);
+        let value = reader.value(DRUM_DECAY).to_string();
         reader.press(STEP_UP);
-        assert_ne!(reader.value(DRUM_DECAY).map(str::to_string), value, "the step shows");
+        assert_ne!(reader.value(DRUM_DECAY), value, "the step shows");
         assert!(reader.window().part_pictures.is_waiting(), "its picture is still to come");
     }
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     let changed = changed_pictures(&before, &reader);
     assert!(is_of_one_part(&changed), "the drum's own alone: {changed:?}");
 }
@@ -200,7 +200,7 @@ fn speechs_blocks_follow_a_setting_at_once() {
     let mut reader = on_speech();
     let before = figures(&reader);
     assert_eq!(before.len(), 1);
-    assert!(reader.click(SPEECH_BREATH, UiClickCount::Single), "Speech has a Breath");
+    reader.click(SPEECH_BREATH, UiClickCount::Single);
     reader.press(STEP_UP);
     let after = figures(&reader);
     assert_eq!(after[0].portrait, before[0].portrait);
@@ -233,7 +233,7 @@ fn the_mod_matrixs_tile_draws_every_route_its_heading_counts_while_another_tile_
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
     for lane in 1..MOST_NAMED {
         choose_route(&mut reader, lane, ADDED_ROUTE);
-        assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single), "the Filter tile is chosen");
+        reader.click(MSG_FILTER_TAB, UiClickCount::Single);
         let drawn = route_flows(&reader).flows.len();
         let tabs = &reader.details().expect("the Instrument page").tabs;
         let mut tiles = tabs.labels.iter().filter_map(|tab| tab.tile.as_ref());
@@ -241,7 +241,7 @@ fn the_mod_matrixs_tile_draws_every_route_its_heading_counts_while_another_tile_
         let counted = matrix.and_then(|tile| tile.detail.split(' ').next());
         assert_eq!(counted, Some(drawn.to_string().as_str()));
         assert_eq!(drawn, lane + 1);
-        assert!(reader.click(MSG_MATRIX_TAB, UiClickCount::Single), "the Mod Matrix is chosen");
+        reader.click(MSG_MATRIX_TAB, UiClickCount::Single);
     }
 }
 
@@ -254,7 +254,7 @@ fn the_mod_matrixs_band_follows_its_routes_amount_at_once() {
     assert_eq!(before.len(), 1, "the track's one route");
     let lanes = table(&reader);
     let amount = cell_label(&lanes, 0, lanes.columns.len() - 1);
-    assert!(reader.click(&amount, UiClickCount::Single), "the first route has an Amount");
+    reader.click(&amount, UiClickCount::Single);
     for _ in 0..STEPS_TO_A_WIDER_BAND {
         reader.press(STEP_UP);
     }
@@ -268,7 +268,7 @@ fn an_arrow_makes_no_picture() {
     let made = made_count(&reader);
     for arrow in [Key::Down, Key::Up, Key::Right, Key::Left] {
         reader.press(arrow);
-        assert!(reader.wait_for_pictures());
+        reader.wait_for_pictures();
     }
     assert_eq!(made_count(&reader), made);
 }
@@ -280,21 +280,21 @@ fn an_instrument_changed_while_another_page_is_shown_is_drawn_once_its_page_open
     for _ in 0..FAST_STEPS {
         reader.press(STEP_UP);
     }
-    let value = reader.value(CUTOFF).map(str::to_string);
-    assert!(reader.wait_for_pictures(), "none is still being made");
+    let value = reader.value(CUTOFF).to_string();
+    reader.wait_for_pictures();
     reader.press(ARRANGE_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::Arrange);
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     let made = made_count(&reader);
     reader.press(UNDO_KEY);
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     assert_eq!(*reader.window().page_address(), PageAddress::Arrange);
     assert_eq!(made_count(&reader), made, "none is made on Arrange");
 
-    assert!(reader.open_instrument(TEST_TRACK));
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
-    assert_ne!(reader.value(CUTOFF).map(str::to_string), value, "undo moved the Cutoff");
-    assert!(reader.wait_for_pictures());
+    reader.open_instrument(TEST_TRACK);
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
+    assert_ne!(reader.value(CUTOFF), value, "undo moved the Cutoff");
+    reader.wait_for_pictures();
     assert!(reader.part_pictures().values().any(|shown| !shown.pictures().is_empty()));
 }
 
@@ -303,9 +303,9 @@ fn the_page_opened_again_makes_no_picture() {
     let mut reader = on_cutoff();
     let (before, made) = (reader.part_pictures().clone(), made_count(&reader));
     reader.press(ARRANGE_KEY);
-    assert!(reader.wait_for_pictures());
-    assert!(reader.open_instrument(TEST_TRACK), "the page opens again");
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
+    reader.open_instrument(TEST_TRACK);
+    reader.wait_for_pictures();
     assert_eq!(made_count(&reader), made);
     assert_eq!(changed_pictures(&before, &reader), Vec::new());
 }

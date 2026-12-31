@@ -114,8 +114,9 @@ fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> 
     faults.extend(one_tab::faults(reader));
     let titles = reader.tab_titles();
     for title in titles.iter().map(Some).chain(titles.is_empty().then_some(None)) {
-        let is_shown = title.is_none_or(|title| reader.click(title, UiClickCount::Single));
-        assert!(is_shown, "a click shows the tab {title:?}");
+        if let Some(title) = title {
+            reader.click(title, UiClickCount::Single);
+        }
         if met.insert(signature(reader)) {
             let of_tab = tab_faults(reader, met);
             faults.extend(of_tab.into_iter().map(|fault| format!("on {title:?}, {fault}")));

@@ -57,7 +57,7 @@ fn press_all(reader: &mut UiDescriptionReader, keys: &[char]) {
 /// The number of the step asked by ENTER and answered with a text, the box closed by ENTER.
 fn answer(reader: &mut UiDescriptionReader, row: &str, text: &str) {
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(text), "{row}: ENTER opens the box");
+    reader.type_in_box(text);
     reader.press(Key::Enter);
     assert!(!reader.is_subwindow_open(), "{row}: ENTER closes the box");
 }

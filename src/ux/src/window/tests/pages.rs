@@ -70,22 +70,22 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
         "the song's square is over the scenes"
     );
     reader.press(Key::Down);
-    assert_eq!(reader.cursor(), reader.scene_header(first_scene));
+    assert_eq!(reader.cursor(), Some(reader.scene_header(first_scene)));
     reader.press(Key::Right);
-    let first_header = reader.track_header(first_track);
+    let first_header = Some(reader.track_header(first_track));
     assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
     assert_eq!(press_to_edge(&mut reader, Key::Left), Some(Focus::Corner));
     let drums_plus = Some(Focus::AddTrack { is_drums: true, scene: None });
     assert_eq!(press_to_edge(&mut reader, Key::Right), drums_plus);
     let (last_track, last_scene) = ("drums", "ending");
     let ending = match reader.scene_header(last_scene) {
-        Some(Focus::SceneHeader(scene)) => Some(scene),
+        Focus::SceneHeader(scene) => Some(scene),
         _ => None,
     };
     let lowest_plus = Some(Focus::AddTrack { is_drums: true, scene: ending });
     assert_eq!(press_to_edge(&mut reader, Key::Down), lowest_plus, "the + column runs down");
     reader.press(Key::Left);
-    assert_eq!(reader.cursor(), reader.cell(last_track, last_scene));
+    assert_eq!(reader.cursor(), Some(reader.cell(last_track, last_scene)));
     press_to_edge(&mut reader, Key::Left);
     assert_eq!(press_to_edge(&mut reader, Key::Down), Some(Focus::AddScene));
     assert_eq!(press_to_edge(&mut reader, Key::Right), Some(Focus::AddScene));
@@ -181,7 +181,7 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_
         _ => 0,
     };
     let before = scenes(&reader);
-    assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single));
+    reader.click_place(&Focus::AddScene, UiClickCount::Single);
     assert_eq!(scenes(&reader), before + 1);
     assert!(matches!(reader.cursor(), Some(Focus::SceneHeader(_))));
 }
@@ -201,7 +201,7 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
     let target = UiTargetTable::of(places).target(&plus).expect("the + of the tracks");
     let double =
         |reader: &mut UiDescriptionReader| reader.send(press_on(target, UiClickCount::Double));
-    assert!(reader.click_place(&plus, UiClickCount::Single));
+    reader.click_place(&plus, UiClickCount::Single);
     double(&mut reader);
     assert_eq!(tracks(&reader), before + 1, "two clicks on a + add one track");
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "the second is let be");
@@ -218,18 +218,18 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
 fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_its_pattern() {
     let (lead, bass, intro) = ("lead", "bass", "intro");
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(lead, intro, UiClickCount::Double));
+    reader.click_cell(lead, intro, UiClickCount::Double);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     let asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { title, .. }) if title == MSG_PATTERN_FOR_CLIP_TITLE);
     assert!(asked, "{:?}", reader.subwindow());
     reader.press(Key::Escape);
-    assert!(reader.click_cell(bass, intro, UiClickCount::Single));
+    reader.click_cell(bass, intro, UiClickCount::Single);
     reader.press(Key::Enter);
     for place in [(PageName::SCENE, intro), (PageName::TRACK, bass)] {
         assert!(reader.context().contains(&place), "{place:?} in {:?}", reader.context());
     }
     reader.press(Key::Escape);
-    assert!(reader.click_cell(bass, intro, UiClickCount::Double));
+    reader.click_cell(bass, intro, UiClickCount::Double);
     assert!(reader.details().is_some());
 }
 
@@ -239,9 +239,9 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
 fn esc_from_a_page_a_double_click_opened_comes_back_to_arrange_on_the_clip_clicked() {
     let (bass, intro) = ("bass", "intro");
     let mut reader = UiDescriptionReader::new();
-    let clicked = reader.cell(bass, intro).expect("the bass clip of the intro");
+    let clicked = reader.cell(bass, intro);
     assert_ne!(reader.cursor(), Some(clicked.clone()), "the cursor starts elsewhere");
-    assert!(reader.click_cell(bass, intro, UiClickCount::Double));
+    reader.click_cell(bass, intro, UiClickCount::Double);
     assert!(reader.details().is_some(), "the clip's page opens");
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
@@ -307,7 +307,7 @@ fn page_problems(
 fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
 ) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
+    reader.click(TEST_TRACK, UiClickCount::Double);
     let tabs = |reader: &UiDescriptionReader| {
         reader.details().map(|details| details.tabs.labels.clone()).unwrap_or_default()
     };
@@ -336,8 +336,7 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
             }
             _ => continue,
         };
-        let is_clicked = reader.click_place(&place, UiClickCount::Double);
-        assert!(is_clicked, "{address:?}");
+        reader.click_place(&place, UiClickCount::Double);
         problems.extend(page_problems(&reader, &address, &arrange));
         reader.press(Key::Escape);
     }
@@ -352,7 +351,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     };
     let mut problems = Vec::new();
     for mode in SidebarMode::ALL {
-        assert!(reader.click_mode(mode.title()));
+        reader.click_mode(mode.title());
         // The groups' headings open no page.
         let shown = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         if shown.is_empty() {
@@ -374,9 +373,9 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
 fn opening_a_page_already_open_adds_no_page_to_the_trail() {
     let mut reader = UiDescriptionReader::new();
     let pattern = "bounce";
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(pattern, UiClickCount::Double));
-    assert!(reader.click(pattern, UiClickCount::Double), "the same pattern, opened again");
+    reader.click_mode("Patterns");
+    reader.click(pattern, UiClickCount::Double);
+    reader.click(pattern, UiClickCount::Double);
     reader.press(Key::Escape);
     assert!(
         matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
@@ -423,10 +422,10 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     reader.press(Key::Left);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
-    assert!(reader.click("Env 1 (amp)", UiClickCount::Single));
-    assert!(reader.field("Attack").is_some());
+    reader.click("Env 1 (amp)", UiClickCount::Single);
+    assert!(reader.is_shown("Attack"));
 }
 
 /// The middle of a gauge's segments, where a range as far below zero as above it has its zero.
@@ -437,18 +436,18 @@ const MIDDLE_SEGMENT: u32 = GAUGE_SEGMENTS / 2;
 #[test]
 fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_of_it() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.move_to("Tune"));
+    reader.open_instrument(TEST_TRACK);
+    reader.move_to("Tune");
     reader.press(Key::Enter);
-    assert!(reader.type_in_box("0"), "ENTER opens the box of Tune");
+    reader.type_in_box("0");
     reader.press(Key::Enter);
     let gauge = |reader: &UiDescriptionReader| {
-        let control = reader.field("Tune").map(|field| field.control.clone());
-        let Some(UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. }) = control else {
+        let control = &reader.field("Tune").control;
+        let UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. } = control else {
             panic!("Tune is a gauge, not {control:?}")
         };
-        assert_eq!(zero_at, Some(MIDDLE_SEGMENT), "the mark is at zero");
-        (lit_from, lit_to)
+        assert_eq!(*zero_at, Some(MIDDLE_SEGMENT), "the mark is at zero");
+        (*lit_from, *lit_to)
     };
     assert_eq!(gauge(&reader), (MIDDLE_SEGMENT, MIDDLE_SEGMENT), "nothing is lit at 0");
     let press_all = |reader: &mut UiDescriptionReader, keys: &str| {
@@ -469,15 +468,15 @@ fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_o
 #[test]
 fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millisecond() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click("Env 1 (amp)", UiClickCount::Single));
+    reader.open_instrument(TEST_TRACK);
+    reader.click("Env 1 (amp)", UiClickCount::Single);
     for milliseconds in [0, 1] {
-        assert!(reader.move_to("Attack"));
+        reader.move_to("Attack");
         reader.press(Key::Enter);
-        assert!(reader.type_in_box(&milliseconds.to_string()), "ENTER opens the box of Attack");
+        reader.type_in_box(&milliseconds.to_string());
         reader.press(Key::Enter);
-        let control = reader.field("Attack").map(|field| &field.control);
-        let Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) = control else {
+        let control = &reader.field("Attack").control;
+        let UiFieldControl::Gauge { lit_from, lit_to, .. } = control else {
             panic!("Attack is a gauge, not {control:?}")
         };
         let is_any_lit = lit_from < lit_to;
@@ -507,15 +506,15 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
 #[test]
 fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
-    assert!(reader.move_to(MSG_OVER_RAMP_PART));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_FADES_TAB, UiClickCount::Single);
+    reader.move_to(MSG_OVER_RAMP_PART);
     // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;
     let mut rows: Vec<String> = Vec::new();
     for _ in 0..offered {
         reader.press(Key::Character(']'));
-        let shown = reader.value(MSG_OVER_RAMP_PART).unwrap_or_default().to_string();
+        let shown = reader.value(MSG_OVER_RAMP_PART).to_string();
         if rows.last() == Some(&shown) {
             break;
         }
@@ -591,7 +590,7 @@ const JUMP: Key = Key::Character('j');
 /// The page J opens from a clip on Arrange, by its place; ESC from it must go back to Arrange with its cursor on the
 /// clip.
 fn jump_from_clip(reader: &mut UiDescriptionReader, place: &Focus) -> PageAddress {
-    assert!(reader.click_place(place, UiClickCount::Single), "{place:?}");
+    reader.click_place(place, UiClickCount::Single);
     reader.press(JUMP);
     let opened = reader.window().page_address().clone();
     reader.press(Key::Escape);
@@ -616,7 +615,7 @@ fn j_on_a_clip_of_one_pattern_opens_the_pattern_and_escape_comes_back_on_the_cli
         if arrange.clip_at(track, scene).is_none() {
             continue;
         }
-        assert!(reader.click_place(&place, UiClickCount::Double), "{place:?}");
+        reader.click_place(&place, UiClickCount::Double);
         let patterns = reader.listed_rows();
         reader.press(Key::Escape);
         let [only] = patterns.as_slice() else {
@@ -639,13 +638,13 @@ fn j_on_a_clip_of_several_patterns_opens_the_clip_and_escape_comes_back_on_the_c
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let clip = reader.window().page_address().clone();
-    assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
-    assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+    reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
     let added = reader.subwindow_rows().into_iter().next().expect("the track's kind has patterns");
-    assert!(reader.click_subwindow_row(&added));
+    reader.click_subwindow_row(&added);
     assert!(reader.listed_rows().len() > 1, "{added} is added to the clip");
     reader.press(Key::Escape);
-    let place = reader.cell(TEST_TRACK, TEST_SCENE).expect("the clip stands on Arrange");
+    let place = reader.cell(TEST_TRACK, TEST_SCENE);
     assert_eq!(jump_from_clip(&mut reader, &place), clip);
 }
 
@@ -677,7 +676,7 @@ fn j_on_a_sidebar_row_opens_its_page() {
     let mut reader = UiDescriptionReader::new();
     let mut problems = Vec::new();
     for mode in SidebarMode::ALL {
-        assert!(reader.click_mode(mode.title()));
+        reader.click_mode(mode.title());
         let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         for name in &names {
             let address = PageAddress::Item { mode, name: name.clone() };
@@ -703,7 +702,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     // Two patterns of one group, the second under the first.
     let (first, second) = ("bounce-3", "drive");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
-    assert!(reader.click(second, UiClickCount::Single));
+    reader.click(second, UiClickCount::Single);
     assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(second))));
     reader.press(Key::Up);
     assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(first))));
@@ -733,14 +732,14 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
-    assert!(reader.click(bass, UiClickCount::Double));
+    reader.click(bass, UiClickCount::Double);
     let track_page = reader.window().page_address().clone();
     let line = reader.context_bar().map(|bar| bar.places.clone());
-    assert!(reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single));
-    assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), Some(folk_strum));
-    assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
-    assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), Some(MSG_CONFIGURE_STEPS));
-    assert!(reader.move_to(timing::MSG_RUSH_STEPS_LABEL));
+    reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
+    assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), folk_strum);
+    reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single);
+    assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), MSG_CONFIGURE_STEPS);
+    reader.move_to(timing::MSG_RUSH_STEPS_LABEL);
     reader.press(Key::Enter);
     assert!(
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
@@ -748,7 +747,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     );
     let line_over_editor = reader.context_bar().map(|bar| bar.places.clone());
     assert_eq!(line_over_editor, line, "the line is the track's page's");
-    assert!(reader.click_context(PageName::TRACK), "the track has a place");
+    reader.click_context(PageName::TRACK);
     assert_eq!(*reader.window().page_address(), track_page, "a click there shows the track's page");
 }
 
@@ -756,14 +755,14 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
 #[test]
 fn a_scenes_reset_draws_tab_has_a_switch_for_each_draw_that_space_turns_on() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single);
     for name in DRAW_NAMES {
         let label = named(MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
-        assert!(reader.move_to(&label), "{label}: {}", reader.details_text());
+        reader.move_to(&label);
         reader.press(Key::Space);
-        let control = reader.field(&label).map(|field| field.control.clone());
-        assert_eq!(control, Some(UiFieldControl::Toggle { is_on: true }), "{label}");
+        let control = &reader.field(&label).control;
+        assert_eq!(*control, UiFieldControl::Toggle { is_on: true }, "{label}");
     }
 }
 
@@ -775,27 +774,27 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let shown = |reader: &UiDescriptionReader, label: &str| {
-        let field = reader.field(label).expect("the clip's Settings show it");
+        let field = reader.field(label);
         (field.value_text.clone(), field.source_text.clone())
     };
     let alone = |name: &str| (name.to_string(), None);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
     let type_name = |reader: &mut UiDescriptionReader, name: &str| {
-        assert!(reader.move_to(MSG_NAME_LABEL));
+        reader.move_to(MSG_NAME_LABEL);
         reader.press(Key::Enter);
-        assert!(reader.type_in_box(name), "ENTER opens the name's box");
+        reader.type_in_box(name);
         reader.press(Key::Enter);
     };
     type_name(&mut reader, typed);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(typed));
-    assert!(reader.move_to(MSG_NAME_LABEL));
+    reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Backspace);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
     reader.press(Key::Down);
     reader.press(Key::Enter);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     type_name(&mut reader, renamed);
     reader.press(Key::Escape);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(renamed));
@@ -810,11 +809,13 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     let mut window = test_window();
     assert!(window.open(PageAddress::pattern("verse tune")));
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     let labels = [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
     let shown = |reader: &UiDescriptionReader| {
-        let fields = labels.map(|label| reader.field(label).cloned());
-        fields.map(|field| field.map(|field| (field.value_text, field.source_text)))
+        labels.map(|label| {
+            let field = reader.field(label);
+            (field.value_text.clone(), field.source_text.clone())
+        })
     };
     let own = shown(&reader);
     let song = reader.song_name().to_string();
@@ -828,9 +829,9 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     reader.change_window(|window| window.session.document.change_set(change_defaults));
     assert_eq!(shown(&reader), own);
     for label in labels {
-        assert!(reader.move_to(label));
+        reader.move_to(label);
         reader.press(Key::Backspace);
     }
     let copied = [step_size, step_size, signature];
-    assert_eq!(shown(&reader), copied.map(|value| Some((value.into(), None))));
+    assert_eq!(shown(&reader), copied.map(|value| (value.into(), None)));
 }

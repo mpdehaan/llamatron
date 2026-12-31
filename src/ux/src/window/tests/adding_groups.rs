@@ -37,8 +37,8 @@ pub(super) fn setlist(reader: &UiDescriptionReader) -> Setlist {
 /// The Patterns list shown, the sidebar's cursor on a pattern of a group by a click.
 fn on_selected_pattern() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(SELECTED, UiClickCount::Single));
+    reader.click_mode("Patterns");
+    reader.click(SELECTED, UiClickCount::Single);
     reader
 }
 
@@ -46,7 +46,7 @@ fn on_selected_pattern() -> UiDescriptionReader {
 fn add_group(reader: &mut UiDescriptionReader, name: &str) {
     reader.click_button(KeyRegion::List, Command::AddGroup);
     assert_eq!(reader.subwindow_title(), Some(MSG_NEW_GROUP_PROMPT), "the new group's name asked");
-    assert!(reader.type_in_box(name));
+    reader.type_in_box(name);
     reader.press(Key::Enter);
 }
 
@@ -95,7 +95,7 @@ fn add_group_refuses_a_name_another_group_has() {
 fn a_pattern_dragged_onto_an_added_groups_heading_joins_it() {
     let mut reader = on_selected_pattern();
     add_group(&mut reader, ADDED);
-    let letting_go = reader.carry_sidebar_row(SELECTED, &heading(ADDED)).expect("both shown");
+    let letting_go = reader.carry_sidebar_row(SELECTED, &heading(ADDED));
     reader.send(letting_go);
     let set = setlist(&reader);
     assert_eq!(set.patterns_in(Some(ADDED)), [SELECTED]);

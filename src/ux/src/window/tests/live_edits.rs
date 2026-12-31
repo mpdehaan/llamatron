@@ -196,8 +196,7 @@ fn a_scene_deleted_while_it_plays_stops_at_the_next_tick() {
         let clock = TestClock::default();
         window.session.playback.use_test_clock(&clock);
         let mut reader = UiDescriptionReader::of(window);
-        let header = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
-        assert!(reader.click_place(&header, UiClickCount::Single));
+        reader.click_place(&reader.scene_header(TEST_SCENE), UiClickCount::Single);
         reader.press(Key::Space);
         clock.advance(CLOCK_STEP);
         reader.tick();
@@ -210,7 +209,7 @@ fn a_scene_deleted_while_it_plays_stops_at_the_next_tick() {
             reader.press(*key);
         }
         reader.tick();
-        assert_eq!(reader.scene_header(TEST_SCENE), None, "{way}: the scene is deleted");
+        assert!(!reader.is_shown(TEST_SCENE), "{way}: the scene is deleted");
         assert!(!sounds_to_come(&reader), "{way}: nothing of it is to come");
         assert!(!reader.window().is_playing(), "{way}: it has stopped");
     }
@@ -300,8 +299,8 @@ fn a_slot_of_a_draw_typed_while_the_song_plays_is_heard_at_its_next_note() {
 #[test]
 fn a_music_edit_while_the_song_plays_is_heard_once_it_has_settled() {
     let mut reader = playing();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_MUTE_LABEL, UiClickCount::Single), "the cursor goes to Mute");
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click(MSG_MUTE_LABEL, UiClickCount::Single);
     let scores = scores_made(&reader);
     reader.press(Key::Enter);
     reader.tick();

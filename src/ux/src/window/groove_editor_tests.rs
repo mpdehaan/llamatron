@@ -169,9 +169,9 @@ fn a_factory_grooves_legend_offers_no_edit() {
     let address =
         PageAddress::Item { mode: SidebarMode::Grooves, name: FACTORY_GROOVE.to_string() };
     assert!(window.open(address), "the factory groove's page opens");
-    let mut reader = UiDescriptionReader::of(window);
+    let reader = UiDescriptionReader::of(window);
     for title in [ActionTitle::INSERT_STEP, ActionTitle::REMOVE_STEP, ActionTitle::CELL_LENGTH] {
-        assert!(!reader.click_legend(title), "the legend offers no {title}");
+        assert!(!reader.is_shown(title), "the legend offers no {title}");
     }
 }
 

@@ -181,18 +181,18 @@ fn saved(reader: &UiDescriptionReader) -> Data {
 /// Preset's list opened by a click on the field.
 fn open_presets(reader: &mut UiDescriptionReader) {
     let place = reader.field_place(None, PRESET_FIELD);
-    assert!(reader.click_place(&place, UiClickCount::Single));
+    reader.click_place(&place, UiClickCount::Single);
     assert!(reader.is_subwindow_open(), "a click opens the list");
 }
 
 /// A preset chosen by clicks.
 fn choose(reader: &mut UiDescriptionReader, preset: &str) {
     open_presets(reader);
-    assert!(reader.click_subwindow_row(preset), "{preset} is offered");
+    reader.click_subwindow_row(preset);
 }
 
 /// The preset that the page shows.
-fn preset(reader: &UiDescriptionReader) -> Option<&str> {
+fn preset(reader: &UiDescriptionReader) -> &str {
     reader.value(PRESET_FIELD)
 }
 
@@ -201,7 +201,7 @@ fn shown<'r>(reader: &'r UiDescriptionReader, label: &str) -> &'r str {
     match reader.is_on(label) {
         Some(true) => ON,
         Some(false) => OFF,
-        None => reader.value(label).unwrap_or_else(|| panic!("the page shows {label}")),
+        None => reader.value(label),
     }
 }
 
@@ -220,7 +220,7 @@ fn switches(reader: &UiDescriptionReader) -> [Option<bool>; SWITCH_LABELS.len()]
 #[test]
 fn presets_are_listed_searched_and_stepped_through_by_name() {
     let mut reader = on_page();
-    assert!(reader.move_to(PRESET_FIELD));
+    reader.move_to(PRESET_FIELD);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), PRESETS);
     assert_eq!(reader.list_cursor().as_deref(), Some(MSG_FOLK_STRUM_BAR), "on what plays");
@@ -230,10 +230,10 @@ fn presets_are_listed_searched_and_stepped_through_by_name() {
     let first = PRESETS.iter().position(|name| *name == MSG_FOLK_STRUM_BAR).expect("a preset");
     for step in 1..=PRESETS.len() {
         reader.press(STEP_UP);
-        assert_eq!(preset(&reader), Some(PRESETS[(first + step) % PRESETS.len()]));
+        assert_eq!(preset(&reader), PRESETS[(first + step) % PRESETS.len()]);
     }
     reader.press(STEP_DOWN);
-    assert_eq!(preset(&reader), Some(PRESETS[first - 1]));
+    assert_eq!(preset(&reader), PRESETS[first - 1]);
 }
 
 /// Presets stepped through with `]` and `[` one after another are one undo step, and a step after another key starts a
@@ -241,7 +241,7 @@ fn presets_are_listed_searched_and_stepped_through_by_name() {
 #[test]
 fn presets_stepped_through_are_one_undo_step() {
     let mut reader = on_page();
-    assert!(reader.move_to(PRESET_FIELD));
+    reader.move_to(PRESET_FIELD);
     let before = saved(&reader);
     for key in [STEP_UP, STEP_UP, STEP_UP, STEP_DOWN] {
         reader.press(key);
@@ -249,7 +249,7 @@ fn presets_stepped_through_are_one_undo_step() {
     let stepped = saved(&reader);
     assert_ne!(stepped, before);
     reader.press(Key::Down);
-    assert!(reader.move_to(PRESET_FIELD));
+    reader.move_to(PRESET_FIELD);
     for key in [STEP_UP, STEP_UP] {
         reader.press(key);
     }
@@ -268,10 +268,10 @@ fn a_preset_chosen_sets_its_bar_and_its_settings_and_one_undo_gives_them_back() 
     for (name, expected) in SETUPS {
         let before = saved(&reader);
         choose(&mut reader, name);
-        assert_eq!(preset(&reader), Some(name));
+        assert_eq!(preset(&reader), name);
         assert_eq!(setup(&reader), expected, "{name}");
         let bar = if SHARING_ITS_BAR.contains(&name) { MSG_FOLK_STRUM_BAR } else { name };
-        assert_eq!(reader.value(MSG_BAR_LABEL), Some(bar));
+        assert_eq!(reader.value(MSG_BAR_LABEL), bar);
         if saved(&reader) != before {
             reader.press(UNDO_KEY);
         }
@@ -289,7 +289,7 @@ fn a_preset_that_is_its_bar_alone_changes_only_the_bar() {
     let before = without(&saved(&reader), &bar);
     for name in PRESETS.iter().filter(|name| SETUPS.iter().all(|(each, _)| each != *name)) {
         choose(&mut reader, name);
-        assert_eq!((preset(&reader), reader.value(MSG_BAR_LABEL)), (Some(*name), Some(*name)));
+        assert_eq!((preset(&reader), reader.value(MSG_BAR_LABEL)), (*name, *name));
         assert_eq!(setup(&reader), HEAVY, "{name}");
         assert_eq!(without(&saved(&reader), &bar), before, "{name}");
     }
@@ -311,17 +311,14 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
     for label in SETUP_LABELS.into_iter().chain(SWITCH_LABELS) {
         let place = shown(&reader, label).to_string();
         change(&mut reader, label);
-        assert_eq!(preset(&reader), Some(""), "{label} differs");
+        assert_eq!(preset(&reader), "", "{label} differs");
         reader.press(UNDO_KEY);
-        assert_eq!(
-            (shown(&reader, label), preset(&reader)),
-            (place.as_str(), Some(MSG_GALLOP_BAR))
-        );
+        assert_eq!((shown(&reader, label), preset(&reader)), (place.as_str(), MSG_GALLOP_BAR));
     }
     choose(&mut reader, MSG_DISCO_BAR);
     for label in LEFT_ALONE.iter().chain(&SETUP_LABELS) {
         change(&mut reader, label);
-        assert_eq!(preset(&reader), Some(MSG_DISCO_BAR), "{label} is no part of the preset");
+        assert_eq!(preset(&reader), MSG_DISCO_BAR, "{label} is no part of the preset");
     }
 }
 
@@ -336,10 +333,7 @@ fn a_preset_chosen_turns_shaping_and_strokes_on_and_as_written_turns_both_off() 
         }
         choose(&mut reader, name);
         let is_on = Some(name != MSG_AS_WRITTEN_BAR);
-        assert_eq!(
-            (preset(&reader), switches(&reader)),
-            (Some(name), SWITCH_LABELS.map(|_| is_on))
-        );
+        assert_eq!((preset(&reader), switches(&reader)), (name, SWITCH_LABELS.map(|_| is_on)));
     }
 }
 
@@ -348,7 +342,7 @@ fn change(reader: &mut UiDescriptionReader, label: &str) {
     let before = shown(reader, label).to_string();
     open_presets(reader);
     reader.press(Key::Escape);
-    assert!(reader.move_to(label), "the cursor reaches {label} from Preset");
+    reader.move_to(label);
     for key in [if reader.is_on(label).is_some() { Key::Space } else { STEP_UP }, STEP_DOWN] {
         if shown(reader, label) == before {
             reader.press(key);
@@ -395,11 +389,11 @@ fn each_scene_of_the_guitars_set_shows_its_preset_by_name() {
     for (scene, expected) in SCENES {
         let has_clip = |track: &String| reader.clip(track, scene).is_some();
         let track = reader.track_names().into_iter().find(has_clip).expect("the scene's guitar");
-        assert!(reader.click_cell(&track, scene, UiClickCount::Double));
-        assert!(reader.click(MSG_TAB_LABEL, UiClickCount::Single));
-        assert_eq!(preset(&reader), Some(expected), "{scene}");
+        reader.click_cell(&track, scene, UiClickCount::Double);
+        reader.click(MSG_TAB_LABEL, UiClickCount::Single);
+        assert_eq!(preset(&reader), expected, "{scene}");
         if expected.is_empty() {
-            assert_eq!(reader.value(MSG_BAR_LABEL), Some(MSG_OWN_BAR));
+            assert_eq!(reader.value(MSG_BAR_LABEL), MSG_OWN_BAR);
         }
         reader.press(Key::Escape);
     }

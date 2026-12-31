@@ -59,7 +59,7 @@ fn the_sets_page_shows_the_songs_picture_on_the_songs_tabs_alone() {
         (MSG_SET_INFO_TAB, None),
         (MSG_SET_DEFAULTS_TAB, None),
     ] {
-        assert!(reader.click(tab, UiClickCount::Single), "the set's page has {tab}");
+        reader.click(tab, UiClickCount::Single);
         assert_eq!(shown_artwork(reader.window()), picture, "{tab}");
     }
 }

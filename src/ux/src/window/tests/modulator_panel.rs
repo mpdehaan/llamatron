@@ -21,15 +21,15 @@ const HERTZ_UNIT: &str = "Hz";
 /// The panel of the track's first modulator, set to LFO.
 fn on_an_lfo() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     choose_type(&mut reader, MOD_1, LFO);
     reader
 }
 
 /// The number and the unit that Rate's gauge shows.
 fn shown_rate(reader: &UiDescriptionReader) -> (f64, String) {
-    match reader.field(RATE).map(|field| &field.control) {
-        Some(UiFieldControl::Gauge { number, unit, .. }) => {
+    match &reader.field(RATE).control {
+        UiFieldControl::Gauge { number, unit, .. } => {
             (number.parse().expect("Rate shows a number"), unit.clone())
         }
         other => panic!("Rate is a gauge, not {other:?}"),
@@ -41,8 +41,8 @@ fn shown_rate(reader: &UiDescriptionReader) -> (f64, String) {
 fn a_rate_typed_in_hertz_is_the_rate_shown() {
     let mut reader = on_an_lfo();
     assert_ne!(shown_rate(&reader).0, TYPED_HERTZ, "another rate at the start");
-    assert!(reader.click(RATE, UiClickCount::Double), "Rate opens its box");
-    assert!(reader.type_in_box(&TYPED_HERTZ.to_string()), "Rate is typed in a box");
+    reader.click(RATE, UiClickCount::Double);
+    reader.type_in_box(&TYPED_HERTZ.to_string());
     reader.press(Key::Enter);
     assert_eq!(shown_rate(&reader), (TYPED_HERTZ, HERTZ_UNIT.to_string()));
 }

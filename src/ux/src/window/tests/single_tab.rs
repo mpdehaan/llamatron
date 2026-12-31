@@ -24,9 +24,9 @@ fn has_next_tab_in_legend(reader: &UiDescriptionReader) -> bool {
 #[test]
 fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::SCALES), "the Scales mode is shown");
+    reader.click_mode(PageName::SCALES);
     let scale = reader.sidebar_rows().first().cloned().expect("the tests' set has a scale");
-    assert!(reader.click(&scale, UiClickCount::Double), "the scale opens");
+    reader.click(&scale, UiClickCount::Double);
     assert_eq!(reader.tab_titles(), Vec::<String>::new());
     assert!(!has_next_tab_in_legend(&reader));
     for key in [Key::Tab, Key::ShiftTab, Key::Up] {
@@ -41,7 +41,7 @@ fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
 #[test]
 fn a_clips_page_has_its_row_of_tabs() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     assert!(reader.tab_titles().len() > 1, "{:?}", reader.tab_titles());
     assert!(has_next_tab_in_legend(&reader));
 }
@@ -51,13 +51,13 @@ fn a_clips_page_has_its_row_of_tabs() {
 #[test]
 fn an_instruments_blocks_change_with_its_engine_and_the_cursor_stays_on_engine() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     for (engine, has_others) in [(MSG_MIDI_ENGINE, false), (MSG_BUILT_IN_SYNTH_ENGINE, true)] {
-        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-        assert!(reader.click_subwindow_row(engine), "{engine} is offered");
+        reader.click(ENGINE_FIELD, UiClickCount::Single);
+        reader.click_subwindow_row(engine);
         let titles = reader.tab_titles();
         assert_eq!(titles.len() > 1, has_others, "{engine}: {titles:?}");
         assert_eq!(reader.cursor_name().as_deref(), Some(ENGINE_FIELD), "{engine}");
-        assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
+        assert_eq!(reader.value(ENGINE_FIELD), engine);
     }
 }

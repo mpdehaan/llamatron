@@ -45,7 +45,7 @@ fn walk_to(reader: &mut UiDescriptionReader, plus: &Focus) {
         Focus::AddScene => (TEST_SCENE, Key::Down),
         _ => (TEST_TRACK, Key::Right),
     };
-    assert!(reader.click(start, UiClickCount::Single));
+    reader.click(start, UiClickCount::Single);
     for _ in 0..=reader.track_names().len() + reader.scene_names().len() {
         if reader.cursor().as_ref() == Some(plus) {
             return;
@@ -65,7 +65,7 @@ pub(super) fn ask_new_song(reader: &mut UiDescriptionReader) {
 /// A song of this name added from the window of the songs.
 pub(super) fn add_song(reader: &mut UiDescriptionReader, name: &str) {
     ask_new_song(reader);
-    assert!(reader.type_in_box(name));
+    reader.type_in_box(name);
     reader.press(Key::Enter);
 }
 
@@ -81,10 +81,10 @@ fn ctrl_n_in_the_window_of_the_songs_adds_a_song() {
 #[test]
 fn ctrl_n_adds_to_the_sidebars_list_and_a_plain_a_does_not() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::SCALES));
+    reader.click_mode(PageName::SCALES);
     let before = reader.sidebar_rows();
     let first = before.first().cloned().expect("the set has a scale");
-    assert!(reader.click(&first, UiClickCount::Single));
+    reader.click(&first, UiClickCount::Single);
     reader.press(ADD_LETTER);
     assert_eq!(reader.sidebar_rows(), before, "A adds nothing");
     reader.press(ADD_KEY);

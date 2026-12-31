@@ -405,7 +405,7 @@ fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_on
     let place = cell(&window, empty, track);
     put(&mut window, place.clone());
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click_place(&place, UiClickCount::Single));
+    reader.click_place(&place, UiClickCount::Single);
     assert_eq!(picker_rows(reader.window()), rows, "a click where the cursor is asks it too");
 }
 

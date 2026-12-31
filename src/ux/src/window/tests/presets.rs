@@ -63,7 +63,7 @@ const CHOSEN: usize = 2;
 /// A track's Instrument page opened in a window, by clicks.
 fn on_page_of(window: UiWindow, track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
+    reader.open_instrument(track);
     reader
 }
 
@@ -75,13 +75,13 @@ fn on_page() -> UiDescriptionReader {
 /// The dropdown of a field above the tiles opened by a click.
 fn open_above(reader: &mut UiDescriptionReader, field: &str) {
     let place = reader.field_place(None, field);
-    assert!(reader.click_place(&place, UiClickCount::Single), "{field}'s dropdown opens");
+    reader.click_place(&place, UiClickCount::Single);
 }
 
 /// A choice made in the dropdown of a field above the tiles, by a click on the field and one on the choice's row.
 pub(super) fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
     open_above(reader, field);
-    assert!(reader.click_subwindow_row(choice), "{choice} is offered");
+    reader.click_subwindow_row(choice);
 }
 
 /// The melodic track's page with SID chosen as its Type.
@@ -101,8 +101,7 @@ fn offered(reader: &mut UiDescriptionReader) -> Vec<String> {
 
 /// What Type and Preset show.
 fn shown(reader: &UiDescriptionReader) -> (&str, &str) {
-    let value = |field| reader.value(field).expect("the page shows the field");
-    (value(MSG_PART_TYPE_LABEL), value(MSG_PRESET_LABEL))
+    (reader.value(MSG_PART_TYPE_LABEL), reader.value(MSG_PRESET_LABEL))
 }
 
 /// The instrument the page shows, by its key and as the set has it.
@@ -236,15 +235,15 @@ fn a_setting_changed_between_presets_is_an_undo_step_of_its_own() {
     let mut sounds = vec![own_sound(&reader)];
     let step_through = |reader: &mut UiDescriptionReader| {
         let preset = reader.field_place(None, MSG_PRESET_LABEL);
-        assert!(reader.click_place(&preset, UiClickCount::Single));
+        reader.click_place(&preset, UiClickCount::Single);
         reader.press(Key::Escape);
         reader.press(STEP_UP);
         reader.press(STEP_UP);
     };
     step_through(&mut reader);
     sounds.push(own_sound(&reader));
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
-    assert!(reader.click(CUTOFF, UiClickCount::Single));
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
+    reader.click(CUTOFF, UiClickCount::Single);
     reader.press(STEP_DOWN);
     sounds.push(own_sound(&reader));
     step_through(&mut reader);
@@ -262,13 +261,13 @@ fn preset_is_blank_after_any_setting_changes() {
     let mut reader = on_page();
     let first = offered(&mut reader).swap_remove(0);
     choose_in(&mut reader, MSG_PRESET_LABEL, &first);
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
-    assert!(reader.click(CUTOFF, UiClickCount::Single), "the filter has a Cutoff");
-    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(first.as_str()));
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
+    reader.click(CUTOFF, UiClickCount::Single);
+    assert_eq!(reader.value(MSG_PRESET_LABEL), first);
     reader.press(STEP_UP);
-    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(""), "the sound is no preset's");
+    assert_eq!(reader.value(MSG_PRESET_LABEL), "", "the sound is no preset's");
     reader.press(UNDO_KEY);
-    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(first.as_str()));
+    assert_eq!(reader.value(MSG_PRESET_LABEL), first);
 }
 
 /// A key pressed after a preset is chosen plays the sound loaded, and a song playing goes on.
@@ -276,7 +275,7 @@ fn preset_is_blank_after_any_setting_changes() {
 fn a_midi_key_plays_the_preset_just_chosen_and_the_song_goes_on() {
     let mut reader = on_sid();
     reader.play_song();
-    assert!(reader.open_instrument(TEST_TRACK));
+    reader.open_instrument(TEST_TRACK);
     choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
     // The song's engine, which the key goes into, hears the edit on the window's next tick, as every edit while it plays.
     reader.tick();
@@ -313,8 +312,8 @@ fn a_drums_track_is_offered_single_drums_under_headings() {
     let mut reader = on_page_of(with_a_drum_track(), DRUM_TRACK);
     open_above(&mut reader, MSG_PART_TYPE_LABEL);
     assert_eq!(reader.subwindow_rows(), DRUM_VOICE_SYNTHS);
-    assert!(reader.click_subwindow_row(DRUM_VOICE_SYNTHS[1]));
-    assert!(reader.click(MSG_PRESET_LABEL, UiClickCount::Single));
+    reader.click_subwindow_row(DRUM_VOICE_SYNTHS[1]);
+    reader.click(MSG_PRESET_LABEL, UiClickCount::Single);
     let every = groups(&reader);
     let headings: Vec<&str> = every.iter().filter_map(|(heading, _)| heading.as_deref()).collect();
     assert_eq!(headings, DRUM_HEADINGS);

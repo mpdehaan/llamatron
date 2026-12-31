@@ -195,20 +195,19 @@ fn a_long_file_name_is_shown_cut_to_a_name_and_can_be_typed_anew() {
     let longest = usize::try_from(MAX_NAME_LENGTH).expect("a name's longest is a count");
     let cut = &file_name[..longest];
     let file = midi_of(&format!("{file_name}.mid"), TICKS, &[note(&[TICKS as u8])]);
-    let shown = |reader: &UiDescriptionReader| {
-        reader.dialog_field(MSG_IMPORT_SONG_NAME).map(|field| field.value_text.clone())
-    };
+    let shown =
+        |reader: &UiDescriptionReader| reader.dialog_field(MSG_IMPORT_SONG_NAME).value_text.clone();
     let mut as_offered = import(&file);
-    assert_eq!(shown(&as_offered).as_deref(), Some(cut), "the name is shown before the import");
+    assert_eq!(shown(&as_offered), cut, "the name is shown before the import");
     finish_import(&mut as_offered);
     assert_eq!(as_offered.window().session.document.current_song_name(), cut);
 
     let mut typed_anew = import(&file);
     typed_anew.press(Key::Enter);
     assert_eq!(typed_anew.box_text(), Some(cut), "ENTER opens the name's box on it");
-    assert!(typed_anew.type_in_box(NEW_SONG));
+    typed_anew.type_in_box(NEW_SONG);
     typed_anew.press(Key::Enter);
-    assert_eq!(shown(&typed_anew).as_deref(), Some(NEW_SONG));
+    assert_eq!(shown(&typed_anew), NEW_SONG);
     finish_import(&mut typed_anew);
     assert_eq!(typed_anew.window().session.document.current_song_name(), NEW_SONG);
 }

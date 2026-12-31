@@ -298,12 +298,8 @@ fn manipulates_clear_all_clicked_on_the_roll_takes_away_every_note_and_leaves_th
     assert!(!note_steps(&before).is_empty(), "the pattern has notes");
     assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_ROLL_TAB), "the page opens on its Roll");
     reader.press(MANIPULATE_KEY);
-    assert!(reader.click_subwindow_tab(ManipulationTabLabel::CLEAR), "Manipulate has a Clear tab");
-    assert!(
-        reader.click_subwindow_row(ManipulationLabel::CLEAR_ALL),
-        "{:?}",
-        reader.subwindow_rows()
-    );
+    reader.click_subwindow_tab(ManipulationTabLabel::CLEAR);
+    reader.click_subwindow_row(ManipulationLabel::CLEAR_ALL);
     assert!(!reader.is_subwindow_open(), "the click chooses the row, closing Manipulate");
     let after = pattern(&reader);
     assert!(note_steps(&after).is_empty(), "no note is left");

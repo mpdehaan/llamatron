@@ -47,7 +47,7 @@ fn the_eighth_notes_on_arrange_open_the_sets_page_on_song_info() {
     let mut reader = on_song_info();
     let current = test_window().session.document.current_song_name().to_string();
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_INFO_TAB));
-    assert_eq!(reader.value(MSG_NAME_LABEL), Some(current.as_str()));
+    assert_eq!(reader.value(MSG_NAME_LABEL), current);
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
 }
@@ -61,13 +61,13 @@ fn the_songs_author_and_description_follow_its_name_and_the_description_takes_se
     let labels: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
     let first = [MSG_NAME_LABEL, MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL];
     assert!(labels.windows(first.len()).any(|shown| shown == first), "{labels:?}");
-    let control = reader.field(MSG_DESCRIPTION_LABEL).map(|field| field.control.clone());
-    assert!(matches!(control, Some(UiFieldControl::TextArea(_))), "drawn as {control:?}");
-    assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
+    let control = &reader.field(MSG_DESCRIPTION_LABEL).control;
+    assert!(matches!(control, UiFieldControl::TextArea(_)), "drawn as {control:?}");
+    reader.move_to(MSG_DESCRIPTION_LABEL);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(SONG_LINES), "ENTER opens the box");
+    reader.type_in_box(SONG_LINES);
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), Some(SONG_LINES), "shown whole");
+    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), SONG_LINES, "shown whole");
     assert_eq!(song_description(&reader).as_deref(), Some(SONG_LINES), "stored on the song");
     reader.press(UNDO_KEY);
     assert_eq!(song_description(&reader), None, "one undo takes the lines back");

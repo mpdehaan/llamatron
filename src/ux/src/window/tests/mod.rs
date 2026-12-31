@@ -155,8 +155,8 @@ fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
     };
     let first = corner(&reader);
     assert_eq!(first, reader.window().session.document.current_song_name());
-    assert!(reader.click_place(&Focus::Corner, UiClickCount::Double), "the song's page opens");
-    assert_eq!(reader.value(MSG_NAME_LABEL), Some(first.as_str()));
+    reader.click_place(&Focus::Corner, UiClickCount::Double);
+    assert_eq!(reader.value(MSG_NAME_LABEL), first);
     add_song(&mut reader, NEW_SONG);
     reader.press(ARRANGE_KEY);
     assert_eq!(corner(&reader), NEW_SONG, "the cell names the song made current");
@@ -1313,8 +1313,8 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
 #[test]
 fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Grooves"));
-    assert!(reader.type_in_filter("no such groove"));
+    reader.click_mode("Grooves");
+    reader.type_in_filter("no such groove");
     let mut window = reader.into_window();
     assert!(window.sidebar().list.rows.is_empty(), "the search finds no groove");
     window.session.navigation.give_keys(KeyRegion::Page);

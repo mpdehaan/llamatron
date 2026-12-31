@@ -65,7 +65,7 @@ fn a_click_on_the_square_hides_and_shows_the_legend_and_the_choice_is_remembered
 fn the_legend_leaves_out_what_a_dropdown_does() {
     let mut reader = on_scene();
     for (field, is_offered) in [(MSG_GROOVE_LABEL, false), (MSG_REPEAT_LABEL, true)] {
-        assert!(reader.move_to(field), "the scene has {field}");
+        reader.move_to(field);
         let titles: Vec<&str> =
             reader.legend_entries().into_iter().map(|(_, title)| title).collect();
         for title in [ActionTitle::ADJUST, ActionTitle::CLEAR] {

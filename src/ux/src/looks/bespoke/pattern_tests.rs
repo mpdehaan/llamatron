@@ -35,13 +35,13 @@ use crate::window::UiWindow;
 /// The window on a song, the sidebar on its Patterns mode.
 fn on_patterns(document: Document) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
-    assert!(reader.click_mode(PageName::PATTERNS));
+    reader.click_mode(PageName::PATTERNS);
     reader
 }
 
 /// A pattern's page opened from the sidebar's Patterns list by a double click on its name.
 fn open_pattern(reader: &mut UiDescriptionReader, name: &str) {
-    assert!(reader.click(name, UiClickCount::Double), "the sidebar lists {name}");
+    reader.click(name, UiClickCount::Double);
 }
 
 /// The window on the wizard's song, a pattern's page open from the sidebar's Patterns mode.
@@ -74,7 +74,7 @@ fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     let document = wizard_song();
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     let pattern = document.setlist().pattern(&name).expect("the set's pattern");
     let labels: Vec<String> =
         reader.details().expect("a page").fields().map(|field| field.label.clone()).collect();
@@ -82,7 +82,7 @@ fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     assert_eq!(labels[..first.len()], first);
     assert!(labels.iter().any(|label| label == MSG_ENTRY_SIZE_LABEL));
     assert!(labels.iter().any(|label| label == MSG_STEP_ORDER_LABEL));
-    assert_eq!(reader.value(ActionTitle::SIZE), Some(pattern.step_count().to_string().as_str()));
+    assert_eq!(reader.value(ActionTitle::SIZE), pattern.step_count().to_string());
 }
 
 /// A setting on Details changes the pattern as one undo step; Size's `[` adds a step; ENTER on Name renames it.
@@ -91,19 +91,17 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let document = wizard_song();
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    let steps =
-        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
-    assert!(reader.move_to(ActionTitle::SIZE));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+    let steps = Rational::parse_whole::<usize>(reader.value(ActionTitle::SIZE)).ok();
+    reader.move_to(ActionTitle::SIZE);
     reader.press(Key::Character(']'));
-    let grown =
-        reader.value(ActionTitle::SIZE).and_then(|text| Rational::parse_whole::<usize>(text).ok());
+    let grown = Rational::parse_whole::<usize>(reader.value(ActionTitle::SIZE)).ok();
     assert_eq!(grown, steps.map(|steps| steps + 1));
-    assert!(reader.move_to(MSG_STEP_ORDER_LABEL));
-    let before = reader.value(MSG_STEP_ORDER_LABEL).map(str::to_string);
+    reader.move_to(MSG_STEP_ORDER_LABEL);
+    let before = reader.value(MSG_STEP_ORDER_LABEL).to_string();
     reader.press(Key::Character(']'));
-    assert_ne!(reader.value(MSG_STEP_ORDER_LABEL).map(str::to_string), before);
-    assert!(reader.move_to(MSG_NAME_LABEL));
+    assert_ne!(reader.value(MSG_STEP_ORDER_LABEL), before);
+    reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
     let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
     assert!(is_asked, "ENTER asks the new name");
@@ -122,7 +120,7 @@ fn a_cell_that_can_have_no_value_is_filled_with_no_mark() {
         open_pattern(&mut reader, &name);
         let buttons = reader.details().map(|page| page.box_buttons.clone()).unwrap_or_default();
         for button in buttons {
-            assert!(reader.click(&button.label, UiClickCount::Single), "{name}: {}", button.label);
+            reader.click(&button.label, UiClickCount::Single);
             let drawing = reader.drawing().expect("the pattern's drawing");
             for span in drawing.runs_of(Role::Blocked) {
                 let line = drawing.lines.get(span.line as usize).map(String::as_str);
@@ -240,9 +238,10 @@ fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: us
     open_pattern(reader, name);
     let mut later = 0;
     for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
-        if !reader.click(tab, UiClickCount::Single) {
+        if !reader.is_shown(tab) {
             continue;
         }
+        reader.click(tab, UiClickCount::Single);
         let shown = step_numbers_and_bar_lines(reader);
         assert!(!shown.is_empty(), "{name}'s {tab} shows its steps");
         let wrong =
@@ -315,9 +314,10 @@ impl UiMeterCase {
 fn views_held_to(reader: &mut UiDescriptionReader, case: &UiMeterCase) -> usize {
     let mut held = 0;
     for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
-        if !reader.click(tab, UiClickCount::Single) {
+        if !reader.is_shown(tab) {
             continue;
         }
+        reader.click(tab, UiClickCount::Single);
         let lines = step_lines(reader);
         let numbers: Vec<Option<usize>> = (1..=case.bar_steps).map(Some).chain([None]).collect();
         let shown: Vec<Option<usize>> = lines.iter().map(|(number, _)| *number).collect();
@@ -380,12 +380,12 @@ fn a_pattern_in_the_songs_time_signature_copies_the_songs_grouping() {
     let (signature, grouping) = SONG_METER;
     let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
     let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     for label in [MSG_TIME_SIGNATURE_LABEL, MSG_GROUPING_LABEL] {
-        assert!(reader.move_to(label));
+        reader.move_to(label);
         reader.press(Key::Backspace);
     }
-    let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
+    let field = reader.field(MSG_GROUPING_LABEL);
     assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, None));
     assert!(views_held_to(&mut reader, &SONG_GROUPING_CASE) > 0);
 }
@@ -400,14 +400,14 @@ fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usua
     let usual = FIVE_EIGHT;
     let mut reader = on_one_bar_patterns(in_song_meter, in_five, usual.bar_steps);
     let shown = |reader: &UiDescriptionReader| {
-        let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
+        let field = reader.field(MSG_GROUPING_LABEL);
         (field.value_text.clone(), field.source_text.clone())
     };
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader), ("3+2".to_string(), None));
     assert!(views_held_to(&mut reader, &usual) > 0);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    assert!(reader.move_to(MSG_GROUPING_LABEL));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+    reader.move_to(MSG_GROUPING_LABEL);
     reader.press(Key::Character(']'));
     assert_eq!(shown(&reader), ("2+3".to_string(), None));
     assert!(views_held_to(&mut reader, &FIVE_EIGHT_TWO_THREE) > 0);
@@ -416,10 +416,10 @@ fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usua
 /// A field of choices on the open pattern's Details given a value as a person gives it: a click on Details's tab, a
 /// click on the field opening its picker, and a click on the value's row choosing it.
 fn choose_on_details(reader: &mut UiDescriptionReader, label: &str, value: &str) {
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
-    assert!(reader.click(label, UiClickCount::Single), "Details shows {label}");
-    assert!(reader.click_subwindow_row(value), "{label}'s picker offers {value}");
-    assert_eq!(reader.value(label), Some(value));
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+    reader.click(label, UiClickCount::Single);
+    reader.click_subwindow_row(value);
+    assert_eq!(reader.value(label), value);
 }
 
 /// 7/8 in its usual 2+2+3, the meter cases' fourth.

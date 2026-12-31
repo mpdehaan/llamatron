@@ -14,9 +14,9 @@ use crate::window::input::UiClickCount;
 /// The tests' track's page, and its clip's.
 fn holders() -> Vec<UiDescriptionReader> {
     let mut on_track = UiDescriptionReader::new();
-    assert!(on_track.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    on_track.click(TEST_TRACK, UiClickCount::Double);
     let mut on_clip = UiDescriptionReader::new();
-    assert!(on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     vec![on_track, on_clip]
 }
 
@@ -34,7 +34,7 @@ fn a_click_on_a_tabs_switch_switches_its_generator_and_shows_its_tab() {
         assert!(!tabs.is_empty(), "the page has generators' tabs");
         let first = reader.tab_titles().first().cloned().expect("the page has tabs");
         for tab in tabs {
-            assert!(reader.click(&first, UiClickCount::Single));
+            reader.click(&first, UiClickCount::Single);
             let before = reader.is_tab_on(&tab).expect("the tab has a switch");
             for is_on in [!before, before] {
                 reader.click_tab_switch(&tab);
@@ -56,7 +56,7 @@ fn a_click_on_a_tabs_name_and_space_on_the_tab_switch_nothing() {
     for mut reader in holders() {
         for tab in switched_tabs(&reader) {
             let before = reader.is_tab_on(&tab);
-            assert!(reader.click(&tab, UiClickCount::Single));
+            reader.click(&tab, UiClickCount::Single);
             reader.press(Key::Space);
             assert_eq!(reader.is_tab_on(&tab), before, "{tab}");
         }

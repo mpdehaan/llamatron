@@ -43,13 +43,12 @@ fn containing(names: &[String], text: &str) -> Vec<String> {
 /// factory groove, so that the dropdown is long enough to be searched.
 fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::GROOVES));
-    assert!(reader.click(COPIED_GROOVE, UiClickCount::Single));
+    reader.click_mode(PageName::GROOVES);
+    reader.click(COPIED_GROOVE, UiClickCount::Single);
     reader.press(COPY_KEY);
     reader.press(ARRANGE_KEY);
-    let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
-    assert!(reader.click_place(&scene, UiClickCount::Double));
-    assert!(reader.move_to(MSG_GROOVE_LABEL));
+    reader.click_place(&reader.scene_header(TEST_SCENE), UiClickCount::Double);
+    reader.move_to(MSG_GROOVE_LABEL);
     reader.press(Key::Enter);
     let rows = reader.subwindow_rows();
     assert!(!rows.is_empty(), "ENTER opens the grooves");
@@ -59,7 +58,7 @@ fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
 /// The reader with the manipulations of a track's pattern open.
 fn on_manipulations(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(track, TEST_SCENE, UiClickCount::Single));
+    reader.click_cell(track, TEST_SCENE, UiClickCount::Single);
     reader.press(JUMP_KEY);
     reader.press(MANIPULATE_KEY);
     assert!(reader.is_subwindow_open(), "M opens the manipulations");
@@ -99,7 +98,7 @@ fn typing_in_a_dropdown_narrows_it_and_enter_chooses_what_is_left() {
     }
     reader.press(Key::Enter);
     assert!(!reader.is_subwindow_open(), "ENTER chooses");
-    assert_eq!(reader.value(MSG_GROOVE_LABEL), Some(sought.as_str()));
+    assert_eq!(reader.value(MSG_GROOVE_LABEL), sought.as_str());
 }
 
 /// A name typed in a picker of tabs is searched for in every tab: the manipulations shown are the first tab's that
@@ -133,7 +132,7 @@ fn manipulations_by_tab(track: &str) -> Vec<Vec<String>> {
     let titles = reader.subwindow().map(subwindow_tabs).unwrap_or_default().0;
     let mut every = Vec::new();
     for title in titles {
-        assert!(reader.click_subwindow_tab(&title));
+        reader.click_subwindow_tab(&title);
         every.push(reader.subwindow_rows());
     }
     every

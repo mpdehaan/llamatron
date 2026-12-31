@@ -314,8 +314,8 @@ fn a_plugin_effect_changed_to_anything_else_is_unloaded_and_its_memory_freed() {
 
 /// An Engine chosen on the tests' track's Instrument page, by its name in the picker.
 fn choose_engine(reader: &mut UiDescriptionReader, engine: &str) {
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-    assert!(reader.click_subwindow_row(engine), "{engine} is offered");
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(engine);
 }
 
 /// A plugin synth's track given another Engine: the plugin is unloaded at once though it had played.

@@ -68,7 +68,7 @@ fn on_tune_compared() -> UiDescriptionReader {
     let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
     reader.send(UiUserInput::Room(WIDE_ROOM));
     choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, SPARE);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE));
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     reader
 }
 
@@ -87,13 +87,13 @@ fn pattern<'a>(reader: &'a UiDescriptionReader, name: &str) -> &'a Pattern {
 #[test]
 fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() {
     let mut reader = on_clips_roll(test_window(), TUNES, VERSE);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert!(behind(&reader).is_empty());
     go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), CHOICES, "ENTER opens the list");
     reader.press(Key::Escape);
-    assert!(reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single));
+    reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
     assert_eq!(reader.subwindow_rows(), CHOICES, "so does a click");
 
     let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
@@ -106,7 +106,7 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
     }
     assert_eq!(reader.subwindow_rows(), [SPARE], "typing narrows the list");
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE), "ENTER chooses what is left");
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "ENTER chooses what is left");
 }
 
 /// A pattern dragged from the sidebar's list onto the field is chosen there, which is no change of the set; the pattern
@@ -115,24 +115,24 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
 fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
     let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
     let is_unsaved = reader.window().session.document.is_dirty();
-    let chords_from = reader.value(MSG_CHORDS_FROM_LABEL).map(str::to_string);
+    let chords_from = reader.value(MSG_CHORDS_FROM_LABEL).to_string();
     let page = reader.window().page_address().clone();
     let [onto, elsewhere] = [RollSource::CompareWith, RollSource::ChordsFrom]
         .map(|source| Focus::Field(FieldId::RollSource(source)));
     for (name, place) in [(VERSE_TUNE, &onto), (KIT_PATTERN, &onto), (SPARE, &elsewhere)] {
-        let letting_go = reader.carry(name, place).expect("the sidebar lists it");
+        let letting_go = reader.carry(name, place);
         assert_eq!(reader.landing(), None, "{name} lands nowhere there");
         reader.send(letting_go);
     }
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(MSG_NONE_SHOWN));
-    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), chords_from.as_deref());
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), chords_from);
 
-    let letting_go = reader.carry(SPARE, &onto).expect("the sidebar lists it");
+    let letting_go = reader.carry(SPARE, &onto);
     assert_eq!(reader.landing(), Some((onto, LandingKind::Onto)), "the field is outlined");
     let look = reader.dragged().map(|drag| &drag.look);
     assert_eq!(look, Some(&UiDragLook::NameAtCorner), "its outline is seen over the name");
     reader.send(letting_go);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE));
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     assert!(!behind(&reader).is_empty(), "its notes are drawn");
     assert_eq!(*reader.window().page_address(), page, "the page stays");
     assert_eq!(reader.window().session.document.is_dirty(), is_unsaved, "no change of the set");
@@ -195,13 +195,13 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
         roll(reader).notes(Role::Note).iter().any(|(row, at, _)| row == note && *at == step)
     };
     assert!(!is_own(&reader, first));
-    assert!(reader.drag_in_drawing(cell, &[cell]), "a click");
+    reader.drag_in_drawing(cell, &[cell]);
     assert!(is_own(&reader, first), "a click puts a note there, as on any empty cell");
     reader.press(Key::Backspace);
     assert!(!is_own(&reader, first), "Bksp takes the pattern's own note away");
     let cell = roll(&reader).cell(note, last).expect("the note's end");
     let aside = roll(&reader).cell(note, last + PAIR).expect("a cell after it");
-    assert!(reader.drag_in_drawing(cell, &[aside]), "a drag");
+    reader.drag_in_drawing(cell, &[aside]);
     assert!(is_own(&reader, last), "a drag draws a note from there, as on any empty cell");
     assert_eq!(*pattern(&reader, SPARE), before, "the pattern compared stays as it is");
 
@@ -212,7 +212,7 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
     let mut reader = on_tune_compared();
     go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
     reader.press(Key::Backspace);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert!(behind(&reader).is_empty());
 }
 
@@ -235,19 +235,19 @@ fn the_pattern_compared_lasts_while_the_set_is_open_and_is_no_change_of_the_set(
 
     reader.press(ARRANGE_KEY);
     open_clips_roll(&mut reader, TUNES, VERSE);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE), "as it was on the page before");
-    assert!(reader.click(SPARE, UiClickCount::Single), "the sidebar lists it");
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "as it was on the page before");
+    reader.click(SPARE, UiClickCount::Single);
     reader.press(RENAME_KEY);
-    assert!(reader.type_in_box(RENAMED), "Rename asks for a name");
+    reader.type_in_box(RENAMED);
     reader.press(Key::Enter);
-    assert!(reader.click(VERSE_TUNE, UiClickCount::Double), "back to the tune");
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(RENAMED), "the renamed one");
-    assert!(reader.click(RENAMED, UiClickCount::Single), "the sidebar lists it");
+    reader.click(VERSE_TUNE, UiClickCount::Double);
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), RENAMED, "the renamed one");
+    reader.click(RENAMED, UiClickCount::Single);
     reader.press(Key::Backspace);
     if reader.is_subwindow_open() {
         reader.press(Key::Enter);
     }
-    assert!(reader.click(VERSE_TUNE, UiClickCount::Double), "back to the tune");
+    reader.click(VERSE_TUNE, UiClickCount::Double);
     assert!(!reader.sidebar_rows().iter().any(|row| row == RENAMED), "it is deleted");
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(MSG_NONE_SHOWN), "none is left");
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN, "none is left");
 }

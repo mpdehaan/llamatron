@@ -17,7 +17,7 @@ const SETTINGS_KEY: Key = Key::Control('f');
 /// A pattern's page, opened from its clip.
 fn on_pattern() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
     reader.press(JUMP_KEY);
     reader
 }
@@ -25,11 +25,11 @@ fn on_pattern() -> UiDescriptionReader {
 /// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's and the set's.
 fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut track = UiDescriptionReader::new();
-    assert!(track.click(TEST_TRACK, UiClickCount::Double));
+    track.click(TEST_TRACK, UiClickCount::Double);
     let mut scene = UiDescriptionReader::new();
-    assert!(scene.click(TEST_SCENE, UiClickCount::Double));
+    scene.click(TEST_SCENE, UiClickCount::Double);
     let mut clip = UiDescriptionReader::new();
-    assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
     vec![("a track's", track), ("a scene's", scene), ("a clip's", clip), ("the set's", set)]

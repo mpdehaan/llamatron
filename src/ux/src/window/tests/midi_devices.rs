@@ -87,27 +87,27 @@ fn start(folder: &Path) -> UiDescriptionReader {
 /// A track's Instrument page with MIDI chosen as its Engine.
 pub(super) fn open_midi_page(reader: &mut UiDescriptionReader, track: &str) {
     reader.send(choose(Command::BackToArrange));
-    assert!(reader.open_instrument(track), "{track}'s Instrument page opens");
+    reader.open_instrument(track);
     choose_in(reader, MSG_ENGINE_LABEL, MSG_MIDI_ENGINE);
 }
 
 /// The place of the page's field of a label, whichever column of the block it is in.
 fn place_of(reader: &UiDescriptionReader, label: &str) -> Focus {
-    let field = reader.field(label).and_then(|field| field.id().cloned());
-    Focus::Field(field.unwrap_or_else(|| panic!("{label} is on the page")))
+    let field = reader.field(label).id().cloned();
+    Focus::Field(field.unwrap_or_else(|| panic!("{label} takes a click")))
 }
 
 /// A text or a number typed in a field of the block.
 pub(super) fn type_in(reader: &mut UiDescriptionReader, label: &str, value: impl Display) {
     let place = place_of(reader, label);
-    assert!(reader.click_place(&place, UiClickCount::Double), "{label} is in the block");
-    assert!(reader.type_in_box(&value.to_string()), "{label} is typed in a box");
+    reader.click_place(&place, UiClickCount::Double);
+    reader.type_in_box(&value.to_string());
     reader.press(Key::Enter);
 }
 
 /// A button at the block's foot pressed.
 pub(super) fn press_button(reader: &mut UiDescriptionReader, command: Command) {
-    assert!(reader.click_tab_button(command), "{command:?} is at the block's foot");
+    reader.click_tab_button(command);
 }
 
 fn can_press(reader: &UiDescriptionReader, command: Command) -> bool {
@@ -133,13 +133,13 @@ fn save_device(reader: &mut UiDescriptionReader, name: &str) {
 
 /// The value that a field of the block shows.
 fn shown(reader: &UiDescriptionReader, label: &str) -> String {
-    reader.value(label).map(str::to_string).unwrap_or_else(|| panic!("{label} is in the block"))
+    reader.value(label).to_string()
 }
 
 /// The devices that Device lists on the page shown, the list closed again.
 fn listed_devices(reader: &mut UiDescriptionReader) -> Vec<String> {
     let place = place_of(reader, MSG_DEVICE_LABEL);
-    assert!(reader.click_place(&place, UiClickCount::Single));
+    reader.click_place(&place, UiClickCount::Single);
     let listed = reader.subwindow_rows();
     reader.press(Key::Escape);
     listed
@@ -234,7 +234,7 @@ fn new_device_clears_the_block_and_changes_no_saved_device() {
     }
     choose_in(&mut reader, MSG_MIDI_DEVICE_LABEL, OTHER_PORT);
     assert!(!can_press(&reader, Command::SaveDevice), "it has no name");
-    assert!(reader.click_place(&place_of(&reader, MSG_NAME_LABEL), UiClickCount::Double));
+    reader.click_place(&place_of(&reader, MSG_NAME_LABEL), UiClickCount::Double);
     assert_eq!(reader.box_text(), Some(""), "a name is typed from an empty text");
     reader.press(Key::Enter);
     assert!(!can_press(&reader, Command::SaveDevice), "an empty text is no name");
@@ -268,10 +268,8 @@ pub(super) fn plug_in_interface(synth_milliseconds: Option<i64>) {
     stand_in::connect(vec![interface]);
 }
 
-/// Measure Latency clicked where it is among the block's fields.
 pub(super) fn press_measure(reader: &mut UiDescriptionReader) {
-    let measure = reader.field_button(Command::MeasureLatency).expect("the button is in the block");
-    assert!(reader.click_field_button(&measure));
+    reader.click_field_button(Command::MeasureLatency);
 }
 
 /// The window's ticks until its status says something else than that it measures.
@@ -308,7 +306,7 @@ fn measure_latency_fills_in_how_long_after_its_notes_the_synth_is_heard() {
 
     plug_in_interface(Some(slow));
     let latency = place_of(&reader, MSG_LATENCY_LABEL);
-    assert!(reader.click_place(&latency, UiClickCount::Single));
+    reader.click_place(&latency, UiClickCount::Single);
     reader.press(Key::Down);
     reader.press(Key::Enter);
     wait_for_measurement(&mut reader);
@@ -367,7 +365,7 @@ fn each_input_chosen_has_a_bar_of_its_level() {
     choose_in(&mut reader, MSG_INPUTS_LABEL, MSG_MONO);
     assert_eq!(level_labels(&reader), ["Level 3"]);
     let gain = place_of(&reader, MSG_GAIN_LABEL);
-    assert!(reader.click_place(&gain, UiClickCount::Single));
+    reader.click_place(&gain, UiClickCount::Single);
     reader.press(Key::Down);
     assert_ne!(reader.cursor_name().as_deref(), Some("Level 3"));
 }
@@ -486,7 +484,7 @@ fn a_taken_name_is_refused_and_other_capitals_update_the_device() {
 /// Another of the set's songs chosen in the window of the songs, by its name.
 pub(super) fn choose_song(reader: &mut UiDescriptionReader, name: &str) {
     reader.send(choose(Command::Songs));
-    assert!(reader.click_subwindow_row(name), "the window lists {name}");
+    reader.click_subwindow_row(name);
 }
 
 /// Delete asks first, by the device's saved name, and changes nothing where the answer is NO or ESC.

@@ -52,7 +52,7 @@ fn on_empty_draw() -> UiDescriptionReader {
 /// A reader in the slots, reached by Down from the last setting.
 pub(super) fn in_slots() -> UiDescriptionReader {
     let mut reader = on_empty_draw();
-    assert!(reader.move_to(MSG_DRAW_SLOTS_LABEL), "the last setting is reached");
+    reader.move_to(MSG_DRAW_SLOTS_LABEL);
     reader.press(Key::Down);
     assert!(is_in_slots(&reader), "Down goes into the slots");
     reader
@@ -116,7 +116,7 @@ fn down_from_the_last_setting_goes_into_the_slots_and_up_comes_back() {
     reader.press(Key::Up);
     assert!(!is_in_slots(&reader));
     let cursor = reader.window().page_cursor_place();
-    let last = reader.field(MSG_DRAW_SLOTS_LABEL).and_then(|field| field.id().cloned());
+    let last = reader.field(MSG_DRAW_SLOTS_LABEL).id().cloned();
     assert_eq!(cursor, last.map(Focus::Field), "Up goes to the last setting");
     let mut from_the_top = on_empty_draw();
     for _ in 0..DOWNS_TO_THE_SLOTS {
@@ -177,12 +177,12 @@ fn a_double_click_on_a_slot_asks_its_number_in_a_box() {
     for limit in SLOT_LIMITS {
         assert!(title.contains(&limit.to_string()), "{title} names {limit}");
     }
-    assert!(reader.type_in_box(&twelve.to_string()));
+    reader.type_in_box(&twelve.to_string());
     reader.press(Key::Enter);
     assert_eq!(slots(&reader)[third - 1], Some(twelve));
     ask(&mut reader);
     assert_eq!(reader.box_text(), Some(twelve.to_string().as_str()));
-    assert!(reader.type_in_box(&nine.to_string()));
+    reader.type_in_box(&nine.to_string());
     reader.press(Key::Escape);
     assert_eq!(slots(&reader)[third - 1], Some(twelve), "ESC changes nothing");
 }
@@ -205,9 +205,8 @@ fn a_slot_put_in_or_taken_out_changes_the_slots_setting_and_the_setting_the_row(
     let mut reader = in_slots();
     let four = 4;
     press_all(&mut reader, "4");
-    let count =
-        |reader: &UiDescriptionReader| reader.value(MSG_DRAW_SLOTS_LABEL).map(str::to_string);
-    let shown = |number: usize| Some(number.to_string());
+    let count = |reader: &UiDescriptionReader| reader.value(MSG_DRAW_SLOTS_LABEL).to_string();
+    let shown = |number: usize| number.to_string();
     assert_eq!(count(&reader), shown(STARTING_SLOTS));
     reader.press(INSERT_STEP_KEY);
     let moved_on = [None, Some(four), None];
@@ -216,7 +215,7 @@ fn a_slot_put_in_or_taken_out_changes_the_slots_setting_and_the_setting_the_row(
     reader.press(REMOVE_STEP_KEY);
     assert_eq!(slots(&reader)[0], Some(four));
     assert_eq!(count(&reader), shown(STARTING_SLOTS));
-    assert!(reader.move_to(MSG_DRAW_SLOTS_LABEL), "the Slots setting is reached");
+    reader.move_to(MSG_DRAW_SLOTS_LABEL);
     reader.press(STEP_DOWN_KEY);
     let numbers = &drawn_lines(&reader)[NUMBERS_LINE as usize];
     let last = |number: usize| numbers.contains(&format!(" {number} "));

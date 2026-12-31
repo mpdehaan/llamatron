@@ -41,8 +41,8 @@ const STEPS: usize = 3;
 
 /// A setting of a tab's box stepped up a few times.
 pub(super) fn tune(reader: &mut UiDescriptionReader, tab: &str, label: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "the page shows {tab}");
-    assert!(reader.click(label, UiClickCount::Single), "{tab} shows {label}");
+    reader.click(tab, UiClickCount::Single);
+    reader.click(label, UiClickCount::Single);
     for _ in 0..STEPS {
         reader.press(STEP_UP);
     }
@@ -57,7 +57,7 @@ pub(super) fn on_a_tuned_oh3() -> UiDescriptionReader {
     tune(&mut reader, ENV_2, "Decay");
     choose_route(&mut reader, FREE_LANE, ROUTE);
     choose_effect(&mut reader, "Chorus");
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     reader
 }
 
@@ -100,24 +100,24 @@ fn the_type_on_the_oscillators_tile_changes_the_oscillators_alone() {
     let drawings = reader.part_pictures().clone();
     let every_route = routes(&mut reader);
 
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
+    reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single);
     reader.press(Key::Enter);
     for letter in DRONE.chars() {
         reader.press(Key::Character(letter));
     }
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), Some(DRONE));
+    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), DRONE);
     let changed = changed_parts(before.as_ref(), own_sound(&reader).as_ref());
     assert_eq!(changed, [spec::OSCILLATORS, spec::VOICES], "nothing else in the set");
-    assert!(reader.wait_for_pictures());
+    reader.wait_for_pictures();
     assert_eq!(changed_drawings(&drawings, &reader), [spec::OSCILLATORS], "no other picture");
-    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), Some(DRONE));
-    assert_eq!(reader.value_above_tabs(MSG_PRESET_LABEL), Some(""), "the sound is no preset's");
+    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), DRONE);
+    assert_eq!(reader.value_above_tabs(MSG_PRESET_LABEL), "", "the sound is no preset's");
     assert_eq!(routes(&mut reader), every_route);
 
     reader.press(UNDO_KEY);
     assert_eq!(own_sound(&reader), before, "one undo");
-    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), Some(OH3));
+    assert_eq!(reader.value_above_tabs(MSG_PART_TYPE_LABEL), OH3);
 }
 
 /// Type above the tiles replaces every part with the first preset of the type chosen, and one undo gives the sound made
@@ -131,7 +131,7 @@ fn type_above_the_tiles_replaces_every_part() {
     for part in [spec::OSCILLATORS, SoundWords::FILTER, spec::ENVELOPES, spec::EFFECTS] {
         assert!(changed.iter().any(|name| name == part), "{part} is replaced: {changed:?}");
     }
-    assert_ne!(reader.value(MSG_PRESET_LABEL), Some(""), "a preset is loaded");
+    assert_ne!(reader.value(MSG_PRESET_LABEL), "", "a preset is loaded");
     reader.press(UNDO_KEY);
     assert_eq!(own_sound(&reader), before, "one undo");
 }
@@ -152,15 +152,15 @@ fn a_second_click_on_the_same_place_puts_an_envelopes_connection_back() {
         if let Some(filter) = filter {
             choose_type(&mut reader, MSG_FILTER_TAB, filter);
         }
-        assert!(reader.click(envelope, UiClickCount::Single), "the page shows {envelope}");
-        let id = reader.field(switch).and_then(|field| field.id().cloned());
-        let place = Focus::Field(id.expect("the box shows the switch"));
+        reader.click(envelope, UiClickCount::Single);
+        let id = reader.field(switch).id().cloned();
+        let place = Focus::Field(id.expect("the switch takes a click"));
         for expected in [is_on, !is_on, is_on, !is_on] {
             let first = reader.tab_fields_first().next().map(|field| field.label.as_str());
             assert_eq!(first, Some(switch), "{switch} is first on {synth}");
             assert_eq!(reader.is_on(switch), Some(expected), "{switch} of {synth}");
             // The page follows a click on a switch with Toggle.
-            assert!(reader.click_place(&place, UiClickCount::Single));
+            reader.click_place(&place, UiClickCount::Single);
             reader.send(choose(Command::Toggle));
         }
     }

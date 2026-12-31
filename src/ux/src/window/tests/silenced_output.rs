@@ -48,7 +48,7 @@ fn far_too_loud() -> UiDescriptionReader {
     let mut reader = short_song_reader();
     open_first_mixer(&mut reader);
     lift_lows(&mut reader);
-    assert!(reader.click(MSG_MASTER_LABEL, UiClickCount::Single), "the master's page opens");
+    reader.click(MSG_MASTER_LABEL, UiClickCount::Single);
     lift_lows(&mut reader);
     reader
 }
@@ -57,7 +57,7 @@ fn far_too_loud() -> UiDescriptionReader {
 fn on_first_tracks_instrument(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     reader.send(choose(Command::BackToArrange));
     let track = reader.track_names().first().cloned().expect("the song has a track");
-    assert!(reader.open_instrument(&track), "{track}'s Instrument page opens");
+    reader.open_instrument(&track);
     reader
 }
 
@@ -65,7 +65,7 @@ fn on_first_tracks_instrument(mut reader: UiDescriptionReader) -> UiDescriptionR
 fn lift_lows(reader: &mut UiDescriptionReader) {
     for slot in 1..=EFFECT_BLOCKS {
         choose_effect(reader, slot, SHELVES);
-        assert!(reader.click(GAIN, UiClickCount::Single), "slot {slot} shows its {GAIN}");
+        reader.click(GAIN, UiClickCount::Single);
         for _ in 0..STEPS_TO_MOST {
             reader.press(STEP_UP);
         }

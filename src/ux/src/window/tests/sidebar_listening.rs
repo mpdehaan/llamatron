@@ -17,13 +17,13 @@ use crate::window::input::UiClickCount;
 /// names, the second right under the first.
 fn first_pattern_shown() -> (UiDescriptionReader, String, String) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
+    reader.click_mode("Patterns");
     let rows = reader.sidebar_rows();
     let set = reader.window().session.document.setlist();
     let mut patterns = rows.into_iter().filter(|row| set.pattern(row).is_some());
     let first = patterns.next().expect("the tests' set has a pattern");
     let second = patterns.next().expect("the tests' set has two patterns");
-    assert!(reader.click(&first, UiClickCount::Single));
+    reader.click(&first, UiClickCount::Single);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&first), "its page shows");
     (reader, first, second)
 }
@@ -54,7 +54,7 @@ fn listened_pattern(reader: &UiDescriptionReader) -> Option<String> {
 fn a_click_on_another_patterns_row_while_listening_listens_to_that_pattern() {
     let (mut reader, first, second) = first_pattern_shown();
     listen(&mut reader, &first);
-    assert!(reader.click(&second, UiClickCount::Single));
+    reader.click(&second, UiClickCount::Single);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&second), "its page shows");
     assert_eq!(listened_pattern(&reader), Some(second.clone()), "its Listen plays");
     assert!(says_listening_to(&reader, &second), "{:?}", reader.status());
@@ -74,7 +74,7 @@ fn down_onto_the_next_patterns_row_while_listening_listens_to_that_pattern() {
 #[test]
 fn a_click_on_another_patterns_row_with_nothing_listened_to_plays_nothing() {
     let (mut reader, _, second) = first_pattern_shown();
-    assert!(reader.click(&second, UiClickCount::Single));
+    reader.click(&second, UiClickCount::Single);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&second), "its page shows");
     assert!(!reader.window().is_playing(), "nothing plays");
 }

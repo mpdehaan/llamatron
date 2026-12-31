@@ -39,7 +39,7 @@ fn a_song_stops_and_a_dialog_says_the_sound_output_has_gone() {
 #[test]
 fn an_instrument_listened_to_stops_and_a_dialog_says_the_sound_output_has_gone() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     assert_told_once_output_goes(&mut reader, Command::Listen);
 }
 

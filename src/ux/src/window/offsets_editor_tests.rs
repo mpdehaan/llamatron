@@ -26,7 +26,7 @@ const FIRST_STEP_COLUMN: u32 = LABEL_WIDTH as u32 + 4;
 /// A reader on the editor of a clip's Arp's offsets, opened by ENTER on the field, with one step put in.
 pub(super) fn on_offsets() -> UiDescriptionReader {
     let mut reader = reader_on_generator(generators::ARP);
-    assert!(reader.move_to(MSG_OFFSETS_LABEL), "the cursor reaches Offsets");
+    reader.move_to(MSG_OFFSETS_LABEL);
     reader.press(Key::Enter);
     assert!(
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
@@ -53,11 +53,11 @@ fn at_level(level: i64) -> UiGridCell {
 fn a_drag_up_and_down_sets_the_step_where_the_pointer_stands_as_one_undo_step() {
     let mut reader = on_offsets();
     let (start, up, down) = (1, 4, -2);
-    assert!(reader.drag_in_drawing(at_level(start), &[at_level(up), at_level(down)]));
+    reader.drag_in_drawing(at_level(start), &[at_level(up), at_level(down)]);
     assert_eq!(offsets(&reader), Some(vec![Some(down)]));
     reader.press(UNDO_KEY);
     assert_eq!(offsets(&reader), Some(vec![Some(0)]), "the drag is one undo step");
     let past_the_top = at_level(GAUGE_LEVELS + up);
-    assert!(reader.drag_in_drawing(at_level(start), &[past_the_top]));
+    reader.drag_in_drawing(at_level(start), &[past_the_top]);
     assert_eq!(offsets(&reader), Some(vec![Some(GAUGE_LEVELS)]), "past the top holds at the top");
 }

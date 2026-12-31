@@ -64,13 +64,13 @@ fn focus(place: Place) -> Focus {
 /// step that lets it go there.
 fn dragged(start: CaseStart, from: Place, onto: Place) -> (UiDescriptionReader, UiUserInput) {
     let mut reader = reader_after(start, &[]);
-    assert!(reader.click_mode(PageName::PATTERNS));
+    reader.click_mode(PageName::PATTERNS);
     let onto = focus(onto);
     let letting_go = match from {
         Item(_, name) => reader.carry(name, &onto),
         _ => reader.carry_place(&focus(from), &onto),
     };
-    (reader, letting_go.expect("both places are shown"))
+    (reader, letting_go)
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn the_cursor_is_on_what_was_let_go() {
 fn a_pattern_over_a_clips_play_button_lands_on_the_clip() {
     let (mut reader, _) = dragged(Arrange, Item(Patterns, SOLO), Scene(1));
     reader.press(Key::Escape);
-    reader.carry_onto_play_button(SOLO, MAIN, "scene-1").expect("the clip is shown");
+    reader.carry_onto_play_button(SOLO, MAIN, "scene-1");
     assert_eq!(reader.landing(), Some((focus(Cell(1, 1)), LandingKind::Onto)));
 }
 
@@ -106,7 +106,7 @@ fn a_pattern_over_a_clips_play_button_lands_on_the_clip() {
 fn a_click_on_a_cell_of_the_row_that_adds_a_scene_puts_no_cursor_there() {
     let mut reader = reader_after(Arrange, &[]);
     let cell = focus(NewScene(1));
-    assert!(reader.click_place(&cell, UiClickCount::Single));
+    reader.click_place(&cell, UiClickCount::Single);
     assert_ne!(reader.cursor(), Some(cell));
 }
 
@@ -114,7 +114,7 @@ fn a_click_on_a_cell_of_the_row_that_adds_a_scene_puts_no_cursor_there() {
 fn copy_and_paste_act_on_the_clip_a_click_chose() {
     let mut reader = reader_after(Arrange, &[]);
     for (scene, action) in [("scene-1", Command::Copy), ("scene-3", Command::Paste)] {
-        assert!(reader.click_cell(MAIN, scene, UiClickCount::Single));
+        reader.click_cell(MAIN, scene, UiClickCount::Single);
         reader.send(choose(action));
     }
     let pasted = reader.clip(MAIN, "scene-3").map(|clip| clip.more_patterns.clone());
@@ -136,7 +136,7 @@ fn a_picked_up_pattern_takes_no_key_or_button_but_its_own_and_carry_drop_and_a_c
     let mut reader = reader_after(ClipPatterns, &[Press(MOVE_KEY)]);
     let titles: Vec<&str> = reader.legend_entries().into_iter().map(|(_, title)| title).collect();
     assert_eq!(titles, [ActionTitle::BACK, LegendWord::DROP, LegendWord::CARRY]);
-    assert!(reader.click_legend(LegendWord::CARRY));
+    reader.click_legend(LegendWord::CARRY);
     let set = reader.window().session.document.setlist().clone();
     let others = [Key::Space, Key::Backspace, Key::Tab, Key::Left, Key::Home, ADD_KEY, UNDO_KEY];
     for key in others.into_iter().chain([JUMP_KEY]) {
@@ -151,7 +151,7 @@ fn a_picked_up_pattern_takes_no_key_or_button_but_its_own_and_carry_drop_and_a_c
         }
     }
     assert_eq!(*reader.window().session.document.setlist(), set, "the set stays as it was");
-    assert!(reader.click(LEAD, UiClickCount::Single));
+    reader.click(LEAD, UiClickCount::Single);
     let played = Clip(1, 1, MOVED).found(&reader.window().session);
     assert!(played.is_expected, "a click drops it: {}", played.shown);
 }

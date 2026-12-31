@@ -167,10 +167,9 @@ fn field_labels(window: &UiWindow) -> Vec<String> {
     lines.flatten().map(|field| field.label).collect()
 }
 
-/// A click on the field of a label on the page shown; false where it shows none.
-fn click_field(reader: &mut UiDescriptionReader, label: &str) -> bool {
-    let Some(id) = reader.field(label).and_then(|field| field.id().cloned()) else { return false };
-    reader.click_place(&Focus::Field(id), UiClickCount::Single)
+fn click_field(reader: &mut UiDescriptionReader, label: &str) {
+    let id = reader.field(label).id().cloned().expect("the field takes a click");
+    reader.click_place(&Focus::Field(id), UiClickCount::Single);
 }
 
 /// The picker one click on a field of choices opens closed by ESC, where one is open.
@@ -201,30 +200,30 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
     for (drawing, window) in on_every_drawing() {
         let mut reader = UiDescriptionReader::of(window);
         for label in &field_labels(reader.window()) {
-            assert!(click_field(&mut reader, label), "{label} on {drawing}");
+            click_field(&mut reader, label);
             close_picker(&mut reader);
             let name = reader.cursor_name();
             assert_eq!(name.as_deref(), Some(label.as_str()), "{label} clicked on {drawing}");
         }
         let shown = |reader: &UiDescriptionReader| {
             let field = reader.field(MSG_GROUPING_LABEL);
-            field.map(|field| (field.value_text.clone(), field.source_text.clone()))
+            (field.value_text.clone(), field.source_text.clone())
         };
         let before = shown(&reader);
-        assert!(click_field(&mut reader, MSG_GROUPING_LABEL));
+        click_field(&mut reader, MSG_GROUPING_LABEL);
         close_picker(&mut reader);
         reader.press(MORE_KEY);
         assert_ne!(shown(&reader), before, "] steps Grouping on {drawing}");
-        assert!(click_field(&mut reader, MSG_TIME_SHORT_LABEL));
+        click_field(&mut reader, MSG_TIME_SHORT_LABEL);
         close_picker(&mut reader);
-        let songs = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
+        let songs = reader.value(MSG_TIME_SHORT_LABEL).to_string();
         reader.press(MORE_KEY);
-        let own = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
+        let own = reader.value(MSG_TIME_SHORT_LABEL).to_string();
         assert_ne!(own, songs, "] steps Time on {drawing}");
         reader.press(Key::Backspace);
-        let copied = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
+        let copied = reader.value(MSG_TIME_SHORT_LABEL).to_string();
         assert_eq!(copied, songs, "Bksp copies the song's Time on {drawing}");
-        assert!(click_field(&mut reader, MSG_STEPS_SHORT_LABEL));
+        click_field(&mut reader, MSG_STEPS_SHORT_LABEL);
         reader.press(ENTER_KEY);
         let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
         assert!(is_asked, "ENTER on Steps asks the count on {drawing}");
@@ -417,7 +416,7 @@ fn a_click_on_a_button_under_the_notes_opens_or_closes_its_box() {
     };
     let button = Focus::BoxButton(RowSection::Timing);
     for expected in [Some(RowSection::Timing), None] {
-        assert!(reader.click_place(&button, UiClickCount::Single), "the button takes a click");
+        reader.click_place(&button, UiClickCount::Single);
         assert_eq!(open_box(&reader), expected);
         assert_eq!(reader.cursor(), Some(button.clone()));
         let before = set(reader.window());

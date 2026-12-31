@@ -64,7 +64,7 @@ pub(super) fn files_in(folder: &Path) -> Vec<String> {
 /// files, replacing what is there; the export of a kind that takes time is under way after.
 pub(super) fn begin_export(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
     reader.send(choose(Command::Export));
-    assert!(reader.click_subwindow_row(kind.label()), "Export offers {kind:?}");
+    reader.click_subwindow_row(kind.label());
     let offered = reader.box_text().unwrap_or_default().to_string();
     reader.choose_path(&folder.join(offered));
     if kind.job().listed == ListedFiles::None {

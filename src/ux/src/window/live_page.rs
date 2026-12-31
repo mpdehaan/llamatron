@@ -383,7 +383,7 @@ mod tests {
     #[test]
     fn a_live_page_moves_between_its_tabs_by_key_and_by_click() {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+        reader.click(TEST_SCENE, UiClickCount::Double);
         let first = reader.chosen_tab().map(str::to_string);
         reader.press(Key::Tab);
         let second = reader.chosen_tab().map(str::to_string);
@@ -397,7 +397,7 @@ mod tests {
         let last =
             reader.details().and_then(|page| page.tabs.labels.last()).map(|tab| tab.title.clone());
         let last = last.expect("the scene's page has tabs");
-        assert!(reader.click(&last, UiClickCount::Single));
+        reader.click(&last, UiClickCount::Single);
         assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");
     }
 

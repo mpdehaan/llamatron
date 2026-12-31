@@ -451,7 +451,7 @@ fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor(
     let before = set(&window);
     let mut reader = UiDescriptionReader::of(window);
     for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
-        assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is clicked");
+        reader.click_place(&place, UiClickCount::Single);
         reader.take_midi_key(pressed(G));
         assert_eq!(sounding(reader.window()), [struck(G)], "{place:?}");
         reader.take_midi_key(released(G));
@@ -480,15 +480,15 @@ fn is_heard_as(reader: &mut UiDescriptionReader, key: u8, note: u8) -> bool {
 /// The tests' track's Instrument page opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
 /// tab's first gauge.
 pub(crate) fn on_filter_gauge(mut reader: UiDescriptionReader) -> UiDescriptionReader {
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    reader.open_instrument(TEST_TRACK);
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
     let gauge = reader.details().and_then(|page| {
         let mut gauges =
             page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
         gauges.next().map(|field| field.label.clone())
     });
     let gauge = gauge.expect("the Filter tab has a gauge");
-    assert!(reader.click(&gauge, UiClickCount::Single));
+    reader.click(&gauge, UiClickCount::Single);
     reader
 }
 
@@ -505,14 +505,14 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
 #[test]
 fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     assert!(is_key_heard(&mut reader), "opened from Arrange");
     let mut reader = on_filter_gauge(UiDescriptionReader::new());
     assert!(is_key_heard(&mut reader), "after a tab change");
     step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
     let mut from_kit = UiDescriptionReader::of(on_kit());
-    assert!(from_kit.click_context(PageName::INSTRUMENT), "the line over a kit pattern has it");
+    from_kit.click_context(PageName::INSTRUMENT);
     let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
     assert!(is_heard_as(&mut from_kit, C1, kick), "from a kit pattern");
 }
@@ -532,7 +532,7 @@ fn assert_heard_on_editor(reader: &mut UiDescriptionReader, field: &str) {
 
 /// ENTER on a field, which opens the page of its own it is edited on.
 fn open_editor(reader: &mut UiDescriptionReader, field: &str) {
-    assert!(reader.move_to(field), "the cursor reaches {field}");
+    reader.move_to(field);
     reader.press(Key::Enter);
     assert!(
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
@@ -553,8 +553,8 @@ fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_wa
     for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
         for (tab, field) in tabs {
             let mut reader = UiDescriptionReader::new();
-            assert!(reader.click_place(&place, UiClickCount::Double), "{place:?} opens its page");
-            assert!(reader.click(tab, UiClickCount::Single), "{place:?} has the tab {tab}");
+            reader.click_place(&place, UiClickCount::Double);
+            reader.click(tab, UiClickCount::Single);
             assert_heard_on_editor(&mut reader, field);
         }
     }
@@ -613,10 +613,10 @@ fn a_key_on_a_track_goes_into_the_songs_engine_stopped_and_playing() {
     let track = window.session.document.song().track_name(track);
     let mut reader = UiDescriptionReader::of(window);
     reader.send(choose(Command::BackToArrange));
-    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
+    reader.open_instrument(&track);
     assert!(is_sent_into_songs_engine(&mut reader), "while the song does not play");
     reader.play_song();
-    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
+    reader.open_instrument(&track);
     assert!(is_sent_into_songs_engine(&mut reader), "while the song plays");
     assert!(reader.is_song_playing(), "the song goes on");
 }
@@ -646,22 +646,22 @@ fn words_said(window: &UiWindow) -> Vec<String> {
 /// A track's Instrument page on its Oscillators tab, its Type set to Speech.
 pub(super) fn on_speech() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
+    reader.open_instrument(TEST_TRACK);
+    reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single);
     choose_speech(&mut reader);
     reader
 }
 
 /// Speech chosen in the Type of the tab shown.
 fn choose_speech(reader: &mut UiDescriptionReader) {
-    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "the Type's picker opens");
-    assert!(reader.click_subwindow_row(SPEECH), "Speech is offered");
+    reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single);
+    reader.click_subwindow_row(SPEECH);
 }
 
 /// Words typed into the instrument's Preview words.
 pub(super) fn type_preview_words(reader: &mut UiDescriptionReader, words: &str) {
     reader.press(PREVIEW_WORDS_KEY);
-    assert!(reader.type_in_box(words), "P opens the box of the Preview words");
+    reader.type_in_box(words);
     reader.press(Key::Enter);
 }
 
@@ -703,7 +703,7 @@ fn a_key_on_a_speech_instrument_without_words_says_the_words_it_is_tried_with() 
 #[test]
 fn with_note_trigger_on_each_key_says_the_next_word_and_starts_over() {
     let mut reader = on_speech();
-    assert!(reader.move_to(NOTE_TRIGGER_FIELD));
+    reader.move_to(NOTE_TRIGGER_FIELD);
     reader.press(Key::Space);
     let tried: Vec<&str> = MSG_PREVIEW_WORDS.split_whitespace().collect();
     let keys = [C, D, E, G];
@@ -719,17 +719,17 @@ fn with_note_trigger_on_each_key_says_the_next_word_and_starts_over() {
     assert_eq!(said_by_keys(&mut reader, &[C, D]), [hello, there], "after Stop");
     type_preview_words(&mut reader, OTHER_WORDS);
     assert_eq!(said_by_keys(&mut reader, &[C]), others[..1], "words typed again");
-    assert!(reader.move_to(NOTE_TRIGGER_FIELD));
+    reader.move_to(NOTE_TRIGGER_FIELD);
     reader.press(Key::Space);
     let whole = said_by_keys(&mut reader, &[C, D]);
     assert_eq!(whole, [OTHER_WORDS, OTHER_WORDS], "Note trigger off");
     reader.press(Key::Space);
     assert_eq!(said_by_keys(&mut reader, &[C]), others[..1], "and on again");
     reader.press(ARRANGE_KEY);
-    assert!(reader.open_instrument(MATRIX_TRACK), "another track's Instrument page opens");
+    reader.open_instrument(MATRIX_TRACK);
     assert!(said_by_keys(&mut reader, &[C]).is_empty(), "it says no words");
     reader.press(ARRANGE_KEY);
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens again");
+    reader.open_instrument(TEST_TRACK);
     assert_eq!(said_by_keys(&mut reader, &[C, D]), others, "another played between");
 }
 

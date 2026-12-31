@@ -136,9 +136,9 @@ pub fn on_first_mixer() -> UiDescriptionReader {
 /// Open the first submixer's page.
 #[expect(clippy::expect_used, reason = "every set has a mixer")]
 pub fn open_first_mixer(reader: &mut UiDescriptionReader) {
-    assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");
+    reader.click_mode(PageName::MIXERS);
     let first = reader.sidebar_rows().first().cloned().expect("the sidebar lists the mixers");
-    assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
+    reader.click(&first, UiClickCount::Single);
 }
 
 /// The address of every page of the tests' set.
@@ -184,8 +184,8 @@ pub fn reader_on_generator_of(window: UiWindow, kind: &'static str) -> UiDescrip
     let tabs = layout.expect("a kind of generator").tab_placements();
     let tab = tabs.first().expect("its tab").name.label();
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
-    assert!(reader.click(&tab, UiClickCount::Single), "its {tab} shows");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    reader.click(&tab, UiClickCount::Single);
     reader
 }
 

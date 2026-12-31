@@ -64,8 +64,8 @@ fn first_moving(reader: &mut UiDescriptionReader, part: &str) -> UiLightReport {
 /// A track's Instrument page with every picture arrived and nothing sounding.
 fn on_instrument(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(track));
-    assert!(reader.wait_for_pictures());
+    reader.open_instrument(track);
+    reader.wait_for_pictures();
     assert_eq!(reader.frame().sounding, None, "nothing sounds");
     reader
 }

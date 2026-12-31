@@ -67,7 +67,7 @@ fn on_clips_roll(window: UiWindow, track: &str, scene: &str) -> UiDescriptionRea
 
 /// From Arrange, the Roll of the pattern a clip plays opened from the clip, the cursor in the drawing.
 fn open_clips_roll(reader: &mut UiDescriptionReader, track: &str, scene: &str) {
-    assert!(reader.click_cell(track, scene, UiClickCount::Single), "{track} in {scene}");
+    reader.click_cell(track, scene, UiClickCount::Single);
     reader.press(JUMP_KEY);
     go_down_into_drawing(reader);
 }
@@ -131,7 +131,7 @@ fn go_to_field(reader: &mut UiDescriptionReader, field: &str) {
 fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
     go_to_field(reader, field);
     reader.press(Key::Enter);
-    assert!(reader.click_subwindow_row(choice), "{field} lists {choice}");
+    reader.click_subwindow_row(choice);
 }
 
 /// The set and its song as an export reads them, and the bytes of the song's MIDI file as Export writes it into a

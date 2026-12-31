@@ -27,13 +27,13 @@ const SLOT: usize = 2;
 /// The master's page, opened by its row of the sidebar.
 pub(super) fn on_master() -> UiDescriptionReader {
     let mut reader = on_first_mixer();
-    assert!(reader.click(MSG_MASTER_LABEL, UiClickCount::Single), "the sidebar lists the master");
+    reader.click(MSG_MASTER_LABEL, UiClickCount::Single);
     reader
 }
 
 /// The tab of a mixer's tile clicked, by its title.
 fn open_tile(reader: &mut UiDescriptionReader, title: &str) {
-    assert!(reader.click(title, UiClickCount::Single), "the page has a tile {title}");
+    reader.click(title, UiClickCount::Single);
 }
 
 /// The labels of the settings under the tiles, in order.
@@ -50,7 +50,7 @@ fn every_mixers_page_opens_on_its_output() {
     });
     assert_eq!(mixers.last().map(String::as_str), Some(MSG_MASTER_LABEL), "the master is a mixer");
     for mixer in mixers {
-        assert!(reader.click(&mixer, UiClickCount::Single), "the sidebar lists {mixer}");
+        reader.click(&mixer, UiClickCount::Single);
         assert_eq!(reader.chosen_tab(), Some(MSG_OUTPUT_TAB), "{mixer}");
         choose_effect(&mut reader, SLOT, CHORUS);
     }
@@ -84,13 +84,13 @@ fn output_shows_the_spectrum_of_what_a_mixer_sends_out_and_none_while_it_is_mute
         |reading: &UiOutputReading| reading.is_sounding && is_any_over_foot(&reading.levels);
     wait_for_reading(&mut reader, "the mixer's sound", is_heard);
     for is_muted in [true, false] {
-        assert!(reader.move_to(MSG_MUTE_LABEL));
+        reader.move_to(MSG_MUTE_LABEL);
         reader.press(Key::Space);
         match is_muted {
             true => assert_eq!(reader.frame().output, None, "a muted mixer sends out nothing"),
             false => drop(wait_for_reading(&mut reader, "the sound again", is_heard)),
         }
     }
-    assert!(reader.click(MSG_MASTER_LABEL, UiClickCount::Single));
+    reader.click(MSG_MASTER_LABEL, UiClickCount::Single);
     wait_for_reading(&mut reader, "the master's sound", is_heard);
 }

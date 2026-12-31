@@ -56,14 +56,14 @@ const UNDO_KEY: Key = Key::Control('z');
 /// The tests' track's Instrument page with Guitar chosen as its Type, on its first tab.
 fn on_guitar() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
     reader
 }
 
 /// Shows a tab by a click on its name.
 fn show(reader: &mut UiDescriptionReader, tab: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "{tab} is a name on the page");
+    reader.click(tab, UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some(tab));
 }
 
@@ -151,16 +151,16 @@ fn the_tab_shown_stays_from_page_to_page_and_preset_to_preset_and_goes_with_its_
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, BASIC);
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB), "a type of one tab");
     assert_eq!(part_tabs(&reader), [], "with no row of names");
-    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), Some(BASIC), "its settings are shown");
+    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), BASIC, "its settings are shown");
 }
 
 /// A number of a tab stepped down, and what it was before.
 fn stepped_down(reader: &mut UiDescriptionReader, (tab, number): (&str, &str)) -> String {
     show(reader, tab);
-    let before = reader.value(number).map(str::to_string).expect("the tab shows the number");
-    assert!(reader.move_to(number), "the cursor reaches {number}");
+    let before = reader.value(number).to_string();
+    reader.move_to(number);
     reader.press(STEP_DOWN);
-    assert_ne!(reader.value(number), Some(before.as_str()), "{number} is stepped");
+    assert_ne!(reader.value(number), before, "{number} is stepped");
     before
 }
 
@@ -173,7 +173,7 @@ fn undo_of_a_change_on_a_tab_that_is_not_shown_takes_it_back_and_the_tab_shown_s
     reader.press(UNDO_KEY);
     assert_eq!(reader.chosen_tab(), Some(STYLE));
     show(&mut reader, HARDWARE);
-    assert_eq!(reader.value(on_hardware.1), Some(before.as_str()));
+    assert_eq!(reader.value(on_hardware.1), before);
 }
 
 #[test]
@@ -190,7 +190,7 @@ fn reset_part_on_either_tab_asks_once_and_puts_back_the_settings_of_both() {
         assert!(!reader.is_subwindow_open(), "{tab}: it asks once");
         for ((of_tab, number), before) in NUMBERS.into_iter().zip(&before) {
             show(&mut reader, of_tab);
-            assert_eq!(reader.value(number), Some(before.as_str()), "{tab}: {number}");
+            assert_eq!(reader.value(number), before.as_str(), "{tab}: {number}");
         }
     }
 }

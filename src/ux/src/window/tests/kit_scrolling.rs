@@ -77,7 +77,7 @@ fn a_click_on_a_voice_scrolled_to_puts_a_hit_there() {
     let scrolled = voices(&reader);
     let hits = reader.drawn_shapes(Role::Note).len();
     let cell = highest_cell(&reader);
-    assert!(reader.drag_in_drawing(cell, &[]), "the cell is clicked");
+    reader.drag_in_drawing(cell, &[]);
     let highest = scrolled.count as usize - 1;
     assert_eq!(cursor(&reader), KitCursorRow::Voice(highest), "the cursor is on the voice clicked");
     assert_eq!(voices(&reader), scrolled, "the voices do not move under the pointer");

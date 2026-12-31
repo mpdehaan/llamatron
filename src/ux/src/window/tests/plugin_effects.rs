@@ -63,7 +63,7 @@ fn on_plugin_effect_of_plugins_found() -> UiDescriptionReader {
 /// already.
 pub(super) fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     choose_effect(&mut reader, number, MSG_PLUGIN_ENGINE);
     reader
 }
@@ -113,7 +113,7 @@ pub(super) fn open_availability(reader: &UiDescriptionReader) -> Option<Availabi
 fn plugin_chosen_in_an_fx_slot_shows_the_plugin_field_with_none_and_open_dim() {
     find_test_plugins();
     let reader = on_plugin_effect_of_plugins_found();
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(open_availability(&reader), Some(Availability::Disabled));
 }
 
@@ -122,7 +122,7 @@ fn plugin_chosen_in_an_fx_slot_shows_the_plugin_field_with_none_and_open_dim() {
 #[test]
 fn plugin_chosen_in_a_submixers_fx_slot_shows_open_inside_the_slot() {
     let reader = on_submixer_plugin_effect();
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(open_availability(&reader), Some(Availability::Disabled));
 }
 
@@ -141,7 +141,7 @@ fn a_submixers_plugin_effect_loads_and_its_open_is_reached_by_down_and_pressed_b
         .find(|field| field.label == MSG_PLUGIN_LABEL)
         .and_then(UiFieldDescription::id);
     let plugin = Focus::Field(plugin.cloned().expect("the slot shows the Plugin field"));
-    assert!(reader.click_place(&plugin, UiClickCount::Single), "the Plugin field is shown");
+    reader.click_place(&plugin, UiClickCount::Single);
     reader.press(Key::Escape);
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(Focus::Field(open)));
@@ -172,7 +172,7 @@ fn an_effect_picked_on_a_plugin_effect_loads_as_one_undo_step_and_open_is_ready(
     let name = TestPluginKind::Effect.name();
     pick(&mut reader, name);
     wait_for_load(&mut reader);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name);
     assert_eq!(open_availability(&reader), Some(Availability::Enabled));
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
 }
@@ -190,7 +190,7 @@ fn an_effect_built_for_intel_loads_and_its_track_is_heard_through_it() {
     let name = TestPluginKind::Effect.name();
     pick(&mut reader, name);
     wait_for_load(&mut reader);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name);
     assert_eq!(open_availability(&reader), Some(Availability::Enabled));
     reader.send(choose(Command::Play));
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the track is heard");
@@ -213,7 +213,7 @@ fn an_effect_picked_where_the_mix_was_turned_down_loads_at_full_mix() {
     let mut reader = on_plugin_effect_of_plugins_found();
     let mix = plugin_column(&reader).into_iter().find(is_mix).and_then(|field| field.id().cloned());
     let mix = Focus::Field(mix.expect("the slot shows its Mix"));
-    assert!(reader.click_place(&mix, UiClickCount::Single), "the Mix is shown");
+    reader.click_place(&mix, UiClickCount::Single);
     reader.press(STEP_DOWN);
     assert_ne!(slot_mix(&reader), full, "the Mix is turned down");
     pick(&mut reader, TestPluginKind::Effect.name());
@@ -390,7 +390,7 @@ fn a_tracks_notes_through_a_plugin_effect_are_sent_early_by_its_delay_and_a_span
 
 /// Whether a track is heard on the Output picture of its Instrument page as the song plays, Arrange shown again after.
 fn is_heard(reader: &mut UiDescriptionReader, track: &str) -> bool {
-    assert!(reader.open_instrument(track), "{track}'s Instrument page opens");
+    reader.open_instrument(track);
     let is_heard = !loudest_bands_for(reader, HEARD_AFTER).is_empty();
     reader.press(ARRANGE_KEY);
     is_heard
@@ -452,6 +452,6 @@ fn a_synth_picked_on_a_plugin_effect_is_refused_on_the_status_line_and_changes_n
     wait_for_load(&mut reader);
     let refused = named(MSG_PLUGIN_IS_A_SYNTH, &[(fill::NAME, name.into())]);
     assert_eq!(reader.window().session.status().text, refused);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
 }

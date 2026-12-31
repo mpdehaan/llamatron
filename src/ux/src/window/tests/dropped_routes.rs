@@ -58,7 +58,7 @@ fn shown(source: &str, moves: &str) -> Vec<String> {
 }
 
 fn click_tab(reader: &mut UiDescriptionReader, tab: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "the page shows its {tab} tab");
+    reader.click(tab, UiClickCount::Single);
 }
 
 /// The routes the instrument's Mod Matrix tab shows, by lane, those of its lanes that have one.
@@ -78,7 +78,7 @@ pub(super) fn routes(reader: &mut UiDescriptionReader) -> Vec<Vec<String>> {
 fn open_picker(reader: &mut UiDescriptionReader, lane: usize, column: usize) {
     click_tab(reader, MSG_MATRIX_TAB);
     let label = cell_label(&table(reader), lane, column);
-    assert!(reader.click(&label, UiClickCount::Single), "{label} is shown");
+    reader.click(&label, UiClickCount::Single);
 }
 
 /// A lane's route chosen in its pickers, by the names they show: what it reads and what it moves.
@@ -89,8 +89,7 @@ pub(super) fn choose_route(
 ) {
     for (column, choice) in [(SOURCE_COLUMN, source), (MOVES_COLUMN, moves)] {
         open_picker(reader, lane, column);
-        let offered = reader.subwindow_rows();
-        assert!(reader.click_subwindow_row(choice), "{choice} is offered of {offered:?}");
+        reader.click_subwindow_row(choice);
     }
 }
 
@@ -104,8 +103,8 @@ fn offered(reader: &mut UiDescriptionReader, column: usize) -> Vec<String> {
 
 /// A part's type chosen in the picker of its name on its tile.
 pub(super) fn choose_type(reader: &mut UiDescriptionReader, tab: &str, kind: &str) {
-    assert!(reader.click_type_on_tile(tab), "{tab} shows its type");
-    assert!(reader.click_subwindow_row(kind), "{tab} offers {kind}");
+    reader.click_type_on_tile(tab);
+    reader.click_subwindow_row(kind);
 }
 
 /// The first effect block's effect chosen in its picker.
@@ -228,11 +227,11 @@ fn a_route_to_a_drawbar_leaves_with_the_organ_and_one_undo_brings_both_back() {
     assert!(!reader.is_subwindow_open(), "no dialog says so");
     assert_eq!(routes(&mut reader), [shown(MOD_1, CUTOFF)]);
     let lane = cell_label(&table(&reader), SECOND_LANE, SOURCE_COLUMN);
-    assert_eq!(reader.value(&lane), Some(MOD_1), "in the lane it was in");
+    assert_eq!(reader.value(&lane), MOD_1, "in the lane it was in");
     reader.press(UNDO_KEY);
     assert_eq!(routes(&mut reader), [shown(MOD_1, drawbar), shown(MOD_1, CUTOFF)]);
     click_tab(&mut reader, MSG_OSCILLATORS_TAB);
-    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), Some(ORGAN), "the Organ came back with it");
+    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), ORGAN, "the Organ came back with it");
 }
 
 /// The pickers list all of the oscillators together right before Osc 1: Osc (All), then Osc 1, Osc 2 and Osc 3 to read,
@@ -268,7 +267,7 @@ fn an_lfos_routes_leave_with_it_and_another_lfos_stay() {
     let scaled_lane = 3;
     choose_route(&mut reader, scaled_lane, (MOD_1_CHOICE, "Amp / Level"));
     open_picker(&mut reader, scaled_lane, VIA_COLUMN);
-    assert!(reader.click_subwindow_row(mod_2), "Via offers {mod_2}");
+    reader.click_subwindow_row(mod_2);
     let every_route = 4;
     assert_eq!(routes(&mut reader).len(), every_route);
     choose_type(&mut reader, MOD_2, "Snail");
@@ -309,7 +308,7 @@ fn with_a_kit_made_of_a_synth() -> UiWindow {
 #[test]
 fn a_kits_pickers_list_no_envelope() {
     let mut reader = UiDescriptionReader::of(with_a_kit_made_of_a_synth());
-    assert!(reader.open_instrument(MADE_KIT), "the kit's Instrument page opens");
+    reader.open_instrument(MADE_KIT);
     for column in [SOURCE_COLUMN, VIA_COLUMN] {
         let sources = offered(&mut reader, column);
         assert!(sources.iter().any(|name| name == VELOCITY), "{sources:?}");

@@ -282,19 +282,16 @@ fn row(name: &str) -> Focus {
 }
 
 /// A cell of Arrange, by its track's and its scene's names.
-#[expect(clippy::expect_used, reason = "the drags' set has the cell")]
 fn cell(reader: &UiDescriptionReader, track: &str, scene: &str) -> Focus {
-    reader.cell(track, scene).expect(SHOWN)
+    reader.cell(track, scene)
 }
 
-#[expect(clippy::expect_used, reason = "the drags' set has the track")]
 fn track(reader: &UiDescriptionReader, name: &str) -> Focus {
-    reader.track_header(name).expect(SHOWN)
+    reader.track_header(name)
 }
 
-#[expect(clippy::expect_used, reason = "the drags' set has the scene")]
 fn scene(reader: &UiDescriptionReader, name: &str) -> Focus {
-    reader.scene_header(name).expect(SHOWN)
+    reader.scene_header(name)
 }
 
 /// The page of a cell's clip, whose first tab lists its patterns.
@@ -353,20 +350,20 @@ fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
 /// that scale.
 fn prepared() -> (UiDescriptionReader, String, String) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single));
+    reader.click_place(&Focus::AddScene, UiClickCount::Single);
     let empty = reader.scene_names().last().cloned().unwrap_or_default();
-    assert!(reader.click_mode(PageName::SCALES));
+    reader.click_mode(PageName::SCALES);
     let shown = reader.sidebar_rows();
-    assert!(shown.first().is_some_and(|first| reader.click(first, UiClickCount::Single)));
+    reader.click(&shown[0], UiClickCount::Single);
     reader.press(ADD_KEY);
     let scales = reader.sidebar_rows();
     let scale = scales.into_iter().find(|name| !shown.contains(name)).unwrap_or_default();
-    assert!(reader.click_mode(PageName::PATTERNS));
+    reader.click_mode(PageName::PATTERNS);
     for track in [TEST_TRACK, KIT_TRACK] {
         go_to_arrange(&mut reader);
-        assert!(reader.click_cell(track, NEXT_SCENE, UiClickCount::Double));
+        reader.click_cell(track, NEXT_SCENE, UiClickCount::Double);
         for other in unplayed(reader.window()).iter().take(PATTERNS_PLAYED - 1) {
-            assert!(reader.drag_onto(other, &Focus::NewItem));
+            reader.drag_onto(other, &Focus::NewItem);
         }
     }
     let ungrouped = DragPlace::Sidebar(row(UNGROUPED));

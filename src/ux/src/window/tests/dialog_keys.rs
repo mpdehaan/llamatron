@@ -41,11 +41,11 @@ const DIALOGS: [UiDialogCase; 4] = [
 /// over it, whether to delete the scene.
 fn on_question() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Single);
     reader.press(INSERT_SCENE_KEY);
     reader.press(INSERT_SCENE_KEY);
     reader.press(UNDO_KEY);
-    assert!(reader.click(TEST_SCENE, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Single);
     reader.press(Key::Backspace);
     assert!(reader.is_subwindow_open(), "Bksp asks first");
     reader
@@ -54,8 +54,8 @@ fn on_question() -> UiDescriptionReader {
 /// A scene's page, its Groove's choices dropped down.
 fn on_dropdown() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_GROOVE_LABEL, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     assert!(reader.is_subwindow_open(), "a click drops the grooves down");
     reader
 }
@@ -63,7 +63,7 @@ fn on_dropdown() -> UiDescriptionReader {
 /// A pattern's page, the Manipulate picker open over it, listing its choices.
 fn on_picker() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
     reader.press(JUMP_KEY);
     reader.press(MANIPULATE_KEY);
     assert_eq!(reader.subwindow_title(), Some("Manipulate"), "M asks how to change the pattern");
@@ -122,12 +122,12 @@ fn no_command_reaches_past_an_open_dialog() {
 #[test]
 fn space_chooses_in_a_dropdown_and_plays_nothing_behind_it() {
     let mut reader = on_dropdown();
-    let before = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
+    let before = reader.value(MSG_GROOVE_LABEL).to_string();
     reader.press(Key::Down);
     reader.press(Key::Down);
     reader.press(Key::Space);
     assert!(!reader.is_subwindow_open(), "Space chooses");
-    assert_ne!(reader.value(MSG_GROOVE_LABEL).map(str::to_string), before, "the groove chosen");
+    assert_ne!(reader.value(MSG_GROOVE_LABEL), before, "the groove chosen");
     assert!(!reader.window().is_playing(), "nothing plays");
     reader.press(Key::Space);
     assert!(reader.window().is_playing(), "with nothing open, Space plays the scene");

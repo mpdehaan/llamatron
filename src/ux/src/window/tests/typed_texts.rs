@@ -85,7 +85,7 @@ fn typed_names() -> Vec<(String, String)> {
 
 /// A text typed into the box open, which shows what it holds of it, and ENTER.
 pub(super) fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &str) {
-    assert!(reader.type_in_box(typed), "a box is open for {typed:?}");
+    reader.type_in_box(typed);
     assert_eq!(reader.box_text(), Some(shown), "the box shows {typed:?}");
     reader.press(Key::Enter);
     assert!(!reader.is_subwindow_open(), "{typed:?} is taken: {:?}", reader.status());
@@ -119,15 +119,15 @@ fn a_name_typed_is_shown_and_saved_as_typed() {
         let [track, scene] = before;
         let headers = [reader.track_header(&track), reader.scene_header(&scene)];
         for header in headers {
-            assert!(reader.click_place(&header.expect("Arrange shows it"), UiClickCount::Single));
+            reader.click_place(&header, UiClickCount::Single);
             reader.press(RENAME_KEY);
             answer_box(&mut reader, &typed, &name);
         }
         open_song_tab(&mut reader);
-        assert!(reader.move_to(MSG_NAME_LABEL));
+        reader.move_to(MSG_NAME_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &name);
-        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name.as_str()), "the song's name is shown");
+        assert_eq!(reader.value(MSG_NAME_LABEL), name, "the song's name is shown");
         reader.press(Key::Escape);
         let opened = saved_and_opened(&mut reader, NAMES_SET);
         for shown in [&reader, &opened] {
@@ -160,13 +160,13 @@ fn a_text_of_several_lines_is_shown_and_saved_as_typed() {
     let mut texts = typed_texts(VISIBLE_LINES, LONGEST_LINES);
     texts.push((sixties.clone(), sixties));
     for (typed, text) in texts {
-        assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
+        reader.move_to(MSG_DESCRIPTION_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &text);
-        assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), Some(text.as_str()));
+        assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), text.as_str());
         let mut opened = saved_and_opened(&mut reader, LINES_SET);
         open_song_tab(&mut opened);
-        assert_eq!(opened.value(MSG_DESCRIPTION_LABEL), Some(text.as_str()));
+        assert_eq!(opened.value(MSG_DESCRIPTION_LABEL), text.as_str());
     }
 }
 
@@ -180,16 +180,16 @@ fn is_taken_number(text: &str) -> bool {
 
 /// A field typed into with each text that is no value of its own, which is refused with a message, the value as it was.
 fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&str) -> bool) {
-    assert!(reader.move_to(label), "{label} is shown");
-    let before = reader.value(label).map(str::to_string);
+    reader.move_to(label);
+    let before = reader.value(label).to_string();
     let others = [INVISIBLE_TEXT, "{number}", "1; 2", "1e9999"];
     for typed in MARKED_TEXTS.into_iter().chain(others).filter(|text| !is_value(text)) {
         reader.press(Key::Enter);
-        assert!(reader.type_in_box(typed), "ENTER opens {label}'s box");
+        reader.type_in_box(typed);
         reader.press(Key::Enter);
         let is_refused = reader.status().is_some_and(|status| status.is_refusal);
         assert!(is_refused, "{label} refuses {typed:?}");
-        assert_eq!(reader.value(label), before.as_deref(), "{label} is as it was: {typed:?}");
+        assert_eq!(reader.value(label), before, "{label} is as it was: {typed:?}");
     }
 }
 
@@ -199,31 +199,30 @@ fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&s
 fn a_text_that_is_no_number_is_refused_and_the_number_stays() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
-    assert!(reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single), "the song has settings");
+    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     assert_refuses(&mut reader, MSG_TEMPO_LABEL, is_taken_number);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box("9\u{0}6\u{200b}"));
+    reader.type_in_box("9\u{0}6\u{200b}");
     let (ninety_six, nine) = (96, 9);
     let digits_shown = ninety_six.to_string();
     assert_eq!(reader.box_text(), Some(digits_shown.as_str()));
     reader.press(Key::Enter);
-    let shown = reader.value(MSG_TEMPO_LABEL).map(str::to_string);
-    let is_the_number = shown.is_some_and(|value| value.starts_with(&digits_shown));
+    let is_the_number = reader.value(MSG_TEMPO_LABEL).starts_with(&digits_shown);
     assert!(is_the_number, "the digits are the number");
     reader.press(Key::Enter);
     let digits = nine.to_string().repeat(TOO_MANY);
-    assert!(reader.type_in_box(&digits));
+    reader.type_in_box(&digits);
     assert_eq!(reader.box_text().map(str::len), Some(LONGEST_LINE), "the box holds a line");
     reader.press(Key::Enter);
-    assert!(reader.value(MSG_TEMPO_LABEL).is_some_and(|value| value.len() < LONGEST_LINE));
+    assert!(reader.value(MSG_TEMPO_LABEL).len() < LONGEST_LINE);
 }
 
 /// A length's box, a ramp's Over, refuses a text that is no length.
 #[test]
 fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_FADES_TAB, UiClickCount::Single);
     assert_refuses(&mut reader, MSG_OVER_RAMP_PART, is_taken_number);
 }
 
@@ -231,17 +230,17 @@ fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
 #[test]
 fn a_length_of_many_digits_is_taken_and_the_song_plays() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_FADES_TAB, UiClickCount::Single);
     let (three, many) = (3, 21);
     let near_a_third = format!("0.{}", three.to_string().repeat(many));
     let near_a_half = format!("{}/{}", i64::MAX / 2 + 1, i64::MAX);
     for (typed, shown) in [(near_a_third.as_str(), "1/3 bar"), (near_a_half.as_str(), "1/2 bar")] {
-        assert!(reader.move_to(MSG_OVER_RAMP_PART));
+        reader.move_to(MSG_OVER_RAMP_PART);
         reader.press(Key::Enter);
-        assert!(reader.type_in_box(typed), "ENTER opens the Over's box");
+        reader.type_in_box(typed);
         reader.press(Key::Enter);
-        assert_eq!(reader.value(MSG_OVER_RAMP_PART), Some(shown), "{typed} is taken");
+        assert_eq!(reader.value(MSG_OVER_RAMP_PART), shown, "{typed} is taken");
         let kind = ExportKind::Multitrack;
         let folder = empty_folder(DIGITS_FOLDER, kind);
         export_into(&mut reader, kind, &folder);
@@ -255,22 +254,22 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
 #[test]
 fn a_text_typed_in_a_lists_filter_finds_the_name_that_holds_it() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
+    reader.click_mode("Patterns");
     let mut before = PATTERN.to_string();
     for (typed, name) in typed_names().into_iter().filter(|(typed, _)| typed.len() < LONGEST_LINE) {
-        assert!(reader.click(&before, UiClickCount::Single));
+        reader.click(&before, UiClickCount::Single);
         reader.press(RENAME_KEY);
         answer_box(&mut reader, &typed, &name);
         let mut opened = saved_and_opened(&mut reader, FILTERED_SET);
-        assert!(opened.click_mode("Patterns"));
+        opened.click_mode("Patterns");
         for shown in [&mut reader, &mut opened] {
-            assert!(shown.type_in_filter(&typed));
+            shown.type_in_filter(&typed);
             assert!(shown.sidebar_rows().contains(&name), "{typed:?} finds {name:?}");
-            assert!(shown.type_in_filter(""));
+            shown.type_in_filter("");
         }
         before = name;
     }
-    assert!(reader.type_in_filter(&letters(TOO_MANY)));
+    reader.type_in_filter(&letters(TOO_MANY));
     assert!(!reader.sidebar_rows().contains(&before));
     let longest = reader.sidebar().map(|sidebar| sidebar.filter_longest as usize);
     assert_eq!(longest, Some(LONGEST_LINE));
@@ -295,14 +294,14 @@ fn a_file_name_typed_in_the_save_dialog_is_the_files_name_or_is_refused() {
 #[test]
 fn a_patterns_words_are_saved_as_typed() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(PATTERN, UiClickCount::Double));
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single), "the pattern's page is shown");
+    reader.click_mode("Patterns");
+    reader.click(PATTERN, UiClickCount::Double);
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     for (typed, text) in typed_texts(VISIBLE_LINES, LONGEST_LINES) {
-        assert!(reader.move_to(MSG_WORDS_LABEL));
+        reader.move_to(MSG_WORDS_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &text);
-        assert_eq!(reader.value(MSG_WORDS_LABEL), Some(text.as_str()));
+        assert_eq!(reader.value(MSG_WORDS_LABEL), text.as_str());
         let opened = saved_and_opened(&mut reader, WORDS_SET);
         let setlist = opened.window().session.document.setlist();
         let words = setlist.pattern(PATTERN).map(|pattern| pattern.get(&WORDS));
@@ -341,12 +340,12 @@ fn a_longer_text_in_a_file_opens_whole_and_an_unchanged_box_leaves_it() {
     document.save(&file).expect("the set saves");
     let mut reader = UiDescriptionReader::of(window_of(&file));
     open_song_tab(&mut reader);
-    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), Some(longer.as_str()));
-    assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
+    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), longer);
+    reader.move_to(MSG_DESCRIPTION_LABEL);
     reader.press(Key::Enter);
     assert_eq!(reader.box_text(), Some(longer.as_str()), "the box opens on all of it");
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), Some(longer.as_str()));
+    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), longer);
     assert!(!reader.window().session.document.is_dirty(), "nothing is changed");
 }
 
@@ -355,7 +354,7 @@ fn a_longer_text_in_a_file_opens_whole_and_an_unchanged_box_leaves_it() {
 fn plain_words_are_written_without_quotes() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
-    assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
+    reader.move_to(MSG_DESCRIPTION_LABEL);
     reader.press(Key::Enter);
     answer_box(&mut reader, PLAIN_WORDS, PLAIN_WORDS);
     let text = reader.window().session.document.file_text();

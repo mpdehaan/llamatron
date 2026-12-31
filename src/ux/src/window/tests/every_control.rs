@@ -85,15 +85,14 @@ struct UiUsedControl {
 /// The tests' track's page.
 fn on_track() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    let header = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
-    assert!(reader.click_place(&header, UiClickCount::Double), "the track's page opens");
+    reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Double);
     reader
 }
 
 /// The page of the clip of the tests' track in its first scene.
 fn on_clip() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader
 }
 
@@ -116,7 +115,7 @@ fn type_digits(reader: &mut UiDescriptionReader, number: i64) {
 
 /// A text typed in the box open, answered by ENTER.
 fn answer_box(reader: &mut UiDescriptionReader, text: &str) {
-    assert!(reader.type_in_box(text), "a box is open");
+    reader.type_in_box(text);
     reader.press(Key::Enter);
 }
 
@@ -128,13 +127,13 @@ fn answer_enter(reader: &mut UiDescriptionReader, text: &str) {
 
 /// The control clicked twice.
 fn double_click(reader: &mut UiDescriptionReader, label: &str) {
-    assert!(reader.click(label, UiClickCount::Double), "the page shows {label}");
+    reader.click(label, UiClickCount::Double);
 }
 
 /// The last of an Arp's Octave jump's choices, picked by the pointer in the list a click opens.
 fn click_after_each_note(reader: &mut UiDescriptionReader, label: &str) {
-    assert!(reader.click(label, UiClickCount::Single), "the page shows {label}");
-    assert!(reader.click_subwindow_row(MSG_AFTER_EACH_NOTE_NAME), "a click opens the list");
+    reader.click(label, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_AFTER_EACH_NOTE_NAME);
 }
 
 const NUMBER_TYPED: UiOutcome = UiOutcome::Shows(UiControlValue::Number(TYPED_NUMBER));
@@ -184,12 +183,12 @@ const GAUGE: UiUsedControl = UiUsedControl {
         ),
         (
             "a drag along it",
-            |reader, label| assert!(reader.drag(label, &DRAG_UP)),
+            |reader, label| reader.drag(label, &DRAG_UP),
             UiOutcome::Shows(UiControlValue::Another),
         ),
         (
             "a drag there and back",
-            |reader, label| assert!(reader.drag(label, &DRAG_THERE_AND_BACK)),
+            |reader, label| reader.drag(label, &DRAG_THERE_AND_BACK),
             UiOutcome::ChangesNothing,
         ),
         (
@@ -218,7 +217,7 @@ const PERCENTAGE: UiUsedControl = UiUsedControl {
         ),
         (
             "a drag along it",
-            |reader, label| assert!(reader.drag(label, &DRAG_UP)),
+            |reader, label| reader.drag(label, &DRAG_UP),
             UiOutcome::Shows(UiControlValue::Another),
         ),
     ],
@@ -322,14 +321,14 @@ const SWITCH: UiUsedControl = UiUsedControl {
         (
             "its switch clicked, which follows the click with Toggle",
             |reader, label| {
-                assert!(reader.click(label, UiClickCount::Single));
+                reader.click(label, UiClickCount::Single);
                 reader.send(choose(Command::Toggle));
             },
             UiOutcome::Shows(UiControlValue::On(true)),
         ),
         (
             "its name clicked",
-            |reader, label| assert!(reader.click(label, UiClickCount::Single)),
+            |reader, label| reader.click(label, UiClickCount::Single),
             UiOutcome::ChangesNothing,
         ),
     ],
@@ -357,7 +356,7 @@ const TEXT: UiUsedControl = UiUsedControl {
             "a box left with ESC",
             |reader, _| {
                 reader.press(Key::Enter);
-                assert!(reader.type_in_box(TYPED_NAME));
+                reader.type_in_box(TYPED_NAME);
                 reader.press(Key::Escape);
             },
             UiOutcome::ChangesNothing,
@@ -380,7 +379,7 @@ const LINES: UiUsedControl = UiUsedControl {
             "a box typed in and left with ESC",
             |reader, _| {
                 reader.press(Key::Enter);
-                assert!(reader.type_in_box(TYPED_LINES), "ENTER opens a box");
+                reader.type_in_box(TYPED_LINES);
                 reader.press(Key::Escape);
             },
             UiOutcome::Shows(UiControlValue::Text(TYPED_LINES)),
@@ -390,7 +389,7 @@ const LINES: UiUsedControl = UiUsedControl {
 
 /// What a control of a label shows: its value's text, and whether a switch is on.
 fn shown(reader: &UiDescriptionReader, label: &str) -> (String, Option<bool>) {
-    let field = reader.field(label).expect("the page shows the control");
+    let field = reader.field(label);
     let is_on = match field.control {
         UiFieldControl::Toggle { is_on } => Some(is_on),
         _ => None,
@@ -420,7 +419,7 @@ fn undo_steps(reader: &UiDescriptionReader) -> u64 {
 fn assert_way_works(control: &UiUsedControl, (way, use_it, outcome): &UiWay) {
     let UiUsedControl { open, label, first, .. } = control;
     let mut reader = open();
-    assert!(reader.move_to(label), "the arrows reach {label}");
+    reader.move_to(label);
     assert_shows(&reader, label, *first, "as the page opens");
     let (before, steps) = (shown(&reader, label), undo_steps(&reader));
     use_it(&mut reader, label);
@@ -454,12 +453,12 @@ fn bksp_and_a_secondary_click_give_each_kind_of_control_its_first_value_back() {
     let press_backspace: fn(&mut UiDescriptionReader, &str) =
         |reader, _| drop(reader.press(Key::Backspace));
     let click_secondary: fn(&mut UiDescriptionReader, &str) =
-        |reader, label| assert!(reader.click_field_with_secondary(label));
+        |reader, label| reader.click_field_with_secondary(label);
     for UiUsedControl { open, label, first, ways } in [GAUGE, NUMBER, CHOICE, SWITCH, LINES] {
         let (way, change, _) = ways[0];
         for give_back in [press_backspace, click_secondary] {
             let mut reader = open();
-            assert!(reader.move_to(label), "the arrows reach {label}");
+            reader.move_to(label);
             change(&mut reader, label);
             let (changed, steps) = (shown(&reader, label), undo_steps(&reader));
             for _ in 0..TIMES_GIVEN_BACK {

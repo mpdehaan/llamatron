@@ -28,11 +28,11 @@ const FIRST_STEP: usize = 0;
 #[test]
 fn home_on_arrange_puts_the_cursor_on_the_corner() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(CLIP_TRACK, CLIP_SCENE, UiClickCount::Single), "a clip of the set");
-    assert_eq!(reader.cursor(), reader.cell(CLIP_TRACK, CLIP_SCENE), "the cursor on the clip");
+    reader.click_cell(CLIP_TRACK, CLIP_SCENE, UiClickCount::Single);
+    assert_eq!(reader.cursor(), Some(reader.cell(CLIP_TRACK, CLIP_SCENE)), "on the clip");
     reader.press(Key::Home);
     assert_eq!(reader.cursor(), Some(Focus::Corner));
-    assert!(!reader.click_legend(ActionTitle::HOME), "the legend leaves Home to the keys list");
+    assert!(!reader.is_shown(ActionTitle::HOME), "the legend leaves Home to the keys list");
 }
 
 /// Where a pattern's step is under the cursor.

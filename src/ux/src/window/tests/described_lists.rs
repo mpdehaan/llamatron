@@ -20,7 +20,7 @@ const CHORDS_MODES: [[&str; 2]; 3] = [
 
 /// The open list of a field, each row by its choice and the words beside it.
 fn opened_list(reader: &mut UiDescriptionReader, label: &str) -> Vec<Vec<String>> {
-    assert!(reader.click(label, UiClickCount::Single), "{label} opens its list");
+    reader.click(label, UiClickCount::Single);
     reader.subwindow_cells()
 }
 
@@ -30,7 +30,6 @@ fn opened_list(reader: &mut UiDescriptionReader, label: &str) -> Vec<Vec<String>
 fn a_chords_mode_list_says_what_each_mode_does() {
     let mut reader = reader_on_generator(generators::CHORDS);
     assert_eq!(opened_list(&mut reader, chords::MSG_MODE_LABEL), CHORDS_MODES);
-    assert!(reader.click_subwindow_row(chords::MSG_AUTOCHORD_NAME));
-    let shown = reader.field(chords::MSG_MODE_LABEL).map(|field| field.value_text.clone());
-    assert_eq!(shown.as_deref(), Some(chords::MSG_AUTOCHORD_NAME));
+    reader.click_subwindow_row(chords::MSG_AUTOCHORD_NAME);
+    assert_eq!(reader.value(chords::MSG_MODE_LABEL), chords::MSG_AUTOCHORD_NAME);
 }

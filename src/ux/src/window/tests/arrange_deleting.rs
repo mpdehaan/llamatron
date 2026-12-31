@@ -37,10 +37,10 @@ fn delete_at_once(reader: &mut UiDescriptionReader, what: &str) {
 
 /// The window on Arrange, I pressed on a header clicked, which adds a scene after a scene or a track after a track,
 /// with no clips, the cursor on it.
-fn with_one_added(header: impl Fn(&UiDescriptionReader) -> Option<Focus>) -> UiDescriptionReader {
+fn with_one_added(header: impl Fn(&UiDescriptionReader) -> Focus) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    let place = header(&reader).expect("Arrange shows the header");
-    assert!(reader.click_place(&place, UiClickCount::Single));
+    let place = header(&reader);
+    reader.click_place(&place, UiClickCount::Single);
     reader.press(INSERT_STEP_KEY);
     assert_ne!(reader.cursor(), Some(place), "the cursor is on the one added");
     reader
@@ -49,7 +49,7 @@ fn with_one_added(header: impl Fn(&UiDescriptionReader) -> Option<Focus>) -> UiD
 #[test]
 fn bksp_on_a_clip_deletes_it_at_once() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
     delete_at_once(&mut reader, "a clip");
 }
 
@@ -81,8 +81,7 @@ fn on_grabbed_track_without_clips() -> UiDescriptionReader {
     let grabs = window.session.edit(|scope, _| clip.write(scope, GRAB_TRACK.id(), from));
     grabs.expect("the clip grabs from the track");
     let mut reader = UiDescriptionReader::of(window);
-    let header = reader.track_header(&name).expect("Arrange shows the track");
-    assert!(reader.click_place(&header, UiClickCount::Single));
+    reader.click_place(&reader.track_header(&name), UiClickCount::Single);
     reader
 }
 

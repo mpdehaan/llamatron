@@ -133,8 +133,8 @@ fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
 fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
     let with_engines_shown = || {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+        reader.open_instrument(TEST_TRACK);
+        reader.click(ENGINE_FIELD, UiClickCount::Single);
         reader
     };
     let first = with_engines_shown();
@@ -142,7 +142,7 @@ fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
     let mut legends = BTreeSet::new();
     for engine in first.subwindow_rows() {
         let mut reader = with_engines_shown();
-        assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
+        reader.click_subwindow_row(&engine);
         assert_eq!(rooms(reader.window()), roomed, "the rooms on {engine}");
         legends.extend(legends_on_page(&mut reader.into_window()));
     }

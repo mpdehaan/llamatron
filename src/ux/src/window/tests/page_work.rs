@@ -27,7 +27,7 @@ fn times_built_by(reader: &mut UiDescriptionReader, key: Key) -> usize {
 fn a_key_on_an_instruments_page_works_out_its_tabs_once_and_an_arrow_among_its_settings_never() {
     for track in [TEST_TRACK, KIT_TRACK] {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.open_instrument(track), "{track} has an Instrument page");
+        reader.open_instrument(track);
         for arrow in [Key::Down; ARROWS_TO_A_SETTING] {
             assert_eq!(times_built_by(&mut reader, arrow), 0, "{track}: {arrow:?}");
         }

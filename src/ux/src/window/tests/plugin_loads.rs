@@ -84,14 +84,14 @@ fn the_page_shows_how_the_load_of_a_picked_plugin_ended_with_no_input_after_the_
             pick(&mut reader, refused);
             follow_frames(&mut reader);
             assert!(!is_open_loading(&reader), "{place}: {refused} is refused {time}");
-            assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "{place}, {time}");
+            assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN, "{place}, {time}");
         }
         pick(&mut reader, used);
         assert!(is_open_loading(&reader), "{place}: {used} loads");
-        assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(used), "{place}: {used} loads");
+        assert_eq!(reader.value(MSG_PLUGIN_LABEL), used, "{place}: {used} loads");
         follow_frames(&mut reader);
         assert!(!is_open_loading(&reader), "{place}: {used} has loaded");
-        assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(used), "{place}");
+        assert_eq!(reader.value(MSG_PLUGIN_LABEL), used, "{place}");
         let open = open_button(&reader).or_else(|| open_availability(&reader));
         assert_eq!(open, Some(Availability::Enabled), "{place}");
     }
@@ -101,7 +101,7 @@ fn the_page_shows_how_the_load_of_a_picked_plugin_ended_with_no_input_after_the_
 fn rename_song(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
     open_song_tab(reader);
-    assert!(reader.move_to(MSG_NAME_LABEL));
+    reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
     answer_box(reader, NEW_NAME, NEW_NAME);
 }
@@ -145,7 +145,7 @@ fn a_plugin_synth_plays_on_as_its_song_is_renamed() {
     rename_song(&mut reader);
     check_through_undo_and_redo(&mut reader, |reader, step| {
         let name = if step == "Undo" { old_name.as_str() } else { NEW_NAME };
-        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "the song's name, {step}");
+        assert_eq!(reader.value(MSG_NAME_LABEL), name, "the song's name, {step}");
         check_synth_plays_on(reader, &folder, step);
     });
 }
@@ -254,7 +254,7 @@ fn a_plugin_effect_stays_loaded_as_it_moves_to_another_slot_and_its_song_is_rena
     drag_slot(&mut reader, FROM_SLOT, ONTO_SLOT);
     check_through_undo_and_redo(&mut reader, |reader, step| {
         let tile = slot(reader, if step == "Undo" { FROM_SLOT } else { ONTO_SLOT });
-        assert!(reader.click_place(&tile, UiClickCount::Single), "the slot is shown");
+        reader.click_place(&tile, UiClickCount::Single);
         assert_eq!(open_availability(reader), Some(Availability::Enabled), "Open, {step}");
         assert_eq!(load_count(&folder, TestPluginKind::Effect), 1, "loaded once, {step}");
     });
@@ -308,7 +308,7 @@ fn a_plugin_changed_to_another_is_unloaded_once_the_other_has_loaded() {
     assert!(is_open_loading(&reader), "the first synth plays while the other loads");
     resume_loading(&other_folder);
     wait_for_load(&mut reader);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(OTHER_SYNTH));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), OTHER_SYNTH);
     reader.tick();
     let received = received_notes(&folder).len();
     wait_for_pitches(&mut reader, &other_folder, (0, MORE_NOTES));

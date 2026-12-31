@@ -87,15 +87,15 @@ fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     let document = Document::new(set, None);
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
     reader.send(choose(Command::SongSettings));
-    assert!(reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single), "the set's page has the tab");
+    reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
     reader
 }
 
 /// A pattern's page opened from the sidebar on a tab that draws it, the cursor put in the drawing by Down.
 fn go_to_drawing(reader: &mut UiDescriptionReader, pattern: &str, tab: &str) {
-    assert!(reader.click_mode(PageName::PATTERNS), "the sidebar has its Patterns");
-    assert!(reader.click(pattern, UiClickCount::Double), "the sidebar lists {pattern}");
-    assert!(reader.click(tab, UiClickCount::Single), "{pattern} has its {tab}");
+    reader.click_mode(PageName::PATTERNS);
+    reader.click(pattern, UiClickCount::Double);
+    reader.click(tab, UiClickCount::Single);
     press_down_until(reader, |reader| reader.cursor() == Some(Focus::GridCell));
 }
 
@@ -149,7 +149,7 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
 fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
     let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     let kick_octave = KICK_OCTAVE.to_string();
-    assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(kick_octave.as_str()));
+    assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), kick_octave);
     go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
     let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
     assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
@@ -225,8 +225,8 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() 
             }
             assert!(is_described(&reader, &row), "{row} drawn in {root} {kind}");
         }
-        assert!(reader.click_mode(PageName::SCALES), "the sidebar has its Scales");
-        assert!(reader.click(&scales[0], UiClickCount::Double), "the sidebar lists the scale");
+        reader.click_mode(PageName::SCALES);
+        reader.click(&scales[0], UiClickCount::Double);
         let text = reader.details_text();
         assert!(text.contains(notes), "{notes} in {text}");
     }

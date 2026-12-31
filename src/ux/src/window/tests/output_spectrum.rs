@@ -43,7 +43,7 @@ pub(super) fn is_any_over_foot(places: &[u16]) -> bool {
 #[test]
 fn the_output_is_empty_then_moves_with_listen_then_shows_what_was_played_last() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK));
+    reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.frame().output, None, "nothing has played");
 
     reader.press(LISTEN_KEY);
@@ -60,9 +60,9 @@ fn the_output_is_empty_then_moves_with_listen_then_shows_what_was_played_last() 
 
     reader.press(ARRANGE_KEY);
     assert_eq!(reader.frame().output, None, "Arrange shows no output");
-    assert!(reader.open_instrument(KIT_TRACK));
+    reader.open_instrument(KIT_TRACK);
     assert_eq!(reader.frame().output, None, "another instrument has not played");
     reader.press(ARRANGE_KEY);
-    assert!(reader.open_instrument(TEST_TRACK));
+    reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.frame().output, Some(last), "the page opened again shows it still");
 }

@@ -15,7 +15,7 @@ use crate::window::tests::scene_names::{window_with_unnamed_scenes, PLAYED_ONCE_
 
 /// ENTER on the Name of the page shown opens its box; the box's title.
 fn open_name_box(reader: &mut UiDescriptionReader) -> Option<String> {
-    assert!(reader.click(MSG_NAME_LABEL, UiClickCount::Single), "the page shows its Name");
+    reader.click(MSG_NAME_LABEL, UiClickCount::Single);
     reader.press(Key::Enter);
     reader.subwindow_title().map(str::to_string)
 }
@@ -23,9 +23,9 @@ fn open_name_box(reader: &mut UiDescriptionReader) -> Option<String> {
 #[test]
 fn the_box_that_renames_a_clip_is_titled_with_the_name_it_is_shown_by() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     assert_eq!(open_name_box(&mut reader).as_deref(), Some("Rename clip (stabs)"));
-    assert!(reader.type_in_box(HOOK), "a box is open");
+    reader.type_in_box(HOOK);
     reader.press(Key::Enter);
     assert_eq!(open_name_box(&mut reader).as_deref(), Some("Rename clip (hook)"));
 }
@@ -38,8 +38,7 @@ fn the_box_that_renames_a_scene_is_titled_with_the_name_it_is_shown_by() {
         (unnamed, PLAYED_ONCE_NAME, "Rename scene (scene-3)"),
     ];
     for (mut reader, scene, title) in cases {
-        let header = reader.scene_header(scene).expect("Arrange shows the scene");
-        assert!(reader.click_place(&header, UiClickCount::Double), "the scene opens");
+        reader.click_place(&reader.scene_header(scene), UiClickCount::Double);
         assert_eq!(open_name_box(&mut reader).as_deref(), Some(title));
     }
 }

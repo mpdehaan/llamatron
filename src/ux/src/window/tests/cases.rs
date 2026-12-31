@@ -29,15 +29,13 @@ pub(in crate::window) fn reader_after(start: CaseStart, acts: &[UiAct]) -> UiDes
     let session = start.page().expect("the tests' set has the page");
     let mut reader = UiDescriptionReader::of(UiWindow::new(session));
     for act in acts {
-        let is_done = match *act {
+        match *act {
             UiAct::Press(key) => {
                 reader.press(key);
-                true
             }
             UiAct::Type(text) => reader.type_in_box(text),
             UiAct::Click(text, place, clicks) => reader.click_in_dialog(text, place, clicks),
-        };
-        assert!(is_done, "{act:?} in {:#?}", reader.dialog_lines());
+        }
     }
     reader
 }

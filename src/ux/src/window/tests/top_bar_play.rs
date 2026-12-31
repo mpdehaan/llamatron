@@ -45,7 +45,7 @@ fn playing_scenes(reader: &UiDescriptionReader) -> BTreeSet<usize> {
 /// The Instrument page of the tests' track, opened from its header.
 fn on_tracks_instrument() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     reader
 }
 
@@ -117,7 +117,7 @@ fn play_on_a_scenes_page_plays_the_song_from_that_scene() {
     let mut reader = UiDescriptionReader::new();
     let scene = reader.scene_names().len() - 1;
     let name = reader.scene_names().swap_remove(scene);
-    assert!(reader.click(&name, UiClickCount::Double), "the scene opens");
+    reader.click(&name, UiClickCount::Double);
     click_top_bar(&mut reader, Command::Play);
     assert_eq!(playing_scenes(&reader), BTreeSet::from([scene]));
 }

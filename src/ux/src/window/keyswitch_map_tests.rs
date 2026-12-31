@@ -63,7 +63,7 @@ const G_KEY: usize = 4;
 #[test]
 fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
     let mut reader = reader_after(KeyswitchMap, &[K, ENTER]);
-    assert!(reader.click_piano_key(G_KEY), "the note picker draws a keyboard");
+    reader.click_piano_key(G_KEY);
     let lines = reader.dialog_lines();
     assert!(lines[1].contains(G_NOTE), "{lines:#?}");
 }

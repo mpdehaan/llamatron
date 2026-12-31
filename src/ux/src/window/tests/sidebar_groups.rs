@@ -45,8 +45,8 @@ fn heading_place() -> Focus {
 /// group's heading.
 fn reader_on_heading() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
+    reader.click_mode("Patterns");
+    reader.click(FIRST_OF_GROUP, UiClickCount::Single);
     for _ in 0..MOST_ROWS {
         if reader.sidebar_cursor() == Some(heading_place()) {
             break;
@@ -66,8 +66,8 @@ fn foots_copy(reader: &UiDescriptionReader) -> Option<Availability> {
 #[test]
 fn the_foots_copy_is_lit_on_a_patterns_row_and_dimmed_on_a_groups_heading() {
     let mut on_row = UiDescriptionReader::new();
-    assert!(on_row.click_mode("Patterns"));
-    assert!(on_row.click(FIRST_OF_GROUP, UiClickCount::Single));
+    on_row.click_mode("Patterns");
+    on_row.click(FIRST_OF_GROUP, UiClickCount::Single);
     assert_eq!(foots_copy(&on_row), Some(Availability::Enabled), "lit on a pattern");
     let mut reader = reader_on_heading();
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()));
@@ -98,8 +98,8 @@ fn the_foots_copy_and_delete_follow_the_lists_row_wherever_the_keys_are() {
     assert_eq!(foots_copy(&reader), Some(Availability::Disabled), "dimmed on a heading");
     assert!(!foot_shows(&reader, Command::Delete), "no Delete on a heading");
     let mut on_row = UiDescriptionReader::new();
-    assert!(on_row.click_mode("Patterns"));
-    assert!(on_row.click(FIRST_OF_GROUP, UiClickCount::Single));
+    on_row.click_mode("Patterns");
+    on_row.click(FIRST_OF_GROUP, UiClickCount::Single);
     on_row.send(to_page);
     assert_eq!(foots_copy(&on_row), Some(Availability::Enabled), "lit on a pattern");
     assert!(foot_shows(&on_row, Command::Delete), "Delete on a pattern");
@@ -147,14 +147,14 @@ fn a_heading_that_folds_has_a_down_arrow_open_and_a_right_arrow_folded() {
 #[test]
 fn a_click_on_a_groups_mark_folds_its_patterns_and_a_second_click_shows_them() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
+    reader.click_mode("Patterns");
     let open = section_heading(GROUP, SectionState::Open);
-    assert!(reader.click_group_mark(&open, UiClickCount::Single));
+    reader.click_group_mark(&open, UiClickCount::Single);
     let rows = reader.sidebar_rows();
     assert!(!rows.iter().any(|row| row == FIRST_OF_GROUP), "folded: {rows:?}");
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()), "the cursor goes to the heading");
     let folded = section_heading(GROUP, SectionState::Closed);
-    assert!(reader.click_group_mark(&folded, UiClickCount::Single));
+    reader.click_group_mark(&folded, UiClickCount::Single);
     let rows = reader.sidebar_rows();
     assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "open again: {rows:?}");
 }
@@ -163,8 +163,8 @@ fn a_click_on_a_groups_mark_folds_its_patterns_and_a_second_click_shows_them() {
 #[test]
 fn a_click_on_a_groups_name_puts_the_cursor_there_and_folds_nothing() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(&section_heading(GROUP, SectionState::Open), UiClickCount::Single));
+    reader.click_mode("Patterns");
+    reader.click(&section_heading(GROUP, SectionState::Open), UiClickCount::Single);
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()), "the cursor goes to the heading");
     let rows = reader.sidebar_rows();
     assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "still open: {rows:?}");
@@ -174,7 +174,7 @@ fn a_click_on_a_groups_name_puts_the_cursor_there_and_folds_nothing() {
 fn a_search_shows_a_folded_groups_matching_patterns_under_its_open_heading() {
     let mut reader = reader_on_heading();
     reader.press(Key::Enter);
-    assert!(reader.type_in_filter(FIRST_OF_GROUP));
+    reader.type_in_filter(FIRST_OF_GROUP);
     let rows = reader.sidebar_rows();
     let heading = rows.iter().position(|row| *row == section_heading(GROUP, SectionState::Open));
     let first = rows.iter().position(|row| row == FIRST_OF_GROUP);
@@ -185,9 +185,9 @@ fn a_search_shows_a_folded_groups_matching_patterns_under_its_open_heading() {
 fn a_cleared_search_folds_a_folded_group_again() {
     let mut reader = reader_on_heading();
     reader.press(Key::Enter);
-    assert!(reader.type_in_filter(FIRST_OF_GROUP));
+    reader.type_in_filter(FIRST_OF_GROUP);
     let cleared = "";
-    assert!(reader.type_in_filter(cleared));
+    reader.type_in_filter(cleared);
     let rows = reader.sidebar_rows();
     assert!(rows.contains(&section_heading(GROUP, SectionState::Closed)), "{rows:?}");
     assert!(!rows.iter().any(|row| row == FIRST_OF_GROUP), "folded again: {rows:?}");
@@ -198,7 +198,7 @@ fn a_cleared_search_folds_a_folded_group_again() {
 #[test]
 fn the_patterns_list_heads_each_of_the_sets_groups_as_the_window_opens() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
+    reader.click_mode("Patterns");
     let setlist = reader.window().session.document.setlist();
     let mut titles = setlist.pattern_groups();
     if !setlist.patterns_in(None).is_empty() {
@@ -240,7 +240,7 @@ fn n_on_a_groups_heading_renames_the_group_as_one_undo_step() {
     reader.press(RENAME_KEY);
     let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
-    assert!(reader.type_in_box(RENAMED));
+    reader.type_in_box(RENAMED);
     reader.press(Key::Enter);
     let groups =
         |reader: &UiDescriptionReader| reader.window().session.document.setlist().pattern_groups();
@@ -262,9 +262,9 @@ fn n_on_a_groups_heading_renames_the_group_as_one_undo_step() {
 #[test]
 fn a_double_click_on_a_groups_heading_asks_its_new_name() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Patterns"));
+    reader.click_mode("Patterns");
     let heading = section_heading(GROUP, SectionState::Open);
-    assert!(reader.click(&heading, UiClickCount::Double), "the first click folds nothing");
+    reader.click(&heading, UiClickCount::Double);
     let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
 }
@@ -299,7 +299,7 @@ fn the_sidebars_list_is_current_after_every_change_of_the_set_or_the_sidebar() {
     let named_in = |reader: &UiDescriptionReader, name: &str| {
         reader.sidebar_rows().iter().any(|row| row.contains(name))
     };
-    assert!(reader.type_in_box(RENAMED));
+    reader.type_in_box(RENAMED);
     reader.press(Key::Enter);
     assert!(named_in(&reader, RENAMED), "the group's new name shows");
     assert_sidebar_is_current(&reader, "the group renamed");
@@ -307,10 +307,10 @@ fn the_sidebars_list_is_current_after_every_change_of_the_set_or_the_sidebar() {
     assert!(!named_in(&reader, RENAMED), "its old name shows");
     assert_sidebar_is_current(&reader, "the new name undone");
     for text in [FIRST_OF_GROUP, ""] {
-        assert!(reader.type_in_filter(text));
+        reader.type_in_filter(text);
         assert_sidebar_is_current(&reader, "a search");
     }
-    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
+    reader.click(FIRST_OF_GROUP, UiClickCount::Single);
     assert_sidebar_is_current(&reader, "a pattern clicked");
     let rows = reader.sidebar_rows().len();
     reader.press(COPY_KEY);
@@ -320,7 +320,7 @@ fn the_sidebars_list_is_current_after_every_change_of_the_set_or_the_sidebar() {
     assert_eq!(reader.sidebar_rows().len(), rows, "the copy is gone");
     assert_sidebar_is_current(&reader, "the copy undone");
     for mode in ["Scales", "Patterns"] {
-        assert!(reader.click_mode(mode));
+        reader.click_mode(mode);
         assert_sidebar_is_current(&reader, mode);
     }
 }

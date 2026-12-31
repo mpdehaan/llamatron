@@ -257,8 +257,8 @@ fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
         reader.press(arrow);
         assert!(reader.brought_pictures().is_empty(), "{arrow:?} brings none");
     }
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
-    assert!(reader.move_to(MSG_ACCENT_LABEL));
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.move_to(MSG_ACCENT_LABEL);
     let steps = reader.window().session.document.undo_step_count();
     reader.press(STEP_UP);
     assert!(reader.window().session.document.undo_step_count() > steps, "the setting changes");
@@ -274,15 +274,15 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     };
     // The tests' clip loops, and its page shows its Repeat only once its Loop is off.
     let flip_loop = |reader: &mut UiDescriptionReader| {
-        assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-        assert!(reader.click(MSG_LOOP_LABEL, UiClickCount::Single));
+        reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+        reader.click(MSG_LOOP_LABEL, UiClickCount::Single);
         reader.press(SPACE);
     };
     let mut reader = UiDescriptionReader::new();
     flip_loop(&mut reader);
-    assert!(reader.click(MSG_REPEAT_LABEL, UiClickCount::Single));
+    reader.click(MSG_REPEAT_LABEL, UiClickCount::Single);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(&REPEATS_TYPED.to_string()), "ENTER opens the Repeat's box");
+    reader.type_in_box(&REPEATS_TYPED.to_string());
     reader.press(Key::Enter);
     reader.press(Key::Escape);
     assert_eq!(passes(&reader), Some((REPEATS, true)));
@@ -296,8 +296,8 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
 fn a_press_on_a_track_a_scene_or_a_clip_marks_it_before_it_is_let_go() {
     let places_of = |reader: &UiDescriptionReader| {
         let (track, scene) = (reader.track_names().pop()?, reader.scene_names().pop()?);
-        let header = reader.track_header(&track)?;
-        Some(vec![header, reader.scene_header(&scene)?, reader.cell(TEST_TRACK, TEST_SCENE)?])
+        let header = reader.track_header(&track);
+        Some(vec![header, reader.scene_header(&scene), reader.cell(TEST_TRACK, TEST_SCENE)])
     };
     let first = UiDescriptionReader::new();
     let places: Vec<Focus> =
@@ -305,7 +305,7 @@ fn a_press_on_a_track_a_scene_or_a_clip_marks_it_before_it_is_let_go() {
     for place in places {
         let mut reader = UiDescriptionReader::new();
         assert_ne!(reader.cursor(), Some(place.clone()), "the cursor starts elsewhere");
-        assert!(reader.press_place(&place));
+        reader.press_place(&place);
         assert_eq!(reader.cursor(), Some(place));
     }
 }

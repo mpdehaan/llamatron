@@ -155,14 +155,13 @@ pub fn first_track_tabs() -> (String, Vec<(TrackHalf, UiDetailsDescription)>) {
     let mut tabs = Vec::new();
     for half in TrackHalf::ALL {
         let mut reader = UiDescriptionReader::new();
-        let is_open = match half {
+        match half {
             TrackHalf::Track => {
-                let place = reader.track_header(&track).expect("the track's header");
-                reader.click_place(&place, UiClickCount::Double)
+                let place = reader.track_header(&track);
+                reader.click_place(&place, UiClickCount::Double);
             }
             TrackHalf::Instrument => reader.open_instrument(&track),
-        };
-        assert!(is_open, "the track's {half:?} page opens");
+        }
         for title in tab_titles(&reader) {
             reader.click(&title, UiClickCount::Single);
             tabs.extend(reader.details().cloned().map(|page| (half, page)));
@@ -177,7 +176,7 @@ fn on_first_track_instrument() -> UiDescriptionReader {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
     let track = track.expect("the tests' set has a track");
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
+    reader.open_instrument(&track);
     reader
 }
 
@@ -193,16 +192,15 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
     let opened = || {
         let mut reader = on_first_track_instrument();
-        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+        reader.click(ENGINE_FIELD, UiClickCount::Single);
         reader
     };
     let first = opened();
-    let current = first.value(ENGINE_FIELD).map(str::to_string);
-    let others =
-        first.subwindow_rows().into_iter().filter(|engine| Some(engine) != current.as_ref());
+    let current = first.value(ENGINE_FIELD);
+    let others = first.subwindow_rows().into_iter().filter(|engine| engine != current);
     let tabs = |engine: String| {
         let mut reader = opened();
-        assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
+        reader.click_subwindow_row(&engine);
         (engine, tab_titles(&reader))
     };
     others.map(tabs).collect()
@@ -213,11 +211,11 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
 #[cfg(test)]
 pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     let played: Vec<String> = rows.map(|row| row.name().to_string()).collect();
-    assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
+    reader.click_mode(patterns);
     let listed = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let first = listed.iter().find(|row| played.first().is_some_and(|name| name == row.name()));
     let icon = first.and_then(|row| row.icon);
@@ -234,7 +232,7 @@ pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
 #[cfg(test)]
 pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
+    reader.click_mode(patterns);
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();
     let mut is_named = false;

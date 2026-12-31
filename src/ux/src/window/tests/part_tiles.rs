@@ -43,7 +43,7 @@ const DRONE_GROUPS: [&str; 6] = ["Oscillators", "SWARM", "DIRT", "TONE", "SWEEP"
 /// A track's Instrument page, opened by clicks.
 fn on_instrument(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
+    reader.open_instrument(track);
     reader
 }
 
@@ -67,8 +67,8 @@ fn tile_titles(reader: &UiDescriptionReader) -> Vec<String> {
 
 /// A choice made in a field's dropdown.
 pub(super) fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
-    assert!(reader.click(field, UiClickCount::Single), "{field}'s dropdown opens");
-    assert!(reader.click_subwindow_row(choice), "{choice} is offered");
+    reader.click(field, UiClickCount::Single);
+    reader.click_subwindow_row(choice);
 }
 
 /// The tiles' parts that are modulators.
@@ -113,7 +113,7 @@ fn the_keys_of_tabs_and_a_click_choose_a_tile() {
         reader.press(key);
         assert_eq!(reader.chosen_tab(), Some(chosen), "{key:?}");
     }
-    assert!(reader.click(MSG_MATRIX_TAB, UiClickCount::Single));
+    reader.click(MSG_MATRIX_TAB, UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some(MSG_MATRIX_TAB));
 }
 
@@ -157,7 +157,7 @@ fn the_panels_top_line_names_the_part_shown() {
     let kick = tiles(&reader)[0].clone();
     assert_eq!(shown(&reader), (kick.label.unwrap_or_default(), kick.detail));
     assert!(kick.label_detail.is_some_and(|model| !model.is_empty()), "a kick has a Model");
-    assert!(reader.click("Mod 1", UiClickCount::Single));
+    reader.click("Mod 1", UiClickCount::Single);
     let of_modulator = modulators(&reader).next().and_then(|tile| tile.panel_detail);
     assert_eq!(shown(&reader), ("Mod 1".to_string(), of_modulator.unwrap_or_default()));
 }
@@ -168,7 +168,7 @@ fn down_and_then_up_comes_back() {
     let mut reader = on_drone();
     let page = reader.details().expect("the Instrument page");
     for place in places(page.column_fields()) {
-        assert!(reader.click_place(&place, UiClickCount::Single));
+        reader.click_place(&place, UiClickCount::Single);
         if reader.is_subwindow_open() {
             reader.press(Key::Escape);
         }
@@ -184,7 +184,7 @@ fn down_and_then_up_comes_back() {
 #[test]
 fn up_from_the_tiles_reaches_the_line_above_and_down_comes_back() {
     let mut reader = on_instrument(TEST_TRACK);
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
     reader.press(Key::Up);
     assert_eq!(reader.cursor_name().as_deref(), Some(ENGINE_FIELD));
     reader.press(Key::Right);
@@ -204,7 +204,7 @@ fn button_cursor(reader: &UiDescriptionReader) -> Option<Command> {
 fn right_from_preset_goes_along_the_buttons_and_left_comes_back() {
     let mut reader = on_instrument(TEST_TRACK);
     let buttons = reader.page_buttons();
-    assert!(reader.click(MSG_AMP_TAB, UiClickCount::Single));
+    reader.click(MSG_AMP_TAB, UiClickCount::Single);
     for key in [Key::Up, Key::Right, Key::Right] {
         reader.press(key);
     }
@@ -246,13 +246,11 @@ fn a_drums_pictures_are_as_high_as_its_level() {
         tiles(reader).iter().map(|tile| tile.level_percent).collect()
     };
     let shown = |reader: &UiDescriptionReader| {
-        reader
-            .value(MSG_LEVEL)
-            .and_then(|text| Rational::parse_whole(text.trim_end_matches('%')).ok())
+        Rational::parse_whole(reader.value(MSG_LEVEL).trim_end_matches('%')).ok()
     };
     let before = levels(&reader);
     assert_eq!(shown(&reader), Some(before[0]));
-    assert!(reader.click(MSG_LEVEL, UiClickCount::Single), "the drum has a Level");
+    reader.click(MSG_LEVEL, UiClickCount::Single);
     reader.press(Key::Character('['));
     let after = levels(&reader);
     assert_eq!(shown(&reader), Some(after[0]));
@@ -266,7 +264,7 @@ fn a_drums_pictures_are_as_high_as_its_level() {
 fn every_parts_groups_of_settings_have_names() {
     let mut reader = on_instrument(TEST_TRACK);
     for label in reader.details().map(|page| page.tabs.labels.clone()).unwrap_or_default() {
-        assert!(reader.click(&label.title, UiClickCount::Single));
+        reader.click(&label.title, UiClickCount::Single);
         let names: Vec<String> =
             panel_groups(&reader).into_iter().map(|group| group.name.to_uppercase()).collect();
         let has_settings =
@@ -308,11 +306,9 @@ fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles()
         reader.details().is_some_and(|page| page.panel.is_none()),
         "nothing is under the tiles"
     );
-    assert!(
-        reader.field(MSG_GM_SOUND_LABEL).is_some() && reader.field(MSG_CHANNEL_LABEL).is_some()
-    );
+    assert!(reader.is_shown(MSG_GM_SOUND_LABEL) && reader.is_shown(MSG_CHANNEL_LABEL));
     let first_effect = reader.tab_place(EFFECTS[0]);
-    assert!(reader.click_place(&first_effect, UiClickCount::Single), "FX 1 is chosen");
+    reader.click_place(&first_effect, UiClickCount::Single);
     assert!(
         reader.details().is_some_and(|page| page.panel.is_some()),
         "FX 1's settings are under the tiles"
@@ -329,10 +325,10 @@ fn outside_engines() -> Vec<&'static str> {
 }
 
 /// The value the OUTPUT tile's Volume shows on the tests' track's Instrument page, OUTPUT chosen.
-fn output_volume(reader: &mut UiDescriptionReader) -> Option<String> {
+fn output_volume(reader: &mut UiDescriptionReader) -> String {
     let output = reader.tab_place(MSG_OUTPUT_TAB);
-    assert!(reader.click_place(&output, UiClickCount::Single), "the OUTPUT tile is chosen");
-    reader.value(MSG_VOLUME_LABEL).map(str::to_string)
+    reader.click_place(&output, UiClickCount::Single);
+    reader.value(MSG_VOLUME_LABEL).to_string()
 }
 
 /// The OUTPUT tile of a FluidSynth sound and of a plugin shows the Volume a built-in synth's shows, which `]` steps; the
@@ -342,16 +338,16 @@ fn an_outside_sounds_output_tile_shows_its_volume_which_steps_and_reads_back() {
     for engine in outside_engines() {
         let mut reader = on_instrument(TEST_TRACK);
         choose_in(&mut reader, ENGINE_FIELD, engine);
-        let before = output_volume(&mut reader).expect("the OUTPUT tile shows Volume");
-        assert!(reader.click(MSG_VOLUME_LABEL, UiClickCount::Single), "the cursor goes to Volume");
+        let before = output_volume(&mut reader);
+        reader.click(MSG_VOLUME_LABEL, UiClickCount::Single);
         reader.press(Key::Character(']'));
-        let stepped = reader.value(MSG_VOLUME_LABEL).map(str::to_string);
-        assert_ne!(stepped.as_deref(), Some(before.as_str()), "{engine}: `]` steps Volume");
+        let stepped = reader.value(MSG_VOLUME_LABEL).to_string();
+        assert_ne!(stepped, before, "{engine}: `]` steps Volume");
         let text = reader.window().session.document.file_text();
         let setlist = Setlist::read_text(&text).expect("the saved set opens");
         let opened = UiWindow::new(SetSession::new(Document::new(setlist, None)));
         let mut reopened = UiDescriptionReader::of(opened);
-        assert!(reopened.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+        reopened.open_instrument(TEST_TRACK);
         assert_eq!(output_volume(&mut reopened), stepped, "{engine}: Volume reads back");
     }
 }
@@ -378,6 +374,6 @@ fn each_engine_shows_the_parts_it_has() {
     for engine in [MSG_OTHER_TRACK_ENGINE, MSG_OFF_ENGINE] {
         choose_in(&mut reader, ENGINE_FIELD, engine);
         assert_eq!(tile_titles(&reader), Vec::<String>::new(), "{engine}");
-        assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
+        assert_eq!(reader.value(ENGINE_FIELD), engine);
     }
 }

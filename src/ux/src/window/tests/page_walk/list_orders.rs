@@ -63,7 +63,7 @@ impl UiListOrders {
     fn read_every_tab(&mut self, reader: &mut UiDescriptionReader, place: &str) {
         self.read(reader, place);
         for title in reader.tab_titles() {
-            assert!(reader.click(&title, UiClickCount::Single), "{place} shows {title}");
+            reader.click(&title, UiClickCount::Single);
             self.read(reader, &format!("{place} {title}"));
         }
     }

@@ -56,7 +56,7 @@ fn a_click_on_the_midi_mark_steps_recording_through_its_ways() {
         (MidiRecording::Off, MSG_RECORDING_OFF_MARK),
     ];
     for (way, word) in steps {
-        assert!(reader.click_mark(Command::MidiRecording), "the MIDI mark shows");
+        reader.click_mark(Command::MidiRecording);
         assert_eq!(recording(&reader), way);
         assert_eq!(reader.marks()[0], (Icon::MidiPort, word.to_string()));
         assert_eq!(reader.is_mark_dim(Command::MidiRecording), way == MidiRecording::Off);
@@ -70,10 +70,10 @@ fn a_click_on_the_headphones_turns_audition_notes_off_and_on() {
     let audition = |reader: &UiDescriptionReader| {
         reader.window().session.document.global().get(&AUDITION_NOTES)
     };
-    assert!(reader.click_mark(Command::AuditionNotes), "the headphones show");
+    reader.click_mark(Command::AuditionNotes);
     assert!(!audition(&reader));
     assert_eq!(reader.marks()[1].0, Icon::HeadphonesSlashed);
-    assert!(reader.click_mark(Command::AuditionNotes));
+    reader.click_mark(Command::AuditionNotes);
     assert!(audition(&reader));
     assert_eq!(reader.marks()[1].0, Icon::Headphones);
 }
@@ -83,7 +83,7 @@ fn a_click_on_the_headphones_turns_audition_notes_off_and_on() {
 #[test]
 fn a_click_on_a_mark_is_no_undo_step_and_leaves_the_set_unchanged() {
     let mut reader = on_melodic_pattern();
-    assert!(reader.click_mark(Command::MidiRecording));
+    reader.click_mark(Command::MidiRecording);
     let stepped = recording(&reader);
     assert_ne!(stepped, MidiRecording::Off, "the click steps Recording");
     assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");

@@ -41,7 +41,7 @@ const INSERT_SCENE_KEY: Key = Key::Character('i');
 
 /// Put a scene in after the tests' scene.
 fn insert_scene(reader: &mut UiDescriptionReader) {
-    assert!(reader.click(TEST_SCENE, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Single);
     reader.press(INSERT_SCENE_KEY);
 }
 

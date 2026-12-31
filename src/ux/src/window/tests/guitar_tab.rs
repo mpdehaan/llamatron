@@ -66,7 +66,7 @@ const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 /// The tests' track's Instrument page with Guitar chosen as its Type, on one of its tabs.
 fn on_guitar(tab: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
     show(&mut reader, tab);
     reader
@@ -74,7 +74,7 @@ fn on_guitar(tab: &str) -> UiDescriptionReader {
 
 /// Shows a tab by a click on its name.
 fn show(reader: &mut UiDescriptionReader, tab: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "{tab} is a name on the page");
+    reader.click(tab, UiClickCount::Single);
 }
 
 /// The slots the Keyswitch Map shows, opened by K and closed by ESC: each slot's name and note.
@@ -109,17 +109,16 @@ fn step_keys_move_pick_position_within_its_range_and_enter_opens_the_pickups_pic
 {
     let mut reader = on_guitar(STYLE);
     let millimeters = |number: i64| shown(MSG_MILLIMETERS_SHOWN, number);
-    assert!(reader.move_to(PICK_POSITION), "the cursor reaches Pick position");
+    reader.move_to(PICK_POSITION);
     reader.press(STEP_UP);
-    assert_eq!(reader.value(PICK_POSITION), Some(millimeters(STEPPED_PICK).as_str()));
-    while reader.value(PICK_POSITION) != Some(millimeters(NEAREST_PICK).as_str()) {
+    assert_eq!(reader.value(PICK_POSITION), millimeters(STEPPED_PICK));
+    while reader.value(PICK_POSITION) != millimeters(NEAREST_PICK) {
         reader.press(STEP_DOWN);
     }
     reader.press(STEP_DOWN);
-    let nearest = millimeters(NEAREST_PICK);
-    assert_eq!(reader.value(PICK_POSITION), Some(nearest.as_str()), "[ stops at its least");
+    assert_eq!(reader.value(PICK_POSITION), millimeters(NEAREST_PICK), "[ stops at its least");
     show(&mut reader, HARDWARE);
-    assert!(reader.move_to(PICKUPS), "the cursor reaches Pickups");
+    reader.move_to(PICKUPS);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), PICKUP_CHOICES);
     assert_eq!(reader.list_cursor().as_deref(), Some(STARTING_PICKUPS));
@@ -131,25 +130,25 @@ fn ring_time_is_shown_only_where_strings_ring_until_the_next_note() {
     let starting = shown(MSG_MILLISECONDS_SHOWN, STARTING_RING);
     for other in OTHER_RINGING {
         choose_with_enter(&mut reader, STRINGS_RING, other);
-        assert_eq!(reader.value(RING_TIME), None, "{other}");
+        assert!(!reader.is_shown(RING_TIME), "{other}");
         choose_with_enter(&mut reader, STRINGS_RING, TO_NEXT_NOTE);
-        assert_eq!(reader.value(RING_TIME), Some(starting.as_str()), "{TO_NEXT_NOTE}");
+        assert_eq!(reader.value(RING_TIME), starting, "{TO_NEXT_NOTE}");
     }
 }
 
 /// Choose a value of a setting in the picker that ENTER opens.
 fn choose_with_enter(reader: &mut UiDescriptionReader, setting: &str, choice: &str) {
-    assert!(reader.move_to(setting), "the cursor reaches {setting}");
+    reader.move_to(setting);
     reader.press(Key::Enter);
-    assert!(reader.click_subwindow_row(choice), "{choice} is offered");
+    reader.click_subwindow_row(choice);
 }
 
 #[test]
 fn the_preset_list_offers_the_guitars_presets_its_plain_sound_first() {
     let mut reader = on_guitar(HARDWARE);
-    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(PLAIN_PRESET));
+    assert_eq!(reader.value(MSG_PRESET_LABEL), PLAIN_PRESET);
     let place = reader.field_place(None, MSG_PRESET_LABEL);
-    assert!(reader.click_place(&place, UiClickCount::Single), "Preset's list opens");
+    reader.click_place(&place, UiClickCount::Single);
     let offered = reader.subwindow_rows();
     assert_eq!(offered.first().map(String::as_str), Some(PLAIN_PRESET), "{offered:?}");
     assert!(offered.iter().any(|name| name.starts_with("Bass: ")), "{offered:?}");

@@ -42,7 +42,7 @@ const WAV_SIZE_END: usize = 8;
 
 /// A name typed into the box a rename opens.
 fn type_name(reader: &mut UiDescriptionReader, name: &str) {
-    assert!(reader.type_in_box(name), "the box of a name is open");
+    reader.type_in_box(name);
     reader.press(Key::Enter);
     assert!(!reader.is_subwindow_open(), "{name} is taken");
 }
@@ -50,16 +50,15 @@ fn type_name(reader: &mut UiDescriptionReader, name: &str) {
 /// The short song under a name, its one track and its one scene named with marks too.
 fn named_song_reader(song: &str) -> UiDescriptionReader {
     let mut reader = short_song_reader();
-    let track = reader.track_names().into_iter().next().and_then(|name| reader.track_header(&name));
-    let scene = reader.scene_names().into_iter().next().and_then(|name| reader.scene_header(&name));
+    let track = reader.track_header(&reader.track_names()[0]);
+    let scene = reader.scene_header(&reader.scene_names()[0]);
     for header in [track, scene] {
-        let header = header.expect("Arrange shows the song's track and scene");
-        assert!(reader.click_place(&header, UiClickCount::Single));
+        reader.click_place(&header, UiClickCount::Single);
         reader.press(RENAME_KEY);
         type_name(&mut reader, TRACK_NAME);
     }
     open_song_tab(&mut reader);
-    assert!(reader.move_to(MSG_NAME_LABEL));
+    reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
     type_name(&mut reader, song);
     reader

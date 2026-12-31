@@ -112,9 +112,9 @@ fn a_click_on_a_parts_type_chooses_the_part_and_opens_its_list() {
     {
         for (at, part) in parts.iter().enumerate() {
             let another = parts[(at + 1) % parts.len()];
-            assert!(reader.click(another, UiClickCount::Single));
+            reader.click(another, UiClickCount::Single);
             let before = type_on(&reader, part);
-            assert!(reader.click_type_on_tile(part));
+            reader.click_type_on_tile(part);
             assert_eq!(reader.chosen_tab(), Some(*part));
             assert!(!has_type_row(&reader, part), "{part}: no row for its type in the panel");
             assert!(is_list_under_type(&reader, part), "{part}: its list is under its type");
@@ -131,29 +131,28 @@ fn a_click_on_a_parts_type_chooses_the_part_and_opens_its_list() {
 fn a_type_chosen_shows_at_once_and_undo_gives_the_earlier_one_back_with_its_settings() {
     let mut reader = on_a_tuned_oh3();
     let before = type_on(&reader, FILTER);
-    assert!(reader.click(FILTER, UiClickCount::Single));
-    let cutoff = reader.value(CUTOFF).map(str::to_string);
-    assert!(cutoff.is_some());
+    reader.click(FILTER, UiClickCount::Single);
+    let cutoff = reader.value(CUTOFF).to_string();
     let shown = |reader: &UiDescriptionReader| {
         let panel = reader.details().and_then(|page| page.panel.as_ref());
         (type_on(reader, FILTER), panel.map(|panel| panel.detail.clone()).unwrap_or_default())
     };
     for kind in [NOTHING, MULTIMODE] {
-        assert!(reader.click_type_on_tile(FILTER));
-        assert!(reader.click_subwindow_row(kind));
+        reader.click_type_on_tile(FILTER);
+        reader.click_subwindow_row(kind);
         assert_eq!(shown(&reader), (kind.to_string(), kind.to_string()), "the tile and the panel");
     }
     reader.press(UNDO_KEY);
     reader.press(UNDO_KEY);
     assert_eq!(shown(&reader), (before.clone(), before));
-    assert_eq!(reader.value(CUTOFF).map(str::to_string), cutoff);
+    assert_eq!(reader.value(CUTOFF), cutoff);
 }
 
 #[test]
 fn a_click_anywhere_else_on_a_tile_chooses_its_part_and_opens_no_list() {
     let mut reader = open_instrument_tab(TEST_TRACK, OSCILLATORS);
     for part in TYPED_PARTS {
-        assert!(reader.click(part, UiClickCount::Single));
+        reader.click(part, UiClickCount::Single);
         assert_eq!(reader.chosen_tab(), Some(part));
         assert!(!reader.is_subwindow_open(), "{part}");
     }
@@ -192,7 +191,7 @@ fn an_effect_dragged_by_its_type_onto_the_type_of_another_slot_takes_its_place()
             Focus::Field(id.expect("the slot shows its type").clone())
         };
         let (from, onto) = (place(&reader, dragged_tab), place(&reader, empty_tab));
-        let letting_go = reader.carry_place(&from, &onto).expect("both slots are shown");
+        let letting_go = reader.carry_place(&from, &onto);
         let landing = reader.landing().map(|(place, _)| place);
         assert_eq!(landing, Some(slot(&reader, empty)), "the tile");
         assert_eq!(reader.drag_from(), Some(slot(&reader, dragged)), "the tile");

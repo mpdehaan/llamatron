@@ -61,9 +61,9 @@ fn drum_name(reader: &UiDescriptionReader) -> String {
 /// A kit's Instrument page with the drum the tests choose chosen by a click, and the drum's name.
 fn on_drum() -> (UiDescriptionReader, String) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(KIT_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(KIT_TRACK);
     let name = drum_name(&reader);
-    assert!(reader.click(&name, UiClickCount::Single));
+    reader.click(&name, UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some(name.as_str()));
     (reader, name)
 }
@@ -88,15 +88,15 @@ fn listen_on_a_drums_tile_plays_that_drum_once_and_elsewhere_the_preview_pattern
     let (clock, mut window) = (TestClock::default(), test_window());
     window.session.playback.use_test_clock(&clock);
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.open_instrument(KIT_TRACK), "the page opens on the first drum");
+    reader.open_instrument(KIT_TRACK);
     let first = drums_listened_to(&mut reader, &clock);
     assert_eq!(first, [GmDrum::KICK]);
     assert_eq!(drums_listened_to(&mut reader, &clock), first, "the next press plays it again");
     let name = drum_name(&reader);
-    assert!(reader.click(&name, UiClickCount::Single));
+    reader.click(&name, UiClickCount::Single);
     assert_eq!(drums_listened_to(&mut reader, &clock), [GmDrum::SNARE], "{name}");
 
-    assert!(reader.click(MSG_OUTPUT_TAB, UiClickCount::Single));
+    reader.click(MSG_OUTPUT_TAB, UiClickCount::Single);
     let beat = drums_listened_to(&mut reader, &clock);
     assert!(beat.len() > first.len() && beat.iter().any(|drum| *drum != beat[0]), "{beat:?}");
     assert!(reader.window().session.playback.is_listening());
@@ -106,9 +106,9 @@ fn listen_on_a_drums_tile_plays_that_drum_once_and_elsewhere_the_preview_pattern
 
 /// The drum's name typed in the box that ENTER on Name opens.
 fn type_name(reader: &mut UiDescriptionReader, name: &str) {
-    assert!(reader.move_to(MSG_NAME_LABEL), "the arrows reach Name");
+    reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(name), "ENTER opens a box");
+    reader.type_in_box(name);
     reader.press(Key::Enter);
 }
 
@@ -120,8 +120,8 @@ fn panel_title(reader: &UiDescriptionReader) -> Option<String> {
 /// A track's Instrument page opened on a tab, by clicks.
 pub(super) fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
-    assert!(reader.click(tab, UiClickCount::Single));
+    reader.open_instrument(track);
+    reader.click(tab, UiClickCount::Single);
     reader
 }
 
@@ -133,12 +133,12 @@ fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
     assert_eq!(panel_title(&reader).as_ref(), Some(&own_name));
     let first_row = reader.details().and_then(|page| page.tab_fields().next());
     assert_eq!(first_row.map(|field| field.label.as_str()), Some(MSG_NAME_LABEL));
-    assert_eq!(reader.value(MSG_NAME_LABEL), Some(own_name.as_str()));
+    assert_eq!(reader.value(MSG_NAME_LABEL), own_name);
 
     type_name(&mut reader, RENAMED_VOICE);
     let shows = |reader: &UiDescriptionReader, name: &str| {
         assert_eq!(drum_name(reader), name, "on its tile");
-        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "in its row");
+        assert_eq!(reader.value(MSG_NAME_LABEL), name, "in its row");
         assert_eq!(panel_title(reader).as_deref(), Some(name), "over its settings");
         assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "the cursor on Name");
     };
@@ -160,9 +160,9 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
         gauges.next().map(|field| field.label.clone())
     });
     let gauge = gauge.expect("the Filter tab has a gauge");
-    assert!(reader.click(&gauge, UiClickCount::Single));
+    reader.click(&gauge, UiClickCount::Single);
     reader.press(Key::Character(']'));
-    let stepped = reader.value(&gauge).map(str::to_string);
+    let stepped = reader.value(&gauge).to_string();
     let has_entry =
         reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::RESET_PART);
     assert!(has_entry, "the legend offers it, since nothing else on the page does the same");
@@ -170,20 +170,16 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, MSG_FILTER_TAB.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()), "R asks first, naming the part");
     reader.press(Key::Enter);
-    let reset = reader.value(&gauge).map(str::to_string);
+    let reset = reader.value(&gauge).to_string();
     assert_ne!(reset, stepped, "the part is put back");
     reader.press(RESET_PART_KEY);
     reader.press(Key::Enter);
-    assert_eq!(
-        reader.value(&gauge).map(str::to_string),
-        reset,
-        "put back, it stays as its type starts"
-    );
+    assert_eq!(reader.value(&gauge).to_string(), reset, "put back, it stays as its type starts");
     // A reset that changes nothing makes no step of the set's history, so one undo gives back the stepped value.
     reader.press(UNDO_KEY);
-    assert_eq!(reader.value(&gauge).map(str::to_string), stepped, "undo brings the part back");
+    assert_eq!(reader.value(&gauge).to_string(), stepped, "undo brings the part back");
 
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single));
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.press(Key::Escape);
     reader.press(RESET_PART_KEY);
     assert_eq!(reader.subwindow_title(), None, "Engine is no part to put back");
@@ -248,7 +244,7 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
     );
 
     let source = cell_label(&shown, 0, 0);
-    assert!(reader.click(&source, UiClickCount::Single));
+    reader.click(&source, UiClickCount::Single);
     // A click on a choice opens its picker, which ESC closes, the cursor staying on it.
     reader.press(Key::Escape);
     assert!(table(&reader).rows[0].remark.is_some(), "the lane says what it does");
@@ -269,11 +265,11 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
     let shown = table(&reader);
     let lane_source = cell_label(&shown, MATRIX_LANE, 0);
-    assert!(reader.click(&lane_source, UiClickCount::Single));
+    reader.click(&lane_source, UiClickCount::Single);
     reader.press(Key::Escape);
     let rows = shown.rows.len();
     let is_midi_cc =
-        |reader: &UiDescriptionReader| reader.value(&lane_source) == Some(MSG_MIDI_CC_CHOICE);
+        |reader: &UiDescriptionReader| reader.value(&lane_source) == MSG_MIDI_CC_CHOICE;
     for _ in 0..rows * rows {
         if is_midi_cc(&reader) {
             break;
@@ -397,12 +393,12 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     let full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
     let mut reader = UiDescriptionReader::of(full.window);
     let header = Focus::TrackHeader(full.more);
-    assert!(reader.click_place(&header, UiClickCount::Double), "the track's page opens");
-    assert!(reader.click_context(PageName::INSTRUMENT), "the track's Instrument page opens");
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-    assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
+    reader.click_place(&header, UiClickCount::Double);
+    reader.click_context(PageName::INSTRUMENT);
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE);
     assert_eq!(reader.subwindow_title(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
-    assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
+    assert_eq!(reader.value(ENGINE_FIELD), MSG_OFF_ENGINE, "the Engine stays as it was");
 }
 
 /// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no
@@ -413,8 +409,8 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_or_keyswitch_map(
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
     let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-    assert!(reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE), "another track's is offered");
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE);
     let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| !offered.contains(action)), "{offered:?}");
     reader.press(KEYSWITCH_MAP_KEY);
@@ -428,7 +424,7 @@ const DRONE_TYPE: &str = "Drone";
 /// The tests' track's Oscillators tab with the Drone chosen.
 pub(super) fn on_drone() -> UiDescriptionReader {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
-    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
-    assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
+    reader.click(TYPE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(DRONE_TYPE);
     reader
 }

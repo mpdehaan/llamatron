@@ -52,7 +52,7 @@ const SHARING_A_BAR: [&str; 3] = [MSG_OPEN_G_STRUM, MSG_OPEN_D_STRUM, MSG_DADGAD
 /// A reader on the editor of a clip's Accompaniment's bar, opened by ENTER on the field.
 fn on_bar() -> UiDescriptionReader {
     let mut reader = reader_on_generator(generators::ACCOMPANIMENT);
-    assert!(reader.move_to(MSG_BAR_LABEL), "the cursor reaches Bar");
+    reader.move_to(MSG_BAR_LABEL);
     reader.press(Key::Enter);
     assert!(
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
@@ -169,7 +169,7 @@ fn ready_made_bar_offers_every_ready_made_bar_and_writes_the_one_chosen_as_one_u
     shown.sort_by_key(|name| name.to_lowercase());
     assert_eq!(reader.subwindow_rows(), shown);
     let chosen = READY_BARS.last().expect("ready-made bars");
-    assert!(reader.click_subwindow_row(chosen.shown), "the bar is chosen");
+    reader.click_subwindow_row(chosen.shown);
     let strokes = chosen.strokes.iter().filter_map(|word| GuitarStroke::from_word(word));
     let expected: Vec<_> = strokes.zip(chosen.accents.iter().copied()).collect();
     assert_eq!(played(&reader), expected);

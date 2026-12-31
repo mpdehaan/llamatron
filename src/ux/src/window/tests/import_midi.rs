@@ -157,7 +157,7 @@ fn a_midi_file_dropped_on_the_window_opens_the_dialog_on_it() {
     let capitals = written.with_extension(EXTENSION_IN_CAPITALS);
     std::fs::rename(&written, &capitals).expect("the file takes its new name");
     let asked = import_dialog(test_chosen);
-    let name = asked.dialog_field(MSG_IMPORT_SONG_NAME).cloned();
+    let name = asked.dialog_field(MSG_IMPORT_SONG_NAME).clone();
     for (path, is_help_open) in [(&small, false), (&capitals, true)] {
         let mut reader = UiDescriptionReader::new();
         if is_help_open {
@@ -166,7 +166,7 @@ fn a_midi_file_dropped_on_the_window_opens_the_dialog_on_it() {
         let songs = song_names(&reader);
         reader.send(dropped(path));
         assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "{path:?} opens the dialog");
-        assert_eq!(reader.dialog_field(MSG_IMPORT_SONG_NAME).cloned(), name, "named by the file");
+        assert_eq!(*reader.dialog_field(MSG_IMPORT_SONG_NAME), name, "named by the file");
         reader.send(choose(Command::Yes));
         assert_eq!(song_names(&reader).len(), songs.len() + 1, "Import adds its song to the set");
     }
@@ -209,7 +209,7 @@ fn the_dialog_shows_what_the_file_holds_and_what_the_choices_make() {
     let makes = lead(MSG_IMPORT_MAKES);
     assert!(lines.iter().any(|line| line.starts_with(makes)), "{lines:?}");
     assert!(reader.is_dialog_cursor_on(MSG_IMPORT_SONG_NAME));
-    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).expect("the name is shown");
+    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME);
     assert!(!song_names(&reader).contains(&name.value_text), "the name is not taken");
 }
 
@@ -231,12 +231,12 @@ fn stepping_the_longest_pattern_changes_what_the_import_makes() {
     let test = "longest";
     let mut reader = import_dialog(test);
     move_to_field(&mut reader, MSG_IMPORT_LONGEST);
-    let (value, makes) = (reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), remarks(&reader));
+    let (value, makes) = (reader.dialog_field(MSG_IMPORT_LONGEST).clone(), remarks(&reader));
     reader.press(STEP_DOWN);
-    assert_ne!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "the choice steps");
+    assert_ne!(*reader.dialog_field(MSG_IMPORT_LONGEST), value, "the choice steps");
     assert_ne!(remarks(&reader), makes, "what the import makes follows it");
     reader.press(STEP_UP);
-    assert_eq!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "] steps it back up");
+    assert_eq!(*reader.dialog_field(MSG_IMPORT_LONGEST), value, "] steps it back up");
 }
 
 /// Space on Chords brings chords in as extra tracks, which the line of what the choices make counts.
@@ -247,8 +247,7 @@ fn chords_off_brings_chords_in_as_extra_tracks() {
     move_to_field(&mut reader, MSG_IMPORT_CHORDS);
     let makes = remarks(&reader);
     reader.press(Key::Space);
-    let chords = reader.dialog_field(MSG_IMPORT_CHORDS).map(|field| field.value_text.as_str());
-    assert_eq!(chords, Some(MSG_IMPORT_AS_TRACKS));
+    assert_eq!(reader.dialog_field(MSG_IMPORT_CHORDS).value_text, MSG_IMPORT_AS_TRACKS);
     assert_ne!(remarks(&reader), makes, "the extra tracks are counted");
 }
 
@@ -259,34 +258,35 @@ fn chords_off_brings_chords_in_as_extra_tracks() {
 fn enter_on_a_field_of_choices_opens_its_list_and_a_choice_is_taken_by_enter_or_a_click() {
     let test = "choices";
     let mut reader = import_dialog(test);
-    let value = |reader: &UiDescriptionReader| {
-        reader.dialog_field(MSG_IMPORT_LONGEST).map(|field| field.value_text.clone())
-    };
+    let value =
+        |reader: &UiDescriptionReader| reader.dialog_field(MSG_IMPORT_LONGEST).value_text.clone();
+    let chosen =
+        |reader: &UiDescriptionReader| reader.list_cursor().expect("the list has its cursor");
     move_to_field(&mut reader, MSG_IMPORT_LONGEST);
     let first = value(&reader);
     reader.press(Key::Enter);
     let offered = reader.subwindow_rows();
     assert!(offered.len() > 1, "the choices are listed: {offered:?}");
-    assert_eq!(reader.list_cursor(), first, "the list opens on the current choice");
+    assert_eq!(chosen(&reader), first, "the list opens on the current choice");
     assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "the dialog is under the list");
     reader.press(Key::Down);
-    let next = reader.list_cursor();
+    let next = chosen(&reader);
     assert_ne!(next, first);
     reader.press(UNDO_KEY);
-    assert_eq!(reader.list_cursor(), next, "Undo leaves the list as it is");
+    assert_eq!(chosen(&reader), next, "Undo leaves the list as it is");
     reader.press(Key::Enter);
     assert_eq!((value(&reader), reader.subwindow_rows()), (next.clone(), Vec::new()));
     assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST), "the keys are on the field again");
     reader.press(UNDO_KEY);
     assert_eq!(value(&reader), first, "Undo puts the choice back");
-    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double));
+    reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double);
     assert_eq!(reader.subwindow_rows(), offered, "a double click opens the list");
     reader.press(Key::Down);
     reader.press(Key::Escape);
     assert_eq!((value(&reader), reader.subwindow_rows()), (first, Vec::new()), "ESC refuses");
     assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "and leaves the dialog open");
     reader.press(Key::Enter);
-    assert!(next.as_deref().is_some_and(|next| reader.click_subwindow_row(next)));
+    reader.click_subwindow_row(&next);
     assert_eq!(value(&reader), next, "a click takes a row");
 }
 
@@ -296,10 +296,9 @@ fn the_songs_name_is_typed_in_its_box() {
     let test = "name";
     let mut reader = import_dialog(test);
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(TYPED_NAME), "ENTER opens the name's box");
+    reader.type_in_box(TYPED_NAME);
     reader.press(Key::Enter);
-    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).map(|field| field.value_text.as_str());
-    assert_eq!(name, Some(TYPED_NAME));
+    assert_eq!(reader.dialog_field(MSG_IMPORT_SONG_NAME).value_text, TYPED_NAME);
 }
 
 /// Import adds the song, makes it current, shows Arrange and says what it made, as one step of the set's history.
@@ -307,7 +306,7 @@ fn the_songs_name_is_typed_in_its_box() {
 fn import_adds_the_song_makes_it_current_and_says_what_it_made() {
     let test = "import";
     let mut reader = import_dialog(test);
-    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).expect("the name").value_text.clone();
+    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).value_text.clone();
     let songs = song_names(&reader);
     for _ in 0..MOST_PRESSES {
         reader.press(Key::Down);
@@ -358,17 +357,17 @@ fn esc_closes_the_box_then_the_dialog_adding_nothing() {
 fn a_click_opens_the_list_of_a_field_of_choices_and_a_double_click_the_songs_name() {
     let test = "clicks";
     let mut reader = import_dialog(test);
-    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Single));
+    reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Single);
     assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST));
     let offered = reader.subwindow_rows();
     assert!(offered.len() > 1, "the choices are listed: {offered:?}");
-    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double));
+    reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double);
     assert_eq!(reader.subwindow_rows(), offered, "the second click leaves the list open");
-    assert!(reader.click_dialog_field(MSG_IMPORT_CHORDS, UiClickCount::Single));
+    reader.click_dialog_field(MSG_IMPORT_CHORDS, UiClickCount::Single);
     assert!(reader.subwindow_rows().is_empty(), "a click beside the list closes it");
     assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "and leaves the dialog");
-    assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double));
-    assert!(reader.type_in_box(TYPED_NAME), "the double click opens the name's box");
+    reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double);
+    reader.type_in_box(TYPED_NAME);
 }
 
 /// Bksp on a choice gives it back its default, and changes nothing of the set under the dialog.
@@ -377,10 +376,10 @@ fn backspace_clears_a_choice_and_leaves_the_set_alone() {
     let test = "clear";
     let mut reader = import_dialog(test);
     move_to_field(&mut reader, MSG_IMPORT_LONGEST);
-    let value = reader.dialog_field(MSG_IMPORT_LONGEST).cloned();
+    let value = reader.dialog_field(MSG_IMPORT_LONGEST).clone();
     let set = reader.window().session.document.file_text();
     reader.press(STEP_UP);
     reader.press(Key::Backspace);
-    assert_eq!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "the default is back");
+    assert_eq!(*reader.dialog_field(MSG_IMPORT_LONGEST), value, "the default is back");
     assert_eq!(reader.window().session.document.file_text(), set, "the set is as it was");
 }

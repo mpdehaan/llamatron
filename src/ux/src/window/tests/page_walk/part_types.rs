@@ -25,26 +25,29 @@ pub(super) type UiTabVisit<'v> = &'v mut dyn FnMut(&mut UiDescriptionReader, &st
 /// A choice of a field chosen in the field's dropdown; false where the choice cannot be chosen, as FluidSynth's on a
 /// computer without it.
 fn choose(reader: &mut UiDescriptionReader, field: &Focus, choice: &str) -> bool {
-    assert!(reader.click_place(field, UiClickCount::Single), "{field:?} is shown");
-    let is_chosen = reader.click_subwindow_row(choice);
+    reader.click_place(field, UiClickCount::Single);
+    let is_offered = reader.subwindow_rows().iter().any(|row| row == choice);
+    if is_offered {
+        reader.click_subwindow_row(choice);
+    }
     if reader.is_subwindow_open() {
         reader.press(Key::Escape);
     }
-    is_chosen
+    is_offered
 }
 
 /// The instrument of a track on each Engine, each of its tabs visited.
 fn visit_every_engine(track: &str, visit: UiTabVisit<'_>) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
+    reader.open_instrument(track);
     let engine = reader.field_place(None, ENGINE_FIELD);
-    for name in reader.field(ENGINE_FIELD).map(choices_of).unwrap_or_default() {
+    for name in choices_of(reader.field(ENGINE_FIELD)) {
         if !choose(&mut reader, &engine, &name) {
             continue;
         }
         visit(&mut reader, &name);
         for title in reader.tab_titles() {
-            assert!(reader.click(&title, UiClickCount::Single), "{name} shows {title}");
+            reader.click(&title, UiClickCount::Single);
             visit(&mut reader, &format!("{name}, {title}"));
         }
     }
@@ -54,10 +57,10 @@ fn visit_every_engine(track: &str, visit: UiTabVisit<'_>) {
 /// same types, such as the effects, once.
 fn visit_every_type(track: &str, visit: UiTabVisit<'_>) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
+    reader.open_instrument(track);
     let mut met = BTreeSet::new();
     for title in reader.tab_titles() {
-        assert!(reader.click(&title, UiClickCount::Single), "{title} is shown");
+        reader.click(&title, UiClickCount::Single);
         let of_types = reader.tab_fields_first().filter(|field| field.label == MSG_PART_TYPE_LABEL);
         let of_types = of_types.filter_map(|field| Some((field.id()?.clone(), choices_of(field))));
         for (id, types) in of_types.collect::<Vec<_>>() {

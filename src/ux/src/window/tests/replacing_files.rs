@@ -100,7 +100,7 @@ fn a_file_written_over_stays_whole_until_the_new_one_takes_its_place() {
     window.session.document.use_global_file(GlobalFile::open(&settings));
     let mut reader = UiDescriptionReader::of(window);
     open_midi_settings(&mut reader);
-    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the window shows Channel");
+    reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single);
     reader.press(Key::Character(STEP_UP));
     assert_replaces_whole(&settings, || {
         reader.press(Key::Character(STEP_UP));

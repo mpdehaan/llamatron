@@ -33,7 +33,7 @@ const NEW_ROW_STEPS: usize = 4;
 /// A reader on the editor of a clip's Timing's Rush steps, opened by ENTER on the field.
 fn on_rush_steps() -> UiDescriptionReader {
     let mut reader = reader_on_generator(generators::TIMING);
-    assert!(reader.move_to(MSG_RUSH_STEPS_LABEL), "the cursor reaches Rush steps");
+    reader.move_to(MSG_RUSH_STEPS_LABEL);
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
     reader

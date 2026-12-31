@@ -41,7 +41,7 @@ fn a_click_on_insert_step_in_the_legend_puts_a_step_in_where_the_key_does_leavin
     let (mut clicked, _) = on_a_step();
     let (cursor, steps) = (clicked.cursor(), step_count(&clicked, &name));
     pressed.press(INSERT_STEP_KEY);
-    assert!(clicked.click_legend(ActionTitle::INSERT_STEP), "the legend offers Insert step");
+    clicked.click_legend(ActionTitle::INSERT_STEP);
     assert_eq!(step_count(&clicked, &name), steps.map(|steps| steps + 1));
     assert_eq!(set(clicked.window()), set(pressed.window()));
     assert_eq!(clicked.cursor(), cursor, "a click on the legend leaves the cursor");
@@ -52,7 +52,7 @@ fn a_click_on_manipulate_in_the_legend_opens_its_window_as_the_key_does_leaving_
     let (mut pressed, _) = on_a_step();
     let (mut clicked, _) = on_a_step();
     pressed.press(MANIPULATE_KEY);
-    assert!(clicked.click_legend(ActionTitle::MANIPULATE), "the legend offers Manipulate");
+    clicked.click_legend(ActionTitle::MANIPULATE);
     assert!(clicked.is_subwindow_open(), "Manipulate opens its window");
     assert_eq!(clicked.subwindow(), pressed.subwindow(), "the same window");
     assert_eq!(clicked.cursor(), pressed.cursor(), "a click on the legend leaves the cursor");

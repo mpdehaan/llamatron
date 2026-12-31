@@ -46,14 +46,14 @@ const BASS_TUNINGS: [&str; 4] = [
 /// The tests' track's Instrument page in a window.
 fn on_instrument(window: UiWindow) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     reader
 }
 
 /// The tests' track's Instrument page in a window, on the Guitar's Hardware tab.
 fn on_hardware(window: UiWindow) -> UiDescriptionReader {
     let mut reader = on_instrument(window);
-    assert!(reader.click(HARDWARE, UiClickCount::Single), "{HARDWARE} is a name on the page");
+    reader.click(HARDWARE, UiClickCount::Single);
     reader
 }
 
@@ -72,12 +72,12 @@ fn check_tunings(
     on_page: impl Fn(UiWindow) -> UiDescriptionReader,
 ) {
     for tuning in tunings {
-        assert!(reader.click(MSG_TUNING_LABEL, UiClickCount::Single), "Tuning's list opens");
+        reader.click(MSG_TUNING_LABEL, UiClickCount::Single);
         assert_eq!(reader.subwindow_rows(), tunings);
-        assert!(reader.click_subwindow_row(tuning), "{tuning} is offered");
-        assert_eq!(reader.value(MSG_TUNING_LABEL), Some(*tuning));
+        reader.click_subwindow_row(tuning);
+        assert_eq!(reader.value(MSG_TUNING_LABEL), *tuning);
         let opened = on_page(opened_again(reader));
-        assert_eq!(opened.value(MSG_TUNING_LABEL), Some(*tuning), "saved and opened");
+        assert_eq!(opened.value(MSG_TUNING_LABEL), *tuning, "saved and opened");
     }
 }
 
@@ -85,10 +85,10 @@ fn check_tunings(
 fn each_tuning_chosen_on_the_guitars_page_is_shown_saved_and_opened() {
     let mut reader = on_instrument(test_window());
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
-    assert!(reader.click(HARDWARE, UiClickCount::Single), "{HARDWARE} is a name on the page");
+    reader.click(HARDWARE, UiClickCount::Single);
     check_tunings(&mut reader, &GUITAR_TUNINGS, on_hardware);
-    assert!(reader.click(MODE, UiClickCount::Single), "Mode's list opens");
-    assert!(reader.click_subwindow_row(BASS), "{BASS} is offered");
+    reader.click(MODE, UiClickCount::Single);
+    reader.click_subwindow_row(BASS);
     check_tunings(&mut reader, &BASS_TUNINGS, on_hardware);
 }
 

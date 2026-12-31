@@ -118,7 +118,7 @@ fn choice_fields(reader: &UiDescriptionReader) -> Vec<UiPartPicker> {
 
 /// In the window's reader, from the tests' track's name, Right pressed until the cursor stops: on the drums' `+`.
 fn reach_the_drums_plus(reader: &mut UiDescriptionReader) {
-    assert!(reader.click(TEST_TRACK, UiClickCount::Single), "the tests' track is on Arrange");
+    reader.click(TEST_TRACK, UiClickCount::Single);
     for _ in 0..PAST_THE_LAST {
         let before = reader.cursor();
         reader.press(Key::Right);
@@ -132,8 +132,8 @@ fn reach_the_drums_plus(reader: &mut UiDescriptionReader) {
 /// asks for, added, each by the name the window gives it.
 fn kind_tracks() -> Vec<UiKindTrack> {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track's name opens its page");
-    let kind = reader.value(KIND_FIELD).unwrap_or_default().to_string();
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    let kind = reader.value(KIND_FIELD).to_string();
     let mut tracks = vec![UiKindTrack { kind, name: TEST_TRACK.to_string(), is_added: false }];
     let mut reader = UiDescriptionReader::new();
     reach_the_drums_plus(&mut reader);
@@ -143,7 +143,7 @@ fn kind_tracks() -> Vec<UiKindTrack> {
     for kind in kinds {
         reach_the_drums_plus(&mut reader);
         reader.press(Key::Enter);
-        assert!(reader.click_subwindow_row(&kind), "the drums' + offers {kind}");
+        reader.click_subwindow_row(&kind);
         let name = reader.cursor_name().unwrap_or_default();
         tracks.push(UiKindTrack { kind, name, is_added: true });
     }
@@ -161,7 +161,7 @@ fn instrument_of(tracks: &[UiKindTrack], track: &UiKindTrack) -> UiDescriptionRe
             break;
         }
     }
-    assert!(reader.open_instrument(&track.name), "{}'s Instrument page opens", track.name);
+    reader.open_instrument(&track.name);
     reader
 }
 
@@ -246,7 +246,7 @@ fn part_stops() -> Vec<UiPartStop> {
             .map(|tab| tab.title.clone())
             .collect();
         for tab in tabs {
-            assert!(reader.click(&tab, UiClickCount::Single), "{tab} shows");
+            reader.click(&tab, UiClickCount::Single);
             for field in choice_fields(&reader) {
                 stops.extend(parts.stops_of(track, &tab, &field));
             }

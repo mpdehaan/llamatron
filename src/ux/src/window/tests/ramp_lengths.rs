@@ -58,14 +58,14 @@ fn over_field(reader: &UiDescriptionReader) -> &UiFieldDescription {
 /// Put the cursor on the Over of the velocity's ramp in, where the page's Fades are shown.
 fn go_to_over(reader: &mut UiDescriptionReader) {
     let over = Focus::Field(over_field(reader).id().expect("the Over is a setting").clone());
-    assert!(reader.click_place(&over, UiClickCount::Single));
+    reader.click_place(&over, UiClickCount::Single);
 }
 
 /// The reader on the tab Fades of the test scene's page with the cursor on the Over of its velocity's ramp in.
 fn on_scenes_over() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_FADES_TAB, UiClickCount::Single);
     go_to_over(&mut reader);
     reader
 }
@@ -79,7 +79,7 @@ fn over(reader: &UiDescriptionReader) -> (String, bool) {
 /// A length typed into the Over's box, as a person types it after ENTER.
 fn typed(reader: &mut UiDescriptionReader, length: &str) {
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(length), "ENTER opens the Over's box");
+    reader.type_in_box(length);
     reader.press(Key::Enter);
 }
 
@@ -136,7 +136,7 @@ fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
             typed(&mut reader, &length);
         }
         reader.press(Key::Escape);
-        assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+        reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
         reader.send(choose(Command::Fades));
         go_to_over(&mut reader);
         typed(&mut reader, HALF_TYPED);

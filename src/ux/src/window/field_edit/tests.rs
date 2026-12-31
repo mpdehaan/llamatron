@@ -248,7 +248,7 @@ fn a_name_typed_past_its_longest_stops_there_and_ok_takes_it() {
     let typed = NEW_NAME.repeat(longest);
     let held: String = typed.chars().take(longest).collect();
     reader.press(RENAME_KEY);
-    assert!(reader.type_in_box(&typed), "N opens a box");
+    reader.type_in_box(&typed);
     let shown = match reader.subwindow() {
         Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) => {
             Some((text_box.text.clone(), i64::from(text_box.longest)))
@@ -434,16 +434,16 @@ fn on_patterns_details() -> (UiDescriptionReader, String) {
     let name = names.into_iter().next().expect("the wizard's song has a pattern");
     assert!(window.open(PageAddress::pattern(&name)));
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single), "the page shows Details");
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     (reader, name)
 }
 
 /// The Words box of a pattern's Details, opened and typed into.
 fn words_typed(typed: &str) -> (UiDescriptionReader, String) {
     let (mut reader, name) = on_patterns_details();
-    assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.move_to(MSG_WORDS_LABEL);
     reader.press(ENTER);
-    assert!(reader.type_in_box(typed), "ENTER opens the box of Words");
+    reader.type_in_box(typed);
     (reader, name)
 }
 
@@ -462,21 +462,21 @@ fn pattern_words(reader: &UiDescriptionReader, name: &str) -> Option<Vec<String>
 #[test]
 fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
     let (mut reader, name) = on_patterns_details();
-    let remark = reader.field(MSG_WORDS_LABEL).and_then(|field| field.remark.as_deref());
+    let remark = reader.field(MSG_WORDS_LABEL).remark.as_deref();
     assert_eq!(remark, Some(MSG_WORDS_REMARK), "the remark stands under the Words box");
-    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_DEFAULT_WORDS));
+    assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_DEFAULT_WORDS);
     let steps = reader.window().session.document.undo_step_count();
-    assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.move_to(MSG_WORDS_LABEL);
     reader.press(ENTER);
     assert_eq!(reader.box_text(), Some(MSG_DEFAULT_WORDS), "the box holds the line that counts");
     reader.press(ENTER);
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "nothing is changed");
     reader.press(ENTER);
-    assert!(reader.type_in_box(TYPED_WORDS), "ENTER opens the box of Words");
+    reader.type_in_box(TYPED_WORDS);
     reader.press(ENTER);
     let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();
     assert_eq!(pattern_words(&reader, &name), Some(lines));
-    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(TYPED_WORDS), "every line is shown");
+    assert_eq!(reader.value(MSG_WORDS_LABEL), TYPED_WORDS, "every line is shown");
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
     reader.press(UNDO_KEY);
     let counting = Some(vec![MSG_DEFAULT_WORDS.to_string()]);
@@ -490,9 +490,9 @@ fn a_patterns_words_cleared_in_their_box_are_none_until_bksp_gives_the_line_back
     let (mut reader, name) = words_typed("");
     reader.press(ENTER);
     assert_eq!(pattern_words(&reader, &name), Some(Vec::new()), "cleared");
-    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_NONE_SHOWN);
     reader.press(Key::Backspace);
-    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_DEFAULT_WORDS));
+    assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_DEFAULT_WORDS);
 }
 
 /// Two gauges of the Filter tab of the tests' track's instrument, one beside the other.
@@ -531,15 +531,15 @@ enum UiGaugeAct {
 /// The Filter tab of the tests' track's Instrument page, the cursor on Cutoff.
 fn on_cutoff() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK));
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
-    assert!(reader.move_to(CUTOFF));
+    reader.open_instrument(TEST_TRACK);
+    reader.click(MSG_FILTER_TAB, UiClickCount::Single);
+    reader.move_to(CUTOFF);
     reader
 }
 
 /// A field's value as the page shows it.
 fn shown_value(reader: &UiDescriptionReader, label: &str) -> String {
-    reader.value(label).expect("the page shows the field").to_string()
+    reader.value(label).to_string()
 }
 
 fn perform_on_filter(reader: &mut UiDescriptionReader, act: UiGaugeAct) {
@@ -547,9 +547,9 @@ fn perform_on_filter(reader: &mut UiDescriptionReader, act: UiGaugeAct) {
         UiGaugeAct::PressUp(count) => (0..count).for_each(|_| {
             reader.press(STEP_UP);
         }),
-        UiGaugeAct::DragUp => assert!(reader.drag(CUTOFF, &DRAG_UP)),
-        UiGaugeAct::MoveTo(label) => assert!(reader.move_to(label)),
-        UiGaugeAct::ShowTab(tab) => assert!(reader.click(tab, UiClickCount::Single)),
+        UiGaugeAct::DragUp => reader.drag(CUTOFF, &DRAG_UP),
+        UiGaugeAct::MoveTo(label) => reader.move_to(label),
+        UiGaugeAct::ShowTab(tab) => reader.click(tab, UiClickCount::Single),
     }
 }
 
@@ -618,9 +618,9 @@ fn a_step_of_a_gauge_and_one_back_show_the_value_it_had() {
     ];
     for (label, typed) in cases {
         let mut reader = on_cutoff();
-        assert!(reader.move_to(label));
+        reader.move_to(label);
         reader.press(ENTER);
-        assert!(reader.type_in_box(&typed.to_string()), "ENTER opens the box of {label}");
+        reader.type_in_box(&typed.to_string());
         reader.press(ENTER);
         let had = shown_value(&reader, label);
         assert!(had.starts_with(&typed.to_string()), "{label} shows {had}");
@@ -646,7 +646,7 @@ fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved(
     for (case, open, label, places) in cases {
         let mut reader = open();
         let before = shown_value(&reader, label);
-        assert!(reader.drag(label, places));
+        reader.drag(label, places);
         assert_eq!(shown_value(&reader, label), before, "{case}: the value it had");
         let document = &reader.window().session.document;
         assert_eq!(document.undo_step_count(), 0, "{case}: no undo step");
@@ -661,15 +661,15 @@ fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved(
 fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
     let on_ramp = || {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-        assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
+        reader.click(TEST_SCENE, UiClickCount::Double);
+        reader.click(MSG_FADES_TAB, UiClickCount::Single);
         reader
     };
     let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_ramp, MSG_OVER_RAMP_PART)];
     for (open, label) in cases {
         let let_go_at_the_spot = |places: &[f64]| {
             let mut reader = open();
-            assert!(reader.drag(label, places), "the page shows {label}");
+            reader.drag(label, places);
             shown_value(&reader, label)
         };
         let straight = let_go_at_the_spot(&DRAG_TO_THE_MIDDLE);
@@ -684,10 +684,10 @@ fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
 fn a_gauge_shows_and_plays_each_change_while_it_is_stepped_or_dragged() {
     let on_resonance = || {
         let mut reader = on_cutoff();
-        assert!(reader.move_to(RESONANCE));
+        reader.move_to(RESONANCE);
         reader
     };
-    let target = on_resonance().field(RESONANCE).expect("the page shows Resonance").target;
+    let target = on_resonance().field(RESONANCE).target;
     let drag = gauge_drag_inputs(target, &DRAG_UP, UiModifiers::default());
     let is_move = |input: &UiUserInput| matches!(input, UiUserInput::Drag(step) if step.phase == UiDragPhase::Move);
     let first_move = drag.iter().position(is_move).expect("the pointer moves");
@@ -697,8 +697,7 @@ fn a_gauge_shows_and_plays_each_change_while_it_is_stepped_or_dragged() {
         ("stepped by keys", Vec::new(), vec![key(STEP_UP); LIGHTING_STEPS]),
         ("dragged by the pointer", drag[..first_move].to_vec(), moves),
     ];
-    let bar =
-        |reader: &UiDescriptionReader| reader.field(RESONANCE).map(|field| field.control.clone());
+    let bar = |reader: &UiDescriptionReader| reader.field(RESONANCE).control.clone();
     let set = |reader: &UiDescriptionReader| reader.window().session.document.setlist().clone();
     for (case, beginning, changes) in cases {
         let mut reader = on_resonance();
@@ -766,7 +765,7 @@ fn saving_with_the_cursor_on_a_gauge_saves_the_value_shown() {
 #[test]
 fn each_press_on_a_number_that_is_no_gauge_is_an_undo_step_of_its_own() {
     let mut reader = reader_on_generator(generators::ARP);
-    assert!(reader.move_to(MSG_OCTAVE_RANGE_LABEL));
+    reader.move_to(MSG_OCTAVE_RANGE_LABEL);
     let mut values = Vec::new();
     for _ in 0..PRESSES {
         values.push(shown_value(&reader, MSG_OCTAVE_RANGE_LABEL));

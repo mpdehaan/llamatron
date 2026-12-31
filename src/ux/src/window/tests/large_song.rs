@@ -33,7 +33,7 @@ fn a_click_on_any_scene_or_cell_of_a_song_of_many_scenes_puts_the_cursor_there()
         UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::wizard_song())));
     let shipped = reader.scene_names().len();
     let first = places_after(&reader, 0).remove(0);
-    assert!(reader.click_place(&first, UiClickCount::Single), "the first scene's name is clicked");
+    reader.click_place(&first, UiClickCount::Single);
     for _ in shipped..MANY_SCENES {
         reader.press(COPY_KEY);
         reader.press(PASTE_KEY);
@@ -41,7 +41,7 @@ fn a_click_on_any_scene_or_cell_of_a_song_of_many_scenes_puts_the_cursor_there()
     }
     assert_eq!(reader.scene_names().len(), MANY_SCENES);
     for place in places_after(&reader, shipped) {
-        assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is on the page");
+        reader.click_place(&place, UiClickCount::Single);
         assert_eq!(reader.cursor(), Some(place));
     }
 }

@@ -38,7 +38,7 @@ const STEP_UP: char = ']';
 /// The window Global opened by the gear, on its MIDI tab.
 pub(super) fn open_midi_settings(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::GlobalSettings));
-    assert!(reader.click(MSG_MIDI_TAB, UiClickCount::Single), "the window has its MIDI tab");
+    reader.click(MSG_MIDI_TAB, UiClickCount::Single);
 }
 
 /// The tests' set, the window Global open on its MIDI tab.
@@ -52,27 +52,27 @@ fn on_midi_settings() -> UiDescriptionReader {
 #[test]
 fn a_global_setting_stepped_leaves_the_set_unchanged_and_no_undo_takes_it_back() {
     let mut reader = on_midi_settings();
-    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single), "the MIDI tab shows Channel");
+    reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single);
     reader.press(Key::Character(STEP_UP));
     let stepped = STEPPED_CHANNEL.to_string();
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(stepped.as_str()));
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), stepped);
     assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(stepped.as_str()), "Undo leaves Channel");
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), stepped, "Undo leaves Channel");
 }
 
 /// Channel is a gauge that shows Any where no channel is chosen, and Bksp on a channel chosen gives Any back.
 #[test]
 fn channel_is_a_gauge_that_bksp_gives_back_to_any() {
     let mut reader = on_midi_settings();
-    let control = reader.field(MSG_CHANNEL_LABEL).map(|field| field.control.clone());
-    assert!(matches!(control, Some(UiFieldControl::Gauge { .. })), "{control:?}");
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL));
-    assert!(reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single));
+    let control = &reader.field(MSG_CHANNEL_LABEL).control;
+    assert!(matches!(control, UiFieldControl::Gauge { .. }), "{control:?}");
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), MSG_ANY_CHANNEL);
+    reader.click(MSG_CHANNEL_LABEL, UiClickCount::Single);
     reader.press(Key::Character(STEP_UP));
-    assert_ne!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL), "a channel is chosen");
+    assert_ne!(reader.value(MSG_CHANNEL_LABEL), MSG_ANY_CHANNEL, "a channel is chosen");
     reader.press(Key::Backspace);
-    assert_eq!(reader.value(MSG_CHANNEL_LABEL), Some(MSG_ANY_CHANNEL));
+    assert_eq!(reader.value(MSG_CHANNEL_LABEL), MSG_ANY_CHANNEL);
 }
 
 /// Bksp on Audition velocity, 100 at the start, shows (keyboard) (3556 A).
@@ -80,10 +80,10 @@ fn channel_is_a_gauge_that_bksp_gives_back_to_any() {
 fn bksp_on_audition_velocity_shows_the_keyboards_own_velocity() {
     let mut reader = on_midi_settings();
     let starting = AUDITION_VELOCITY.to_string();
-    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), Some(starting.as_str()));
-    assert!(reader.click(MSG_AUDITION_VELOCITY_LABEL, UiClickCount::Single));
+    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), starting);
+    reader.click(MSG_AUDITION_VELOCITY_LABEL, UiClickCount::Single);
     reader.press(Key::Backspace);
-    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), Some(MSG_KEYBOARD_VELOCITY));
+    assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), MSG_KEYBOARD_VELOCITY);
 }
 
 /// The tabs of the window Global and of the set's page, each with the command that opens where it is.
@@ -104,7 +104,7 @@ fn on_every_tab_a_midi_key_sounds_the_trial_instrument_until_it_is_let_go() {
     for (command, tab) in TABS {
         let mut reader = UiDescriptionReader::new();
         reader.send(choose(command));
-        assert!(reader.click(tab, UiClickCount::Single), "{command:?} shows its {tab} tab");
+        reader.click(tab, UiClickCount::Single);
         let session = &reader.window().session;
         let listened = session.keys_instrument();
         assert_eq!(listened, Some(ListenInstrument::Trial), "on {tab}");

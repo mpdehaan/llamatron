@@ -6,6 +6,7 @@
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
 pub mod constants;
+mod finding;
 pub mod live_pages;
 #[cfg(test)]
 pub(crate) mod record;
@@ -26,6 +27,7 @@ use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
@@ -37,10 +39,12 @@ use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
-use crate::description::arrange::UiClipSummary;
+use crate::description::arrange::{UiArrangeDescription, UiClipSummary};
 use crate::description::button_bar::UiBarButton;
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
-use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
+use crate::description::details::{
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
+};
 use crate::description::drag::UiDragDescription;
 use crate::description::drawing::UiDrawing;
 use crate::description::legend::UiLegendDescription;
@@ -54,6 +58,7 @@ use crate::description::window::{UiCursorRegion, UiScroll};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::lights::{UiLightReport, UiLightState};
 use crate::testing::constants::TEST_SET;
+use crate::testing::finding::expect_shown;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiLegendClick,
@@ -184,19 +189,21 @@ impl UiDescriptionReader {
     }
 
     /// Frames of the screen, as the page asks for them, until nothing on the page moves and no picture is still to
-    /// arrive, and what it then shows read; false where that takes too long.
-    pub fn wait_for_pictures(&mut self) -> bool {
+    /// arrive, and what it then shows read.
+    #[track_caller]
+    #[expect(clippy::panic, reason = "a wait that never ends fails its test")]
+    pub fn wait_for_pictures(&mut self) {
         for _ in 0..MOST_FRAMES {
             let report = self.window.frame();
             if report.is_page_changed {
                 self.read();
             }
             if !report.is_moving {
-                return true;
+                return;
             }
             sleep(FRAME);
         }
-        false
+        panic!("the page still moves after {MOST_FRAMES} frames");
     }
 
     /// The way the page is told to scroll by the last description, where it is told to.
@@ -272,123 +279,130 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Click a named thing once or twice; false where nothing of that name is shown.
-    pub fn click(&mut self, name: &str, clicks: UiClickCount) -> bool {
-        let target = self.target(name);
-        self.click_target(target, clicks)
+    /// Click a thing by its name, on the page first, then in the sidebar's list.
+    #[track_caller]
+    pub fn click(&mut self, name: &str, clicks: UiClickCount) {
+        self.click_target(self.named_target(name), clicks);
     }
 
-    /// Click the mark of a group's heading in the sidebar's list, by the heading as it shows, once or twice; false
-    /// where the list shows no such heading.
-    pub fn click_group_mark(&mut self, heading: &str, clicks: UiClickCount) -> bool {
-        let rows =
-            self.sidebar.as_ref().map(|sidebar| sidebar.list.rows.as_slice()).unwrap_or_default();
-        let row = rows.iter().find(|row| row.group.is_some() && row.name() == heading);
-        let target = row.and_then(|row| row.mark.as_ref()).map(|mark| mark.target);
-        self.click_target(target, clicks)
+    /// Click the mark of a group's heading in the sidebar's list, by the heading as it shows.
+    #[track_caller]
+    pub fn click_group_mark(&mut self, heading: &str, clicks: UiClickCount) {
+        let mut rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
+        let row = rows.find(|row| row.group.is_some() && row.name() == heading);
+        let mark = row.and_then(|row| row.mark.as_ref());
+        let mark = expect_shown(mark, "heading of the sidebar", heading, || self.sidebar_rows());
+        self.click_target(mark.target, clicks);
     }
 
-    /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
-    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) -> bool {
-        let Some(cell) = self.cell(track, scene) else { return false };
-        self.click_place(&cell, clicks)
+    #[track_caller]
+    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) {
+        self.click_place(&self.cell(track, scene), clicks);
     }
 
-    /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by; none where
-    /// Arrange is not shown or shows no such track or scene.
-    pub fn cell(&self, track: &str, scene: &str) -> Option<Focus> {
-        let Some(Focus::TrackHeader(track)) = self.track_header(track) else { return None };
-        let Some(Focus::SceneHeader(scene)) = self.scene_header(scene) else { return None };
-        Some(Focus::Clip { track, scene })
+    #[track_caller]
+    pub fn cell(&self, track: &str, scene: &str) -> Focus {
+        Focus::Clip { track: self.track_named(track), scene: self.scene_named(scene) }
     }
 
-    /// The header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no such track.
-    pub fn track_header(&self, name: &str) -> Option<Focus> {
-        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
-        let header = arrange.tracks().find(|header| header.name == name)?;
-        Some(Focus::TrackHeader(header.id))
+    #[track_caller]
+    pub fn track_header(&self, name: &str) -> Focus {
+        Focus::TrackHeader(self.track_named(name))
+    }
+
+    #[track_caller]
+    fn track_named(&self, name: &str) -> TrackId {
+        let mut tracks = self.arrange().into_iter().flat_map(|arrange| arrange.tracks());
+        let track = tracks.find(|header| header.name == name);
+        expect_shown(track, "track", name, || self.track_names()).id
     }
 
     /// Open a track's Instrument page from Arrange, by a double click on its header and a click on its instrument on the
-    /// line over the page; false where Arrange shows no such track.
-    pub fn open_instrument(&mut self, track: &str) -> bool {
-        let Some(header) = self.track_header(track) else { return false };
-        self.click_place(&header, UiClickCount::Double) && self.click_context(PageName::INSTRUMENT)
+    /// line over the page.
+    #[track_caller]
+    pub fn open_instrument(&mut self, track: &str) {
+        self.click_place(&self.track_header(track), UiClickCount::Double);
+        self.click_context(PageName::INSTRUMENT);
     }
 
     /// The names of the tracks Arrange shows, in its order; none on another page.
     pub fn track_names(&self) -> Vec<String> {
-        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return Vec::new() };
-        arrange.tracks().map(|track| track.name.clone()).collect()
+        let tracks = self.arrange().into_iter().flat_map(|arrange| arrange.tracks());
+        tracks.map(|track| track.name.clone()).collect()
     }
 
     /// The names of the scenes Arrange shows, in its order; none on another page.
     pub fn scene_names(&self) -> Vec<String> {
-        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return Vec::new() };
-        arrange.scenes.iter().map(|row| row.header.name.clone()).collect()
+        let scenes = self.arrange().into_iter().flat_map(|arrange| &arrange.scenes);
+        scenes.map(|row| row.header.name.clone()).collect()
     }
 
-    /// The header of a scene of Arrange, by the name Arrange shows it by; none where Arrange shows no such scene.
-    pub fn scene_header(&self, name: &str) -> Option<Focus> {
-        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
-        let row = arrange.scenes.iter().find(|row| row.header.name == name)?;
-        Some(Focus::SceneHeader(row.header.id))
+    #[track_caller]
+    pub fn scene_header(&self, name: &str) -> Focus {
+        Focus::SceneHeader(self.scene_named(name))
     }
 
-    /// Click a place of the page once or twice; false where the page does not show it.
-    pub fn click_place(&mut self, place: &Focus, clicks: UiClickCount) -> bool {
-        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
-        let target = UiTargetTable::of(places).target(place);
-        self.click_target(target, clicks)
+    #[track_caller]
+    fn scene_named(&self, name: &str) -> SceneId {
+        let mut rows = self.arrange().into_iter().flat_map(|arrange| &arrange.scenes);
+        let row = rows.find(|row| row.header.name == name);
+        expect_shown(row, "scene", name, || self.scene_names()).header.id
     }
 
-    /// Press a place of the page, not yet moving or letting go; false where the page does not show it.
-    pub fn press_place(&mut self, place: &Focus) -> bool {
-        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
-        let target = UiTargetTable::of(places).target(place);
-        target.map(|target| self.send(press_on(target, UiClickCount::Single))).is_some()
+    fn arrange(&self) -> Option<&UiArrangeDescription> {
+        match self.page()? {
+            UiPageDescription::Arrange(arrange) => Some(arrange),
+            _ => None,
+        }
     }
 
-    /// Click a target with the main button, once or twice, as the page sends it (`click_inputs`); false where there is
-    /// none.
-    fn click_target(&mut self, target: Option<UiTargetId>, clicks: UiClickCount) -> bool {
-        let Some(target) = target else {
-            return false;
-        };
+    #[track_caller]
+    pub fn click_place(&mut self, place: &Focus, clicks: UiClickCount) {
+        self.click_target(self.place_target(place), clicks);
+    }
+
+    /// Press a place of the page, not yet moving or letting go.
+    #[track_caller]
+    pub fn press_place(&mut self, place: &Focus) {
+        self.send(press_on(self.place_target(place), UiClickCount::Single));
+    }
+
+    fn click_target(&mut self, target: UiTargetId, clicks: UiClickCount) {
         click_on(&mut self.window, target, clicks);
         self.read();
-        true
     }
 
     /// Press a thing by its name, on the page first, then in the sidebar's list, and move it over a place of the page,
-    /// else of the sidebar's list, as a person drags it, not yet letting go; the step that lets go there, none where
-    /// either is not shown.
-    pub fn carry(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
-        let from = self.target(name)?;
-        self.carry_from(from, onto)
+    /// else of the sidebar's list, as a person drags it, not yet letting go; the step that lets go there.
+    #[track_caller]
+    pub fn carry(&mut self, name: &str, onto: &Focus) -> UiUserInput {
+        self.carry_from(self.named_target(name), onto)
     }
 
     /// Press a place of the page and move it over another place of the page, else of the sidebar's list, as a person
-    /// drags it, not yet letting go; the step that lets go there, none where either is not shown.
-    pub fn carry_place(&mut self, from: &Focus, onto: &Focus) -> Option<UiUserInput> {
-        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
-        let from = UiTargetTable::of(places).target(from)?;
-        self.carry_from(from, onto)
+    /// drags it, not yet letting go; the step that lets go there.
+    #[track_caller]
+    pub fn carry_place(&mut self, from: &Focus, onto: &Focus) -> UiUserInput {
+        self.carry_from(self.place_target(from), onto)
     }
 
     /// Press a row of the sidebar's list by its name, whatever the page shows, and move it over a place of the page,
-    /// else of the sidebar's list, not yet letting go; the step that lets go there, none where either is not shown.
-    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
+    /// else of the sidebar's list, not yet letting go; the step that lets go there.
+    #[track_caller]
+    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) -> UiUserInput {
         let places = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
-        let from = UiTargetTable::of(places).target(&Focus::Row(ListRowId::new(name)))?;
+        let from = UiTargetTable::of(places).target(&Focus::Row(ListRowId::new(name)));
+        let from = expect_shown(from, "row of the sidebar", name, || self.sidebar_rows());
         self.carry_from(from, onto)
     }
 
     /// Press a target and move it over a place of the page, else of the sidebar's list, as a person drags it, not yet
-    /// letting go; the step that lets go there, none where the place is not shown.
-    fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> Option<UiUserInput> {
-        let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto)?;
-        Some(self.carry_over(from, over))
+    /// letting go; the step that lets go there.
+    #[track_caller]
+    fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> UiUserInput {
+        let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto);
+        let over = expect_shown(over, "place", &format!("{onto:?}"), || self.place_names());
+        self.carry_over(from, over)
     }
 
     /// Press a target and move it over another, as a person drags it, not yet letting go; the step that lets go there.
@@ -400,46 +414,36 @@ impl UiDescriptionReader {
     }
 
     /// Press a thing by its name, as `carry` does, and move it over the play button of a clip of Arrange, not yet
-    /// letting go; the step that lets go there, none where either is not shown.
-    pub fn carry_onto_play_button(
-        &mut self,
-        name: &str,
-        track: &str,
-        scene: &str,
-    ) -> Option<UiUserInput> {
-        let from = self.target(name)?;
-        let over = self.clip(track, scene)?.play;
-        Some(self.carry_over(from, over))
+    /// letting go; the step that lets go there.
+    #[track_caller]
+    pub fn carry_onto_play_button(&mut self, name: &str, track: &str, scene: &str) -> UiUserInput {
+        let clip = expect_shown(self.clip(track, scene), "clip at", scene, || self.track_names());
+        self.carry_over(self.named_target(name), clip.play)
     }
 
     /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
-    /// there; false where either is not shown.
-    pub fn drag_onto(&mut self, name: &str, onto: &Focus) -> bool {
-        let Some(letting_go) = self.carry(name, onto) else {
-            return false;
-        };
+    /// there.
+    #[track_caller]
+    pub fn drag_onto(&mut self, name: &str, onto: &Focus) {
+        let letting_go = self.carry(name, onto);
         self.send(letting_go);
-        true
     }
 
     /// Drag along a named field's track through places along it (shares of its width, 0 to 1, or past either end), let
-    /// go at the last; false where no field has the label.
-    pub fn drag(&mut self, label: &str, places: &[f64]) -> bool {
-        let Some(target) = self.field(label).map(|field| field.target) else {
-            return false;
-        };
+    /// go at the last.
+    #[track_caller]
+    pub fn drag(&mut self, label: &str, places: &[f64]) {
+        let target = self.field(label).target;
         for input in gauge_drag_inputs(target, places, UiModifiers::default()) {
             self.send(input);
         }
-        true
     }
 
-    /// Press on a character of the page's drawing and drag through more of them, let go on the last; false where the
-    /// page has no drawing.
-    pub fn drag_in_drawing(&mut self, from: UiGridCell, through: &[UiGridCell]) -> bool {
-        let Some(target) = self.details().and_then(|page| page.grid.as_ref()?.target) else {
-            return false;
-        };
+    /// Press on a character of the page's drawing and drag through more of them, let go on the last.
+    #[track_caller]
+    pub fn drag_in_drawing(&mut self, from: UiGridCell, through: &[UiGridCell]) {
+        let target = self.details().and_then(|page| page.grid.as_ref()?.target);
+        let target = expect_shown(target, "drawing", "", || self.place_names());
         let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
         self.send(UiUserInput::Pointer(UiPointerPress {
             target,
@@ -462,30 +466,31 @@ impl UiDescriptionReader {
                 cell,
             }));
         }
-        true
     }
 
-    /// The top bar's button of the list of one of the sidebar's modes, by the mode's title.
-    fn mode_button(&self, title: &str) -> Option<&UiBarButton> {
-        let buttons = self.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
-        buttons.into_iter().find(|button| button.title == title)
+    #[track_caller]
+    fn mode_button(&self, title: &str) -> &UiBarButton {
+        let buttons = || self.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
+        let titles = || buttons().map(|button| button.title.clone()).collect();
+        let button = buttons().find(|button| button.title == title);
+        expect_shown(button, "button of a list", title, titles)
     }
 
     /// Click the button of the list of one of the sidebar's modes by its title, which opens the list, or closes it where
-    /// it is open; false where the top bar has no such button.
-    pub fn click_mode(&mut self, title: &str) -> bool {
-        let action = self.mode_button(title).map(|button| button.action);
-        if let Some(action) = action {
-            self.send(UiUserInput::Action(UiChosenAction { action }));
-        }
-        action.is_some()
+    /// it is open.
+    #[track_caller]
+    pub fn click_mode(&mut self, title: &str) {
+        let action = self.mode_button(title).action;
+        self.send(UiUserInput::Action(UiChosenAction { action }));
     }
 
     /// Show the list of one of the sidebar's modes by its title, by a click on its button where another list is open or
-    /// none is; false where the top bar has no such button.
-    pub fn show_mode(&mut self, title: &str) -> bool {
-        let is_lit = |button: &UiBarButton| button.availability == Availability::Active;
-        self.mode_button(title).is_some_and(is_lit) || self.click_mode(title)
+    /// none is.
+    #[track_caller]
+    pub fn show_mode(&mut self, title: &str) {
+        if self.mode_button(title).availability != Availability::Active {
+            self.click_mode(title);
+        }
     }
 
     /// The entries of the page's legend, each its keys and its title as they show.
@@ -553,42 +558,34 @@ impl UiDescriptionReader {
         self.tab_fields_first().filter_map(UiFieldDescription::id).find(is_its).cloned()
     }
 
-    /// Click a button among the fields as the page sends it, its place first and then its action; false where the
-    /// page shows no such button.
-    pub fn click_field_button(&mut self, id: &FieldId) -> bool {
-        let FieldId::Button { command, .. } = id else { return false };
-        let command = *command;
-        if !self.click_place(&Focus::Field(id.clone()), UiClickCount::Single) {
-            return false;
-        }
-        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
-        self.read();
-        true
+    /// Click the button of a command among the fields as the page sends it, its place first and then its action.
+    #[track_caller]
+    pub fn click_field_button(&mut self, command: Command) {
+        let place = self.field_button(command).map(Focus::Field);
+        let title = crate::actions::title(command);
+        let place =
+            expect_shown(place, "button among the fields", title, || self.tab_field_labels());
+        self.click_place(&place, UiClickCount::Single);
+        self.send(UiUserInput::Action(UiChosenAction { action: command }));
     }
 
     /// Click the button of a command at the foot of the chosen tab's settings as the page sends it, its place first and
-    /// then its action; false where the tab has no such button.
-    pub fn click_tab_button(&mut self, command: Command) -> bool {
-        if !self.click_place(&Focus::Button(command), UiClickCount::Single) {
-            return false;
-        }
-        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
-        self.read();
-        true
+    /// then its action.
+    #[track_caller]
+    pub fn click_tab_button(&mut self, command: Command) {
+        self.click_place(&Focus::Button(command), UiClickCount::Single);
+        self.send(UiUserInput::Action(UiChosenAction { action: command }));
     }
 
-    /// Click an entry of the page's legend by its title; false where the legend shows no such entry.
-    pub fn click_legend(&mut self, title: &str) -> bool {
-        let legend = self.legend.iter().flat_map(|legend| &legend.keys);
-        let Some(action) = legend.into_iter().find(|key| key.title == title).map(|key| key.command)
-        else {
-            return false;
-        };
+    #[track_caller]
+    pub fn click_legend(&mut self, title: &str) {
+        let mut entries = self.legend.iter().flat_map(|legend| &legend.keys);
+        let titles = || self.legend_entries().iter().map(|(_, title)| title.to_string()).collect();
+        let entry = entries.find(|key| key.title == title);
+        let action = expect_shown(entry, "entry of the legend", title, titles).command;
         let click = UiLegendClick { action, clicks: UiClickCount::Single };
         self.window.perform(UiUserInput::ButtonRegion(UiRegionClick { region: KeyRegion::Page }));
-        self.window.perform(UiUserInput::Legend(click));
-        self.read();
-        true
+        self.send(UiUserInput::Legend(click));
     }
 
     /// The marks at the upper right of the page, each by its face's picture and word, in order; none where the page
@@ -606,14 +603,14 @@ impl UiDescriptionReader {
         marks.any(|mark| mark.availability == Availability::Idle)
     }
 
-    /// Click a mark at the upper right of the page by its command; false where the page shows no such mark.
-    pub fn click_mark(&mut self, command: Command) -> bool {
-        let marks = self.details().into_iter().flat_map(|details| &details.marks);
-        if !marks.into_iter().any(|mark| mark.action == command) {
-            return false;
-        }
-        self.click_button(KeyRegion::Page, command);
-        true
+    /// Click a mark at the upper right of the page by its command.
+    #[track_caller]
+    pub fn click_mark(&mut self, command: Command) {
+        let marks = || self.details().into_iter().flat_map(|details| &details.marks);
+        let titles = || marks().map(|mark| mark.title.clone()).collect();
+        let mark = marks().find(|mark| mark.action == command);
+        let action = expect_shown(mark, "mark", crate::actions::title(command), titles).action;
+        self.click_button(KeyRegion::Page, action);
     }
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
@@ -649,19 +646,18 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
-    pub fn type_in_box(&mut self, text: &str) -> bool {
-        let Some(input) = self.subwindow().and_then(|open| box_input(open, text)) else {
-            return false;
-        };
-        self.send(input);
-        true
+    #[track_caller]
+    pub fn type_in_box(&mut self, text: &str) {
+        let input = self.subwindow().and_then(|open| box_input(open, text));
+        let title = || self.subwindow_title().map(str::to_string).into_iter().collect();
+        self.send(expect_shown(input, "dialog with a box to type", text, title));
     }
 
     /// Choose a path in the dialog that asks for a file, as a person does: typed whole into its box, then ENTER; what
     /// the engine is asked for.
+    #[track_caller]
     pub fn choose_path(&mut self, path: &Path) -> Vec<UiEngineRequest> {
-        assert!(self.type_in_box(&path.display().to_string()), "a dialog asks for a file");
+        self.type_in_box(&path.display().to_string());
         self.press(Key::Enter)
     }
 
@@ -701,28 +697,31 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The sidebar's filter box's text replaced by a text, as a person types it whole or clears it; false where no
-    /// sidebar is shown.
-    pub fn type_in_filter(&mut self, text: &str) -> bool {
-        let Some(target) = self.sidebar().map(|sidebar| sidebar.filter) else {
-            return false;
-        };
+    /// The sidebar's filter box's text replaced by a text, as a person types it whole or clears it.
+    #[track_caller]
+    pub fn type_in_filter(&mut self, text: &str) {
+        let target = self.sidebar().map(|sidebar| sidebar.filter);
+        let target = expect_shown(target, "filter box to type", text, Vec::new);
         self.send(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-        true
     }
 
-    /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.
-    pub fn click_subwindow_row(&mut self, name: &str) -> bool {
-        let rows = self.subwindow().and_then(subwindow_list);
-        let rows = rows.map(|list| list.rows.clone()).unwrap_or_default();
-        let target = rows.iter().find(|row| row.name() == name).map(|row| row.target);
-        self.click_target(target, UiClickCount::Single)
+    #[track_caller]
+    pub fn click_subwindow_row(&mut self, name: &str) {
+        let list = self.subwindow().and_then(subwindow_list);
+        let row = list.and_then(|list| list.rows.iter().find(|row| row.name() == name));
+        let target =
+            expect_shown(row, "row of the open list", name, || self.subwindow_rows()).target;
+        self.click_target(target, UiClickCount::Single);
     }
 
-    /// Click a tab of the subwindow by its title; false where it shows no such tab.
-    pub fn click_subwindow_tab(&mut self, title: &str) -> bool {
+    #[track_caller]
+    pub fn click_subwindow_tab(&mut self, title: &str) {
         let target = self.subwindow().and_then(|open| subwindow_tab_target(open, title));
-        self.click_target(target, UiClickCount::Single)
+        let titles = || self.subwindow().map(|open| subwindow_tabs(open).0).unwrap_or_default();
+        self.click_target(
+            expect_shown(target, "tab of the dialog", title, titles),
+            UiClickCount::Single,
+        );
     }
 
     /// The top bar as last shown.
@@ -762,10 +761,13 @@ impl UiDescriptionReader {
         shown.map(|cell| (cell.kind.as_str(), cell.name.as_str()))
     }
 
-    /// Click the button of a kind of thing on the line over the page, by the kind's word; false where there is none.
-    pub fn click_context(&mut self, kind: &str) -> bool {
-        let target = self.context_cells().find(|cell| cell.kind == kind).map(|cell| cell.target);
-        self.click_target(target, UiClickCount::Single)
+    /// Click the button of a kind of thing on the line over the page, by the kind's word.
+    #[track_caller]
+    pub fn click_context(&mut self, kind: &str) {
+        let kinds = || self.context_cells().map(|cell| cell.kind.clone()).collect();
+        let cell = self.context_cells().find(|cell| cell.kind == kind);
+        let target = expect_shown(cell, "button of the line over the page", kind, kinds).target;
+        self.click_target(target, UiClickCount::Single);
     }
 
     /// The page that the keys and the clicks reach, as last shown: the one in a window of settings, else the one on the
@@ -853,58 +855,67 @@ impl UiDescriptionReader {
         })
     }
 
-    /// The type of the part on a tile, by the title of the part's tab; none where the tile shows no type to choose.
-    pub fn type_on_tile(&self, tab: &str) -> Option<&UiFieldDescription> {
-        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
-        labels.into_iter().find(|label| label.title == tab)?.type_field.as_ref()
+    #[track_caller]
+    fn tab_label(&self, title: &str) -> &UiTabLabel {
+        let mut labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
+        let label = labels.find(|label| label.title == title);
+        expect_shown(label, "tab", title, || self.tab_titles())
     }
 
-    /// Click the type of the part on a tile once, by the title of the part's tab; false where the tile shows none.
-    pub fn click_type_on_tile(&mut self, tab: &str) -> bool {
-        let target = self.type_on_tile(tab).map(|field| field.target);
-        self.click_target(target, UiClickCount::Single)
+    /// The type of the part on a tile, by the title of the part's tab; none where the tile shows no type to choose.
+    #[track_caller]
+    pub fn type_on_tile(&self, tab: &str) -> Option<&UiFieldDescription> {
+        self.tab_label(tab).type_field.as_ref()
+    }
+
+    #[track_caller]
+    pub fn click_type_on_tile(&mut self, tab: &str) {
+        let field = expect_shown(self.type_on_tile(tab), "type on the tile", tab, Vec::new);
+        self.click_target(field.target, UiClickCount::Single);
     }
 
     /// The field with a label on the details page shown: the tab's, the type of its part, or else one above the tabs.
-    pub fn field(&self, label: &str) -> Option<&UiFieldDescription> {
-        self.tab_fields_first().find(|field| field.label == label)
+    #[track_caller]
+    pub fn field(&self, label: &str) -> &UiFieldDescription {
+        let found = self.tab_fields_first().find(|field| field.label == label);
+        expect_shown(found, "field", label, || self.tab_field_labels())
     }
 
-    /// Click the field with a label on the details page shown once with the secondary button; false where the page
-    /// shows no such field.
-    pub fn click_field_with_secondary(&mut self, label: &str) -> bool {
-        let Some(target) = self.field(label).map(|field| field.target) else {
-            return false;
-        };
+    #[track_caller]
+    pub fn click_field_with_secondary(&mut self, label: &str) {
+        let target = self.field(label).target;
         let button = UiPointerButton::Secondary;
         let clicks = UiClickCount::Single;
         self.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: None }));
-        true
     }
 
-    /// The text of a field's value.
-    pub fn value(&self, label: &str) -> Option<&str> {
-        self.field(label).map(|field| field.value_text.as_str())
+    #[track_caller]
+    pub fn value(&self, label: &str) -> &str {
+        &self.field(label).value_text
     }
 
     /// The text of the value of a field above the tabs, which a field of the tab may share its label with.
-    pub fn value_above_tabs(&self, label: &str) -> Option<&str> {
-        let mut above = self.details()?.fields_above_tabs();
-        above.find(|field| field.label == label).map(|field| field.value_text.as_str())
+    #[track_caller]
+    pub fn value_above_tabs(&self, label: &str) -> &str {
+        let above = || self.details().into_iter().flat_map(|page| page.fields_above_tabs());
+        let labels = || above().map(|field| field.label.clone()).collect();
+        let field = above().find(|field| field.label == label);
+        &expect_shown(field, "field above the tabs", label, labels).value_text
     }
 
-    /// Whether a toggle is on; None where the page shows no toggle of that label.
+    /// Whether a toggle is on; none where the field with the label is no toggle.
+    #[track_caller]
     pub fn is_on(&self, label: &str) -> Option<bool> {
-        match self.field(label)?.control {
+        match self.field(label).control {
             UiFieldControl::Toggle { is_on } => Some(is_on),
             _ => None,
         }
     }
 
-    /// Whether the switch of a tab, by the tab's title, is on; None where the page shows no such tab or it has none.
+    /// Whether the switch of a tab, by the tab's title, is on; none where the tab has no switch.
+    #[track_caller]
     pub fn is_tab_on(&self, title: &str) -> Option<bool> {
-        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
-        labels.into_iter().find(|tab| tab.title == title)?.is_on
+        self.tab_label(title).is_on
     }
 
     /// Click the switch of a tab, by the tab's title, as the page sends it: a press on the tab, then the switch's own.
@@ -924,30 +935,26 @@ impl UiDescriptionReader {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())
     }
 
-    /// The place of the page's tab of a title, as a person reads it.
-    #[expect(clippy::expect_used, reason = "a test names a tab its page shows")]
+    #[track_caller]
     pub fn tab_place(&self, title: &str) -> Focus {
         let name = self.details().and_then(|details| tab_named(details, title));
-        Focus::Tab(name.expect("the page shows a tab of that title"))
+        Focus::Tab(expect_shown(name, "tab", title, || self.tab_titles()))
     }
 
     /// The place of the field the page shows under a column's heading, where the column has one, and a label, as a
     /// person reads them.
-    #[expect(clippy::expect_used, reason = "a test names a field its page shows")]
+    #[track_caller]
     pub fn field_place(&self, heading: Option<&str>, label: &str) -> Focus {
         let id = self.details().and_then(|details| field_named(details, heading, label));
-        Focus::Field(id.expect("the page shows a field of that heading and label"))
+        let words = heading.into_iter().chain([label]).collect::<Vec<_>>().join(": ");
+        Focus::Field(expect_shown(id, "field", &words, || self.tab_field_labels()))
     }
 
-    /// The clip in a track's column on a scene's row of Arrange.
+    /// The clip in a track's column on a scene's row of Arrange; none where the cell is empty.
+    #[track_caller]
     pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
-        let Some(Focus::Clip { track, scene }) = self.cell(track, scene) else {
-            return None;
-        };
-        match self.page()? {
-            UiPageDescription::Arrange(arrange) => arrange.clip_at(track, scene),
-            _ => None,
-        }
+        let Focus::Clip { track, scene } = self.cell(track, scene) else { return None };
+        self.arrange()?.clip_at(track, scene)
     }
 
     /// What the page's cursor is on.
@@ -1028,9 +1035,11 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The field with a label in the dialog open.
-    pub fn dialog_field(&self, label: &str) -> Option<&UiFieldDescription> {
-        self.subwindow_details()?.fields().find(|field| field.label == label)
+    #[track_caller]
+    pub fn dialog_field(&self, label: &str) -> &UiFieldDescription {
+        let mut fields = self.subwindow_details().into_iter().flat_map(|details| details.fields());
+        let found = fields.find(|field| field.label == label);
+        expect_shown(found, "dialog field", label, || self.dialog_labels())
     }
 
     /// The lines the dialog open shows round its fields: its drawing above them, then its drawing below them.
@@ -1040,21 +1049,23 @@ impl UiDescriptionReader {
         grids.flat_map(|grid| grid.drawing.lines.iter().cloned()).collect()
     }
 
-    /// Click the drawing of the dialog open where it draws a text, by the text's place from 0 among those it draws alike,
-    /// once, or twice as a person does, a click then a second one; false where it draws no such text.
-    pub fn click_in_dialog(&mut self, text: &str, place: usize, clicks: UiClickCount) -> bool {
+    /// Click the drawing of the dialog open where it draws a text, by the text's place from 0 among those it draws alike.
+    #[track_caller]
+    pub fn click_in_dialog(&mut self, text: &str, place: usize, clicks: UiClickCount) {
         let lines = self.dialog_drawing().map(|grid| grid.drawing.lines.clone());
         let lines = lines.unwrap_or_default();
         let mut places = (0..).zip(&lines).flat_map(|(line, drawn)| {
             let columns = drawn.match_indices(text).map(|(at, _)| drawn[..at].chars().count());
             columns.map(move |column| UiGridCell::new(line, column as u32)).collect::<Vec<_>>()
         });
-        places.nth(place).is_some_and(|cell| self.click_dialog_cell(cell, clicks))
+        let cell = expect_shown(places.nth(place), "text of a dialog", text, || lines.clone());
+        self.click_dialog_cell(cell, clicks);
     }
 
     /// Click a key of the keyboard that the dialog open draws, by its place from 0 among the keys in the order they are
-    /// drawn, the white ones first; false where no such key is drawn.
-    pub fn click_piano_key(&mut self, place: usize) -> bool {
+    /// drawn, the white ones first.
+    #[track_caller]
+    pub fn click_piano_key(&mut self, place: usize) {
         let drawing = self.dialog_drawing().map(|grid| &grid.drawing);
         let mut keys =
             drawing.into_iter().flat_map(|drawing| &drawing.primitives).filter_map(|primitive| {
@@ -1065,10 +1076,10 @@ impl UiDescriptionReader {
                     _ => None,
                 }
             });
-        let Some(area) = keys.nth(place) else { return false };
+        let area = expect_shown(keys.nth(place), "piano key", &place.to_string(), Vec::new);
         let line = (area.top + area.height) / DOTS_DOWN - 1;
         let column = (area.left + area.width / HALVES as u32) / DOTS_ACROSS;
-        self.click_dialog_cell(UiGridCell::new(line, column), UiClickCount::Single)
+        self.click_dialog_cell(UiGridCell::new(line, column), UiClickCount::Single);
     }
 
     /// The drawing of the dialog open; none where it has none.
@@ -1076,16 +1087,14 @@ impl UiDescriptionReader {
         self.subwindow_details()?.grid.as_ref()
     }
 
-    /// Click a cell of the drawing of the dialog open; false where no click on its drawing does anything.
-    fn click_dialog_cell(&mut self, cell: UiGridCell, clicks: UiClickCount) -> bool {
-        let Some(target) = self.dialog_drawing().and_then(|grid| grid.target) else {
-            return false;
-        };
+    #[track_caller]
+    fn click_dialog_cell(&mut self, cell: UiGridCell, clicks: UiClickCount) {
+        let target = self.dialog_drawing().and_then(|grid| grid.target);
+        let target = expect_shown(target, "drawing that takes clicks", "", || self.dialog_lines());
         for input in click_inputs(target, clicks) {
             let UiUserInput::Pointer(press) = input else { continue };
             self.send(UiUserInput::Pointer(UiPointerPress { cell: Some(cell), ..press }));
         }
-        true
     }
 
     /// The lines the dialog open draws dim round its fields, each whole.
@@ -1099,16 +1108,15 @@ impl UiDescriptionReader {
         dim.collect()
     }
 
-    /// Whether the dialog open has its cursor on the field with a label.
+    #[track_caller]
     pub fn is_dialog_cursor_on(&self, label: &str) -> bool {
         let cursor = self.subwindow_details().and_then(|details| details.cursor);
-        cursor.is_some() && self.dialog_field(label).map(|field| field.target) == cursor
+        cursor == Some(self.dialog_field(label).target)
     }
 
-    /// Click the field with a label in the dialog open, once or twice; false where it shows no such field.
-    pub fn click_dialog_field(&mut self, label: &str, clicks: UiClickCount) -> bool {
-        let target = self.dialog_field(label).map(|field| field.target);
-        self.click_target(target, clicks)
+    #[track_caller]
+    pub fn click_dialog_field(&mut self, label: &str, clicks: UiClickCount) {
+        self.click_target(self.dialog_field(label).target, clicks);
     }
 
     /// The status's text, whether it is a refusal, and the page's buttons.
@@ -1116,12 +1124,17 @@ impl UiDescriptionReader {
         self.status.as_ref()
     }
 
-    /// Move the page's cursor down, or else up, until it is on a named row; else, from each place Down passes from the
-    /// top, Right a column at a time and down each column met; false where it never gets there.
-    pub fn move_to(&mut self, name: &str) -> bool {
-        if self.move_along(name, Key::Down) || self.move_along(name, Key::Up) {
-            return true;
-        }
+    #[track_caller]
+    pub fn move_to(&mut self, name: &str) {
+        let has_moved = self.move_along(name, Key::Down)
+            || self.move_along(name, Key::Up)
+            || self.move_across(name);
+        expect_shown(has_moved.then_some(()), "row the arrows reach", name, || self.place_names());
+    }
+
+    /// From each place Down passes from the page's top, Right a column at a time and down each column met until on a
+    /// named row; whether it got there.
+    fn move_across(&mut self, name: &str) -> bool {
         let mut line = Vec::new();
         while line.len() < MOST_ROWS && line.last() != Some(&self.cursor()) {
             line.push(self.cursor());
@@ -1187,10 +1200,7 @@ impl UiDescriptionReader {
     /// button's title; none for the corner, a clip, a `+` cell, a drawing, or a group of settings, whose first field is
     /// found by its own.
     fn place_name(&self, place: &Focus) -> String {
-        let arrange = match self.page() {
-            Some(UiPageDescription::Arrange(arrange)) => Some(arrange),
-            _ => None,
-        };
+        let arrange = self.arrange();
         let shown = match place {
             Focus::TrackHeader(track) => arrange
                 .and_then(|arrange| arrange.tracks().find(|header| header.id == *track))
@@ -1233,6 +1243,55 @@ impl UiDescriptionReader {
         let rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
         let mut headings = rows.filter(|row| row.group.as_ref() == Some(group));
         headings.next().map(|row| row.name().to_string()).unwrap_or_default()
+    }
+
+    /// Whether the window shows a thing by its words, for a test that something is not there: what else a test names is
+    /// found by its finder, which fails where it is not shown.
+    pub fn is_shown(&self, words: &str) -> bool {
+        self.shown_words().iter().any(|shown| shown == words)
+    }
+
+    fn shown_words(&self) -> Vec<String> {
+        let regions =
+            [KeyRegion::TopBar, KeyRegion::ContextBar, KeyRegion::Foot, KeyRegion::PageButtons];
+        let bars = regions.into_iter().flat_map(|region| self.buttons(region));
+        let under_tab = self.details().into_iter().flat_map(|page| &page.tab_buttons);
+        let buttons = bars.chain(under_tab.map(|placed| &placed.button));
+        let mut words = self.place_names();
+        words.extend(buttons.map(|button| button.title.clone()));
+        words.extend(self.legend_entries().into_iter().map(|(_, title)| title.to_string()));
+        words.extend(self.subwindow_rows());
+        words.extend(self.dialog_labels());
+        words
+    }
+
+    /// The names of the places of the page, then those of the sidebar's list.
+    fn place_names(&self) -> Vec<String> {
+        let places = self.page_and_sidebar_places();
+        let names = places.iter().map(|(_, place)| self.place_name(place));
+        names.filter(|name| !name.is_empty()).collect()
+    }
+
+    fn dialog_labels(&self) -> Vec<String> {
+        let fields = self.subwindow_details().into_iter().flat_map(UiDetailsDescription::fields);
+        fields.map(|field| field.label.clone()).collect()
+    }
+
+    fn tab_field_labels(&self) -> Vec<String> {
+        self.tab_fields_first().map(|field| field.label.clone()).collect()
+    }
+
+    /// The target of a thing by its name, on the page first, then in the sidebar's list.
+    #[track_caller]
+    fn named_target(&self, name: &str) -> UiTargetId {
+        expect_shown(self.target(name), "thing", name, || self.place_names())
+    }
+
+    #[track_caller]
+    fn place_target(&self, place: &Focus) -> UiTargetId {
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let target = UiTargetTable::of(places).target(place);
+        expect_shown(target, "place", &format!("{place:?}"), || self.place_names())
     }
 
     /// The target of a thing by its name: on the page first, its fields in the order one is looked for by its label after

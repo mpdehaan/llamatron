@@ -333,7 +333,7 @@ fn the_keys_list_lists_next_tab_with_tab_and_shift_tab_on_a_page_with_other_tabs
     let listed = keys_listed(&mut reader);
     assert!(!listed.iter().any(|title| title == ActionTitle::NEXT_TAB), "Arrange: {listed:?}");
     reader.press(Key::F1);
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double), "the scene's page opens");
+    reader.click(TEST_SCENE, UiClickCount::Double);
     let list = opened_keys_list(&mut reader);
     let is_listed = is_key_listed(&list, &keys, ActionTitle::NEXT_TAB);
     assert!(is_listed, "the scene's page lists Next tab with Tab/Shift+Tab");
@@ -352,8 +352,8 @@ fn ctrl_n_adds_and_ctrl_j_adds_a_group_in_the_sidebar_and_the_keys_list_names_th
     ];
     for (key, command, prompt) in asked {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.click_mode("Patterns"));
-        assert!(reader.click(pattern_row, UiClickCount::Single));
+        reader.click_mode("Patterns");
+        reader.click(pattern_row, UiClickCount::Single);
         let list = opened_keys_list(&mut reader);
         let keys = shown_keys(command_keys(command)).expect("its keys show");
         assert!(keys.contains(&key.shown().unwrap_or_default()), "{keys}");
@@ -400,13 +400,13 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
 fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let opened = |track: &str| {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.click_cell(track, TEST_SCENE, UiClickCount::Single));
+        reader.click_cell(track, TEST_SCENE, UiClickCount::Single);
         reader.press(JUMP_KEY);
         reader
     };
     let mut field = on_arranges(TEST_SCENE);
     field.press(Key::Enter);
-    assert!(field.move_to(MSG_GROOVE_LABEL));
+    field.move_to(MSG_GROOVE_LABEL);
     let mut groove = UiDescriptionReader::new();
     groove.press(GROOVES_MODE_KEY);
     groove.press(ADD_KEY);
@@ -474,12 +474,12 @@ fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     let list = opened_keys_list(&mut track);
     assert!(is_key_listed(&list, &rename, ActionTitle::RENAME), "a track's page lists Rename");
     let mut clip = UiDescriptionReader::new();
-    assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let list = opened_keys_list(&mut clip);
     assert!(is_key_listed(&list, &add, ActionTitle::ADD), "a clip's patterns list Add");
     let mut set = UiDescriptionReader::new();
     set.send(UiUserInput::Action(UiChosenAction { action: Command::SongSettings }));
-    assert!(set.click(MSG_SET_INFO_TAB, UiClickCount::Single), "the set's page has its tab");
+    set.click(MSG_SET_INFO_TAB, UiClickCount::Single);
     let list = opened_keys_list(&mut set);
     assert!(!is_key_listed(&list, &rename, ActionTitle::RENAME), "the set's page names nothing");
 }
@@ -489,11 +489,11 @@ fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
 #[test]
 fn the_keys_list_names_the_keys_that_move_a_clips_pattern() {
     let mut clip = UiDescriptionReader::new();
-    assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     clip.press(ADD_KEY);
-    assert!(clip.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+    clip.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
     let offered = clip.subwindow_rows();
-    assert!(clip.click_subwindow_row(offered.first().expect("the set has another pattern")));
+    clip.click_subwindow_row(offered.first().expect("the set has another pattern"));
     let is_listed = |reader: &mut UiDescriptionReader, title: &str| {
         let listed = keys_listed(reader);
         reader.press(Key::Escape);
@@ -512,26 +512,26 @@ fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
     let stepped = |step: fn(&mut UiDescriptionReader)| {
         let mut reader = on_arranges(TEST_SCENE);
         reader.press(Key::Enter);
-        assert!(reader.move_to(MSG_REPEAT_LABEL));
-        let before = reader.value(MSG_REPEAT_LABEL).map(str::to_string);
+        reader.move_to(MSG_REPEAT_LABEL);
+        let before = reader.value(MSG_REPEAT_LABEL).to_string();
         step(&mut reader);
-        let after = reader.value(MSG_REPEAT_LABEL).map(str::to_string);
+        let after = reader.value(MSG_REPEAT_LABEL).to_string();
         assert_ne!(after, before, "the repeat steps");
         after
     };
     let pressed = stepped(|reader| {
         reader.press(Key::Character(']'));
     });
-    let clicked = stepped(|reader| assert!(reader.click_legend(ActionTitle::ADJUST)));
+    let clicked = stepped(|reader| reader.click_legend(ActionTitle::ADJUST));
     assert_eq!(clicked, pressed);
 }
 
 #[test]
 fn the_keys_list_names_copy_with_its_key_in_the_sidebars_list_and_on_arrange() {
     let mut in_list = UiDescriptionReader::new();
-    assert!(in_list.click_mode(PageName::SCALES));
+    in_list.click_mode(PageName::SCALES);
     let scale = in_list.sidebar_rows().first().cloned().expect("the set has a scale");
-    assert!(in_list.click(&scale, UiClickCount::Single));
+    in_list.click(&scale, UiClickCount::Single);
     let on_scene = on_arranges(TEST_SCENE);
     let shown = COPY_KEY.shown().expect("the key shows");
     for mut reader in [in_list, on_scene] {
@@ -543,7 +543,7 @@ fn the_keys_list_names_copy_with_its_key_in_the_sidebars_list_and_on_arrange() {
 /// Arrange, the cursor put on a named header by a click.
 fn on_arranges(header: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(header, UiClickCount::Single), "{header} is on Arrange");
+    reader.click(header, UiClickCount::Single);
     reader
 }
 
@@ -612,7 +612,7 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     ];
     let mut reader = UiDescriptionReader::new();
     for (mode, buttons) in expected {
-        assert!(reader.click_mode(mode));
+        reader.click_mode(mode);
         let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
         let actions: Vec<Command> = foot.iter().map(|button| button.action).collect();
         assert_eq!(actions, buttons, "{mode}");
@@ -622,8 +622,8 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
 /// The page of the song's first scene, opened over Arrange by a double click on its header.
 fn open_first_scene(reader: &mut UiDescriptionReader) {
     let scene = reader.scene_names().into_iter().next().expect("Arrange shows a scene");
-    let header = reader.scene_header(&scene).expect("Arrange shows its header");
-    assert!(reader.click_place(&header, UiClickCount::Double), "its page opens");
+    let header = reader.scene_header(&scene);
+    reader.click_place(&header, UiClickCount::Double);
 }
 
 #[test]
@@ -635,11 +635,11 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
     let songs = UiUserInput::Action(UiChosenAction { action: Command::Songs });
     reader.send(songs.clone());
     reader.press(ADD_KEY);
-    assert!(reader.type_in_box(NEW_SONG));
+    reader.type_in_box(NEW_SONG);
     reader.press(Key::Enter);
     open_first_scene(&mut reader);
     reader.send(songs.clone());
-    assert!(reader.click_subwindow_row(song));
+    reader.click_subwindow_row(song);
     assert_eq!(reader.song_name(), song, "a click turns to the song");
     assert!(is_on_arrange(&reader), "a click shows Arrange");
     open_first_scene(&mut reader);
@@ -665,7 +665,7 @@ fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_
 #[test]
 fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Grooves"));
+    reader.click_mode("Grooves");
     let sidebar = reader.sidebar().expect("the sidebar is described");
     assert_eq!(sidebar.title, PageName::GROOVES);
     assert!(sidebar.list.rows.iter().any(|row| row.name() == "swing 54"));
@@ -754,7 +754,6 @@ fn enter_is_listed_once_as_what_it_does_where_the_cursor_is() {
     };
     let mut reader = on_arranges(TEST_TRACK);
     assert_eq!(enter_title(&mut reader), [MSG_WINDOW_KEYS_OPEN]);
-    let is_clicked = reader.click_cell(MATRIX_TRACK, TEST_SCENE, UiClickCount::Single);
-    assert!(is_clicked, "the tests' set has an empty cell");
+    reader.click_cell(MATRIX_TRACK, TEST_SCENE, UiClickCount::Single);
     assert_eq!(enter_title(&mut reader), [ActionTitle::ADD_CLIP]);
 }

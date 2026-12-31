@@ -88,7 +88,7 @@ fn shares_a_pattern(clips: &[UiPlayedClip], clip: &UiPlayedClip) -> bool {
 
 /// Clicks a place of Arrange and presses F, answering YES where it asks; whether it asked.
 fn fracture_at(reader: &mut UiDescriptionReader, place: &Focus) -> bool {
-    assert!(reader.click_place(place, UiClickCount::Single), "the click lands on {place:?}");
+    reader.click_place(place, UiClickCount::Single);
     assert_eq!(reader.cursor().as_ref(), Some(place), "the click puts the cursor there");
     fracture(reader)
 }

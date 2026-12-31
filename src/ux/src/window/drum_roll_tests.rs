@@ -244,8 +244,8 @@ fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
 fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
     for (name, is_shown) in [(HIT_BEAT, false), (VOICED_BEAT, true), (TUNE, true)] {
         let mut reader = UiDescriptionReader::of(on_roll(name));
-        assert!(reader.click(DETAILS_TAB, UiClickCount::Single), "{name}: the Details tab");
-        assert_eq!(reader.field(ENTRY_SIZE).is_some(), is_shown, "{name}: on Details");
+        reader.click(DETAILS_TAB, UiClickCount::Single);
+        assert_eq!(reader.is_shown(ENTRY_SIZE), is_shown, "{name}: on Details");
     }
 }
 

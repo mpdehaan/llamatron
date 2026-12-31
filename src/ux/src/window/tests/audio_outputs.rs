@@ -85,19 +85,19 @@ fn show_audio_settings(reader: &mut UiDescriptionReader) {
 fn open_picker(reader: &mut UiDescriptionReader, label: &str) {
     show_audio_settings(reader);
     let place = reader.field_place(Some(MSG_AUDIO_OUTPUT_HEADING), label);
-    assert!(reader.click_place(&place, UiClickCount::Double), "{label} opens its picker");
+    reader.click_place(&place, UiClickCount::Double);
 }
 
 /// Choose a row of the picker that a field of the Audio tab opens.
 fn choose_audio_setting(reader: &mut UiDescriptionReader, label: &str, row: &str) {
     open_picker(reader, label);
-    assert!(reader.click_subwindow_row(row), "{label} offers {row}: {:?}", reader.subwindow_rows());
+    reader.click_subwindow_row(row);
 }
 
 /// The value that a field of the Audio Output group shows.
 fn shown(reader: &mut UiDescriptionReader, label: &str) -> String {
     show_audio_settings(reader);
-    reader.value(label).expect("the Audio tab shows the field").to_string()
+    reader.value(label).to_string()
 }
 
 /// Play the song: the name of the device it comes out of, none the computer's default, and the pair of its outputs from
@@ -178,7 +178,7 @@ fn two_devices_of_one_name_are_numbered_and_the_second_can_be_chosen() {
     open_picker(&mut reader, MSG_DEVICE_LABEL);
     let listed = [MSG_SYSTEM_DEFAULT_OUTPUT, SPEAKERS.0, FIRST_USB_AUDIO, SECOND_USB_AUDIO];
     assert_eq!(reader.subwindow_rows(), listed);
-    assert!(reader.click_subwindow_row(SECOND_USB_AUDIO), "the second is chosen");
+    reader.click_subwindow_row(SECOND_USB_AUDIO);
     assert_eq!(shown(&mut reader, MSG_DEVICE_LABEL), SECOND_USB_AUDIO);
     assert_eq!(play(&mut reader), (Some(SECOND_USB_AUDIO.to_string()), 0));
     assert_eq!(played_place(&mut reader), Some(second));
@@ -268,7 +268,7 @@ fn loop_listen_and_a_midi_key_say_that_the_output_chosen_is_missing() {
     assert_eq!(status(&looping), Some(INTERFACE_MISSING_TOLD));
 
     let mut listening = start(&settings);
-    assert!(listening.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    listening.open_instrument(TEST_TRACK);
     listening.send(choose(Command::Listen));
     assert_eq!(status(&listening), Some(INTERFACE_MISSING_TOLD));
 

@@ -129,7 +129,7 @@ fn reader_with_measured_synth(document: Document) -> UiDescriptionReader {
 /// The synth on the page saved, the hardware track then playing through it.
 fn save_synth(reader: &mut UiDescriptionReader) {
     press_button(reader, Command::SaveDevice);
-    assert_eq!(reader.value(MSG_DEVICE_LABEL), Some(BASS_SYNTH), "{:?}", reader.status());
+    assert_eq!(reader.value(MSG_DEVICE_LABEL), BASS_SYNTH, "{:?}", reader.status());
 }
 
 /// The window where a new synth is set up on a song's hardware track: on the first port, into the interface's first
@@ -301,7 +301,7 @@ fn a_device_taken_off_its_track_while_it_plays_ends_its_notes() {
         });
         let mut reader = reader_with_synth(document);
         reader.send(choose(Command::BackToArrange));
-        assert!(reader.open_instrument(test_names::LEAD));
+        reader.open_instrument(test_names::LEAD);
         choose_in(&mut reader, MSG_ENGINE_LABEL, MSG_OTHER_TRACK_ENGINE);
         let before = stand_in::sent_messages().len();
         let sent = notes_sent();

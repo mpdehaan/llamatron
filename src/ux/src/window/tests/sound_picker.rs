@@ -23,11 +23,11 @@ fn open_sound_picker() -> UiDescriptionReader {
     let mut window = test_window();
     window.session.playback.use_test_clock(&TestClock::default());
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-    assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is chosen");
-    assert!(reader.click(MSG_FLUIDSYNTH_ENGINE_HEADING, UiClickCount::Single));
-    assert!(reader.click(MSG_GM_SOUND_LABEL, UiClickCount::Single), "the sound's picker opens");
+    reader.open_instrument(TEST_TRACK);
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE);
+    reader.click(MSG_FLUIDSYNTH_ENGINE_HEADING, UiClickCount::Single);
+    reader.click(MSG_GM_SOUND_LABEL, UiClickCount::Single);
     assert!(reader.is_subwindow_open(), "the sound's picker is open");
     assert!(reader.search_line().is_none(), "its letters are its own keys");
     reader

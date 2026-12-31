@@ -88,9 +88,9 @@ pub(super) fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
 
 /// The Instrument page of a window's track with Plugin chosen in its Engine field, among the plugins found already.
 fn on_plugin_engine_of(mut reader: UiDescriptionReader, track: &str) -> UiDescriptionReader {
-    assert!(reader.open_instrument(track), "the track's Instrument page opens");
-    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
-    assert!(reader.click_subwindow_row(MSG_PLUGIN_ENGINE), "Plugin is offered");
+    reader.open_instrument(track);
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.click_subwindow_row(MSG_PLUGIN_ENGINE);
     reader
 }
 
@@ -102,15 +102,14 @@ pub(super) fn pick(reader: &mut UiDescriptionReader, name: &str) {
 
 /// The Plugin field's picker opened by a click on the field.
 pub(super) fn open_plugin_picker(reader: &mut UiDescriptionReader) {
-    let id = reader.field(MSG_PLUGIN_LABEL).and_then(|field| field.id().cloned());
-    let field = Focus::Field(id.expect("the page shows the Plugin field"));
-    assert!(reader.click_place(&field, UiClickCount::Single), "the Plugin's picker opens");
+    let id = reader.field(MSG_PLUGIN_LABEL).id().cloned();
+    let field = Focus::Field(id.expect("the Plugin field takes a click"));
+    reader.click_place(&field, UiClickCount::Single);
 }
 
 /// A plugin picked by its name in the picker open.
 fn pick_offered(reader: &mut UiDescriptionReader, name: &str) {
-    let offered = reader.subwindow_rows();
-    assert!(reader.click_subwindow_row(name), "{name} is offered: {offered:?}");
+    reader.click_subwindow_row(name);
 }
 
 /// The block of its sound engine's state that the tests' track's instrument saves; none where it saves none.
@@ -161,17 +160,14 @@ pub(super) fn open_button(reader: &UiDescriptionReader) -> Option<Availability> 
 
 /// Open clicked, at the foot of the plugin's settings.
 fn click_open(reader: &mut UiDescriptionReader) {
-    assert!(
-        reader.click_tab_button(Command::OpenPlugin),
-        "Open is at the foot of the plugin's settings"
-    );
+    reader.click_tab_button(Command::OpenPlugin);
 }
 
 /// Choosing Plugin shows the Plugin field with "(none)" and Open that cannot be pressed yet (acceptance test 1).
 #[test]
 fn plugin_chosen_shows_the_plugin_field_with_none_and_open_dim() {
     let reader = on_plugin_engine();
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(open_button(&reader), Some(Availability::Disabled), "{:?}", reader.page_buttons());
 }
 
@@ -186,24 +182,24 @@ fn a_synth_picked_shows_its_name_and_turns_a_mark_in_open_until_loaded_as_one_un
     pick(&mut reader, name);
     assert!(is_open_loading(&reader), "Open shows the turning mark");
     assert!(is_a_light_loading(&mut reader), "the track's light shows the turning mark");
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name), "the field shows the name");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name, "the field shows the name");
     let tab = reader.details().and_then(|page| page.chosen_tab().cloned());
     let detail = tab.and_then(|tab| tab.tile).map(|tile| tile.detail);
     assert_eq!(detail.as_deref(), Some(name), "the head of the Plugin tile shows the name");
     let undo_steps = reader.window().session.document.undo_step_count();
     assert_eq!(undo_steps, steps, "the set waits for the load");
     wait_for_load(&mut reader);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name);
     assert!(!is_a_light_loading(&mut reader), "the track's light stops turning");
     assert_eq!(open_button(&reader), Some(Availability::Enabled));
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
     reader.press(UNDO_KEY);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "Undo takes the pick back");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN, "Undo takes the pick back");
     reader.tick();
     reader.read();
     assert_eq!(open_button(&reader), Some(Availability::Disabled), "the plugin's process ended");
     reader.send(choose(Command::Redo));
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name), "Redo gives it back");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name, "Redo gives it back");
     reader.tick();
     reader.read();
     assert!(is_open_loading(&reader), "loading again from its state");
@@ -222,7 +218,7 @@ fn an_effect_picked_is_refused_on_the_status_line_and_changes_nothing() {
     wait_for_load(&mut reader);
     let refused = named(MSG_PLUGIN_IS_AN_EFFECT, &[(fill::NAME, name.into())]);
     assert_eq!(reader.window().session.status().text, refused);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
 }
 
@@ -254,7 +250,7 @@ fn the_plugin_tile_shows_the_plugin_field_and_open_and_nothing_is_under_the_tile
     assert_eq!(tile.title, MSG_PLUGIN_LABEL.to_uppercase());
     assert!(tile.has_settings, "the tile shows the plugin's settings");
     assert!(page.panel.is_none(), "nothing is under the tiles");
-    assert!(reader.field(MSG_PLUGIN_LABEL).is_some(), "the Plugin field");
+    assert!(reader.is_shown(MSG_PLUGIN_LABEL), "the Plugin field");
     assert!(open_button(&reader).is_some(), "Open under it");
     assert!(!reader.page_buttons().contains(&Command::OpenPlugin), "{:?}", reader.page_buttons());
 }
@@ -267,7 +263,7 @@ fn down_from_the_plugin_tile_reaches_the_field_and_open_which_enter_presses() {
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
     let tile = reader.tab_place(MSG_PLUGIN_LABEL);
-    assert!(reader.click_place(&tile, UiClickCount::Single), "the PLUGIN tile is chosen");
+    reader.click_place(&tile, UiClickCount::Single);
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(reader.field_place(None, MSG_PLUGIN_LABEL)));
     reader.press(Key::Down);
@@ -329,12 +325,12 @@ fn a_synth_that_undo_or_redo_loads_again_opens_no_window() {
     find_test_plugins_in(folder.clone());
     let mut reader = picked_with_starting_level();
     reader.press(UNDO_KEY);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the pick is taken back");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN, "the pick is taken back");
     reader.tick();
     reader.send(choose(Command::Redo));
     check_plays_with_no_window(&mut reader, &folder, "Redo");
     pick(&mut reader, MSG_NONE_SHOWN);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the plugin is taken off");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN, "the plugin is taken off");
     reader.tick();
     reader.press(UNDO_KEY);
     check_plays_with_no_window(&mut reader, &folder, "Undo");
@@ -413,7 +409,7 @@ fn a_synth_built_for_intel_loads_opens_and_plays_as_any_other() {
     let name = TestPluginKind::Synth.name();
     pick(&mut reader, name);
     wait_for_load(&mut reader);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), name);
     click_open(&mut reader);
     wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
     reader.send(choose(Command::Play));
@@ -441,10 +437,9 @@ const MUTE_KEY: Key = Key::Character('m');
 /// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
 pub(super) fn flip_mute(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
-    let header = reader.track_header(TEST_TRACK).expect("Arrange shows the tests' track");
-    assert!(reader.click_place(&header, UiClickCount::Single), "the track's header is chosen");
+    reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Single);
     reader.press(MUTE_KEY);
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens again");
+    reader.open_instrument(TEST_TRACK);
 }
 
 /// A MIDI key on a plugin track whose Mute is on makes no sound, its plugin loaded, and sounds through the plugin once
@@ -552,7 +547,7 @@ fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
     let played = wait_for_pitches(&mut reader, &folder, (song, song));
     assert_eq!(played, exported, "the song plays the same notes in the same order");
     reader.click_button(KeyRegion::TopBar, Command::Stop);
-    assert!(reader.click_cell(&track, &scene, UiClickCount::Double), "the clip opens");
+    reader.click_cell(&track, &scene, UiClickCount::Double);
     let heard = pitches_after(&folder, 0).len();
     reader.click_button(KeyRegion::TopBar, Command::Play);
     let looped = wait_for_pitches(&mut reader, &folder, (heard, song));
@@ -593,6 +588,6 @@ fn a_plugin_that_cannot_be_loaded_is_refused_on_the_status_line() {
     wait_for_load(&mut reader);
     let refused = named(MSG_PLUGIN_NOT_LOADED, &[(fill::NAME, DAMAGED.into())]);
     assert_eq!(reader.window().session.status().text, refused);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), MSG_NONE_SHOWN);
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
 }

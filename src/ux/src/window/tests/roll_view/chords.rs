@@ -74,7 +74,7 @@ fn assert_shaded_as(reader: &UiDescriptionReader, step: usize, chord: &[&str]) {
 
 /// Chords from shows none, no row is shaded, and over each bar is its number alone.
 fn assert_no_chords(reader: &UiDescriptionReader, what: &str) {
-    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), Some(MSG_NONE_SHOWN), "{what}");
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), MSG_NONE_SHOWN, "{what}");
     let shown = roll(reader);
     assert!(!shown.is_shaded(), "{what}: no row is shaded");
     let words = shown.words_over(steps_of(1));
@@ -235,7 +235,7 @@ fn a_track_chosen_in_chords_from_shades_its_chords_and_changes_nothing_of_the_se
     let notes = roll(&reader).notes(Role::Note);
     let set = reader.window().session.document.setlist().clone();
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, CHORDS_OF_CHORUS);
-    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), Some(CHORDS_OF_CHORUS));
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), CHORDS_OF_CHORUS);
     assert!(!notes.is_empty() && roll(&reader).is_shaded());
     let rows: Vec<String> = roll(&reader).rows().into_iter().map(|(note, _)| note).collect();
     let still = roll(&reader).notes(Role::Note);

@@ -63,22 +63,22 @@ pub(super) fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
 /// A slot dragged onto another and let go there, each by its number from 1.
 pub(super) fn drag_slot(reader: &mut UiDescriptionReader, from: usize, onto: usize) {
     let letting_go = reader.carry_place(&slot(reader, from), &slot(reader, onto));
-    reader.send(letting_go.expect("both slots are shown"));
+    reader.send(letting_go);
 }
 
 /// A slot's effect chosen in the picker of its name on its tile, by its name as the picker shows it.
 pub(super) fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
     let title = format!("{MSG_FX_TAB} {number}");
-    assert!(reader.click_type_on_tile(&title), "the slot is shown");
+    reader.click_type_on_tile(&title);
     let shown = shown_head(reader).map(|(shown, ..)| shown);
     assert_eq!(shown, Some(number), "the slot clicked is the one shown");
-    assert!(reader.click_subwindow_row(effect), "the picker offers {effect}");
+    reader.click_subwindow_row(effect);
 }
 
 /// The tests' track's Instrument page.
 fn on_instrument() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
     reader
 }
 
@@ -91,7 +91,7 @@ fn an_effect_dragged_shows_its_name_and_let_go_its_settings_in_its_new_slot() {
         let onto = slot(&reader, THIRD_SLOT);
         let letting_go = reader.carry_place(&slot(&reader, FIRST_SLOT), &onto);
         assert_eq!(reader.dragged().map(|drag| drag.name.as_str()), Some(CHORUS));
-        reader.send(letting_go.expect("both slots are shown"));
+        reader.send(letting_go);
         assert_eq!(effect_of(&reader, THIRD_SLOT), CHORUS);
         assert_eq!(reader.cursor(), Some(onto));
         assert_eq!(shown_head(&reader).map(|(number, ..)| number), Some(THIRD_SLOT));

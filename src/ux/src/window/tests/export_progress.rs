@@ -40,11 +40,16 @@ const FEWEST_SHOWN: usize = 5;
 /// The longest an answer to an input or a tick may take while an export runs, far under the export's own time.
 const LONGEST_ANSWER: Duration = Duration::from_secs(2);
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
+/// The label of a dialog's gauge of progress, the one field with none.
+const UNLABELED: &str = "";
 
 /// The percentage the dialog open shows beside its gauge, and how many of the gauge's segments are lit; none where no
 /// progress is shown.
 pub(super) fn shown_progress(reader: &UiDescriptionReader) -> Option<(u32, u32)> {
-    let gauge = reader.dialog_field("")?;
+    if !reader.is_shown(UNLABELED) {
+        return None;
+    }
+    let gauge = reader.dialog_field(UNLABELED);
     let UiFieldControl::Gauge { lit_to, .. } = gauge.control else { return None };
     let percent = Rational::parse_whole(gauge.value_text.strip_suffix('%')?).ok()?;
     Some((percent, lit_to))

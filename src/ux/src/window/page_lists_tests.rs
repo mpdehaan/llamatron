@@ -38,7 +38,7 @@ fn undo(reader: &mut UiDescriptionReader) {
 /// The reader on the tests' clip's page, which opens on the Settings that list its patterns.
 fn on_clips_patterns() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader
 }
 
@@ -48,21 +48,21 @@ fn on_clips_patterns() -> UiDescriptionReader {
 fn a_clips_add_row_and_ctrl_n_add_a_pattern_chosen_or_new() {
     let mut reader = on_clips_patterns();
     let before = reader.listed_rows();
-    assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
+    reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single);
     assert_eq!(
         reader.subwindow_rows(),
         [MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE]
     );
-    assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+    reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
     let offered = reader.subwindow_rows();
     let chosen = offered.first().expect("the track's kind has patterns").clone();
-    assert!(reader.click_subwindow_row(&chosen));
+    reader.click_subwindow_row(&chosen);
     assert_eq!(reader.listed_rows(), [before.clone(), vec![chosen]].concat());
     undo(&mut reader);
     assert_eq!(reader.listed_rows(), before);
     reader.press(ADD_KEY);
-    assert!(reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE));
-    assert!(reader.type_in_box(NEW_PATTERN), "a new pattern is named in a box");
+    reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE);
+    reader.type_in_box(NEW_PATTERN);
     reader.press(Key::Enter);
     assert_eq!(reader.listed_rows().last().map(String::as_str), Some(NEW_PATTERN));
 }
@@ -82,16 +82,16 @@ fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
         let is_made = reader.listed_rows().iter().any(|each| each == name);
         reader.press(ADD_KEY);
         if is_made {
-            assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
-            assert!(reader.click_subwindow_row(name), "{name} is offered");
+            reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
+            reader.click_subwindow_row(name);
         } else {
-            assert!(reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE));
-            assert!(reader.type_in_box(name));
+            reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE);
+            reader.type_in_box(name);
             reader.press(Key::Enter);
         }
     }
     for name in &own {
-        assert!(reader.click(name, UiClickCount::Single));
+        reader.click(name, UiClickCount::Single);
         reader.press(Key::Backspace);
     }
     assert_eq!(reader.listed_rows(), REPEATING_LIST);
@@ -106,7 +106,7 @@ fn down_reaches_every_row_of_a_clips_patterns_that_names_a_pattern_twice() {
     let rows = row_places(&reader);
     let ((_, first), others) = rows.split_first().expect("the list has rows");
     assert_ne!(first, &rows[REPEATED_AGAIN_ROW].1, "each row is a place of its own");
-    assert!(reader.click_place(first, UiClickCount::Single));
+    reader.click_place(first, UiClickCount::Single);
     for (target, _) in others {
         reader.press(Key::Down);
         assert_eq!(reader.page().and_then(UiPageDescription::cursor), Some(*target));
@@ -118,7 +118,7 @@ fn down_reaches_every_row_of_a_clips_patterns_that_names_a_pattern_twice() {
 fn backspace_on_a_repeated_pattern_of_a_clip_takes_out_the_row_it_is_on() {
     let mut reader = on_clip_repeating_a_pattern();
     let repeated = row_places(&reader)[REPEATED_AGAIN_ROW].1.clone();
-    assert!(reader.click_place(&repeated, UiClickCount::Single));
+    reader.click_place(&repeated, UiClickCount::Single);
     reader.press(Key::Backspace);
     assert_eq!(reader.listed_rows(), [REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN]);
 }
@@ -130,7 +130,7 @@ fn a_repeated_pattern_of_a_clip_dragged_moves_the_row_it_was_dragged_from() {
     let mut reader = on_clip_repeating_a_pattern();
     let rows = row_places(&reader);
     let (from, onto) = (&rows[REPEATED_AGAIN_ROW].1, &rows[BETWEEN_ROW].1);
-    let letting_go = reader.carry_place(from, onto).expect("both rows are shown");
+    let letting_go = reader.carry_place(from, onto);
     reader.send(letting_go);
     let moved_up = [REPEATED_PATTERN, REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN];
     assert_eq!(reader.listed_rows(), moved_up);
@@ -144,7 +144,7 @@ fn backspace_takes_a_pattern_out_of_a_clip_but_never_its_last() {
     let mut reader = on_clips_patterns();
     let before = reader.listed_rows();
     for name in &before {
-        assert!(reader.click(name, UiClickCount::Single));
+        reader.click(name, UiClickCount::Single);
         reader.press(Key::Backspace);
     }
     assert_eq!(reader.listed_rows().len(), 1, "the clip keeps playing one pattern");
@@ -155,8 +155,8 @@ fn backspace_takes_a_pattern_out_of_a_clip_but_never_its_last() {
 #[test]
 fn a_double_click_on_a_typed_field_opens_its_box_as_enter_does() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_NAME_LABEL, UiClickCount::Double));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_NAME_LABEL, UiClickCount::Double);
     let is_box = |reader: &UiDescriptionReader| {
         matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { text_box: Some(_), .. }))
     };

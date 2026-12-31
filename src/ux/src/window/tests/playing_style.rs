@@ -44,25 +44,24 @@ fn on_guitar() -> UiDescriptionReader {
 /// Opens the track's Instrument page from the page shown.
 fn open_guitars_page(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    reader.open_instrument(TEST_TRACK);
 }
 
 /// Opens the Style tab of the track's page from the page shown.
 fn open_tracks_tab(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
-    let track = reader.track_header(TEST_TRACK).expect("the track");
-    assert!(reader.click_place(&track, UiClickCount::Double));
+    reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Double);
     show(reader, MSG_TAB_LABEL);
 }
 
 fn show(reader: &mut UiDescriptionReader, tab: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "{tab} is a name on the page");
+    reader.click(tab, UiClickCount::Single);
 }
 
 /// The Guitar's Tuning, as its Hardware tab shows it; its Style tab shown after.
 fn guitars_tuning(reader: &mut UiDescriptionReader) -> String {
     show(reader, HARDWARE);
-    let tuning = reader.value(MSG_TUNING_LABEL).map(str::to_string).expect("Tuning is shown");
+    let tuning = reader.value(MSG_TUNING_LABEL).to_string();
     show(reader, STYLE);
     tuning
 }
@@ -80,8 +79,8 @@ fn shown_style(reader: &UiDescriptionReader) -> Option<&str> {
 /// A style chosen on the Guitar's page, by clicks.
 fn choose_style(reader: &mut UiDescriptionReader, style: &str) {
     let place = reader.field_place(Some(MSG_PLAYING_STYLE_HEADING), PRESET_FIELD);
-    assert!(reader.click_place(&place, UiClickCount::Single));
-    assert!(reader.click_subwindow_row(style), "{style} is offered");
+    reader.click_place(&place, UiClickCount::Single);
+    reader.click_subwindow_row(style);
 }
 
 /// A style chosen on the Guitar's page is the style of the track's Style tab, a Spread changed there is the
@@ -91,18 +90,18 @@ fn the_guitars_page_and_the_tracks_tab_show_and_change_one_style() {
     let mut reader = on_guitar();
     assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR), "until one is chosen");
     choose_style(&mut reader, MSG_FOLK_STRUM_BAR);
-    let spread = reader.value(MSG_SPREAD_LABEL).map(str::to_string).expect("Spread is shown");
+    let spread = reader.value(MSG_SPREAD_LABEL).to_string();
     open_tracks_tab(&mut reader);
     assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
-    assert!(reader.move_to(MSG_SPREAD_LABEL));
+    reader.move_to(MSG_SPREAD_LABEL);
     reader.press(STEP_UP);
-    let wider = reader.value(MSG_SPREAD_LABEL).map(str::to_string).expect("Spread is shown");
+    let wider = reader.value(MSG_SPREAD_LABEL).to_string();
     assert_ne!(wider, spread);
     open_guitars_page(&mut reader);
     show(&mut reader, STYLE);
-    assert_eq!(reader.value(MSG_SPREAD_LABEL), Some(wider.as_str()));
+    assert_eq!(reader.value(MSG_SPREAD_LABEL), wider);
     reader.press(UNDO_KEY);
-    assert_eq!(reader.value(MSG_SPREAD_LABEL), Some(spread.as_str()));
+    assert_eq!(reader.value(MSG_SPREAD_LABEL), spread);
     open_tracks_tab(&mut reader);
     reader.press(UNDO_KEY);
     assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR));
@@ -119,15 +118,15 @@ fn the_tracks_tab_is_always_on_for_the_guitar_and_has_its_switch_on_another_inst
     open_tracks_tab(&mut reader);
     for _ in 0..CLICKS_ON_THE_MARK {
         assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
-        assert_eq!(reader.is_on(MSG_ENABLED_LABEL), None);
-        assert_eq!(reader.value(MSG_TUNING_LABEL), None);
+        assert!(!reader.is_shown(MSG_ENABLED_LABEL));
+        assert!(!reader.is_shown(MSG_TUNING_LABEL));
         reader.click_tab_switch(MSG_TAB_LABEL);
     }
     open_guitars_page(&mut reader);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, BASIC);
     open_tracks_tab(&mut reader);
     assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(false));
-    assert_eq!(reader.value(MSG_TUNING_LABEL), Some(starting_tuning.as_str()));
+    assert_eq!(reader.value(MSG_TUNING_LABEL), starting_tuning);
     assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
     open_guitars_page(&mut reader);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);

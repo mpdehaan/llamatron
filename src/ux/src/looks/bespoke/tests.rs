@@ -16,7 +16,7 @@ use crate::window::input::UiClickCount;
 #[test]
 fn every_draws_page_shows_its_settings_and_its_values_on_one_screen() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::DRAWS));
+    reader.click_mode(PageName::DRAWS);
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     assert!(!rows.is_empty(), "the Draws mode lists the draws");
     for row in rows {

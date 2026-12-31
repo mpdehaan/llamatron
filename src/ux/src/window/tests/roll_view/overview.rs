@@ -86,12 +86,12 @@ fn a_click_and_a_drag_on_the_overview_move_the_view_and_a_cursor_key_brings_it_b
         roll(reader).overview().expect("the overview").cell_at(share)
     };
     let middle = cell(&reader, PAST_THE_FRAME);
-    assert!(reader.drag_in_drawing(middle, &[middle]), "a click");
+    reader.drag_in_drawing(middle, &[middle]);
     let clicked = reader.steps_on_screen().expect("the steps on screen");
     assert!(clicked.contains(&(TUNE_STEPS / 2)) && clicked.start > 0, "{clicked:?}");
     assert_frame_is_around(&reader, TUNE_STEPS);
     let end = cell(&reader, NEAR_THE_END);
-    assert!(reader.drag_in_drawing(middle, &[end]), "a drag of the frame");
+    reader.drag_in_drawing(middle, &[end]);
     let dragged = reader.steps_on_screen().expect("the steps on screen");
     assert_eq!(dragged.end, TUNE_STEPS, "as far as the pattern goes");
     assert!(dragged.start > clicked.start);
@@ -136,7 +136,7 @@ fn a_pattern_that_fits_whole_has_the_frame_around_all_of_it() {
     let overview = shown.overview().expect("the overview");
     assert_eq!(overview.frame(), overview.across());
     let count = shown.steps().len().to_string();
-    assert_eq!(reader.value(MSG_STEPS_SHORT_LABEL), Some(count.as_str()), "every step on screen");
+    assert_eq!(reader.value(MSG_STEPS_SHORT_LABEL), count, "every step on screen");
 }
 
 /// On a low glass the overview is not drawn where the Roll would have fewer rows than an octave; the row of bars and

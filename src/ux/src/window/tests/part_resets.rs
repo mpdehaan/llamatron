@@ -29,16 +29,16 @@ const STARTING_VOLUME: i64 = 90;
 
 /// What a tab's box shows of a setting.
 fn shown(reader: &mut UiDescriptionReader, tab: &str, label: &str) -> String {
-    assert!(reader.click(tab, UiClickCount::Single), "the page shows {tab}");
-    reader.value(label).unwrap_or_else(|| panic!("{tab} shows {label}")).to_string()
+    reader.click(tab, UiClickCount::Single);
+    reader.value(label).to_string()
 }
 
 /// The cursor put on a field of a tab's box by a click, the dropdown it opens closed.
 fn put_cursor(reader: &mut UiDescriptionReader, tab: &str, label: &str) {
-    assert!(reader.click(tab, UiClickCount::Single), "the page shows {tab}");
-    let id = reader.field(label).and_then(|field| field.id().cloned());
-    let place = Focus::Field(id.unwrap_or_else(|| panic!("{tab} shows {label}")));
-    assert!(reader.click_place(&place, UiClickCount::Single));
+    reader.click(tab, UiClickCount::Single);
+    let id = reader.field(label).id().cloned();
+    let place = Focus::Field(id.unwrap_or_else(|| panic!("{label} takes a click")));
+    reader.click_place(&place, UiClickCount::Single);
     if reader.is_subwindow_open() {
         reader.press(Key::Escape);
     }

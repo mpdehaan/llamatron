@@ -388,11 +388,11 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
 /// A copy of a factory groove renamed to a name whose characters sort ahead of the straight groove's label, as the
 /// set's own groove; Arrange shown after.
 fn own_groove_named_ahead(reader: &mut UiDescriptionReader) {
-    assert!(reader.click_mode(PageName::GROOVES));
-    assert!(reader.click(SWING_GROOVE, UiClickCount::Single), "the list shows {SWING_GROOVE}");
+    reader.click_mode(PageName::GROOVES);
+    reader.click(SWING_GROOVE, UiClickCount::Single);
     reader.press(COPY_KEY);
     reader.press(RENAME_KEY);
-    assert!(reader.type_in_box(NAMED_AHEAD), "N asks the copy's name in a box");
+    reader.type_in_box(NAMED_AHEAD);
     reader.press(Key::Enter);
     assert!(NAMED_AHEAD < MSG_NO_GROOVE_LABEL, "{NAMED_AHEAD} sorts ahead by its characters");
     reader.press(ARRANGE_KEY);
@@ -400,7 +400,7 @@ fn own_groove_named_ahead(reader: &mut UiDescriptionReader) {
 
 /// The labels of the grooves the sidebar's Grooves list shows, in its order.
 fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
-    assert!(reader.click_mode(PageName::GROOVES));
+    reader.click_mode(PageName::GROOVES);
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let items = rows.into_iter().filter(UiListRow::is_item);
     items.filter_map(|row| row.cells.first().cloned()).collect()
@@ -414,13 +414,11 @@ fn offered_grooves(
     place: &Focus,
     tab: Option<&str>,
 ) -> Vec<String> {
-    assert!(reader.click_place(place, UiClickCount::Double), "{place:?} opens its page");
-    let is_on_tab = tab.is_none_or(|tab| reader.click(tab, UiClickCount::Single));
-    assert!(is_on_tab, "the page of {place:?} has the tab {tab:?}");
-    assert!(
-        reader.click(MSG_GROOVE_LABEL, UiClickCount::Single),
-        "the page of {place:?} shows a Groove"
-    );
+    reader.click_place(place, UiClickCount::Double);
+    if let Some(tab) = tab {
+        reader.click(tab, UiClickCount::Single);
+    }
+    reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     let offered = reader.subwindow_rows();
     reader.press(Key::Escape);
     reader.press(Key::Escape);
@@ -436,8 +434,8 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     own_groove_named_ahead(&mut reader);
     let listed = listed_grooves(&mut reader);
     assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
-    let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
-    let track = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
+    let scene = reader.scene_header(TEST_SCENE);
+    let track = reader.track_header(TEST_TRACK);
     let songs = InheritedFrom::Song.marked(MSG_NO_GROOVE_LABEL);
     for (place, tab, from_above) in [
         (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
