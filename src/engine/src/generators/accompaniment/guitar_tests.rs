@@ -234,12 +234,19 @@ const CHORDS_UNDER_A_BAR: [StrokesRow; 12] = [
         ],
     },
     StrokesRow {
-        name: "a picked bar under a new chord between two beats: counted from the beat before it",
+        name: "a picked bar under a new chord between two beats: begun again on the chord itself",
         bar: &[B, SECOND, FIRST, N, N, N, N, N],
         accented: &[],
         own: NOTHING_ELSE,
         written: &[Written::Chord(C_TRIAD, 6), Written::Chord(F_TRIAD, 10)],
-        heard: &[(0, 2, 0, 100), (2, 2, 4, 100), (4, 2, 7, 100), (6, 2, 9, 100), (8, 8, 12, 100)],
+        heard: &[
+            (0, 2, 0, 100),
+            (2, 2, 4, 100),
+            (4, 2, 7, 100),
+            (6, 2, 5, 100),
+            (8, 2, 9, 100),
+            (10, 6, 12, 100),
+        ],
     },
     StrokesRow {
         name: "a muted bass on a new chord: the whole chord, then the root alone until it changes",

@@ -176,13 +176,13 @@ impl FigurePlayer<'_> {
         parts_of_hits(&hits, (stretch.start, stretch.end))
     }
 
-    /// Where the figure starts again inside a stretch, and where each of those runs ends: from the beat at or before
-    /// the start of the chord, then at each bar line. A chord struck again inside a bar does not start it again.
+    /// Where the figure starts again inside a stretch, and where each of those runs ends: from the start of the chord,
+    /// then at each bar line. A chord struck again inside a bar does not start it again.
     fn runs(&self, stretch: &ChordSpan) -> Vec<(Rational, Rational)> {
         let place = &self.settings.place;
         let (bar, end) = (place.bar, stretch.end);
         let bar_start = place.bar_start(stretch.start);
-        let mut from = place.beat_start(stretch.chord_start.max(bar_start));
+        let mut from = stretch.chord_start.max(bar_start);
         let mut next_bar = bar_start + bar;
         let mut runs = Vec::new();
         while from < end {

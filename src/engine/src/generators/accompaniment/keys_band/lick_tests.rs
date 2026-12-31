@@ -107,6 +107,18 @@ const LICK_ROWS: &[LickRow] = &[
         walking_bass: &[(0, 4, &[0]), (4, 1, &[2]), (8, 4, &[7]), (12, 4, &[9])],
         boom_chick: &[(0, 4, &[-12]), (4, 1, &[2]), (8, 4, &[-5]), (12, 2, C_TRIAD)],
     },
+    LickRow {
+        name: "under a new chord between two beats the figure starts on the chord itself",
+        written: &[Chord(C_TRIAD, 6), Chord(F_TRIAD, 10)],
+        walking_bass: &[(0, 2, &[0]), (2, 4, &[4]), (6, 4, &[5]), (10, 2, &[9]), (12, 4, &[1])],
+        boom_chick: &[
+            (0, 4, &[-12]),
+            (4, 2, C_TRIAD),
+            (6, 4, &[-7]),
+            (10, 2, F_TRIAD),
+            (14, 2, &[0]),
+        ],
+    },
 ];
 
 fn played_parts(style: AccompanimentStyle, written: &[Written]) -> Vec<ClipEvent> {

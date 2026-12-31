@@ -31,12 +31,6 @@ impl GeneratorContext {
     fn bar_start(&self, time: Rational) -> Rational {
         Rational::whole((time / self.bar).floor()) * self.bar
     }
-
-    /// The start of the beat that a time is in. A bar starts on a beat.
-    fn beat_start(&self, time: Rational) -> Rational {
-        let bar_start = self.bar_start(time);
-        bar_start + Rational::whole(((time - bar_start) / self.beat).floor()) * self.beat
-    }
 }
 
 /// A generator made for one step of a clip's generators.

@@ -662,7 +662,7 @@ impl Guitar {
     fn counted_from(&self, new_since: Rational, start: Rational) -> Rational {
         let is_new_in_this_bar = new_since >= self.context.bar_start(start);
         if is_new_in_this_bar && is_picked(&self.bar) {
-            self.context.beat_start(new_since)
+            new_since
         } else {
             Rational::ZERO
         }
