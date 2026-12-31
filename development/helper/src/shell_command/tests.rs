@@ -26,12 +26,13 @@ mod test_names {
     pub(super) const PERL: &str = "perl";
     pub(super) const PGREP: &str = "pgrep";
     pub(super) const PYTHON: &str = "python3";
+    pub(super) const README: &str = "README.md";
     pub(super) const TEE: &str = "tee";
     pub(super) const TESTS: &str = "TESTS";
 }
 
-/// Where a command is typed: the repository's top folder, the worktree of the open lane or of one that is not open, or
-/// a repository whose rebase is stopped at a conflict.
+/// Where a command is typed: the top folder of a repository with no open lane, the worktree of the open lane or of one
+/// that is not open, or a repository whose rebase is stopped at a conflict.
 #[derive(Clone, Copy)]
 enum TypedIn {
     TopFolder,
@@ -388,6 +389,13 @@ const ANSWERS: [(&str, TypedIn, Option<Refusal>); 107] = [
     ),
 ];
 
+/// A repository made for the test in which no lane is open, with the one file that the commands name as one that is there.
+fn repository_with_no_lane() -> WorkLanes {
+    let folder = test_repository("shell-command-top");
+    std::fs::write(folder.join(test_names::README), "").expect("the file is written");
+    WorkLanes::new(folder)
+}
+
 /// A repository made for the test whose git folder contains what a rebase stopped at a conflict leaves there.
 fn rebasing_repository() -> PathBuf {
     let folder = test_repository("shell-command-rebasing");
@@ -401,10 +409,11 @@ fn each_forbidden_command_is_refused_with_its_reason_and_the_allowed_ones_neares
     let [open, closed] = LANES;
     let lanes = test_lanes("shell-command-lanes");
     record_open(&lanes, open);
+    let no_lane = repository_with_no_lane();
     let rebasing = rebasing_repository();
     for (command, typed_in, refused) in ANSWERS {
         let (folder, lanes) = match typed_in {
-            TopFolder => (repository(), &WorkLanes::new(repository())),
+            TopFolder => (no_lane.main().to_path_buf(), &no_lane),
             OpenLane => (lanes.worktree(open), &lanes),
             ClosedLane => (lanes.worktree(closed), &lanes),
             StoppedRebase => (rebasing.clone(), &lanes),
