@@ -24,12 +24,9 @@ use crate::synth::text as synth_text;
 
 /// How many settings one oscillator has.
 const SETTINGS_AN_OSCILLATOR: usize = 11;
-/// The octaves a sub falls under its oscillator, none first.
-const SUB_OCTAVES: [i64; 3] = [NO_SUB, 1, 2];
-const NO_SUB: i64 = 0;
-/// A sub's level where it starts, in percent of full: as loud as an oscillator's sub was at full Mix before each sub had
-/// a level of its own.
-const STARTING_SUB_LEVEL: i64 = 70;
+/// How many octaves a sub can be below its oscillator.
+const SUB_OCTAVES: [i64; 2] = [ONE_OCTAVE_BELOW, 2];
+const ONE_OCTAVE_BELOW: i64 = 1;
 /// Each oscillator's Shape where it starts, in percent from triangle to a narrow pulse.
 const STARTING_SHAPE: i64 = 33;
 /// Every oscillator starts switched on.
@@ -122,9 +119,9 @@ impl AshevilleOscillatorSettings {
             fine: tuning::fine(fine.0, fine.1),
             mix: declared::percent(mix.0, mix.1, starting_mix).short(text::MSG_SHORT_MIX),
             sub: declared::steps(sub.0, sub.1, &SUB_OCTAVES, shown::sub_octaves)
-                .defaulting_to(NO_SUB)
+                .defaulting_to(ONE_OCTAVE_BELOW)
                 .short(text::MSG_SHORT_SUB),
-            sub_level: declared::percent(sub_level.0, sub_level.1, STARTING_SUB_LEVEL)
+            sub_level: declared::percent(sub_level.0, sub_level.1, 0)
                 .short(text::MSG_SHORT_SUB_LEVEL),
             on: Setting::new(on.0, on.1, FlagKind)
                 .defaulting_to(STARTS_ON)

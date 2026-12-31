@@ -106,8 +106,7 @@ pub(crate) struct Oscillator {
     pub(crate) cents: f64,
     pub(crate) mix: f64,
     pub(crate) on: bool,
-    /// How many octaves under the oscillator its sub sounds, 0 for none, and its level in the mix, whatever the
-    /// oscillator's.
+    /// How many octaves below the oscillator its sub is.
     pub(crate) sub: u32,
     pub(crate) sub_level: f64,
     /// Where its Speed is an LFO's, the rate in hertz it runs at whatever the note, as a modulator; None where it plays
@@ -190,7 +189,7 @@ fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
         cents,
         mix: share(settings.get(&own.mix)),
         on: settings.get(&own.on),
-        sub: (settings.get(&own.sub) as f64).clamp(0.0, LOWEST_SUB) as u32,
+        sub: (settings.get(&own.sub) as f64).clamp(1.0, LOWEST_SUB) as u32,
         sub_level: share(settings.get(&own.sub_level)),
         hertz,
     }
@@ -374,12 +373,12 @@ impl Asheville {
             // The Mod Matrix moves the oscillator's level in the mixer from none to full; its sub keeps its own level.
             let level = (oscillator.mix + moves.osc_mix[place]).clamp(0.0, 1.0);
             mix += value * level * MIX_GAIN;
-            if oscillator.sub > 0 {
-                // The sub runs at a half or a quarter of its oscillator's step, so that it keeps under it, in step.
-                let sub_step = step / f64::from(1 << oscillator.sub);
-                let sub_at = state.sub_phases[place];
+            // A silent sub runs too, so that it is still locked to its oscillator when its level is turned up.
+            let sub_step = step / f64::from(1 << oscillator.sub);
+            let sub_at = state.sub_phases[place];
+            state.sub_phases[place] = (sub_at + sub_step).fract();
+            if oscillator.sub_level > 0.0 {
                 mix += pulse(sub_at, sub_step, HALF) * oscillator.sub_level * MIX_GAIN;
-                state.sub_phases[place] = (sub_at + sub_step).fract();
             }
         }
         if self.noise > 0.0 {
@@ -510,7 +509,7 @@ mod tests {
     /// phase puts it, so that it switches only where its oscillator's cycle begins.
     #[test]
     fn a_sub_starts_locked_to_its_oscillator() {
-        let subs = [1, 2, 0];
+        let subs = [1, 2, 1];
         let mut settings: Vec<(&str, Data)> = Vec::new();
         for place in 0..OSCILLATOR_COUNT {
             settings.push((WAVES[place], spec::SAW.into()));
@@ -521,8 +520,7 @@ mod tests {
         let mut state = OscillatorState::default();
         let random = 0.3;
         asheville.begin(&mut state, random);
-        let (first, second): (usize, usize) = (0, 1);
-        for place in [first, second] {
+        for place in 0..OSCILLATOR_COUNT {
             let octaves_down = asheville.oscillators[place].sub;
             let divided = state.sub_phases[place] * f64::from(1u32 << octaves_down);
             let tolerance = 1e-12;

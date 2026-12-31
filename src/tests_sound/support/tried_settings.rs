@@ -37,8 +37,9 @@ const HELD_SUSTAIN_PERCENT: i128 = 80;
 /// The acid gate's accent threshold above every note's velocity, and its amp's decay, in milliseconds.
 const UNACCENTED_THRESHOLD: i128 = 127;
 const ACID_AMP_DECAY_MS: i128 = 300;
-/// The diode filter's FM, in percent.
+/// The diode filter's FM, and the level of Asheville's subs, in percent.
 const DIODE_FILTER_FM_PERCENT: i128 = 80;
+const ASHEVILLE_SUB_PERCENT: i128 = 70;
 
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
@@ -228,9 +229,15 @@ fn settings_needed(part_type: &str, setting: &str) -> Vec<(&'static str, Data)> 
         (spec::ASHEVILLE, spec::OSC1_RATE) => vec![(spec::OSC1_SPEED, text(spec::MEDIUM))],
         (spec::ASHEVILLE, spec::OSC2_RATE) => vec![(spec::OSC2_SPEED, text(spec::MEDIUM))],
         (spec::ASHEVILLE, spec::OSC3_RATE) => vec![(spec::OSC3_SPEED, text(spec::MEDIUM))],
-        (spec::ASHEVILLE, spec::OSC1_SUB_LEVEL) => vec![(spec::OSC1_SUB, whole(1))],
-        (spec::ASHEVILLE, spec::OSC2_SUB_LEVEL) => vec![(spec::OSC2_SUB, whole(1))],
-        (spec::ASHEVILLE, spec::OSC3_SUB_LEVEL) => vec![(spec::OSC3_SUB, whole(1))],
+        (spec::ASHEVILLE, spec::OSC1_SUB) => {
+            vec![(spec::OSC1_SUB_LEVEL, whole(ASHEVILLE_SUB_PERCENT))]
+        }
+        (spec::ASHEVILLE, spec::OSC2_SUB) => {
+            vec![(spec::OSC2_SUB_LEVEL, whole(ASHEVILLE_SUB_PERCENT))]
+        }
+        (spec::ASHEVILLE, spec::OSC3_SUB) => {
+            vec![(spec::OSC3_SUB_LEVEL, whole(ASHEVILLE_SUB_PERCENT))]
+        }
         (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
             vec![(organ::PERCUSSION, text(organ::ON))]
         }

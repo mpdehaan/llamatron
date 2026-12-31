@@ -24,8 +24,8 @@ Each oscillator has these settings:
 | Tune | −2400 to +2400 cents | Tunes it. A few cents makes it beat, and a fifth or octave makes a chord. |
 | Fine | −10.0 to +10.0 cents | Tunes it finely, for slow beating |
 | Mix | 0% to 100% | Its level |
-| Sub | Off, −1 octave, −2 octaves | Adds a square below it. It is off by default. |
-| Sub level | 0% to 100% | The sub's level, whatever the oscillator's Mix. It is 70% by default. |
+| Sub | −1 octave, −2 octaves | How far below the oscillator its sub is. The sub is a square wave. |
+| Sub level | 0% to 100% | How loud the sub is, whatever the oscillator's Mix. It is 0% by default, which is silent. |
 | On | on or off | Whether it is heard. It can still be a source in the [Mod Matrix](../MOD_MATRIX.md) when it is off. |
 
 ## Other Settings

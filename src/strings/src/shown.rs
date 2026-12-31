@@ -136,13 +136,11 @@ pub fn footage(feet: i64) -> String {
     named(synths::MSG_FOOTAGE_SHOWN, &[(fill::NUMBER, feet.into())])
 }
 
-/// A sub's octaves under its oscillator as its picker shows them: Off for 0, "-1 octave", "-2 octaves".
+/// A sub's octaves below its oscillator as its picker shows them: "-1 octave", "-2 octaves".
 pub fn sub_octaves(octaves: i64) -> String {
-    match octaves {
-        0 => synths::MSG_STEP_OFF.to_string(),
-        1 => named(synths::MSG_SUB_OCTAVE_SHOWN, &[(fill::NUMBER, octaves.into())]),
-        _ => named(synths::MSG_SUB_OCTAVES_SHOWN, &[(fill::NUMBER, octaves.into())]),
-    }
+    let template =
+        if octaves == 1 { synths::MSG_SUB_OCTAVE_SHOWN } else { synths::MSG_SUB_OCTAVES_SHOWN };
+    named(template, &[(fill::NUMBER, octaves.into())])
 }
 
 /// A shift by whole octaves, its sign shown, such as a shimmer's or a sub's: "+1 oct", "-2 oct".
