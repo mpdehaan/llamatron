@@ -39,6 +39,7 @@ use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
 use llamatron_ux::testing::constants::ENGINE_FIELD;
+use llamatron_ux::testing::live_pages::details;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
@@ -1164,9 +1165,11 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);
     walk.tour.click_row(patterns.first().map_or("", String::as_str));
     walk.tour.press(&[RIGHT]);
-    let before = walk.tour.stop().shown.text;
+    let drawing =
+        |tour: &UiTour| tour.door_window(|window| details(window).and_then(|page| page.grid));
+    let before = drawing(walk.tour);
     walk.tour.press(&[SPACE]);
-    let edited = walk.tour.stop().shown.text;
+    let edited = drawing(walk.tour);
     walk.tour.expect(edited != before, "Space on the starting set's Roll changes nothing shown");
     walk.tour.press(&[UNDO]);
 }

@@ -1,13 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a step's Dot cell does to its gate, what it multiplies the gate by, and the words a note's description adds for
-//! it.
+//! What a step's Dot cell does to its gate, and what it multiplies the gate by.
 
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_strings::labels;
 
 use crate::file::constants::file_format::GateModifier;
 
@@ -30,14 +28,6 @@ impl ClosedSet for StepDot {
 }
 
 impl StepDot {
-    /// The name a page shows the value by.
-    pub fn shown_name(self) -> &'static str {
-        match self {
-            StepDot::Dotted => labels::MSG_DOTTED_DOT_NAME,
-            StepDot::Triplet => labels::MSG_TRIPLET_DOT_NAME,
-        }
-    }
-
     /// What the dot multiplies a step's gate by.
     pub(crate) fn multiplier(self) -> Rational {
         match self {

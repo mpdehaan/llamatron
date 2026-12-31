@@ -10,9 +10,7 @@ use llamatron_model::objects::pattern::chord_spans::SoundingChord;
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
-use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::Song;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_strings::marks;
 
@@ -58,10 +56,6 @@ impl NoteRows for Roll<'_> {
 
     fn placed_cursor(&self, cursor: PatternCursor, rows: &[i64]) -> PatternCursor {
         PatternCursor { pitch: Some(self.cursor_row(&cursor, rows)), ..cursor }
-    }
-
-    fn description(&self, song: &Song, (_, step): (i64, usize)) -> String {
-        step_description(self, song, step)
     }
 
     fn overview_lines(&self) -> usize {

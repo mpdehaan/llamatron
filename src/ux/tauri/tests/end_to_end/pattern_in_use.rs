@@ -41,7 +41,7 @@ const OVERVIEW_BARS: &str = " bars ";
 const MOST_PRESSES: usize = 20;
 /// The rows a person's one turn of the wheel scrolls in the test, no more than a kit has out of view at the least size,
 /// and the quick turns it is made of.
-const TURNED_ROWS: usize = 2;
+const TURNED_ROWS: usize = 1;
 const QUICK_TURNS: u32 = 6;
 /// Turned past the rows, so that a row's exact height does not decide how many scroll.
 const HALF_A_ROW: f64 = 0.5;
@@ -290,7 +290,7 @@ fn the_wheel_scrolls_the_rows(tour: &mut UiTour, look: &str) {
     let turned: UiPatternOnPage = tour.ask(&UiDoorStep::TurnWheel { lines, turns: QUICK_TURNS });
     let (before, after) = (top.rows(), turned.rows());
     let is_scrolled = before.len() == after.len() && before.get(TURNED_ROWS) == after.first();
-    tour.expect(is_scrolled, format!("the wheel turned {TURNED_ROWS} rows: {before:?}, {after:?}"));
+    tour.expect(is_scrolled, format!("rows turned: {TURNED_ROWS}: {before:?}, {after:?}"));
     let is_beside = turned.is_map_beside_rows();
     tour.expect(is_beside, format!("the map is not beside the rows: {turned:?}"));
     tour.name_look(look);

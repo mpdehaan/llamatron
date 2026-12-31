@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll beside what is heard: each note drawn over the steps it sounds for, on the rows of the notes that its
-//! step plays, and named as it plays, as the pattern's Listen sends them on a clock moved on by hand.
+//! step plays, as the pattern's Listen sends them on a clock moved on by hand.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -127,20 +127,6 @@ pub(in crate::window) fn drawn(reader: &UiDescriptionReader) -> UiCoveringNotes 
     notes
 }
 
-/// The half steps above C of the note the sentence under the Roll names.
-fn named(reader: &UiDescriptionReader) -> Option<i64> {
-    let text = reader.details_text();
-    let note = text.lines().find(|line| line.trim().starts_with(SENTENCE_START))?;
-    let note = note.split_whitespace().nth(NOTE_WORD)?;
-    semitones_above_c(
-        note.trim_end_matches(|letter: char| !letter.is_alphabetic() && letter != '#'),
-    )
-}
-
-/// How the sentence starts, such as `Step 1: E4 in C major`, and which word of it names the note.
-const SENTENCE_START: &str = "Step 1:";
-const NOTE_WORD: usize = 2;
-
 /// The pattern's notes as its Listen sends them the first time through.
 pub(in crate::window) fn heard(reader: &mut UiDescriptionReader) -> UiCoveringNotes {
     let mut notes = UiCoveringNotes::new();
@@ -169,10 +155,9 @@ fn a_note_of_the_roll_is_drawn_as_long_as_it_is_heard() {
     }
 }
 
-/// A step that borrows a scale is drawn on the rows of the notes it plays, its note's or its chord's and its Bass's, and
-/// the sentence under the Roll names the note it plays.
+/// A step that borrows a scale is drawn on the rows of the notes it plays, its note's or its chord's and its Bass's.
 #[test]
-fn a_step_that_borrows_a_scale_is_drawn_and_named_as_it_plays() {
+fn a_step_that_borrows_a_scale_is_drawn_as_it_plays() {
     for kind in BORROWED_SCALES {
         for voicing in VOICINGS {
             for degree in DEGREES {
@@ -185,10 +170,6 @@ fn a_step_that_borrows_a_scale_is_drawn_and_named_as_it_plays() {
                 let heard = heard(&mut reader);
                 let what = format!("{voicing:?} on {degree} of {kind}");
                 assert_eq!(drawn(&reader), heard, "{what}");
-                let named = named(&reader).expect("the sentence names a note");
-                let (_, pitches) = heard.first_key_value().expect("a note");
-                let is_named = |pitch: &i64| pitch.rem_euclid(OCTAVE_HALF_STEPS) == named;
-                assert!(pitches.iter().any(is_named), "{what} is named {named}");
             }
         }
     }

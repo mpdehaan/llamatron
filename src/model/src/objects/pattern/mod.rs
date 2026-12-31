@@ -34,7 +34,6 @@ pub mod roll_notes;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
-pub mod step_description;
 mod step_order;
 pub mod step_rows;
 pub mod voice_leading;

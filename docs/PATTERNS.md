@@ -152,9 +152,7 @@ pattern every note ([Drum Voice Patterns](#drum-voice-patterns)). `E3   3` is th
 scale's third degree. The rows have the names the scale gives its notes, such
 as `Bb` in F Major. The rows stand taller than lines of text, so that a
 note reads as a bar. The rows that do not fit the window scroll as the
-cursor moves. The line under the roll names the note under the cursor, such
-as `Step 1: G1 in G Major, length 1/8`, and the chord that sounds there, such as
-`Step 22: Eb5 in G Major, in the chord Eb, length 1/16`.
+cursor moves.
 
 ![The piano roll, on a bass pattern](screenshots/pattern_roll.png)
 
@@ -310,8 +308,8 @@ as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1`
 `C` does nothing there. Where the track's drum
 rings out on its own whatever a note's length, as MechaDrum's does, each note
 is drawn one step long. `[`, `]`, `X`, the Entry size field and dragging a
-note's right edge are not offered, a drag from an empty cell moves the note it
-draws, and the line under the roll gives no gate.
+note's right edge are not offered, and a drag from an empty cell moves the note
+it draws.
 
 The Roll opens with `C1` as its lowest row and as much of octave 1 above it as
 fits. The rows outside octave 1 are lightly shaded, and take notes as the

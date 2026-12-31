@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a pattern: the line of its steps on screen, the whole pattern small, a row a pitch or a drum with a cell a step,
-//! the line describing the cursor's step under them, and under that the box of settings; lays it out so that the cursor
-//! is on screen, and finds the cell under a character.
+//! and under them the box of settings; lays it out so that the cursor is on screen, and finds the cell under a character.
 
 use std::ops::Range;
 
@@ -26,13 +25,10 @@ use crate::pattern_grid::{LabelKind, PatternGridWidths, RollRow, StepColumns, St
 use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
 use crate::viewport::ScrollingList;
-use crate::{fit, Styles, SPACE};
 
 /// The lines of a pattern's drawing besides its rows, its overview and its box: the line of the steps on screen, the
-/// frame's top, the bars and chords, the step numbers, and the line describing the cursor's step.
-const LINES_AROUND_ROWS: usize = 5;
-/// The blank line under a grid, over the line describing the cursor's step.
-const BLANK_LINES: usize = 1;
+/// frame's top, the bars and chords, and the step numbers.
+const LINES_AROUND_ROWS: usize = 4;
 /// The fewest rows the box under the grid leaves it: the cursor's with one over it and one under it.
 const LEAST_ROWS: usize = 3;
 /// The line the overview starts on, under the line of the steps on screen.
@@ -71,26 +67,20 @@ impl<'a> SizedParts<'a> {
         self.parts.rows.pattern().step_count() as usize
     }
 
-    /// How many rows a height has room for under an overview of some lines, with a blank line under them unless every row
-    /// is on screen only without it.
-    fn row_room(&self, height: usize, overview_lines: usize) -> usize {
-        let room = height.saturating_sub(LINES_AROUND_ROWS + overview_lines);
-        if room == self.rows.len() {
-            room
-        } else {
-            room.saturating_sub(BLANK_LINES)
-        }
-    }
-
     /// The lines of the overview in a height: none where it has no room for the fewest rows there are to be under it.
     fn overview_lines(&self, height: usize) -> usize {
         let line_count = self.parts.rows.overview_lines();
-        if self.row_room(height, line_count) >= self.parts.rows.rows_under_overview() {
+        if row_room(height, line_count) >= self.parts.rows.rows_under_overview() {
             line_count
         } else {
             0
         }
     }
+}
+
+/// How many rows a height has room for under an overview of some lines.
+fn row_room(height: usize, overview_lines: usize) -> usize {
+    height.saturating_sub(LINES_AROUND_ROWS + overview_lines)
 }
 
 /// The steps on screen with the row of the cursor.
@@ -100,14 +90,12 @@ struct GridView<'a> {
 }
 
 /// A pattern as it is drawn in a room: the line of the steps on screen, the whole pattern small, where there is room for
-/// it, the grid under them, all of its rows, the lines from the grid to the box under it, and the box, where one is
-/// open.
+/// it, the grid under them, all of its rows, and the box under the grid, where one is open.
 struct DrawnPattern {
     places: Text,
     overview: Option<Overview>,
     grid: RollGrid,
     rows: MappedRows,
-    lines_after_grid: usize,
     step_box: Option<StepBox>,
 }
 
@@ -125,16 +113,8 @@ impl DrawnPattern {
 
     /// The line the box under the grid starts on.
     fn box_top(&self) -> usize {
-        self.height_above() + self.grid.parts.len() + self.lines_after_grid
+        self.height_above() + self.grid.parts.len()
     }
-}
-
-/// The lines under a grid that describe the cursor's step across a width: the last of a number of them, the others blank.
-fn description_lines(said: &str, line_count: usize, width: usize) -> Vec<Text> {
-    let fitted = fit(said, width.saturating_sub(1));
-    let mut lines = vec![Text::default(); line_count.saturating_sub(1)];
-    lines.push(Text::styled(&format!("{SPACE}{fitted}"), Styles::BOLD));
-    lines
 }
 
 impl<'a> PatternDrawing<'a> {
@@ -146,7 +126,7 @@ impl<'a> PatternDrawing<'a> {
     /// shows the cursor's; none where no box is open.
     fn shown_box_rows(&self, sized: &SizedParts<'_>) -> Option<ScrollingList> {
         let rows = sized.parts.box_rows.as_ref()?;
-        let taken = LINES_AROUND_ROWS + BLANK_LINES + LEAST_ROWS + FRAME_LINES;
+        let taken = LINES_AROUND_ROWS + LEAST_ROWS + FRAME_LINES;
         Some(ScrollingList {
             item_count: rows.count(),
             visible_count: sized.body.height.saturating_sub(taken).max(1),
@@ -168,7 +148,7 @@ impl<'a> PatternDrawing<'a> {
         let span = RowSpan {
             rows: &sized.rows,
             cursor: sized.parts.rows.cursor_row(&self.cursor, &sized.rows),
-            room: sized.row_room(height, sized.overview_lines(height)).max(1),
+            room: row_room(height, sized.overview_lines(height)).max(1),
             opening: sized.parts.rows.opening_row(),
         };
         match self.moved.top_row {
@@ -217,7 +197,6 @@ impl<'a> PatternDrawing<'a> {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(drawn.grid.draw(&mut map));
-        lines.extend(description_lines(&self.description(sized), drawn.lines_after_grid, width));
         let box_top = drawn.box_top();
         let mut box_map = Map::default();
         lines.extend(drawn.step_box.iter().flat_map(|step_box| step_box.draw(&mut box_map)));
@@ -234,13 +213,6 @@ impl<'a> PatternDrawing<'a> {
         }
         let map = if self.is_in_box { box_map.below(box_top) } else { map.below(above) };
         PageImage { drawing, map }
-    }
-
-    /// The sentence that describes the cursor's step.
-    fn description(&self, sized: &SizedParts<'_>) -> String {
-        let rows = &sized.parts.rows;
-        let row = rows.cursor_row(&self.cursor, &sized.rows);
-        rows.description(self.scope.song(), (row, self.cursor.step))
     }
 
     fn drawn_in(&self, room: PatternRoom) -> DrawnPattern {
@@ -374,7 +346,7 @@ impl<'a> PatternDrawing<'a> {
         let cursor_row = parts.rows.cursor_row(&self.cursor, rows);
         let grid = self.grid(parts, &rows[on_screen.clone()], &GridView { columns, cursor_row });
         let has_note = |place: &usize| parts.rows.has_note(rows[*place]);
-        let mut drawn = DrawnPattern {
+        DrawnPattern {
             places: self.places(sized, columns.span),
             overview,
             grid,
@@ -384,12 +356,7 @@ impl<'a> PatternDrawing<'a> {
                 with_notes: (0..rows.len()).filter(has_note).collect(),
                 octaves: parts.rows.octave_ends(rows),
             },
-            lines_after_grid: 1,
             step_box: self.step_box(sized, &columns),
-        };
-        if drawn.box_top() + BLANK_LINES <= height {
-            drawn.lines_after_grid += BLANK_LINES;
         }
-        drawn
     }
 }

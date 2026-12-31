@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A note's name, the same wherever a person reads it, middle C being C3: on a pattern's Roll, on the line under it, on
-//! its scale's page, and in the dialog that says why the song cannot play.
+//! A note's name, the same wherever a person reads it, middle C being C3: on a pattern's Roll, on its scale's page, and
+//! in the dialog that says why the song cannot play.
 
 use std::collections::BTreeSet;
 
@@ -11,10 +11,10 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
-use llamatron_drawing::SPACE;
+use llamatron_drawing::drawn::Role;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords, SongWords};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
@@ -24,12 +24,13 @@ use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_DEFAULTS_TAB};
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{messages, named};
 
+use super::roll_keys_tests::cursor_cell;
 use super::tests::roll_and_sound::TALL_ROOM;
 use super::tests::ARRANGE_KEY;
 use super::UiWindow;
 use crate::testing::constants::LISTEN_KEY;
+use crate::testing::roll::UiShownNote;
 use crate::testing::{self, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
@@ -39,9 +40,8 @@ const HIT_BEAT: &str = "hit beat";
 /// The highest letter, whose note in the highest octave is above every MIDI note.
 const B_LETTER: &str = "B";
 
-/// The name of the kick's note, how the line under the Roll starts where the first step plays it, and its octave.
+/// The name of the kick's note, and its octave.
 const KICK_NAME: &str = "C1";
-const KICK_DESCRIBED: &str = "Step 1: C1";
 const KICK_OCTAVE: i64 = 1;
 /// Scales by their roots and kinds, each with its notes as its key signature writes them: a major scale of flats, one
 /// whose Cb is in the octave over that of the B it sounds as, one of sharps; scales of five and of six notes, which have
@@ -122,10 +122,10 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
     }
 }
 
-/// The kick's note, MIDI note 36, in a drum voice's pattern has one name: C1 on the Roll's row and on the line under
-/// the Roll, and 1 as the set's Drum octave.
+/// The kick's note, MIDI note 36, in a drum voice's pattern is C1 on the Roll's row, and its octave is 1 as the set's
+/// Drum octave.
 #[test]
-fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
+fn midi_note_36_of_a_drum_voice_is_c1_on_the_roll_and_in_the_sets_drum_octave() {
     let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     let kick_octave = KICK_OCTAVE.to_string();
     assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), kick_octave);
@@ -133,9 +133,6 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
     let sounded = reader.listened_notes().first().map(|note| note.number);
     assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
     assert!(cursor_line(&reader).starts_with(&[KICK_NAME]), "its row is {KICK_NAME}");
-    let text = reader.details_text();
-    let is_described = |line: &str| line.trim() == KICK_DESCRIBED;
-    assert!(text.lines().any(is_described), "{KICK_DESCRIBED} in {text}");
 }
 
 /// The Roll's rows by their notes, from the highest.
@@ -155,12 +152,6 @@ fn letter_place(note: &str) -> Option<usize> {
     note.chars().next().and_then(|letter| LETTERS.find(letter))
 }
 
-/// Whether the line under the Roll names a note in its scale.
-fn is_described(reader: &UiDescriptionReader, note: &str) -> bool {
-    let in_scale = named(messages::MSG_IN_SCALE, &[(SongWords::SCALE, String::new().into())]);
-    reader.details_text().contains(&[SPACE, note, &in_scale].concat())
-}
-
 /// The reader on the tests' tune, the set's scales all of one root and kind.
 fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
     let mut set = read_set(DRUM_VOICES);
@@ -176,10 +167,9 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
 }
 
 /// A scale's notes have the names its key signature gives them, such as Bb in F and Cb in Gb, wherever a person reads
-/// them: on the Roll's rows, whose octaves' numbers change at the letter C; on the line under the Roll, for a note
-/// drawn on each of its rows; and on the scale's page.
+/// them: on the Roll's rows, whose octaves' numbers change at the letter C, and on the scale's page.
 #[test]
-fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() {
+fn a_scales_notes_are_spelled_as_its_key_on_the_roll_and_on_its_page() {
     for (root, kind, notes) in SPELLED_SCALES {
         let mut reader = on_tune_in(root, kind);
         let expected: BTreeSet<&str> = words(notes).into_iter().collect();
@@ -193,13 +183,6 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() 
             let octaves = i64::from(is_over_a_b);
             assert_eq!(above - below, octaves, "{upper} over {lower} in {root} {kind}");
         }
-        for row in rows.iter().take(expected.len()) {
-            reader.move_to_grid_row(row);
-            if !is_described(&reader, row) {
-                reader.press(Key::Space);
-            }
-            assert!(is_described(&reader, row), "{row} drawn in {root} {kind}");
-        }
         reader.click_mode(PageName::SCALES);
         let scale = reader.sidebar_rows()[0].clone();
         reader.click(&scale, UiClickCount::Double);
@@ -209,7 +192,7 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_and_on_its_page() 
 }
 
 /// A note outside its scale, a half step over the root, is named with a flat where the scale's own notes have flats and
-/// with a sharp elsewhere, on its row of the Roll and in the line under it.
+/// with a sharp elsewhere, on its row of the Roll.
 #[test]
 fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
     for (root, kind, outside) in NOTES_OUTSIDE {
@@ -218,13 +201,16 @@ fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
         let root_row = rows.into_iter().find(|note| name_and_octave(note).0 == root);
         let root_row = root_row.expect("a row of the root is on screen");
         reader.move_to_grid_row(&root_row);
-        if !is_described(&reader, &root_row) {
+        let (row, step) = cursor_cell(&reader);
+        let notes = reader.pattern_grid().notes(Role::Note);
+        let is_at_cursor =
+            |(on, first, last): &UiShownNote| *on == row && (*first..=*last).contains(&step);
+        if !notes.iter().any(is_at_cursor) {
             reader.press(Key::Space);
         }
         reader.press(SHARP_KEY);
         let row = cursor_line(&reader).first().expect("the cursor's row").to_string();
         assert_eq!(name_and_octave(&row).0, outside, "the row in {root} {kind}");
-        assert!(is_described(&reader, &row), "{row} under the Roll in {root} {kind}");
     }
 }
 

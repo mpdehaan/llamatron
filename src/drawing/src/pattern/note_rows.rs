@@ -10,7 +10,6 @@ use llamatron_math::Rational;
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::Song;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 
 use crate::clip_picture::PictureNotes;
@@ -34,9 +33,6 @@ pub(super) trait NoteRows {
 
     /// A cursor put on the nearest row to it.
     fn placed_cursor(&self, cursor: PatternCursor, rows: &[i64]) -> PatternCursor;
-
-    /// The sentence that describes a row's step.
-    fn description(&self, song: &Song, at: (i64, usize)) -> String;
 
     /// The lines the whole pattern drawn small takes: one for its notes, and one for the names of chords where rows of
     /// this kind can have them.

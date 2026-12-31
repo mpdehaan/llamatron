@@ -518,7 +518,7 @@ fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
     assert!(cursor.top < note.top && cursor.top + cursor.height > note.top + note.height);
     assert_eq!(handles(&reader), 1, "the note's one drag handle");
     reader.press(Key::Backspace);
-    assert!(reader.drawn_shapes(Role::Note).is_empty(), "Bksp takes the note away");
+    assert_eq!(notes(&reader), [], "Bksp takes the note away");
     let empty = one_box(&reader, Role::Cursor);
     assert_eq!((empty.left, empty.top), (cursor.left, cursor.top), "around the same cell");
     assert_eq!(handles(&reader), 0, "no handle without a note");

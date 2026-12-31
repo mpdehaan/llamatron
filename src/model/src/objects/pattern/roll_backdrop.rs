@@ -41,11 +41,6 @@ impl RollBackdrop {
         &self.chords
     }
 
-    /// The chord that sounds under a step.
-    pub fn chord_at(&self, step: usize) -> Option<&SoundingChord> {
-        self.chords.iter().find(|chord| chord.steps().contains(&step))
-    }
-
     /// The half steps above C of every note of its chords, each once.
     pub(super) fn chord_notes(&self) -> Vec<i64> {
         let is_note = |note: &i64| self.chords.iter().any(|chord| chord.has_note(*note));

@@ -183,21 +183,3 @@ fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
         assert_eq!(reader.is_shown(ENTRY_SIZE), is_shown, "{name}: on Details");
     }
 }
-
-/// The line under the Roll says no gate of a drum whose hit rings out on its own; of the drum played by voices it says
-/// how long the whole note is, and that a step inside a note is empty.
-#[test]
-fn the_line_under_a_drum_voice_roll_says_a_notes_length_only_where_its_drum_plays_it() {
-    let (first, inside_the_note, after_the_note) = (1, 2, 6);
-    for (name, step, line) in [
-        (HIT_BEAT, first, "Step 1: C1"),
-        (HIT_BEAT, after_the_note, "Step 6: empty"),
-        (VOICED_BEAT, first, "Step 1: C1, length 1/8"),
-        (VOICED_BEAT, inside_the_note, "Step 2: empty"),
-    ] {
-        let mut reader = roll(name);
-        reader.move_to_step(step);
-        let shown = reader.details_text();
-        assert!(shown.lines().any(|shown| shown.trim() == line), "{name}: {line} in {shown}");
-    }
-}

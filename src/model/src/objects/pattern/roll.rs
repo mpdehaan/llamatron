@@ -202,12 +202,6 @@ impl<'a> Roll<'a> {
         chord.note_names(self.context.chord_scale.as_ref())
     }
 
-    /// The chord under a step whose notes a row's pitch is one of.
-    pub fn chord_with(&self, pitch: i64, step: usize) -> Option<&'a SoundingChord> {
-        let key = self.sounding_key(pitch)?;
-        self.backdrop.chord_at(step).filter(|chord| chord.has_note(key))
-    }
-
     /// The steps over which a row's pitch is a note of the chord under the pattern, each chord's by themselves.
     pub fn chord_steps(&self, pitch: i64) -> Vec<Range<usize>> {
         let Some(key) = self.sounding_key(pitch) else { return Vec::new() };

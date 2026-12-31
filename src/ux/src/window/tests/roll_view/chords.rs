@@ -288,24 +288,3 @@ fn a_chords_note_outside_the_scale_has_a_row_in_every_octave() {
         );
     }
 }
-
-/// The line under the Roll names the chord where the step's note is one of its notes, and does not where it is none (8).
-#[test]
-fn the_line_under_the_roll_names_the_chord_where_the_note_is_one_of_its_notes() {
-    let mut reader = on_chorus_tune();
-    reader.press(Key::Home);
-    let mut said = Vec::new();
-    for _ in steps_of(FIRST_BAR).chain(steps_of(SECOND_BAR)) {
-        let text = reader.details_text();
-        said.extend(
-            text.lines()
-                .map(str::trim)
-                .filter(|line| line.contains(" in G Major"))
-                .map(str::to_string),
-        );
-        reader.press(Key::Right);
-    }
-    let line = "Step 30: Eb5 in G Major, in the chord Eb, length 1/16";
-    assert!(said.iter().any(|shown| shown == line), "{line} in {said:#?}");
-    assert!(said.iter().any(|shown| !shown.contains("in the chord")), "a note of no chord");
-}

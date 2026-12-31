@@ -7,9 +7,7 @@ use llamatron_model::objects::pattern::kit_grid::KitGrid;
 use llamatron_model::objects::pattern::kit_hits::PLAIN_HIT;
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
-use llamatron_model::objects::pattern::step_description::hit_description;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::song::Song;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
 
 use crate::clip_picture::PictureNotes;
@@ -50,11 +48,6 @@ impl NoteRows for KitGrid<'_> {
             KitCursorRow::Lane { lane, .. } => KitCursorRow::Lane { voice, lane },
         };
         PatternCursor { kit, ..cursor }
-    }
-
-    fn description(&self, _song: &Song, (row, step): (i64, usize)) -> String {
-        let velocity = self.hit(row, step).map(|hit| hit.velocity);
-        hit_description((&self.drum(row).name, velocity), step)
     }
 
     fn overview_lines(&self) -> usize {
