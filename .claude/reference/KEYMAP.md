@@ -232,8 +232,9 @@ dragged from the sidebar onto Compare with is chosen.
 - **A box under the Roll's notes**, by row: digits type a number; `[`, `]` step, the steps one undo step until the cursor
   leaves the cell or something else changes; `Bksp` clears, and on Velocity gives the Default velocity; a toggle or a
   keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on; a number: `ENTER` asks.
-  Mouse: a click moves the cursor there, flips a toggle and opens a row of choices' picker under the cell; a double
-  click on a number does what `ENTER` does; a right click does what `Bksp` does.
+  Mouse: a click moves the cursor there, flips a toggle, steps a draw's Note+= or Vel+= on as `Space` does, and opens
+  the picker of any other row of choices under the cell; a double click on a number does what `ENTER` does; a right
+  click does what `Bksp` does.
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder, the steps one undo
   step until the cursor leaves the hit or something else changes · `Bksp` erases · on the lanes: Accent `Space` or
   `ENTER` flips, putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with

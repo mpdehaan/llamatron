@@ -235,19 +235,40 @@ fn every_row_of_the_boxes_takes_space_or_its_step_key_as_one_undo_step() {
     assert!(taken.len() > 1, "the boxes have rows of both kinds: {taken:?}");
 }
 
-/// In a song whose draws have no numbers yet, a person opens the box Draws, where Space turns a draw of the cursor's
+/// What a step's use of a draw shows after each turn from blank.
+const DRAW_TURNS: [&str; 3] = [MSG_REGISTER_ADDS, MSG_REGISTER_SUBTRACTS, MSG_TOGGLE_OFF];
+/// How a person turns a cell three times: with Space, with slow clicks, and with quick ones, of which the page sends
+/// each after the first as the second of two. None is a press of Space.
+const WAYS_TO_TURN: [[Option<UiClickCount>; 3]; 3] = [
+    [None; 3],
+    [Some(UiClickCount::Single); 3],
+    [Some(UiClickCount::Single), Some(UiClickCount::Double), Some(UiClickCount::Double)],
+];
+
+/// In a song whose draws have no numbers yet, a person opens the box Draws, where Space or a click turns a draw of a
 /// step to add, then to subtract, then off, on the first draw's row and on one that the box scrolls to.
 #[test]
-fn space_on_a_draw_of_a_step_adds_it_then_subtracts_it_then_turns_it_off() {
+fn space_or_a_click_on_a_draw_of_a_step_adds_it_then_subtracts_it_then_turns_it_off() {
     let mut reader = on_box_button(MSG_DRAWS_SECTION_NAME);
     for row in [MSG_AD_NOTE_PATTERN_ROW_LABEL, MSG_HD_VELOCITY_PATTERN_ROW_LABEL] {
         reader.move_to_grid_row(row);
-        let step = cursor_cell(&reader).1;
-        for expected in [MSG_REGISTER_ADDS, MSG_REGISTER_SUBTRACTS, MSG_TOGGLE_OFF] {
-            reader.press(SPACE_KEY);
-            let shown = reader.pattern_grid().cell_text(row, step);
-            assert_eq!(shown.as_deref(), Some(expected.trim()), "{row}");
+        for way in WAYS_TO_TURN {
+            assert_turned(&mut reader, row, &way);
         }
+    }
+}
+
+/// Checks what a row's cell under the cursor shows after each turn.
+#[track_caller]
+fn assert_turned(reader: &mut UiDescriptionReader, row: &str, way: &[Option<UiClickCount>]) {
+    let step = cursor_cell(reader).1;
+    for (clicks, expected) in way.iter().zip(DRAW_TURNS) {
+        match clicks {
+            None => press_all(reader, &[SPACE_KEY]),
+            Some(clicks) => reader.click_step(row, step, *clicks),
+        }
+        let shown = reader.pattern_grid().cell_text(row, step);
+        assert_eq!(shown.as_deref(), Some(expected.trim()), "{row}, {way:?}");
     }
 }
 
@@ -514,12 +535,17 @@ fn a_click_on_a_cell_of_every_row_puts_the_cursor_there_to_edit() {
         for (row, _) in listing.pattern_grid().box_rows() {
             let mut reader = on_box_button(&button);
             reader.resize_glass(TALL_ROOM);
+            let before = reader.saved_set();
             reader.click_step(&row, step, UiClickCount::Single);
             if reader.is_subwindow_open() {
                 // A row of choices' click opens its picker under the cell (3373 B), which ESC closes before the key.
                 reader.press(Key::Escape);
             }
             assert_eq!(cursor_cell(&reader), (row.clone(), step), "the cursor is where clicked");
+            if reader.saved_set() != before {
+                // The steps taken through a cell's choices while the cursor is on it are one undo step.
+                reader.press(UNDO_KEY);
+            }
             take_key_on(&mut reader, &row);
         }
     }

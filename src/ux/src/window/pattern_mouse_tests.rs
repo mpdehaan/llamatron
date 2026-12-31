@@ -12,9 +12,6 @@ use core::time::Duration;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_document::testing::sets::read_set;
-use llamatron_document::testing::test_names::TUNE;
-use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
@@ -26,16 +23,15 @@ use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_AD_NOTE_PATTERN_ROW_LABEL, MSG_DRAWS_SECTION_NAME,
+    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_DOT_PATTERN_ROW_LABEL, MSG_TIMING_SECTION_NAME,
     MSG_VELOCITY_PATTERN_ROW_LABEL, MSG_VELOCITY_SECTION_NAME,
 };
 use llamatron_strings::text::errors::ERR_NOTHING_TO_SPLIT;
-use llamatron_strings::text::marks::MSG_REGISTER_SUBTRACTS;
 
 use crate::testing::constants::{BORROWED_SCALES, LISTEN_KEY, REDO_KEY, UNDO_KEY};
 use crate::testing::listened::UiSentNote;
 use crate::testing::roll::{glass_of, UiShownNote};
-use crate::testing::{box_areas, cell_dropdown, window_on, UiDescriptionReader};
+use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests::{self, HIT_BEAT, VOICED_BEAT};
 use crate::window::input::{UiClickCount, UiGlassRoom, UiGridCell, UiPointerButton};
 use crate::window::kit_keys_tests::{kit, lane_values};
@@ -984,30 +980,25 @@ fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there(
 /// nothing, and moves the cursor onto it (3373 B); the choice clicked is written to the step.
 #[test]
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell() {
-    let mut reader = on_draws_box();
+    let mut reader = on_timing_box();
     let before = reader.saved_set();
-    reader.click_step(DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
+    reader.click_step(DOT_ROW, SECOND, UiClickCount::Single);
     assert_eq!(reader.saved_set(), before, "nothing changes until a choice is made");
-    let cursor = (DRAW_ROW.to_string(), UNUSED_STEP);
+    let cursor = (DOT_ROW.to_string(), SECOND);
     assert_eq!(cursor_cell(&reader), cursor, "the cursor moves there");
     assert!(cell_dropdown(reader.window()).is_some(), "the picker is under the cell");
-    reader.click_subwindow_row(MSG_REGISTER_SUBTRACTS);
-    let shown = cell_text(&reader, DRAW_ROW, UNUSED_STEP);
-    assert_eq!(shown.as_deref(), Some(MSG_REGISTER_SUBTRACTS));
+    reader.click_subwindow_row(GateModifier::TRIPLET);
+    let shown = cell_text(&reader, DOT_ROW, SECOND);
+    assert_eq!(shown.as_deref(), Some(GateModifier::TRIPLET));
     assert!(!reader.is_subwindow_open(), "the picker closes once chosen");
 }
 
-/// The first draw's row of notes, and the steps of the set's tune where the draw adds and where it is not used.
-const DRAW_ROW: &str = MSG_AD_NOTE_PATTERN_ROW_LABEL;
-const ADDS_STEP: usize = FIRST;
-const UNUSED_STEP: usize = THIRD;
+const DOT_ROW: &str = MSG_DOT_PATTERN_ROW_LABEL;
 
-/// The page of a tune whose first draw adds, subtracts and is not used, the box Draws open under its notes.
-fn on_draws_box() -> UiDescriptionReader {
-    let document = Document::new(read_set("pages/draw_uses.yml"), None);
-    let mut reader = UiDescriptionReader::of(window_on(document));
-    reader.open_pattern(TUNE);
-    reader.click(MSG_DRAWS_SECTION_NAME, UiClickCount::Single);
+/// The Roll of two notes with the box Timing open under them.
+fn on_timing_box() -> UiDescriptionReader {
+    let mut reader = roll_of(&[degree(FIRST, 1), degree(SECOND, 1)]);
+    reader.click(MSG_TIMING_SECTION_NAME, UiClickCount::Single);
     reader
 }
 
@@ -1025,10 +1016,10 @@ fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
 /// Two clicks on a row of choices leave its picker open under the cell, the second click let be.
 #[test]
 fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
-    let mut reader = on_draws_box();
+    let mut reader = on_timing_box();
     let before = reader.saved_set();
-    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Single);
-    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Double);
+    reader.click_step(DOT_ROW, FIRST, UiClickCount::Single);
+    reader.click_step(DOT_ROW, FIRST, UiClickCount::Double);
     assert_eq!(reader.saved_set(), before, "nothing changes until a choice is made");
     assert!(cell_dropdown(reader.window()).is_some(), "the picker is open under the cell");
 }
@@ -1037,13 +1028,13 @@ fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
 /// the next undo takes back the edit made before.
 #[test]
 fn ok_with_nothing_changed_in_a_rows_picker_leaves_the_last_edit_to_undo() {
-    let mut reader = on_draws_box();
+    let mut reader = on_timing_box();
     let before = reader.saved_set();
-    reader.click_step(DRAW_ROW, ADDS_STEP, UiClickCount::Single);
-    reader.click_subwindow_row(MSG_REGISTER_SUBTRACTS);
+    reader.click_step(DOT_ROW, FIRST, UiClickCount::Single);
+    reader.click_subwindow_row(GateModifier::TRIPLET);
     let edited = reader.saved_set();
-    assert_ne!(edited, before, "the draw subtracts");
-    reader.click_step(DRAW_ROW, UNUSED_STEP, UiClickCount::Single);
+    assert_ne!(edited, before, "the note is a triplet");
+    reader.click_step(DOT_ROW, SECOND, UiClickCount::Single);
     let opened_on = reader.list_cursor().expect("the picker opens on the step's choice");
     let below = reader.subwindow_rows().into_iter().skip_while(|row| *row != opened_on).nth(1);
     reader.move_to_subwindow_row(&below.expect("a choice below it"));

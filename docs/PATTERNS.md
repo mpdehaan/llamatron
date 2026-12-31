@@ -351,11 +351,12 @@ it is on.
 | Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none |
 
 `I`, `D` and `C` do what they do on the roll. A click moves the cursor to the
-cell clicked. A click on a row that is on or off also turns it, as `Space` does.
-A click on a choice opens a list of its values right under the cell. On any
-other row a double click does what `ENTER` does. A right click clears the value,
-as `Bksp` does. One `Ctrl+Z` takes back every step of `[` and `]` you took on a
-cell since the cursor came to it.
+cell clicked. A click on a row that is on or off also turns it, and a click on a
+draw's Note+= or Vel+= row changes it to the next value, as `Space` does. A click
+on any other choice opens a list of its values right under the cell. A double
+click on a number does what `ENTER` does. A right click clears the value, as
+`Bksp` does. One `Ctrl+Z` takes back every step of `[` and `]` you took on a cell
+since the cursor came to it.
 
 ## Kit Grid
 

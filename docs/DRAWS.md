@@ -69,8 +69,8 @@ numbers changes nothing until you type some on its [page](#draw-page).
 | Vel+=AD | Adds the next number to the velocity, or subtracts it |
 | Reset AD | Goes back to the first slot before this step |
 
-Press `Space` or `ENTER` to change a Note+= or Vel+= step between `+`, `-` and
-blank.
+Click a Note+= or Vel+= step, or press `Space` or `ENTER` on it, to change it
+between `+`, `-` and blank.
 
 A step that uses one draw for both its note and its velocity takes one number
 for both. A step that is silenced by probability still takes its number.

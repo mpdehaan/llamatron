@@ -79,20 +79,16 @@ pub(crate) fn row_act(kind: RowKind, key: Key) -> Option<RowAct> {
     })
 }
 
-/// The act a click makes on a row of a kind, the click having put the cursor on the cell, wherever the cursor was
-/// before: one click flips a toggle as Space does (3374 A) and opens a row of choices' picker under the cell (3373 B);
-/// any other single click only moves the cursor. Two clicks do what ENTER does (2480, 2553), and nothing more where the
-/// first click acted, so that a toggle flips once and a picker opened stays open.
+/// The second of two quick clicks does nothing on a toggle, which it would turn back, and on a picker that the first one
+/// opened. On a numbered cycle every click steps on, so that quick clicks go as far as slow ones.
 pub(crate) fn row_click_act(kind: RowKind, click: CellClick) -> Option<RowAct> {
-    let first = match kind {
-        RowKind::Cycle | RowKind::NumberedCycle => Some(RowAct::Choose),
-        RowKind::Toggle | RowKind::KeyswitchSlot => row_act(kind, Key::Space),
-        RowKind::Number => None,
-    };
-    match click {
-        CellClick::Single => first,
-        CellClick::Double if first.is_some() => None,
-        CellClick::Double => row_act(kind, Key::Enter),
+    match (kind, click) {
+        (RowKind::Cycle, CellClick::Single) => Some(RowAct::Choose),
+        (RowKind::Toggle | RowKind::KeyswitchSlot, CellClick::Single)
+        | (RowKind::NumberedCycle, _) => row_act(kind, Key::Space),
+        (RowKind::Number, CellClick::Double) => row_act(kind, Key::Enter),
+        (RowKind::Cycle | RowKind::Toggle | RowKind::KeyswitchSlot, CellClick::Double)
+        | (RowKind::Number, CellClick::Single) => None,
     }
 }
 
