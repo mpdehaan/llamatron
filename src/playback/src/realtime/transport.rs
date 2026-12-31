@@ -1568,6 +1568,7 @@ mod tests {
 
     use super::*;
     use crate::realtime::timeline::NOTE_ON;
+    use crate::sound_spec::sound_seed;
 
     /// A FluidSynth track muted while it plays leaves every track on its channel, itself until what plays is played
     /// anew, and so does one unmuted then.
@@ -1660,6 +1661,30 @@ mod tests {
         };
         assert!((events[0].seconds - on_time).abs() < f64::EPSILON, "{events:?}");
         assert!((after - on_time).abs() < f64::EPSILON, "{after}");
+    }
+
+    #[test]
+    fn each_play_draws_a_fresh_seed_that_its_draws_and_its_sound_take() {
+        let document = Document::new(read_set("pages/two_by_two_set.yml"), None);
+        let mut transport = Transport::default();
+        let first_scene = 0;
+        let mut play_and_stop = || {
+            transport.play_scene(&document, first_scene).expect("the song plays");
+            let seeds = (transport.play_seed(), transport.sound_play_seed());
+            transport.stop_all();
+            seeds
+        };
+        let (first, first_sound) = play_and_stop();
+        let (second, second_sound) = play_and_stop();
+        let first = first.expect("the first play's seed");
+        let second = second.expect("the second play's seed");
+        assert_ne!(first, second, "the second play draws another seed");
+        assert_eq!(first_sound, Some(sound_seed(first)), "the first play's sound takes its seed");
+        assert_eq!(
+            second_sound,
+            Some(sound_seed(second)),
+            "the second play's sound takes its seed"
+        );
     }
 
     /// An edit can be heard through a route only when the sender is open on its port: a preview opened on a built-in

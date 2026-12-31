@@ -106,7 +106,6 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_playback::realtime::test_clock::TestClock;
-use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::{
     ERR_ADD_INSTRUMENT_FIRST, ERR_CANT_PLAY_TITLE, ERR_NO_INSTRUMENTS_TITLE,
@@ -126,6 +125,7 @@ use crate::lights::UiLightState;
 use crate::testing::constants::{
     ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
+use crate::testing::sent::UiSentPart;
 use crate::testing::{
     held_stroke, item_names, key_stroke, subwindow_marks, subwindow_tabs, test_window, window_on,
     UiDescriptionReader,
@@ -139,6 +139,7 @@ const NEXT_LIST_KEY: Key = Key::Character(']');
 const MUTE_KEY: Key = Key::Character('m');
 const SOLO_KEY: Key = Key::Character('s');
 const LISTEN_KEY: Key = Key::Character('l');
+const QUIT_KEY: Key = Key::Command('q');
 /// The list whose rows, under no heading, the tests go along.
 const BROWSED_LIST: &str = PageName::DRAWS;
 
@@ -178,74 +179,79 @@ fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
 
 #[test]
 fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_the_next() {
-    let mut window = test_window();
-    let first = window.description();
-    assert!(first.top_bar.is_some() && first.sidebar.is_some() && first.page.is_some());
-    assert!(first.subwindow.is_some() && first.status.is_some());
-    let again = window.description();
-    assert!(again.top_bar.is_none() && again.sidebar.is_none() && again.page.is_none());
-    assert!(again.subwindow.is_none() && again.status.is_none());
+    let mut reader = UiDescriptionReader::new();
+    let first = reader.last_sent();
+    let regions = [
+        UiSentPart::TopBar,
+        UiSentPart::Sidebar,
+        UiSentPart::ContextBar,
+        UiSentPart::Page,
+        UiSentPart::Legend,
+        UiSentPart::Subwindow,
+        UiSentPart::Status,
+    ];
+    assert_eq!(first.parts, regions);
+    reader.read();
+    assert_eq!(reader.last_sent().parts, []);
 }
 
 #[test]
 fn an_arrow_on_the_page_sends_only_the_cursor_where_it_now_stands_and_never_the_sidebar() {
-    let mut window = test_window();
-    window.description();
-    window.perform(key(Key::Down));
-    let after = window.description();
-    let moved = after.page_cursor.expect("the cursor moved");
-    assert_eq!(moved.target, window.describe_page().cursor());
-    assert!(after.page.is_none(), "nothing on the page but its cursor changed");
-    assert!(after.sidebar.is_none() && after.top_bar.is_none());
+    let mut reader = UiDescriptionReader::new();
+    let second_scene = reader.scene_names().swap_remove(1);
+    reader.arrow_to(Key::Down, reader.scene_header(&second_scene));
+    let sent = reader.last_sent();
+    assert!(sent.has(UiSentPart::PageCursor), "the cursor moved");
+    assert!(!sent.has(UiSentPart::Page), "nothing on the page but its cursor changed");
+    assert!(!sent.has(UiSentPart::Sidebar) && !sent.has(UiSentPart::TopBar));
 }
 
 #[test]
 fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
-    let mut window = test_window();
-    window.description();
-    window.perform(key(Key::Enter));
-    let after = window.description();
-    let page = after.page.expect("another page shows");
-    assert_eq!(page.cursor(), window.describe_page().cursor());
-    assert!(after.page_cursor.is_none());
+    let mut reader = UiDescriptionReader::new();
+    reader.press(Key::Enter);
+    let sent = reader.last_sent();
+    assert!(sent.has(UiSentPart::Page), "another page shows");
+    assert!(!sent.has(UiSentPart::PageCursor));
+    let first_tab = reader.tab_titles().swap_remove(0);
+    assert_eq!(reader.cursor_name(), Some(first_tab), "the page sent has its cursor");
 }
 
 #[test]
 fn an_arrow_in_the_sidebars_list_sends_only_its_cursors_and_foot_where_they_now_stand() {
-    let mut window = test_window();
-    window.perform(choose(SidebarMode::Patterns.command()));
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    window.perform(key(Key::Down));
-    window.description();
-    window.perform(key(Key::Down));
-    let after = window.description();
-    let moved = after.sidebar_cursor.expect("the sidebar's cursor moved");
-    assert_eq!(moved, window.sidebar_cursor(&window.sidebar()));
-    assert!(moved.cursor.is_some(), "the list's cursor is on a row");
-    assert!(after.sidebar.is_none(), "nothing of the sidebar but its cursors changed");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(PageName::PATTERNS);
+    reader.click_region(KeyRegion::List);
+    let copy = |reader: &UiDescriptionReader| {
+        reader.titled_button(KeyRegion::Foot, ActionTitle::COPY).availability
+    };
+    reader.arrow_to(Key::Down, reader.sidebar_rows()[0].as_str());
+    assert_eq!(copy(&reader), Availability::Disabled, "the heading of a group is not copied");
+    reader.arrow_to(Key::Down, reader.sidebar_rows()[1].as_str());
+    assert_eq!(copy(&reader), Availability::Enabled, "the foot follows the list's cursor");
+    let sent = reader.last_sent();
+    assert!(sent.has(UiSentPart::SidebarCursor), "the sidebar's cursor moved");
+    assert!(!sent.has(UiSentPart::Sidebar), "nothing of the sidebar but its cursors changed");
 }
 
 #[test]
 fn a_sidebar_mode_chosen_is_sent_whole_with_its_cursors_and_never_the_cursors_alone() {
-    let mut window = test_window();
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    window.description();
-    window.perform(key(MODE_KEYS[1]));
-    let after = window.description();
-    let sidebar = after.sidebar.expect("another mode's list shows");
-    let mut described = UiSidebarDescription::clone(&window.sidebar());
-    described.set_cursor_part(window.sidebar_cursor(&described));
-    assert_eq!(sidebar, described);
-    assert!(after.sidebar_cursor.is_none());
+    let mut reader = UiDescriptionReader::new();
+    reader.click_region(KeyRegion::List);
+    reader.press(MODE_KEYS[1]);
+    let sent = reader.last_sent();
+    assert!(sent.has(UiSentPart::Sidebar), "another mode's list shows");
+    assert!(!sent.has(UiSentPart::SidebarCursor));
+    assert_eq!(shown_list(&reader), Some(LIST_TITLES[1]));
+    assert_eq!(reader.keys_region(), KeyRegion::List, "the sidebar sent has the keys");
 }
 
 #[test]
 fn each_description_has_a_higher_revision_than_the_last() {
-    let mut window = test_window();
-    let first = window.description().revision;
-    window.perform(key(Key::Enter));
-    let second = window.description().revision;
-    assert!(second > first);
+    let mut reader = UiDescriptionReader::new();
+    let first = reader.last_sent().revision;
+    reader.press(Key::Enter);
+    assert!(reader.last_sent().revision > first);
 }
 
 #[test]
@@ -339,12 +345,13 @@ fn the_box_stays_off_under_every_input_but_the_power_button() {
     reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
     let place = reader.page().cloned();
     let (lines, columns) = (40, 100);
-    let room = UiGlassRoom { lines, columns };
-    let inputs = [key(Key::Space), key(Key::Enter), choose(Command::Quit), UiUserInput::Room(room)];
-    for input in inputs {
-        assert_eq!(reader.send(input.clone()), Vec::new(), "{input:?} asks nothing");
-        assert!(is_off(&reader), "{input:?} switches the box back on");
+    for pressed in [Key::Space, Key::Enter, QUIT_KEY] {
+        assert_eq!(reader.press(pressed), Vec::new(), "{pressed:?} asks nothing");
+        assert!(is_off(&reader), "{pressed:?} switches the box back on");
     }
+    let asked = reader.resize_glass(UiGlassRoom { lines, columns });
+    assert_eq!(asked, Vec::new(), "a window of another size asks nothing");
+    assert!(is_off(&reader), "a window of another size switches the box back on");
     reader.click_place(&reader.corner(), UiClickCount::Single);
     assert!(is_off(&reader), "a click switches the box back on");
     assert_eq!(reader.page().cloned(), place, "nothing changes while it is off");
@@ -364,7 +371,7 @@ fn a_key_or_a_click_brings_the_box_back_with_the_set_unchanged_and_still_unsaved
     assert!(!is_off(&reader), "the box is back on");
     assert_eq!(reader.page().cloned(), place, "the window is as it was");
     assert_eq!(reader.saved_set(), set, "the set is unchanged");
-    reader.send(UiUserInput::Closing);
+    reader.close_window();
     assert!(reader.is_subwindow_open(), "closing asks about the set still unsaved");
 }
 
@@ -374,7 +381,7 @@ fn a_key_or_a_click_brings_the_box_back_with_the_set_unchanged_and_still_unsaved
 fn the_close_button_while_the_box_is_off_switches_it_on_and_asks_about_unsaved_changes() {
     let mut reader = with_unsaved_scene();
     reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
-    assert_eq!(reader.send(UiUserInput::Closing), Vec::new(), "unsaved changes ask first");
+    assert_eq!(reader.close_window(), Vec::new(), "unsaved changes ask first");
     assert!(!is_off(&reader), "the box is on to show the question");
     assert!(reader.is_subwindow_open(), "the question about unsaved changes opens");
 }
@@ -430,27 +437,6 @@ fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     assert_eq!(state(&reader, ActionTitle::PLAY), Availability::Enabled);
 }
 
-/// Each Play draws a fresh seed, which the song's draws and its built-in synths' sound both take, so that Play, Stop
-/// and Play again sound apart: the second play's seed is another, and the sound is given each play's own.
-#[test]
-fn each_play_draws_a_fresh_seed_that_its_draws_and_its_sound_take() {
-    let mut reader = UiDescriptionReader::new();
-    let mut play_and_stop = || {
-        reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
-        let transport = reader.window().session.playback.transport();
-        let seeds = (transport.play_seed(), transport.sound_play_seed());
-        reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
-        seeds
-    };
-    let (first, first_sound) = play_and_stop();
-    let (second, second_sound) = play_and_stop();
-    let first = first.expect("the first play's seed");
-    let second = second.expect("the second play's seed");
-    assert_ne!(first, second, "the second play draws another seed");
-    assert_eq!(first_sound, Some(sound_seed(first)), "the first play's sound takes its seed");
-    assert_eq!(second_sound, Some(sound_seed(second)), "the second play's sound takes its seed");
-}
-
 /// A launch that plays the song does so at the window's first tick, and one whose seconds are up asks the engine to
 /// quit.
 #[test]
@@ -469,7 +455,7 @@ fn a_launch_plays_the_song_at_the_first_tick_and_quits_once_its_seconds_are_up()
 fn is_boot_played(launch: LaunchOptions) -> bool {
     let mut window = test_window();
     window.begin_launch(launch).expect("the test set's song ends");
-    window.description().boot.expect("the first description gives the boot").is_played
+    UiDescriptionReader::of(window).is_boot_played()
 }
 
 /// A recording opens on the window itself, without the boot, so that its take shows only the song.
@@ -791,7 +777,7 @@ fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arr
 fn a_greyed_action_chosen_does_nothing() {
     let mut reader = UiDescriptionReader::new();
     let before = reader.saved_set();
-    assert_eq!(reader.send(choose(Command::Undo)), Vec::new());
+    assert_eq!(reader.press(UNDO_KEY), Vec::new());
     assert_eq!(reader.saved_set(), before);
 }
 

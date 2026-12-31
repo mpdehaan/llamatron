@@ -14,6 +14,7 @@ pub mod live_pages;
 #[cfg(test)]
 pub(crate) mod record;
 pub mod roll;
+pub mod sent;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -42,6 +43,7 @@ use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
+use crate::description::boot::UiBootDescription;
 use crate::description::button_bar::UiBarButton;
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{
@@ -56,15 +58,17 @@ use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
-use crate::description::window::{UiCursorRegion, UiScroll};
+use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::lights::{UiLightReport, UiLightState};
 use crate::testing::constants::TEST_SET;
 use crate::testing::finding::expect_shown;
+use crate::testing::sent::UiLastSent;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiLegendClick,
-    UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGlassRoom, UiGridCell, UiKeyStroke,
+    UiLegendClick, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
+    UiUserInput,
 };
 use crate::window::keyboard_keys::KeyMessage;
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -111,6 +115,8 @@ pub type UiReaderOpening = fn() -> UiDescriptionReader;
 /// A window, and what it shows: the last description of each region.
 pub struct UiDescriptionReader {
     window: UiWindow,
+    last_sent: UiLastSent,
+    boot: Option<UiBootDescription>,
     top_bar: Option<UiTopBarDescription>,
     sidebar: Option<UiSidebarDescription>,
     context_bar: Option<UiContextBarDescription>,
@@ -137,6 +143,8 @@ impl UiDescriptionReader {
     pub fn of(window: UiWindow) -> UiDescriptionReader {
         let mut reader = UiDescriptionReader {
             window,
+            last_sent: UiLastSent::new(&UiWindowDescription::default()),
+            boot: None,
             top_bar: None,
             sidebar: None,
             context_bar: None,
@@ -169,6 +177,8 @@ impl UiDescriptionReader {
     /// Ask the window what it shows now, keeping each region it gives.
     pub fn read(&mut self) {
         let described = self.window.description();
+        self.last_sent = UiLastSent::new(&described);
+        self.boot = described.boot.or(self.boot.take());
         self.top_bar = described.top_bar.or(self.top_bar.take());
         self.sidebar = described.sidebar.or(self.sidebar.take());
         if let (Some(sidebar), Some(cursor)) = (self.sidebar.as_mut(), described.sidebar_cursor) {
@@ -187,6 +197,15 @@ impl UiDescriptionReader {
         self.brought_pictures = described.clip_pictures.keys().cloned().collect();
         self.clip_pictures.extend(described.clip_pictures);
         self.part_pictures.extend(described.part_pictures);
+    }
+
+    /// What the window sent to its page after the last input.
+    pub fn last_sent(&self) -> &UiLastSent {
+        &self.last_sent
+    }
+
+    pub fn is_boot_played(&self) -> bool {
+        self.boot.as_ref().is_some_and(|boot| boot.is_played)
     }
 
     /// The picture Arrange's clips show of a pattern, as last brought.
@@ -256,6 +275,16 @@ impl UiDescriptionReader {
         let asked = self.window.perform(input);
         self.read();
         asked
+    }
+
+    /// Click the close button of the system's title bar.
+    pub fn close_window(&mut self) -> Vec<UiEngineRequest> {
+        self.send(UiUserInput::Closing)
+    }
+
+    /// Make the window larger or smaller, so that its glass has this room.
+    pub fn resize_glass(&mut self, room: UiGlassRoom) -> Vec<UiEngineRequest> {
+        self.send(UiUserInput::Room(room))
     }
 
     /// A MIDI keyboard's key pressed or let go, as the keyboard sends it, and read what the window then shows.
