@@ -17,7 +17,7 @@ use super::{blank_number, described, PatternRows};
 use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::keyswitches::slot_of_row;
-use crate::objects::pattern::notes::value;
+use crate::objects::pattern::notes::{toggled, value};
 use crate::objects::pattern::rows::{plain_data, row_label, Plain, RowKind};
 use crate::objects::pattern::step_rows::StepRows;
 use crate::pages::undo_grouping::UndoGrouping;
@@ -297,8 +297,7 @@ impl PatternRows<'_> {
     }
 
     fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on = value(self.pattern(), row, step).is_some_and(|value| value.is_true());
-        RowEdit::write(row, Some(Data::Bool(!on)))
+        RowEdit::write(row, Some(toggled(self.pattern(), row, step)))
     }
 
     /// `[` or `]` on a row: its choice before or after, past either end round to the other, or its number one less or

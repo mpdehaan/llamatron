@@ -5,17 +5,19 @@
 //! row or a pattern's drawing, Remove step never on the fewest steps; Cell length makes an own editor's cells the next
 //! length they may be, after the last the first, and Ready-made asks an own editor's choice of ready-made rows, such as
 //! an Accompaniment's bars; Manipulate and Load over edit the whole pattern; Chord opens the window of the chord under the
-//! cursor; Split, Sharp and Flat act on the piano roll alone, and Hear voice on a kit.
+//! cursor; Split, Sharp, Flat, Glide and Accent act on the piano roll alone, and Hear voice on a kit.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::pattern::manipulation_table::MANIPULATE;
-use llamatron_model::objects::pattern::note_edits::{SPLIT_NOTE, TOGGLE_FLAT, TOGGLE_SHARP};
+use llamatron_model::objects::pattern::note_edits::{
+    SPLIT_NOTE, TOGGLE_ACCENT, TOGGLE_FLAT, TOGGLE_GLIDE, TOGGLE_SHARP,
+};
 use llamatron_model::objects::pattern::{INSERT_STEP, LOAD_OVER, REMOVE_STEP};
 use llamatron_model::pages::own_editors::StepRowEdit;
 
 use crate::actions::UiUserAction;
 
-pub static ACTIONS: [UiUserAction; 11] = [
+pub static ACTIONS: [UiUserAction; 13] = [
     UiUserAction::new(Command::InsertStep).doing(|window| {
         if !window.edit_own_steps(StepRowEdit::Insert) {
             window.run_on_step(&INSERT_STEP);
@@ -38,5 +40,11 @@ pub static ACTIONS: [UiUserAction; 11] = [
     }),
     UiUserAction::new(Command::Sharp).doing(|window| window.toggle_accidental(&TOGGLE_SHARP)),
     UiUserAction::new(Command::Flat).doing(|window| window.toggle_accidental(&TOGGLE_FLAT)),
+    UiUserAction::new(Command::Glide).doing(|window| {
+        window.act_on_roll(&TOGGLE_GLIDE);
+    }),
+    UiUserAction::new(Command::Accent).doing(|window| {
+        window.act_on_roll(&TOGGLE_ACCENT);
+    }),
     UiUserAction::new(Command::HearVoice).doing(|window| window.hear_voice()),
 ];

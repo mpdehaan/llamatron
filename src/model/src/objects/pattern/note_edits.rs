@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
-//! lengthened or shortened by a step, split at the cursor, made sharp, flat or natural, or dragged by the pointer.
+//! lengthened or shortened by a step, split at the cursor, made sharp, flat or natural, given a glide or an accent, or
+//! dragged by the pointer.
 
 use std::ops::Range;
 
@@ -11,8 +12,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
-use llamatron_strings::errors;
 use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{errors, labels};
 
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
@@ -120,6 +121,16 @@ pub static TOGGLE_SHARP: Operation = Operation::immediate(
 pub static TOGGLE_FLAT: Operation = Operation::immediate(
     ActionTitle::FLAT,
     Change::Edit(|scope, request, _| toggle_accidental(scope, request, Accidental::FLAT)),
+);
+
+pub static TOGGLE_GLIDE: Operation = Operation::immediate(
+    labels::MSG_GLIDE_PATTERN_ROW_LABEL,
+    Change::Edit(|scope, request, _| toggle_row(scope, request, PatternRowWords::GLIDE)),
+);
+
+pub static TOGGLE_ACCENT: Operation = Operation::immediate(
+    labels::MSG_ACCENT_PATTERN_ROW_LABEL,
+    Change::Edit(|scope, request, _| toggle_row(scope, request, PatternRowWords::ACCENT)),
 );
 
 /// A note dragged by the pointer; refused, the pattern as it was, where the note cannot go there.
@@ -238,6 +249,18 @@ fn toggle_accidental(
 ) -> Result<Outcome, Refused> {
     on_note(scope, request, |pattern, place, _| {
         notes::toggle_accidental(pattern, note_start(place)?, accidental)
+    })
+}
+
+/// A row of switches turned on or off at the step where the note under the cursor starts.
+fn toggle_row(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    row: &'static str,
+) -> Result<Outcome, Refused> {
+    on_note(scope, request, |pattern, place, _| {
+        let start = note_start(place)?;
+        Ok(pattern.set_value(row, start, Some(notes::toggled(pattern, row, start)))?)
     })
 }
 

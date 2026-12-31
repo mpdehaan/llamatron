@@ -28,7 +28,7 @@ use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::manipulation_table::MANIPULATIONS;
 use llamatron_model::objects::pattern::note_edits::{
     DragShape, NoteDrag, NotePlace, DRAG_NOTE, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE,
-    SPLIT_NOTE, TOGGLE_FLAT, TOGGLE_SHARP,
+    SPLIT_NOTE, TOGGLE_ACCENT, TOGGLE_FLAT, TOGGLE_GLIDE, TOGGLE_SHARP,
 };
 use llamatron_model::objects::pattern::notes::{
     has_sound, note_span, note_steps, value, NoteEnd, StepNote,
@@ -133,7 +133,9 @@ fn place_puts_a_note_where_none_is_and_takes_away_the_one_there() {
 #[test]
 fn every_edit_of_the_note_under_the_cursor_is_refused_off_a_note() {
     let rest = 3;
-    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &TOGGLE_SHARP, &TOGGLE_FLAT] {
+    let lengths = [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE];
+    let switches = [&TOGGLE_SHARP, &TOGGLE_FLAT, &TOGGLE_GLIDE, &TOGGLE_ACCENT];
+    for operation in lengths.into_iter().chain(switches) {
         let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
         let refused = apply(&mut set, operation, note_at(rest, None), Vec::new());
         assert!(refused.is_err(), "{:?} is refused off a note", operation.title);

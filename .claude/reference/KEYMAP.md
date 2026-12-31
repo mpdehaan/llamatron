@@ -223,7 +223,7 @@ dragged from the sidebar onto Compare with is chosen.
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step, or one
   inside a step to a half and a quarter of it, not under 1/64, the steps one undo step until the cursor leaves the
   note or something else changes · `X` Split · `S` Sharp, `F` Flat, either on a note that
-  already is natural again, the cursor going with the note · `1` to `9` set the note's Ratchet, how many times it
+  already is natural again, the cursor going with the note · `G` Glide, `A` Accent, each turned on or off · `1` to `9` set the note's Ratchet, how many times it
   repeats, each key an undo step · `C` Chord (the window of the note under the cursor, one put there first where there
   is none, which stays as the window closes). Mouse: a click on an empty cell puts a note, a drag from it
   draws one as long as the drag; a right click erases; a note dragged moves or stretches. On a drum voice pattern no `C`; where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,

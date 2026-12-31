@@ -17,7 +17,11 @@ use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track::ACCENT;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{PageName, MSG_RATCHET_PATTERN_ROW_LABEL, MSG_TIMING_SECTION_NAME};
+use llamatron_strings::labels::{
+    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_GLIDE_PATTERN_ROW_LABEL,
+    MSG_RATCHET_PATTERN_ROW_LABEL, MSG_TIMING_SECTION_NAME, MSG_VELOCITY_SECTION_NAME,
+};
+use llamatron_strings::marks::MSG_TOGGLE_ON;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::melodic_pattern;
@@ -51,6 +55,11 @@ const ROLL_KEYS: [(Key, &[UiNoteAfter]); 6] = [
 ];
 /// Digits on a note, each with the Ratchet it sets.
 const RATCHET_KEYS: [(Key, i64); 2] = [(Key::Character('3'), 3), (Key::Character('9'), 9)];
+/// Each key that turns a setting of the note on and off, with the button of the setting's box and its label there.
+const SWITCH_KEYS: [(Key, &str, &str); 2] = [
+    (Key::Character('a'), MSG_VELOCITY_SECTION_NAME, MSG_ACCENT_PATTERN_ROW_LABEL),
+    (Key::Character('g'), MSG_TIMING_SECTION_NAME, MSG_GLIDE_PATTERN_ROW_LABEL),
+];
 
 /// What a test writes on a step of the Roll's pattern: the step, counted from 0, the row and the value.
 pub(super) type UiStepValue = (usize, &'static str, Data);
@@ -202,6 +211,26 @@ fn each_key_of_the_piano_roll_changes_the_note_under_the_cursor_as_one_undo_step
         reader.press(key);
         let shown = reader.pattern_grid().cell_text(MSG_RATCHET_PATTERN_ROW_LABEL, FIRST);
         assert_eq!(shown, Some(ratchet.to_string()), "{key:?}");
+    }
+
+    assert_switched_by_keys(&mut reader, &row);
+}
+
+/// From the second step of a note that starts on the first, each key turns its setting on where the note starts.
+fn assert_switched_by_keys(reader: &mut UiDescriptionReader, row: &str) {
+    reader.press(LONGER_KEY);
+    for (key, section, label) in SWITCH_KEYS {
+        reader.click(section, UiClickCount::Single);
+        reader.click_step(row, SECOND, UiClickCount::Single);
+        let before = reader.saved_set();
+        reader.press(key);
+        let shown = reader.pattern_grid().cell_text(label, FIRST);
+        assert_eq!(shown.as_deref(), Some(MSG_TOGGLE_ON), "{label} on the step the note starts on");
+        reader.press(key);
+        assert_eq!(reader.saved_set(), before, "{key:?} turns {label} off again");
+        reader.press(UNDO_KEY);
+        reader.press(UNDO_KEY);
+        assert_eq!(reader.saved_set(), before, "each {key:?} is one undo step");
     }
 }
 

@@ -225,6 +225,8 @@ The choice lasts while the set is open and is not saved in it.
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
 | `S` | Makes the note sharp, or natural again if it is sharp |
 | `F` | Makes the note flat, or natural again if it is flat |
+| `G` | Turns the note's Glide on or off, as its box under [Timing](#timing) does |
+| `A` | Turns the note's Accent on or off, as its box under [Velocity](#velocity) does |
 | `1` to `9` | Sets how many times the note repeats, its [Ratchet](#timing). `1` turns the repeats off. |
 | `X` | Splits the note at the cursor |
 | `Bksp` | Erases the note |

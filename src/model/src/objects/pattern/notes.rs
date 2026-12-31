@@ -38,6 +38,11 @@ fn is_true(value: Option<&Data>) -> bool {
     value.is_some_and(Data::is_true)
 }
 
+/// The value that turns a row of switches on at a step where it is off, or off where it is on.
+pub(crate) fn toggled(pattern: &Pattern, row: &str, step: usize) -> Data {
+    Data::Bool(!is_true(value(pattern, row, step)))
+}
+
 pub fn has_sound(pattern: &Pattern, step: usize) -> bool {
     pattern.has_sound(step)
 }
