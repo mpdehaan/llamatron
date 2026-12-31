@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A ramp's Over among a scene's Fades as a person steps and types it: a gauge that `[` and `]` move through none
-//! and the lengths in order, stopping at none and the longest, and a typed length in its place among them.
+//! A ramp's Over among a scene's Fades as a person steps and types it: a gauge that `[` and `]` move through the lengths
+//! in order, stopping at the shortest and the longest, and a typed length in its place among them.
 
 use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
@@ -10,7 +10,6 @@ use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::labels::{MSG_FADES_TAB, MSG_OVER_RAMP_PART, MSG_VELOCITY_PERCENT_LABEL};
-use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::shown;
 
 use super::choose;
@@ -22,13 +21,12 @@ use crate::window::input::UiClickCount;
 /// The keys that step a value down and up.
 const STEP_DOWN: Key = Key::Character('[');
 const STEP_UP: Key = Key::Character(']');
-/// The shortest and the longest lengths the Over steps through as it shows them, the longest as typed, and the length
-/// beside it.
+const SHORTEST_TYPED: &str = "1/64";
 const SHORTEST: &str = "1/64 bar";
-/// The longest length under a bar, as typed and as shown, and the bar after it.
+/// The longest length under a bar, as typed and as shown.
 const HALF_TYPED: &str = "1/2";
 const HALF: &str = "1/2 bar";
-/// A length typed that none of the steps is, as typed and as shown, and the step before it.
+/// A length typed that none of the steps is, as typed and as shown, and the step before it, which is the default.
 const THREE_EIGHTHS_TYPED: &str = "3/8";
 const THREE_EIGHTHS: &str = "3/8 bar";
 const QUARTER: &str = "1/4 bar";
@@ -84,18 +82,17 @@ fn typed(reader: &mut UiDescriptionReader, length: &str) {
     reader.press(Key::Enter);
 }
 
-/// The Over is a gauge from none: `[` stops at none, `]` from none goes to the shortest length and `[` back to none,
-/// `]` from a half note goes on to one bar, and `]` stops at the longest, where `[` goes back to the bar before it.
+/// The Over is a gauge that starts at a quarter of a bar, where Bksp puts it again: `[` stops at the shortest length, `]`
+/// from half a bar goes on to one bar, and `]` stops at the longest, where `[` goes back to the bar before it.
 #[test]
 fn a_ramps_over_steps_through_the_lengths_in_order_and_stops_at_either_end() {
     let mut reader = on_scenes_over();
-    assert!(over(&reader).1, "the Over is a gauge");
+    assert_eq!(over(&reader), (QUARTER.to_string(), true), "the Over is a gauge");
+    typed(&mut reader, SHORTEST_TYPED);
     reader.press(STEP_DOWN);
-    assert_eq!(over(&reader).0, MSG_NONE_SHOWN, "none stops a step down");
-    reader.press(STEP_UP);
-    assert_eq!(over(&reader).0, SHORTEST);
-    reader.press(STEP_DOWN);
-    assert_eq!(over(&reader).0, MSG_NONE_SHOWN);
+    assert_eq!(over(&reader).0, SHORTEST, "the shortest length stops a step down");
+    reader.press(Key::Backspace);
+    assert_eq!(over(&reader).0, QUARTER, "Bksp sets the default");
     typed(&mut reader, HALF_TYPED);
     reader.press(STEP_UP);
     assert_eq!(over(&reader).0, bars(1));

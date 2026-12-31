@@ -418,8 +418,8 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.arrow_to(Key::Up, reader.field_place(None, "Name"));
 }
 
-/// A ramp's Over, in a scene's window Fades, steps from the length left out through the pattern's gate lengths up
-/// to 4 bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
+/// A ramp's Over, in a scene's window Fades, steps from its shortest length through the pattern's gate lengths up to 4
+/// bars, then each whole bar after them up to 64 bars, and stops there.
 #[test]
 fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
@@ -427,9 +427,11 @@ fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     reader.click(MSG_FADES_TAB, UiClickCount::Single);
     reader.turn_on(MSG_VOLUME_LABEL);
     reader.move_to(MSG_OVER_RAMP_PART);
-    // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;
-    let mut rows: Vec<String> = Vec::new();
+    for _ in 0..offered {
+        reader.press(Key::Character('['));
+    }
+    let mut rows = vec![reader.value(MSG_OVER_RAMP_PART).to_string()];
     for _ in 0..offered {
         reader.press(Key::Character(']'));
         let shown = reader.value(MSG_OVER_RAMP_PART).to_string();

@@ -6,6 +6,7 @@
 //! their graph.
 
 use llamatron_core::editing::column::{ColumnHeading, PlacedColumn, PlacedGroup};
+use llamatron_core::editing::control::{ControlKind, Gauge, Growth, Strides};
 use llamatron_core::editing::described::{HasSettings, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::{Format, Template};
 use llamatron_core::editing::kind::ValueKind;
@@ -14,15 +15,17 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::ramp_graph::{LevelSpacing, RampGraph, RampSettingIds};
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::constants::units::{PAIR, UNCHANGED_PERCENT};
+use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use crate::constants::tabs;
 use crate::kinds::length::LengthKind;
-use crate::objects::choices::time_lengths::{over, over_lengths};
+use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 
 /// The level a volume or a velocity ramps from or to, as a percentage of its own, which it never passes.
 const RAMPED_LOUDNESS: WholeKind = WholeKind::between(0, UNCHANGED_PERCENT);
+const DEFAULT_OVER: Rational = Rational::from_lowest_terms(1, 4);
 /// A percentage as its row shows it.
 pub(crate) const PERCENT_SHOWN: Format = Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT);
 
@@ -75,12 +78,9 @@ impl<K: ValueKind> RampSettings<K> {
         vec![ObjectSetting::of(&self.level), self.over_entry()]
     }
 
-    /// The entry of how long the ramp takes, stepping through the lengths around the one it has, from none, which plays
-    /// no ramp.
+    /// The entry of how long the ramp takes, stepping through the lengths around the one it has.
     pub(crate) fn over_entry<O: HasSettings, C>(&'static self) -> ObjectSetting<O, C> {
-        ObjectSetting::of(&self.over)
-            .offering_around(over_lengths)
-            .none_labeled(marks::MSG_NONE_SHOWN)
+        ObjectSetting::of(&self.over).offering_around(over_lengths)
     }
 }
 
@@ -120,9 +120,12 @@ impl<K: ValueKind> RampPair<K> {
     }
 }
 
-/// How long a ramp takes.
+/// How long a ramp takes: a length in bars, drawn as a gauge.
 pub(crate) const fn ramp_over(name: &'static str, label: &'static str) -> Setting<LengthKind> {
-    over(name, label).short(labels::MSG_OVER_RAMP_PART)
+    Setting::new(name, label, IN_BARS)
+        .defaulting_to(DEFAULT_OVER)
+        .short(labels::MSG_OVER_RAMP_PART)
+        .drawn(ControlKind::Gauge(Gauge { growth: Growth::Logarithmic, strides: Strides::ONES }))
 }
 
 /// The level of a volume's or a velocity's ramp, unchanged while it is left out.

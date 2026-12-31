@@ -108,14 +108,14 @@ pub(crate) struct FadeParts {
 
 impl FadeParts {
     /// A scene's or a clip's fade through its declaration, its length in whole notes at a bar's length, or None where it
-    /// has no length or no level.
+    /// has no level.
     fn of<O: HasSettings>(
         object: &O,
         declared: &RampSettings<WholeKind>,
         bar: Rational,
     ) -> Option<FadeParts> {
-        let over = object.own(&declared.over)?;
         let level = Rational::whole(i128::from(object.own(&declared.level)?));
+        let over = object.get(&declared.over);
         let (start, end) = declared.side.ends(level, Rational::whole(UNCHANGED_PERCENT));
         Some(FadeParts { start, end, over: declared.over.kind().to_whole_notes(over, bar) })
     }

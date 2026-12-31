@@ -98,15 +98,16 @@ say.
 | Setting | What it does |
 | --- | --- |
 | In: Start | The level at the first bar, from 0% to 100%, or a tempo from 10% to 400% of the scene's. The default is 100%. |
-| In: Over | How long it takes to reach 100%, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. Nothing fades in until this is set. |
+| In: Over | How long it takes to reach 100%, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. The default is 1/4 bar. |
 | Out: End | The level reached at the end of the last bar, with the same limits. The default is 100%. |
-| Out: Over | How long it takes to get there, up to the end, set as In's Over is. Nothing fades out until this is set. |
+| Out: Over | How long it takes to get there, up to the end, set as In's Over is. The default is 1/4 bar. |
 
-`Bksp` clears a setting. The bars under a graph are counted from 0, the start.
-A scene's fades run once across all of its repeats, and a clip's each time the
-scene repeats. The volume and the velocity of a clip's fades multiply with its
-scene's, each over its own time: 50% and 50% play at 25%. Where In and Out
-overlap, the two volumes multiply, and Velocity and Tempo use In.
+`Bksp` sets a setting back to its default. The bars under a graph are counted
+from 0, the start. A scene's fades run once across all of its repeats, and a
+clip's each time the scene repeats. The volume and the velocity of a clip's
+fades multiply with its scene's, each over its own time: 50% and 50% play at
+25%. Where In and Out overlap, the two volumes multiply, and Velocity and Tempo
+use In.
 
 Volume moves evenly in decibels, as a mixing engineer's fade does, and 0% is
 silence. Volume fades are heard in live playback, Listen and the WAV export. They do not

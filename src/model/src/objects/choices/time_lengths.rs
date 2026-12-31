@@ -4,10 +4,8 @@
 //! The lengths in bars an Over or an Every steps through, each shown with its unit.
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::{ControlKind, Gauge, Growth, Strides};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_strings::shown;
 
@@ -27,13 +25,6 @@ fn bar_lengths() -> Vec<Rational> {
     let longest_gate = gates.iter().max().copied().unwrap_or(Rational::ZERO);
     let bars = (1..=LONGEST_BARS).map(|count| Rational::whole(count.into()));
     gates.into_iter().chain(bars.filter(|bars| *bars > longest_gate)).collect()
-}
-
-/// How long a span takes, such as a ramp's Over: a length in bars, drawn as a gauge that steps through the
-/// lengths in bars (`over_lengths`), its bar growing as times are heard, and a length typed.
-pub(crate) const fn over(name: &'static str, label: &'static str) -> Setting<LengthKind> {
-    Setting::optional(name, label, IN_BARS)
-        .drawn(ControlKind::Gauge(Gauge { growth: Growth::Logarithmic, strides: Strides::ONES }))
 }
 
 /// The lengths in bars an Over steps through, with the length stored among them in its place where they lack it, each
