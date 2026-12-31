@@ -15,19 +15,17 @@ pub enum GeneratorKind {
     Accompaniment,
     Arp,
     Chords,
-    Phrasing,
     Timing(TimingPart),
 }
 
 impl GeneratorKind {
     /// Every kind, in the order of their words.
-    pub const ALL: [GeneratorKind; 8] = [
+    pub const ALL: [GeneratorKind; 7] = [
         GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
         GeneratorKind::Timing(TimingPart::Drag),
         GeneratorKind::Timing(TimingPart::Glide),
-        GeneratorKind::Phrasing,
         GeneratorKind::Timing(TimingPart::Rush),
         GeneratorKind::Timing(TimingPart::Shorten),
     ];
@@ -38,7 +36,6 @@ impl GeneratorKind {
             GeneratorKind::Accompaniment => generators::ACCOMPANIMENT,
             GeneratorKind::Arp => generators::ARP,
             GeneratorKind::Chords => generators::CHORDS,
-            GeneratorKind::Phrasing => generators::PHRASING,
             GeneratorKind::Timing(part) => part.word(),
         }
     }

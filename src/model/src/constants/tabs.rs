@@ -12,7 +12,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
 };
 
-use crate::objects::generators::{accompaniment, arp, chords, phrasing, timing};
+use crate::objects::generators::{accompaniment, arp, chords, timing};
 
 pub const CLIP_SETTINGS: TabName =
     TabName::new("clip_settings", labels::MSG_CLIP_SETTINGS_TAB).with_icon(Icon::Wrench);
@@ -45,8 +45,6 @@ pub const ACCOMPANIMENT: TabName =
     TabName::new("accompaniment", accompaniment::MSG_TAB_LABEL).with_icon(Icon::Guitar);
 pub const ARP: TabName = TabName::new("arp", arp::MSG_TAB_LABEL).with_icon(Icon::TrendUp);
 pub const CHORDS: TabName = TabName::new("chords", chords::MSG_TAB_LABEL).with_icon(Icon::Layers);
-pub const PHRASING: TabName =
-    TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
 /// The patterns that a clip plays, with one of them drawn under them.

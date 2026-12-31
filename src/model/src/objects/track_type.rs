@@ -110,10 +110,9 @@ impl TrackType {
     }
 
     /// Whether a kind of generator is offered on a track of the kind: a drum track, a kit or a single drum, has no
-    /// chords, strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for
-    /// an arp.
+    /// chords or strumming for Chords and Accompaniment to work on, and a kit no pitches for an arp.
     pub fn suits(self, generator: &str) -> bool {
-        let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
+        let melodic = [generators::CHORDS, generators::ACCOMPANIMENT];
         let pitched = [generators::ARP];
         match self {
             TrackType::Normal => true,

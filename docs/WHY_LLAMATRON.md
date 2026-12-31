@@ -91,9 +91,9 @@ these sounds accessible, rather than drowning someone in seas of similar or medi
 Llamatron contains an extensive set of what are effectively MIDI effects, they take incoming note
 data and modify the patterns.
 
-These include support for automatic voice leading, guitar strumming, and phrasing (based on time signatures).  All of these are optional features,
+These include support for automatic voice leading, guitar strumming, and timing (based on time signatures).  All of these are optional features,
 but extensively powerful.  Generally these are presented in ways that should make sense to musicians, for
-instance timing and phrasing features apply to the patterns in the track, are often time-signature and
+instance timing features apply to the patterns in the track, are often time-signature and
 grouping aware (yay, math rock), and so on.
 
 The arpeggiator in llamatron is quite powerful as well, supporting applying patterns of its own across

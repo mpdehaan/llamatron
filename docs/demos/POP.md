@@ -6,7 +6,6 @@ Demo songs in the pop style. [About Demos](../DEMOS.md) lists the other demos.
 - [Follow Chords](#follow_chords): `22_follow_chords.yml`
 - [Synth-Pop](#goodnight_world): `goodnight_world.yml`
 - [Soul-Pop](#peanut_buttercup): `peanut_buttercup.yml`
-- [Phrasing](#phrasing): `23_phrasing.yml`
 - [Dance-Pop](#rick_rolling): `rick_rolling.yml`
 
 <a id="bless_the_rains"></a>
@@ -60,17 +59,6 @@ on IV, iii and ii, and long notes rise on V.
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#drawing) | [✓](../GROOVES.md) |
-
-<a id="phrasing"></a>
-## Phrasing: `23_phrasing.yml`
-
-Described in [Tutorial Demos](TUTORIAL.md#phrasing).
-
-[`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml) · A minor · 68 BPM · 2:21 · 5 scenes · 6 tracks
-
-| FluidSynth | chords | phrasing | ties |
-| :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#drawing) |
 
 <a id="rick_rolling"></a>
 ## Dance-Pop: `rick_rolling.yml`

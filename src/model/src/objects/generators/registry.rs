@@ -7,7 +7,7 @@ use llamatron_core::editing::described::ObjectLayout;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::{
-    accompaniment, arp, chords, phrasing, timing, GeneratorSettings, GeneratorSettingsContext,
+    accompaniment, arp, chords, timing, GeneratorSettings, GeneratorSettingsContext,
 };
 
 /// `built_in_place` is where the kind runs among the others, the lowest first.
@@ -63,12 +63,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         name: generators::GLIDE,
         built_in_place: 60,
         layout: timing::glide_layout,
-        hand_playing: None,
-    },
-    GeneratorEntry {
-        name: generators::PHRASING,
-        built_in_place: 70,
-        layout: phrasing::layout,
         hand_playing: None,
     },
 ];

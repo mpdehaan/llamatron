@@ -51,7 +51,7 @@ is fixed.
   top to the context bar; Down from its bottom to the page's own buttons (Copy and Delete), where it has any. A
   track's page has the track's own settings on its first line (Mute, Name, Groove, Accent, Velocity): Up from Engine,
   Type or Preset goes to them and Down comes back, Left and Right go along them. At the right of Engine, Type and
-  Preset it has two rows of buttons (MIDI CCs, Chords, Arp; Style, Timing, Phrasing, Keyswitch map, and Preview words
+  Preset it has two rows of buttons (MIDI CCs, Chords, Arp; Style, Timing, Keyswitch map, and Preview words
   for a Speech instrument): Right from Preset goes to the first, Left from the first of a row back to Preset, Left and
   Right along a row, Up and Down from one row to the other, Up from the upper row to Velocity, Down from the lower row
   to the tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has one row of buttons at the

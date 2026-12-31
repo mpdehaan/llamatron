@@ -207,8 +207,8 @@ fn up_from_the_tiles_reaches_the_two_lines_above_and_down_comes_back() {
 fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
     let first = [Command::MidiCcs, Command::Chords, Command::Arp];
-    let second = [Command::Style, Command::Timing, Command::Phrasing, Command::KeyswitchMap];
-    let [style, _, phrasing, keyswitch_map] = second;
+    let second = [Command::Style, Command::Timing, Command::KeyswitchMap];
+    let [style, timing, keyswitch_map] = second;
     let [_, _, arp] = first;
     reader.click(MSG_AMP_TAB, UiClickCount::Single);
     for key in [Key::Up, Key::Right, Key::Right] {
@@ -220,11 +220,11 @@ fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     }
     reader.arrow_at_edge(Key::Right);
     for (key, button) in [
-        (Key::Down, phrasing),
+        (Key::Down, keyswitch_map),
+        (Key::Left, timing),
         (Key::Right, keyswitch_map),
         (Key::Up, arp),
-        (Key::Down, phrasing),
-        (Key::Right, keyswitch_map),
+        (Key::Down, keyswitch_map),
     ] {
         reader.arrow_to(key, Focus::Button(button));
     }

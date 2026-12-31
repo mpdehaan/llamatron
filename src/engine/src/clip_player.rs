@@ -35,7 +35,6 @@ use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
 use crate::generators::chords::ChordsPlan;
-use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
 use crate::generators::{Generator, GeneratorContext};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
@@ -310,7 +309,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Generator::Chords(settings.make_generator(followed))
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index)?,
-            GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
             GeneratorKind::Timing(part) => {
                 let glides = Glides::of(self.realizer.glides_on(self.track));
                 let lengths = (self.pattern_step()?, bar);

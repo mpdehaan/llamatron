@@ -11,7 +11,7 @@ Llamatron contains arpeggiators, but also understands how to apply automatic voi
 for multiple instruments, many playing style behaviors of which are dovetailed into our built-in physically modelled guitar implementation, rather than
 building a separate system that must translate all of this through MIDI in two parts.
 
-Additional timing and phrasing controls provide other ways of boosting realism in genres that seek it.  When looking at one pattern, it is easy to overlay
+Additional timing controls provide other ways of boosting realism in genres that seek it.  When looking at one pattern, it is easy to overlay
 the chords from another and the notes from a third, and scene views provide orchestration-like overviews to see how a whole composition is coming
 together.
 

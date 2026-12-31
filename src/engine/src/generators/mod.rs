@@ -8,7 +8,6 @@ pub(crate) mod arp;
 pub(crate) mod auto_chord;
 pub(crate) mod chords;
 pub mod parts;
-pub(crate) mod phrasing;
 pub(crate) mod timing;
 
 use llamatron_math::Rational;
@@ -32,7 +31,6 @@ pub(crate) enum Generator {
     Guitar(accompaniment::guitar::ChordedGuitar),
     KeysBand(accompaniment::keys_band::KeysBand),
     Timing(timing::TimingGenerator),
-    Phrasing(phrasing::Phrasing),
     /// A generator whose settings change no notes in the clip's generators.
     Unchanged,
 }
@@ -45,7 +43,6 @@ impl Generator {
             Generator::Guitar(generator) => generator.generate(clip),
             Generator::KeysBand(generator) => generator.generate(clip),
             Generator::Timing(generator) => generator.generate(clip),
-            Generator::Phrasing(generator) => generator.generate(clip),
             Generator::Unchanged => Ok(Clip { sounds: clip.resolved_sounds()?, ..clip.clone() }),
         }
     }

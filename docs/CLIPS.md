@@ -13,10 +13,10 @@ show its page, and click the clip to come back. The page opens in the notes of
 the clip's first pattern. Over the notes are the clip's patterns, its buttons,
 and the fields of the pattern shown.
 
-Clip settings, Fades, Chords, Arp, Style, Phrasing and Timing each open a window
+Clip settings, Fades, Chords, Arp, Style and Timing each open a window
 of settings of the clip, which `ESC`, its X or a click outside closes. The button
 of a generator is lit while the generator is on, and Style or Timing while any
-of its parts is on. A drum voice's clip has no Chords, Style or Phrasing, and a
+of its parts is on. A drum voice's clip has no Chords or Style, and a
 kit's has Clip settings, Fades and Timing alone. In a narrow window the buttons
 are pictures without words. Point at one to see its name.
 
@@ -24,7 +24,7 @@ are pictures without words. Point at one to see its name.
 | --- | --- |
 | Clip settings | The clip's name, how it repeats, and its scale and velocity. See [Clip Settings](#clip-settings). |
 | Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
+| Chords, Arp, Style, Timing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
 
 ![The window Fades over a clip's page](screenshots/clip_fades.png)
 

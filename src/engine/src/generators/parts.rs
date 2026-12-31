@@ -2,11 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sounds of a clip as parts a generator reshapes one by one: where each starts,
-//! how long its place is and how long it is heard. A generator that delivers a tune changes how long a note is heard
-//! inside its place and how loud it is, and leaves where it starts alone.
+//! how long its place is and how long it is heard.
 
 use llamatron_math::Rational;
-use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 
 use crate::sound::{NoteSound, Playable};
 
@@ -49,11 +47,6 @@ impl ClipEvent {
         crate::positions::notes_of(&self.sound)
     }
 
-    /// The highest pitch that sounds.
-    pub(crate) fn pitch(&self) -> i64 {
-        self.notes().iter().map(|note| note.midi).max().unwrap_or(-1)
-    }
-
     /// How loud the sound is, the loudest of a chord's notes, or None for a sound with no note.
     pub(crate) fn loudness(&self) -> Option<i64> {
         self.notes().iter().map(|note| note.velocity).max()
@@ -62,17 +55,6 @@ impl ClipEvent {
     /// The lowest pitch that sounds, or None for a sound with no pitch.
     pub(crate) fn lowest(&self) -> Option<i64> {
         self.notes().iter().map(|note| note.midi).min()
-    }
-
-    /// Make the sound louder or softer by steps of velocity, held to what MIDI allows.
-    pub(crate) fn louder_by(&mut self, steps: i64) {
-        self.sound = match &self.sound {
-            Playable::Chord { notes, .. } => {
-                Playable::chord(notes.iter().map(|note| louder(note, steps)).collect())
-            }
-            Playable::Note(note) => Playable::Note(louder(note, steps)),
-            other => other.clone(),
-        };
     }
 
     /// The sounds that take this one's place: itself as heard, held where it outlasts its place and followed by a rest where
@@ -117,9 +99,4 @@ pub(crate) fn lasting(sound: &Playable, heard: Rational) -> Playable {
         ),
         other => other.with_length(Some(heard)),
     }
-}
-
-/// A note louder or softer by steps of velocity, within what MIDI allows.
-pub(crate) fn louder(note: &NoteSound, steps: i64) -> NoteSound {
-    NoteSound { velocity: (note.velocity + steps).clamp(MIN_VELOCITY, MAX_VELOCITY), ..*note }
 }

@@ -48,8 +48,8 @@ use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, PowerOff, SmallerType,
 };
 use crate::constants::tabs::{
-    ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, CLIP_SETTINGS, FADES, HELP_KEYS, PHRASING,
-    RESET_DRAWS, TIMING,
+    ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, CLIP_SETTINGS, FADES, HELP_KEYS, RESET_DRAWS,
+    TIMING,
 };
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
@@ -118,7 +118,6 @@ pub enum Command {
     Chords,
     Arp,
     Style,
-    Phrasing,
     Timing,
     OpenPlugin,
     MeasureLatency,
@@ -321,7 +320,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 118] = [
+static DEFINITIONS: [(Command, CommandDefinition); 117] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -731,7 +730,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 118] = [
     (Command::Chords, tab_window(CHORDS, &Navigate(Window(CHORDS)))),
     (Command::Arp, tab_window(ARP, &Navigate(Window(ARP)))),
     (Command::Style, tab_window(ACCOMPANIMENT, &Navigate(Window(ACCOMPANIMENT)))),
-    (Command::Phrasing, tab_window(PHRASING, &Navigate(Window(PHRASING)))),
     (Command::Timing, tab_window(TIMING, &Navigate(Window(TIMING)))),
     (
         Command::OpenPlugin,

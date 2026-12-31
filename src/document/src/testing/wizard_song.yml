@@ -649,7 +649,7 @@ songs:
 
     tracks:
       - { id: 1, name: CHORDS, mute: true, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
-      - { id: 2, name: tune, velocity: 120, built_in: { phrasing: { enabled: true } }, instrument: { sound_engine: fluidsynth, gm_sound: 30, mixer: 4 } }
+      - { id: 2, name: tune, velocity: 120, instrument: { sound_engine: fluidsynth, gm_sound: 30, mixer: 4 } }
       - { id: 3, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31, mixer: 2, sound: { effects: [{ effect: drive, amount: 20 }] } } }
       - { id: 4, name: organ, velocity: 65, instrument: { sound_engine: fluidsynth, gm_sound: 19, sound: { effects: [{ effect: rotary }] } } }
       - { id: 5, name: lead, built_in: { drag: { enabled: true, drag_steps: [true], drag_step: 1/8, drag_step_unit: whole_notes, drag_amount: 6 } }, instrument: { sound_engine: fluidsynth, gm_sound: 30, mixer: 3, sound: { effects: [{ effect: drive, amount: 20 }] } } }

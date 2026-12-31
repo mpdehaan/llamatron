@@ -131,13 +131,7 @@ pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 /// the others are at the same places on every track.
 pub static TRACK_TAB_ROW: Bar = Bar::new(&[
     &[Command::MidiCcs, Command::Chords, Command::Arp],
-    &[
-        Command::Style,
-        Command::Timing,
-        Command::Phrasing,
-        Command::KeyswitchMap,
-        Command::PreviewWords,
-    ],
+    &[Command::Style, Command::Timing, Command::KeyswitchMap, Command::PreviewWords],
 ]);
 
 pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades, Command::ResetDraws]]);
@@ -148,7 +142,6 @@ pub static CLIP_TAB_ROW: Bar = Bar::new(&[&[
     Command::Chords,
     Command::Arp,
     Command::Style,
-    Command::Phrasing,
     Command::Timing,
 ]]);
 

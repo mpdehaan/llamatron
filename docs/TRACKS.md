@@ -24,7 +24,7 @@ page:
 | Button | What its window has |
 | --- | --- |
 | MIDI CCs | The CC numbers the track sends ([MIDI CCs](#midi-ccs)) |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default ([Generators](GENERATORS.md)). A button is lit while its generator is on. Style and Timing have several, and are lit while any of them is on. A drum track has no Chords, Style or Phrasing, and a kit no Arp. |
+| Chords, Arp, Style, Timing | Generators built into the track, off by default ([Generators](GENERATORS.md)). A button is lit while its generator is on. Style and Timing have several, and are lit while any of them is on. A drum track has no Chords or Style, and a kit no Arp. |
 | Keyswitch map | The names and notes of the instrument's keyswitches ([Keyswitch Map](INSTRUMENTS.md#keyswitch-map)) |
 
 From Preset, press Right to go to the buttons, and `ENTER` or `Space` to open

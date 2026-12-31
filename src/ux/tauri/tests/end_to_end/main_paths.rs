@@ -71,8 +71,8 @@ const ESC: &str = "Escape";
 const SPACE: &str = " ";
 const KEYS_LIST: &str = "F1";
 /// The windows that the buttons of a track's page open, each of which the user guide shows.
-const TRACK_WINDOWS: [TabName; 6] =
-    [tabs::CC_LANES, tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT, tabs::TIMING, tabs::PHRASING];
+const TRACK_WINDOWS: [TabName; 5] =
+    [tabs::CC_LANES, tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT, tabs::TIMING];
 pub(crate) const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";

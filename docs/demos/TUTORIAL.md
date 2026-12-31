@@ -21,7 +21,6 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Grabbed Parts](#look_ma_no_notes): `19_look_ma_no_notes.yml`
 - [Guitarify](#guitarify): `21_guitarify.yml`
 - [Follow Chords](#follow_chords): `22_follow_chords.yml`
-- [Phrasing](#phrasing): `23_phrasing.yml`
 - [Guitarify Plugin](#guitarify_plugin): `25_guitarify_plugin.yml`
 - [Accents](#accents): `26_accents.yml`
 - [Pattern Lists](#pattern_lists): `27_pattern_lists.yml`
@@ -349,26 +348,6 @@ more set of chords.
 | follow chords |
 | :---: |
 | [✓](../generators/CHORDS.md) |
-
-<a id="phrasing"></a>
-## Phrasing: `23_phrasing.yml`
-
-A slow ballad in A minor. The tune plays as written, then through a Phrasing
-generator. One scene shows a breath after each line, and one a rise and fall of
-loudness. The last two scenes use them together.
-
-[`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml)
-· A minor · 68 BPM · 2:21 · 5 scenes · 6 tracks
-
-| FluidSynth | chords | phrasing | ties |
-| :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/PHRASING.md) | [✓](../PATTERNS.md#drawing) |
-
-**New Features Introduced**
-
-| phrasing |
-| :---: |
-| [✓](../generators/PHRASING.md) |
 
 <a id="guitarify_plugin"></a>
 ## Guitarify Plugin: `25_guitarify_plugin.yml`

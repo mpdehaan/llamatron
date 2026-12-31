@@ -69,14 +69,7 @@ pub static TRACK_PAGE: Page = Page::new(
         TabSource::Generators,
     ])
     .with_header(track_header)
-    .with_windows(&[
-        tabs::CC_LANES,
-        tabs::CHORDS,
-        tabs::ARP,
-        tabs::ACCOMPANIMENT,
-        tabs::TIMING,
-        tabs::PHRASING,
-    ])
+    .with_windows(&[tabs::CC_LANES, tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT, tabs::TIMING])
     .with_tab_row_buttons(&TRACK_TAB_ROW),
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
@@ -111,7 +104,6 @@ pub static CLIP_PAGE: Page = Page::new(
         tabs::CHORDS,
         tabs::ARP,
         tabs::ACCOMPANIMENT,
-        tabs::PHRASING,
         tabs::TIMING,
     ])
     .with_tab_row_buttons(&CLIP_TAB_ROW),

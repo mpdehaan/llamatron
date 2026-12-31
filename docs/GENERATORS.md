@@ -6,13 +6,13 @@ change, and other clips that play it are not affected.
 
 ## Using a Generator
 
-On a track's page or a clip's, click the button Chords, Arp, Style, Timing or
-Phrasing at the top right, and turn the generator on in the window that opens.
+On a track's page or a clip's, click the button Chords, Arp, Style or Timing
+at the top right, and turn the generator on in the window that opens.
 The button is lit while the generator is on. Timing contains four, Rush, Drag,
 Shorten and Glide. One on a track plays on every clip of the track, and one on
 a clip replaces the track's of the same kind.
 
-Generators run in this order: Chords, Arp, Style, Timing, Phrasing.
+Generators run in this order: Chords, Arp, Style, Timing.
 
 ## Generator List
 
@@ -20,7 +20,6 @@ Generators run in this order: Chords, Arp, Style, Timing, Phrasing.
 | --- | --- | --- |
 | [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
 | [Chords](generators/CHORDS.md) | Moves a figure to another track's chords, builds chords from single notes, and voices chords | `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
-| [Phrasing](generators/PHRASING.md) | Plays a tune in lines, with breaths | `examples/learning/23_phrasing.yml` |
 | [Style](generators/STYLE.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure | `examples/learning/21_guitarify.yml` |
 | [Timing](generators/TIMING.md) | Plays chosen steps early, late, short or sliding | `examples/learning/12_acid_glide.yml` |
 
