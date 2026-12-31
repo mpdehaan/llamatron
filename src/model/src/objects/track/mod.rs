@@ -130,23 +130,24 @@ impl Track {
         Some((playing, self.own_instrument().note_placer()?))
     }
 
-    /// The settings of the generator of a kind that a page shows for the track: those stored, else those that one
-    /// starts as there, in the instrument's own tuning where a hand frets it; None for no kind.
-    pub(crate) fn shown_built_in(&self, kind: &str) -> Option<GeneratorSettings> {
-        let stored = self.built_in(kind);
+    /// The settings of a generator of the track's own, in the instrument's tuning where a hand frets it.
+    fn tuned_as_own(&self, kind: &str, settings: GeneratorSettings) -> GeneratorSettings {
         match self.hand_playing(kind) {
-            Some((playing, placer)) => playing.of_track(stored, &placer),
-            None => stored.or_else(|| GeneratorSettings::of_kind(kind)),
+            Some((playing, placer)) => playing.of_track(settings, &placer),
+            None => settings,
         }
     }
 
-    /// The generator of a kind that the track plays its clips through: the one built into it where it is switched on,
-    /// or where a hand frets the track's instrument and the kind is always on there.
+    /// The settings of the generator of a kind that a page shows for the track: those stored, else those of a new one;
+    /// None for no kind.
+    pub(crate) fn shown_built_in(&self, kind: &str) -> Option<GeneratorSettings> {
+        let settings = self.built_in(kind).or_else(|| GeneratorSettings::of_kind(kind))?;
+        Some(self.tuned_as_own(kind, settings))
+    }
+
+    /// The generator of a kind built into the track, as the track plays its clips through it; None where it is off.
     pub(crate) fn built_in_played(&self, kind: &str) -> Option<GeneratorSettings> {
-        match self.hand_playing(kind) {
-            Some(_) => self.shown_built_in(kind),
-            None => self.built_in(kind)?.played(),
-        }
+        self.tuned_as_own(kind, self.built_in(kind)?).played()
     }
 
     /// The settings of a generator of a kind that is not the track's own, such as a clip's, as they play on the track: in

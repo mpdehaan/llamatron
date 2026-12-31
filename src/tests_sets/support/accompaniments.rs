@@ -13,7 +13,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
@@ -25,7 +25,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 
-use crate::scenarios::{add_generator_to_clip, played_once};
+use crate::scenarios::{add_generator_to_clip, played_once, switched_on};
 use crate::{test_names, track_id};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
@@ -91,11 +91,11 @@ pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -
 /// A song in C major whose player's track has an Accompaniment built into it, switched on, as the track's page sets
 /// one; its clip, written in an octave, plays through it, and a chords track plays a bar of C and then a bar of F.
 pub fn built_into_the_track_over_c_then_f(
-    mut accompaniment: GeneratorSettings,
+    accompaniment: GeneratorSettings,
     written: ClipContent,
     octave: i64,
 ) -> Setlist {
-    accompaniment.set(&ENABLED, Some(true)).expect("switched on");
+    let accompaniment = switched_on(accompaniment);
     let mut set = accompanied_c_then_f(None, written, octave);
     let song = the_song(&mut set);
     let player = track_id(song, PLAYER_TRACK);

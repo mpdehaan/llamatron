@@ -10,7 +10,7 @@ use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::{accompaniment, GeneratorSettings, ENABLED};
+use llamatron_model::objects::generators::{accompaniment, GeneratorSettings};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -21,7 +21,9 @@ use llamatron_synthesis::synth::note_details::LanePlace;
 use llamatron_synthesis::synth::oscillators::guitar::constants::NAME;
 use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
 use llamatron_tests_sets::instruments::built_in;
-use llamatron_tests_sets::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
+use llamatron_tests_sets::scenarios::{
+    midi_device, pattern_of, rendered, song_of_pattern, switched_on,
+};
 use llamatron_tests_sets::{exported_track_id, test_names, track_id};
 use llamatron_tests_sound::sounds::settings;
 
@@ -100,9 +102,8 @@ fn check_tuned(played: &[(i64, LanePlace)], tuning: OpenTuning, lowest: i64) {
 #[test]
 fn a_clips_tuning_tunes_the_strings_of_its_chords_and_its_tune_and_of_no_other_clip() {
     let mut in_drop_d = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    in_drop_d.set(&ENABLED, Some(true)).expect("switched on");
     in_drop_d.set(&accompaniment::TUNING, Some(OpenTuning::DropD)).expect("drop D");
-    let [first, second] = played_in_scenes(&song_of(&in_drop_d));
+    let [first, second] = played_in_scenes(&song_of(&switched_on(in_drop_d)));
     check_tuned(&first, OpenTuning::DropD, DROPPED);
     assert!(first.iter().any(|(pitch, _)| *pitch == LOW_D), "the open low D: {first:?}");
     assert!(first.iter().any(|(pitch, _)| *pitch == LOW_E), "the tune's low E: {first:?}");

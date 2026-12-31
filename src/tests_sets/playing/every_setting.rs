@@ -9,6 +9,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
+use llamatron_model::objects::generators::accompaniment::KEYS_BAND_SWITCH;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_playback::constants::spec;
@@ -57,6 +58,7 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
     let mut refused = Vec::new();
     for &style in AccompanimentStyle::ALL {
         let settings = [
+            (KEYS_BAND_SWITCH.name(), Data::Bool(true)),
             (AccompanimentWords::MODE, Data::text(generators::KEYS_BAND)),
             (AccompanimentWords::STYLE, Data::text(style.word())),
         ];

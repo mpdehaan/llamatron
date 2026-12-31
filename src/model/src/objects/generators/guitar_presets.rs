@@ -20,9 +20,10 @@ use llamatron_synthesis::synth::oscillators::NotePlacer;
 use crate::file::constants::file_format::AccompanimentWords;
 use crate::objects::choices::guitar::SingleNotes;
 use crate::objects::generators::accompaniment::{
-    ready_bar, FADE, LET_RING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING,
+    ready_bar, CHORDS_SWITCH, FADE, LET_RING, POSITION, SINGLE_NOTES, SPREAD, STRINGS,
+    STROKES_SWITCH, TUNING,
 };
-use crate::objects::generators::ready_bars::{ReadyBar, READY_BARS};
+use crate::objects::generators::ready_bars::{ReadyBar, AS_WRITTEN_BAR, READY_BARS};
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 
 /// The preset that the guitar plays, by its name; nothing where it plays none. It is a second reading of the guitar's
@@ -30,7 +31,8 @@ use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 pub static PRESET: Setting<TypedTextKind> =
     Setting::optional(AccompanimentWords::BAR, MSG_PRESET_LABEL, TypedTextKind);
 
-/// The settings that a preset sets besides its bar, each left out where the preset plays it at its default.
+/// The settings that a preset sets besides its bar, each left out where the preset plays it at its default, and which of
+/// the guitar's two hands it turns on.
 #[derive(Clone, Copy, Debug)]
 pub struct GuitarSetup {
     pub tuning: Option<OpenTuning>,
@@ -40,12 +42,12 @@ pub struct GuitarSetup {
     pub let_ring: Option<bool>,
     pub spread: Option<i64>,
     pub fade: Option<i64>,
-    pub shape: Option<bool>,
-    pub strokes: Option<bool>,
+    pub has_chords_on: bool,
+    pub has_strokes_on: bool,
 }
 
 impl GuitarSetup {
-    /// Every setting at its default.
+    /// Every setting at its default, both hands on.
     pub const DEFAULTS: GuitarSetup = GuitarSetup {
         tuning: None,
         position: None,
@@ -54,8 +56,8 @@ impl GuitarSetup {
         let_ring: None,
         spread: None,
         fade: None,
-        shape: None,
-        strokes: None,
+        has_chords_on: true,
+        has_strokes_on: true,
     };
 
     /// Sets a guitar's settings to these.
@@ -67,8 +69,8 @@ impl GuitarSetup {
         guitar.set(&LET_RING, self.let_ring)?;
         guitar.set(&SPREAD, self.spread)?;
         guitar.set(&FADE, self.fade)?;
-        guitar.set(&SHAPE, self.shape)?;
-        guitar.set(&STROKES, self.strokes)
+        guitar.set(&CHORDS_SWITCH, Some(self.has_chords_on))?;
+        guitar.set(&STROKES_SWITCH, Some(self.has_strokes_on))
     }
 
     /// Whether a guitar plays by these settings already, so that setting them changes nothing that it plays.
@@ -95,9 +97,12 @@ fn data_without_tuning(mut guitar: GeneratorSettings) -> Data {
     guitar.to_data()
 }
 
-/// The preset that a guitar plays: the one whose bar it plays, with the settings that go with it where the preset has
-/// some.
+/// The preset that a guitar plays: the one that plays what is written where neither hand is on, else the one whose bar it
+/// plays, with the settings that go with it where the preset has some.
 fn played_preset(guitar: &GeneratorSettings) -> Option<&'static ReadyBar> {
+    if !guitar.get(&CHORDS_SWITCH) && !guitar.get(&STROKES_SWITCH) {
+        return Some(&AS_WRITTEN_BAR);
+    }
     let bar = ready_bar(guitar)?;
     let is_played = |preset: &&ReadyBar| {
         preset.has_same_bar(bar) && preset.setup.is_none_or(|setup| setup.is_loaded(guitar))
@@ -105,8 +110,8 @@ fn played_preset(guitar: &GeneratorSettings) -> Option<&'static ReadyBar> {
     READY_BARS.iter().find(is_played)
 }
 
-/// Sets a guitar to a preset: its bar, and the settings that go with it where the preset has some, else the chords shaped
-/// and the strokes played, without which the bar is not heard.
+/// Sets a guitar to a preset: its bar, and the settings that go with it where the preset has some, else both hands on,
+/// without which the bar is not heard.
 pub(crate) fn load_preset(
     guitar: &mut GeneratorSettings,
     preset: &ReadyBar,
@@ -115,8 +120,8 @@ pub(crate) fn load_preset(
     match preset.setup {
         Some(setup) => setup.load(guitar)?,
         None => {
-            guitar.unset(&SHAPE);
-            guitar.unset(&STROKES);
+            guitar.set(&CHORDS_SWITCH, Some(true))?;
+            guitar.set(&STROKES_SWITCH, Some(true))?;
         }
     }
     Ok(())

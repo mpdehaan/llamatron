@@ -73,13 +73,13 @@ pub(crate) fn followed_track_entry(
 }
 
 /// Where a generator is: the kind of the track it is on; the tracks it may follow; what places the notes of that track's
-/// instrument, where a hand frets it; and whether it is always on, as the one built into such a track that plays its
-/// instrument.
+/// instrument, where a hand frets it; and whether it has the instrument's tuning in place of one of its own, as the one
+/// built into such a track that plays its instrument.
 pub struct GeneratorSettingsContext {
     pub track_type: TrackType,
     pub tracks: Vec<LabeledChoice>,
     pub placer: Option<NotePlacer>,
-    pub is_always_on: bool,
+    pub is_tuned_by_instrument: bool,
 }
 
 impl GeneratorSettingsContext {
@@ -89,16 +89,14 @@ impl GeneratorSettingsContext {
             track_type: TrackType::Normal,
             tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
             placer: None,
-            is_always_on: false,
+            is_tuned_by_instrument: false,
         }
     }
 }
 
-/// Its Enabled's entry: off where left out, and not shown for a generator that is always on.
+/// Its Enabled's entry: off where left out.
 pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectSetting::of(&ENABLED)
-        .when_in(|_, context: &GeneratorSettingsContext| !context.is_always_on)
-        .defaulting_by(|_, _| PlainValue::Flag(false))
+    ObjectSetting::of(&ENABLED).defaulting_by(|_, _| PlainValue::Flag(false))
 }
 
 /// A generator's settings, held in its store by its kind's declarations.

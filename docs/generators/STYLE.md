@@ -9,13 +9,15 @@ walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
-Turn on the Style tab of a clip or a track. Write the chords in the clip.
+Open the Style tab of a clip or a track, and turn on the switch in the heading
+of a box there. In guitar mode, Style: Chords and Style: Strokes each have a
+switch, and choosing one of the [Presets](#presets) turns them on. Everything
+is off by default. Write the chords in the clip. A Style that is on in a clip
+plays in place of the track's.
 
 On a track that plays the built-in [Guitar](../synths/oscillators/GUITAR.md),
-the track's Style is always on, with no switch, and starts on the
-preset [as written](#presets). Its settings are also on the Guitar's page, on
-the Style tab, under Playing style. Change them in either place. A clip can
-still turn on its own Style, which then plays in place of the track's.
+the settings of the track's Style are also on the Guitar's page, on the Style
+tab, under Playing style. Change them in either place.
 
 Chords from names another track whose chords the Style follows, in
 guitar and keys/band mode. A chord in the clip then plays as the other track's
@@ -38,7 +40,7 @@ in [Settings by Genre](#settings-by-genre).
 
 | Mode | What it does |
 | --- | --- |
-| guitar | Chooses fingerings with the settings of [Style: Chords](#style-chords) and plays a rhythm with those of [Style: Strokes](#style-strokes). Either can be turned off. |
+| guitar | Chooses fingerings with the settings of [Style: Chords](#style-chords) and plays a rhythm with those of [Style: Strokes](#style-strokes). Each has its own switch, and works without the other. |
 | keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
 | strum | [Strums](#style-strum) each chord as it is written |
 
@@ -55,7 +57,7 @@ presets with `[` and `]`. `Ctrl+Z` takes back all of the presets stepped
 through together.
 
 The preset as written plays the notes and the chords as you wrote them, with
-Shape chords and Play strokes off. Every other preset turns both on.
+Style: Chords and Style: Strokes off. Every other preset turns both on.
 
 A preset writes the Bar. Most also set Tuning, Chord position, Strings played,
 Single notes, Let ring, Spread and Fade to what suits the bar. These set none
@@ -128,12 +130,12 @@ A Style in strum mode strums a clip after every other generator has played. Sing
 ## Style: Chords
 
 These settings choose notes that a hand can play, one on each string. C, E and
-G become the open C chord, C E G C E.
+G become the open C chord, C E G C E. With this box off, the chords have the
+notes that you wrote.
 
 | Setting | What it does |
 | --- | --- |
 | Chords from | A track whose chords the guitar plays. Each chord of the clip is moved onto the chord heard under it before it is fingered. With none, the clip's own chords are played. |
-| Shape chords | Turns the fingerings on or off |
 | Tuning | Standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. See [Tuning on a Guitar](#tuning-on-a-guitar). |
 | Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
 | Capo | The fret of a capo |
@@ -164,7 +166,8 @@ again. A string that still rings where one clip ends rings on at its pitch.
 
 These settings play a bar of strokes over and over on the chords of the clip. A
 chord that no stroke falls on is struck once, where it starts, with the bar's
-next stroke.
+next stroke. With this box off, each chord sounds once, for as long as you
+wrote it.
 
 Single notes between the chords are not strummed. Each plays where you wrote
 it, for as long as you wrote it, so you can write a tune, a fill or a riff
@@ -175,7 +178,6 @@ chord ringing under it is strummed on the other strings. Single notes under
 
 | Setting | What it does |
 | --- | --- |
-| Play strokes | Turns the strokes on or off |
 | Bar | The rhythm, written in the [bar editor](#bar-editor) |
 | Let ring | Lets strings ring until they are played again or the chord ends. When it is off, every string stops at the next stroke. |
 | Spread | The time between strings in a strum, in milliseconds |

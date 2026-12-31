@@ -44,7 +44,8 @@ impl GeneratorAddress {
         let playing = track.and_then(|track| track.hand_playing(self.kind));
         GeneratorSettingsContext {
             track_type: self.holder.track_kind(scope.song()),
-            is_always_on: playing.is_some() && matches!(self.holder, GeneratorOwner::Track(_)),
+            is_tuned_by_instrument: playing.is_some()
+                && matches!(self.holder, GeneratorOwner::Track(_)),
             placer: playing.map(|(_, placer)| placer),
             ..GeneratorSettingsContext::new(Some(scope.song()))
         }
@@ -114,13 +115,13 @@ impl GeneratorAddress {
         Some(PageTab { first_rows, switch: Some(mark), ..PageTab::from_placed(placed, &rows) })
     }
 
-    /// Whether the generator plays: always on where it is, else where a switch of its is on.
+    /// Whether a switch of the generator's is on, without which it does not play.
     pub fn is_on(&self, scope: ReadScope<'_>) -> bool {
         let context = self.context(scope);
         let is_switched_on = |settings: GeneratorSettings| {
             settings.layout().is_some_and(|layout| layout.is_switched_on(&settings, &context))
         };
-        context.is_always_on || self.settings(scope).is_some_and(is_switched_on)
+        self.settings(scope).is_some_and(is_switched_on)
     }
 
     /// Changes the generator's settings in the set being edited, or says why they refused the change, leaving them as

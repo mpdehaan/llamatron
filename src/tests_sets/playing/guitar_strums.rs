@@ -16,7 +16,7 @@ use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::{accompaniment, GeneratorSettings, ENABLED};
+use llamatron_model::objects::generators::{accompaniment, GeneratorSettings};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
@@ -35,7 +35,9 @@ use llamatron_synthesis::synth::oscillators::guitar::{
 };
 use llamatron_tests_sets::exported_sound::exported_set;
 use llamatron_tests_sets::instruments::built_in;
-use llamatron_tests_sets::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
+use llamatron_tests_sets::scenarios::{
+    midi_device, pattern_of, rendered, song_of_pattern, switched_on,
+};
 use llamatron_tests_sets::{exported_track_id, test_names, track_id};
 use llamatron_tests_sound::sounds::settings;
 
@@ -96,8 +98,7 @@ pub(super) fn style_of(bar: &[(GuitarStroke, bool)]) -> GeneratorSettings {
     let accents = bar.iter().map(|(_, accent)| Data::Bool(*accent)).collect();
     guitar.set(&accompaniment::BAR, Some(Data::List(strokes))).expect("a bar");
     guitar.set(&accompaniment::ACCENTS, Some(Data::List(accents))).expect("its accents");
-    guitar.set(&ENABLED, Some(true)).expect("switched on");
-    guitar
+    switched_on(guitar)
 }
 
 /// A song whose one track, a Guitar with some of its own settings, plays the bar of triads through an Accompaniment

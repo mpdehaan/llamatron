@@ -11,10 +11,11 @@ use llamatron_math::Rational;
 use llamatron_model::objects::choices::guitar::{Approach, SingleNotes};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    as_written, ACCENTS, APPROACH, BAR, CELL, FADE, LET_RING, POSITION, SHAPE, SINGLE_NOTES,
-    SPREAD, STRINGS, STROKES, TUNING,
+    ACCENTS, APPROACH, BAR, CELL, CHORDS_SWITCH, FADE, LET_RING, POSITION, SINGLE_NOTES, SPREAD,
+    STRINGS, STROKES_SWITCH, TUNING,
 };
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
+use llamatron_model::objects::generators::guitar_presets::GuitarSetup;
 use llamatron_model::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -101,7 +102,7 @@ pub(super) fn guitar_of(bar: &[GuitarStroke], accented: &[usize]) -> GeneratorSe
     guitar.set(&ACCENTS, Some(Data::List(accents))).expect("its accents");
     guitar.set(&SPREAD, Some(0)).expect("no spread");
     guitar.set(&FADE, Some(0)).expect("no fade");
-    guitar.set(&SHAPE, Some(false)).expect("the chords as written");
+    guitar.set(&STROKES_SWITCH, Some(true)).expect("its strokes on");
     guitar
 }
 
@@ -112,7 +113,7 @@ pub(super) type OwnSettings = fn(&mut GeneratorSettings);
 pub(super) const NOTHING_ELSE: OwnSettings = |_| {};
 /// A guitar that makes an octave of each single note.
 const OCTAVES: OwnSettings = |guitar| {
-    guitar.set(&SHAPE, Some(true)).expect("shaped chords");
+    guitar.set(&CHORDS_SWITCH, Some(true)).expect("shaped chords");
     guitar.set(&SINGLE_NOTES, Some(SingleNotes::Octave)).expect("an octave");
 };
 /// A guitar that slides into each chord from the fret below it.
@@ -408,7 +409,7 @@ fn guitar_in_style(style: &ReadyBar) -> GeneratorSettings {
     guitar.set(&BAR, Some(Data::List(strokes))).expect("its bar");
     guitar.set(&ACCENTS, Some(Data::List(accents))).expect("its accents");
     guitar.set(&CELL, Some(style.cell)).expect("its cell");
-    let Some(setup) = style.setup else { return guitar };
+    let setup = style.setup.unwrap_or(GuitarSetup::DEFAULTS);
     guitar.set(&TUNING, setup.tuning).expect("its tuning");
     guitar.set(&POSITION, setup.position).expect("its position");
     guitar.set(&STRINGS, setup.strings).expect("its strings");
@@ -416,8 +417,8 @@ fn guitar_in_style(style: &ReadyBar) -> GeneratorSettings {
     guitar.set(&LET_RING, setup.let_ring).expect("its ringing");
     guitar.set(&SPREAD, setup.spread).expect("its spread");
     guitar.set(&FADE, setup.fade).expect("its fade");
-    guitar.set(&SHAPE, setup.shape).expect("its chords shaped or as written");
-    guitar.set(&STROKES, setup.strokes).expect("its strokes played or not");
+    guitar.set(&CHORDS_SWITCH, Some(setup.has_chords_on)).expect("its chords on or off");
+    guitar.set(&STROKES_SWITCH, Some(setup.has_strokes_on)).expect("its strokes on or off");
     guitar
 }
 
@@ -479,16 +480,6 @@ fn a_chord_that_a_style_does_not_shape_is_at_the_guitars_position() {
     let expected: Vec<LanePlace> =
         at_the_fifth_fret.iter().map(|(string, fret)| LanePlace::new(*string, *fret)).collect();
     assert_eq!(played.concat(), expected);
-}
-
-/// The style that plays what is written changes nothing of a clip on a Guitar's track, and gives no note a place.
-#[test]
-fn the_style_that_plays_what_is_written_leaves_a_clip_as_it_is() {
-    let style = as_written().expect("a style");
-    let guitar = guitar_through(&style, Some(hand_at_the_fifth_fret()));
-    let clip = clip_written(&CHORDS_AND_A_TUNE);
-    let played = guitar.generate(&clip).expect("the guitar plays");
-    assert_eq!(played.sounds, clip.sounds);
 }
 
 /// Two bars of chords and single notes, on and off the beats, short and long.

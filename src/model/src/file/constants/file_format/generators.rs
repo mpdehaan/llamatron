@@ -108,17 +108,19 @@ pub const GENERATOR_ENABLED: &str = "enabled";
 pub struct AccompanimentWords;
 
 impl AccompanimentWords {
+    pub(crate) const CHORDS: &'static str = "chords";
+    pub(crate) const STROKES: &'static str = "strokes";
+    pub(crate) const STRUM: &'static str = "strum";
+    pub(crate) const KEYS_BAND: &'static str = "keys_band";
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
-    pub(crate) const SHAPE: &'static str = "shape";
     pub(crate) const TUNING: &'static str = "tuning";
     pub(crate) const POSITION: &'static str = "position";
     pub(crate) const CAPO: &'static str = "capo";
     pub(crate) const STRINGS: &'static str = "strings";
     pub const SINGLE_NOTES: &'static str = "single_notes";
     pub(crate) const COLOR: &'static str = "color";
-    pub const STROKES: &'static str = "strokes";
     pub(crate) const BAR: &'static str = "bar";
     pub(crate) const ACCENTS: &'static str = "accents";
     pub(crate) const CELL: &'static str = "cell";

@@ -28,8 +28,8 @@ Generators run in the order of their tabs.
 ## Turning a Generator On
 
 Every generator is off by default. Its switch is Enabled at the top of its tab,
-or, on the Timing tab, the switch in the heading of each box. Turn it on or off
-with `Space` or `ENTER`, or a click.
+or, on the Style and Timing tabs, the switch in the heading of each box. Turn
+it on or off with `Space` or `ENTER`, or a click.
 
 The settings of a generator that is off are gray. They show their values, and
 cannot be changed until it is on.

@@ -155,7 +155,7 @@ songs:
     scale: E Minor
 
     tracks:
-      - { id: 1, name: riff, built_in: { accompaniment: { enabled: true, single_notes: power_chord } }, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 1, name: riff, built_in: { accompaniment: { chords: true, strokes: true, single_notes: power_chord } }, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
       - { id: 2, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
       - { id: 3, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { id: 4, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 3 } }

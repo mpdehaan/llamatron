@@ -49,8 +49,6 @@ pub const ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE: &str =
 pub const ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE: &str =
     "note_on_top must be true or false, got {value!r}";
 pub const ERR_LET_RING_NOT_TRUE_OR_FALSE: &str = "let_ring must be true or false, got {value!r}";
-pub const ERR_SHAPE_NOT_TRUE_OR_FALSE: &str = "shape must be true or false, got {value!r}";
-pub const ERR_STROKES_NOT_TRUE_OR_FALSE: &str = "strokes must be true or false, got {value!r}";
 pub const ERR_BAD_GUITAR_BAR: &str =
     "{name} must be a list of 1 to {most} strokes, each one of: {choices}, got {value!r}";
 pub const ERR_BAD_GUITAR_ACCENTS: &str =

@@ -2,16 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The playing style of a Guitar's track, by clicks and keys: one style shown and changed on the Guitar's page and on the
-//! track's Style tab, which is marked on with no switch and no Tuning; Undo from either page; and the switch back,
-//! with the style as it was left, on an instrument that no hand frets.
+//! track's Style tab, which has no Tuning there; Undo from either page; and the style as it was left on an instrument
+//! that no hand frets.
 
 use llamatron_model::objects::generators::accompaniment::{
     MSG_PLAYING_STYLE_HEADING, MSG_SPREAD_LABEL, MSG_TAB_LABEL, MSG_TUNING_LABEL,
 };
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{
-    MSG_AS_WRITTEN_BAR, MSG_ENABLED_LABEL, MSG_FOLK_STRUM_BAR, MSG_OPEN_G_STRUM,
-};
+use llamatron_strings::labels::{MSG_AS_WRITTEN_BAR, MSG_FOLK_STRUM_BAR, MSG_OPEN_G_STRUM};
 use llamatron_strings::synths::MSG_PART_TYPE_LABEL;
 
 use crate::description::details::UiFieldDescription;
@@ -29,8 +27,6 @@ const STYLE: &str = "Style";
 /// The Guitar's tuning with the style of an open G chosen, as its Tuning shows it.
 const OPEN_G: &str = "open G";
 const STEP_UP: Key = Key::Character(']');
-/// The clicks on the mark of a tab that would switch it off and on again.
-const CLICKS_ON_THE_MARK: usize = 2;
 
 /// The tests' track with the Guitar as its instrument, on the Style tab of its Instrument page.
 fn on_guitar() -> UiDescriptionReader {
@@ -107,25 +103,24 @@ fn the_guitars_page_and_the_tracks_tab_show_and_change_one_style() {
     assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR));
 }
 
-/// The tab of a track of the Guitar is marked on, a click on its mark leaves it so, and it shows neither Enabled nor
-/// Tuning. On another instrument it has its switch, off, and the style is the one that was left, which plays again once
-/// the instrument is the Guitar.
+/// The tab of a track of the Guitar shows no Tuning, which is the Guitar's own, and is off until a style is chosen. The
+/// style stays, on and with the tuning that it played in, on another instrument and on the Guitar again.
 #[test]
-fn the_tracks_tab_is_always_on_for_the_guitar_and_has_its_switch_on_another_instrument() {
+fn the_tracks_style_stays_on_another_instrument_and_has_a_tuning_there() {
     let mut reader = on_guitar();
     let starting_tuning = guitars_tuning(&mut reader);
+    open_tracks_tab(&mut reader);
+    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(false));
+    open_guitars_page(&mut reader);
+    show(&mut reader, STYLE);
     choose_style(&mut reader, MSG_FOLK_STRUM_BAR);
     open_tracks_tab(&mut reader);
-    for _ in 0..CLICKS_ON_THE_MARK {
-        assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
-        assert!(!reader.is_shown(MSG_ENABLED_LABEL));
-        assert!(!reader.is_shown(MSG_TUNING_LABEL));
-        reader.click_tab_switch(MSG_TAB_LABEL);
-    }
+    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
+    assert!(!reader.is_shown(MSG_TUNING_LABEL));
     open_guitars_page(&mut reader);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, BASIC);
     open_tracks_tab(&mut reader);
-    assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(false));
+    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
     assert_eq!(reader.value(MSG_TUNING_LABEL), starting_tuning);
     assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
     open_guitars_page(&mut reader);

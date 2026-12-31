@@ -2,12 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Accompaniment generator in guitar mode, fretted and struck: a clip's chords and notes played as a
-//! guitar plays them. Shape is the fretting hand: a chord voiced again as a hand can reach it, one note a string, within a few
-//! frets of a position, above a capo; a single note stays, or becomes a power chord, a scale chord, an octave, a third or a
-//! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. Its strokes strike each
-//! chord while it sounds, at least once, on the strings that no single note is on; a single note is played once, at its own
-//! time and for its own length, as the cell that it starts in is struck. A strum's strings start
-//! a few milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
+//! guitar plays them. Chords is the fretting hand: a chord voiced again as a hand can reach it, one note a string, within
+//! a few frets of a position, above a capo; a single note stays, or becomes a power chord, a scale chord, an octave, a
+//! third or a double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. Its strokes
+//! strike each chord while it sounds, at least once, on the strings that no single note is on; a single note is played
+//! once, at its own time and for its own length, as the cell that it starts in is struck. A strum's strings start a few
+//! milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
 //! is struck again or its chord ends. A struck string is a held note, so that the strings of a strum overlap as on a guitar.
 //! Each note is given the string and fret the Guitar's fretting hand plays it at, in this guitar's own tuning, position
 //! and capo, and a muted stroke marks its notes palm-muted, for a synth that plays notes at their places. On a track whose
@@ -21,8 +21,8 @@ use llamatron_model::objects::choices::guitar::{
 };
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, LET_RING, LOOSE_TIMING, POSITION,
-    SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
+    accents, bar, cell, APPROACH, CAPO, CHORDS_SWITCH, COLOR, DIRECTION, FADE, LET_RING,
+    LOOSE_TIMING, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING, UPSTROKE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
@@ -242,14 +242,14 @@ impl Guitar {
         let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
         let upstroke = settings.get(&UPSTROKE);
         Ok(Guitar {
-            shape: settings.get(&SHAPE),
+            shape: settings.get(&CHORDS_SWITCH),
             hand,
             instrument,
             strings: (settings.get(&STRINGS) as usize).min(hand.tuning.strings()),
             single_notes: settings.get(&SINGLE_NOTES),
             color: settings.get(&COLOR),
             approach: settings.get(&APPROACH),
-            strokes: settings.get(&STROKES) && !bar.is_empty(),
+            strokes: settings.get(&STROKES_SWITCH) && !bar.is_empty(),
             accents: accents(settings),
             bar,
             cell,
@@ -262,12 +262,8 @@ impl Guitar {
         })
     }
 
-    /// A clip as the guitar plays it: as it is where a hand frets the track's instrument and the style shapes and strikes
-    /// nothing.
+    /// A clip as the guitar plays it.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        if self.instrument.is_some() && !self.shape && !self.strokes {
-            return Ok(clip.clone());
-        }
         let scale = clip.scale.as_ref();
         let mut sounds = Vec::new();
         for sound in clip.resolved_sounds()? {

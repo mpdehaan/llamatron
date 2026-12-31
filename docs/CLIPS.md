@@ -65,7 +65,7 @@ installed.
 
 | Tab | What it is for |
 | --- | --- |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Timing has a switch in the heading of each of its boxes in place of these. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Style or Phrasing tab, and a kit's no Arp. See [Generators](GENERATORS.md). |
+| Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Style and Timing have a switch in the heading of each of their boxes in place of these. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Style or Phrasing tab, and a kit's no Arp. See [Generators](GENERATORS.md). |
 
 Where some tabs do not fit, a black arrow at the right end of the row shows the
 next one with each click, and one at the left end the one before.

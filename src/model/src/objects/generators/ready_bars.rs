@@ -159,7 +159,11 @@ pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
 /// The bar in which nothing is struck, whose preset plays the notes and the chords as they are written.
 pub(crate) const AS_WRITTEN_BAR: ReadyBar = ReadyBar {
     shown: labels::MSG_AS_WRITTEN_BAR,
-    setup: Some(GuitarSetup { shape: Some(false), strokes: Some(false), ..GuitarSetup::DEFAULTS }),
+    setup: Some(GuitarSetup {
+        has_chords_on: false,
+        has_strokes_on: false,
+        ..GuitarSetup::DEFAULTS
+    }),
     cell: Time::whole_notes(1, 4),
     strokes: &[file_format::StrokeWords::NOTHING],
     accents: &[false],

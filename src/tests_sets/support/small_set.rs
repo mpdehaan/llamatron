@@ -15,7 +15,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::ClipContext;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
+use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::InstrumentContext;
 use llamatron_model::objects::pattern::PatternContext;
@@ -26,6 +26,7 @@ use llamatron_model::objects::track::TrackContext;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 
+use crate::scenarios::switched_on;
 use crate::test_names::{self, unsampled};
 
 /// What the small set names its things.
@@ -164,8 +165,11 @@ fn the_clip(written: &PlacedSettings<'_>) -> Data {
     let patterns = Data::List(vec![Data::text(test_names::TUNE)]);
     let mut pairs = vec![(file_format::ClipSlotWords::PATTERNS, patterns)];
     if let SettingLevel::Generator(kind) = written.place {
-        let switched_on = vec![(ENABLED.name(), Data::Bool(true))];
-        let generator = written.in_part(switched_on, written.place);
+        let new = GeneratorSettings::of_kind(kind).expect("a registered generator");
+        let mut generator = switched_on(new).to_data();
+        for (key, value) in written.settings {
+            generator.set(key, value.clone());
+        }
         pairs.push((file_format::ClipSlotWords::BUILT_IN, Data::map_of(vec![(kind, generator)])));
     }
     written.in_part(pairs, SettingLevel::Clip)

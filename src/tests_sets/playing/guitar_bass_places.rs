@@ -6,12 +6,10 @@
 //! export, in every Bass preset.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, PatternRowWords};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -25,7 +23,9 @@ use llamatron_synthesis::synth::oscillators::guitar::constants::{
 use llamatron_tests_sets::accompaniments::keys_band;
 use llamatron_tests_sets::exported_sound::exported_set;
 use llamatron_tests_sets::instruments::built_in;
-use llamatron_tests_sets::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
+use llamatron_tests_sets::scenarios::{
+    midi_device, pattern_of, rendered, song_of_pattern, switched_on,
+};
 use llamatron_tests_sets::{exported_track_id, test_names, track_id};
 use llamatron_tests_sound::sounds::settings;
 
@@ -122,8 +122,7 @@ fn every_bass_style_of_the_accompaniment_plays_on_the_bass_s_strings() {
         let mut set = bass_song(bar_of_triads(), &[]);
         let song = set.song_mut(spec::SONG).expect("the song");
         let lead = track_id(song, test_names::LEAD);
-        let mut accompaniment = keys_band(style.word());
-        accompaniment.set(&ENABLED, Some(true)).expect("switched on");
+        let accompaniment = switched_on(keys_band(style.word()));
         let track = song.track_mut(lead).expect("the track");
         track.set_built_in(ACCOMPANIMENT, Some(&accompaniment)).expect("the track's Accompaniment");
         let placed = places(&set);

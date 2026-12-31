@@ -274,8 +274,8 @@ impl SoundTabs<'_> {
         PageTab { label_in_part: Some(label), top, columns, ..whole }
     }
 
-    /// Adds to the last tab added, that of the oscillators, the columns of each generator that is always on where a hand
-    /// frets the instrument, after the tab's own; nothing where the tab is not built.
+    /// Adds to the last tab added, that of the oscillators, the columns of each generator that plays the instrument as a
+    /// hand does, after the tab's own; nothing where the tab is not built.
     fn add_playing_style(&self, tabs: &mut TabBuilder) {
         let last = tabs.names().last().copied();
         if let Some(tab) = last.and_then(|name| tabs.tab_mut(name)) {

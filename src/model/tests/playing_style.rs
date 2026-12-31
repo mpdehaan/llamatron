@@ -11,10 +11,12 @@ use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::sound_addresses::VoicePlace;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner, PresetRef};
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::generators::accompaniment::{CAPO, STROKES, TUNING};
+use llamatron_model::objects::generators::accompaniment::{
+    CAPO, CHORDS_SWITCH, STROKES_SWITCH, TUNING,
+};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::guitar_presets::PRESET;
-use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::preset_choice::TYPE;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
@@ -39,12 +41,14 @@ const DROP_D: &str = "drop D";
 const GUITARS_DROP_D: &str = "drop D (from Guitar)";
 const OPEN_G: &str = "open G";
 
-/// An Accompaniment built into a track or a clip: not there, there and switched off, and switched on.
+/// An Accompaniment built into a track or a clip: not there, there with neither of the guitar's hands on, and there with
+/// one of them on. The capo is a setting of the hand that plays the chords.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BuiltIn {
     Absent,
     Off,
-    On,
+    ChordsOn,
+    StrokesOn,
 }
 
 impl BuiltIn {
@@ -54,7 +58,8 @@ impl BuiltIn {
             return None;
         }
         let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-        accompaniment.set(&ENABLED, Some(self == BuiltIn::On)).ok()?;
+        accompaniment.set(&CHORDS_SWITCH, Some(self == BuiltIn::ChordsOn)).ok()?;
+        accompaniment.set(&STROKES_SWITCH, Some(self == BuiltIn::StrokesOn)).ok()?;
         accompaniment.set(&CAPO, Some(capo)).ok()?;
         Some(accompaniment)
     }
@@ -133,32 +138,30 @@ impl StyledTrack {
     }
 }
 
-/// The track's Accompaniment is always on where its instrument is a Guitar, and plays what is written where nothing was
-/// chosen; a clip's own, switched on, is played in its place, on every track.
+/// A clip plays through its own Accompaniment where a hand of it is on, else through its track's where one is on there,
+/// and a hand that is off plays none of its settings; a Guitar's is in the Guitar's tuning.
 #[test]
-fn a_clip_plays_through_its_own_accompaniment_else_its_tracks_which_is_always_on_for_a_guitar() {
-    use BuiltIn::{Absent, Off, On};
+fn a_clip_plays_through_its_own_accompaniment_else_its_tracks_with_the_hands_that_are_on() {
+    use BuiltIn::{Absent, ChordsOn, Off, StrokesOn};
     let guitar = |capo| Some((capo, OpenTuning::DropD));
     let basic = |capo| Some((capo, OpenTuning::Standard));
     let cases = [
-        (GUITAR, Absent, Absent, guitar(NEW)),
-        (GUITAR, Off, Absent, guitar(ON_TRACK)),
-        (GUITAR, On, Absent, guitar(ON_TRACK)),
-        (GUITAR, Absent, Off, guitar(NEW)),
-        (GUITAR, Off, Off, guitar(ON_TRACK)),
-        (GUITAR, On, Off, guitar(ON_TRACK)),
-        (GUITAR, Absent, On, guitar(ON_CLIP)),
-        (GUITAR, Off, On, guitar(ON_CLIP)),
-        (GUITAR, On, On, guitar(ON_CLIP)),
+        (GUITAR, Absent, Absent, None),
+        (GUITAR, Off, Off, None),
+        (GUITAR, ChordsOn, Absent, guitar(ON_TRACK)),
+        (GUITAR, StrokesOn, Absent, guitar(NEW)),
+        (GUITAR, ChordsOn, Off, guitar(ON_TRACK)),
+        (GUITAR, Off, ChordsOn, guitar(ON_CLIP)),
+        (GUITAR, ChordsOn, ChordsOn, guitar(ON_CLIP)),
+        (GUITAR, ChordsOn, StrokesOn, guitar(NEW)),
         (BASIC, Absent, Absent, None),
-        (BASIC, Off, Absent, None),
-        (BASIC, On, Absent, basic(ON_TRACK)),
-        (BASIC, Absent, Off, None),
         (BASIC, Off, Off, None),
-        (BASIC, On, Off, basic(ON_TRACK)),
-        (BASIC, Absent, On, basic(ON_CLIP)),
-        (BASIC, Off, On, basic(ON_CLIP)),
-        (BASIC, On, On, basic(ON_CLIP)),
+        (BASIC, ChordsOn, Absent, basic(ON_TRACK)),
+        (BASIC, StrokesOn, Absent, basic(NEW)),
+        (BASIC, ChordsOn, Off, basic(ON_TRACK)),
+        (BASIC, Off, ChordsOn, basic(ON_CLIP)),
+        (BASIC, ChordsOn, ChordsOn, basic(ON_CLIP)),
+        (BASIC, ChordsOn, StrokesOn, basic(NEW)),
     ];
     for (kind, on_track, on_clip, expected) in cases {
         let mut track = StyledTrack::of(kind).expect("a track of the type");
@@ -166,12 +169,8 @@ fn a_clip_plays_through_its_own_accompaniment_else_its_tracks_which_is_always_on
             track.tune_guitar(DROP_D).expect("the Guitar's Tuning lists it");
         }
         track.build_in(on_track, on_clip).expect("the two built in");
-        let played = track.played();
-        let heard = played.as_ref().map(|played| (played.get(&CAPO), played.get(&TUNING)));
+        let heard = track.played().map(|played| (played.get(&CAPO), played.get(&TUNING)));
         assert_eq!(heard, expected, "{kind}: the track's {on_track:?}, the clip's {on_clip:?}");
-        let strikes = played.map(|played| played.get(&STROKES));
-        let is_new = expected.is_some_and(|(capo, _)| capo == NEW);
-        assert_eq!(strikes, expected.map(|_| !is_new), "{kind}: a new one plays what is written");
     }
 }
 
@@ -196,7 +195,7 @@ fn a_style_with_a_tuning_tunes_the_guitar_and_is_named_by_the_page() {
 fn a_clips_tuning_tunes_its_strings_until_the_guitars_own_is_chosen_again() {
     let mut track = StyledTrack::of(GUITAR).expect("a Guitar's track");
     track.tune_guitar(DROP_D).expect("the Guitar's Tuning lists it");
-    track.build_in(BuiltIn::Absent, BuiltIn::On).expect("one built into the clip");
+    track.build_in(BuiltIn::Absent, BuiltIn::ChordsOn).expect("one built into the clip");
     let rows = track.on_clip();
     let tuned = |track: &StyledTrack| {
         let placer = track.clip()?.note_placer(track.track()?)?;

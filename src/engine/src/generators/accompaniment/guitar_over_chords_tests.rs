@@ -8,7 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::choices::guitar::SingleNotes;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::generators::accompaniment::{SHAPE, SINGLE_NOTES};
+use llamatron_model::objects::generators::accompaniment::{CHORDS_SWITCH, SINGLE_NOTES};
 
 use super::guitar_tests::{
     guitar_of, guitar_over, heard, Heard, OwnSettings, D, N, NOTHING_ELSE, POWER, U,
@@ -18,7 +18,7 @@ use crate::generators::accompaniment::testing::{Written, C_TRIAD, F_TRIAD};
 
 /// A guitar that makes a power chord of each single note.
 const POWER_CHORDS: OwnSettings = |guitar| {
-    guitar.set(&SHAPE, Some(true)).expect("shaped chords");
+    guitar.set(&CHORDS_SWITCH, Some(true)).expect("shaped chords");
     guitar.set(&SINGLE_NOTES, Some(SingleNotes::PowerChord)).expect("a power chord");
 };
 

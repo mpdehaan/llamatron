@@ -33,7 +33,7 @@ Settings, MIDI CCs, Chords to Style, and Timing and Phrasing.
 | --- | --- |
 | Track Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Timing has a switch in the heading of each of its boxes in place of these. A track that plays the built-in [Guitar](synths/oscillators/GUITAR.md#playing-style) has its Style always on. A drum track has no Chords, Style or Phrasing tab, and a kit no Arp. |
+| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Style and Timing have a switch in the heading of each of their boxes in place of these. A drum track has no Chords, Style or Phrasing tab, and a kit no Arp. |
 
 A generator built into the track plays on every clip that does not use its own
 of the same kind. The tab lists the clips that do. See

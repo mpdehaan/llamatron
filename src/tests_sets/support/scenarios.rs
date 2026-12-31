@@ -22,7 +22,7 @@ use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
+use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, DEVICE};
@@ -103,14 +103,31 @@ pub fn add_playing_track(set: &mut Setlist, name: &'static str, pattern: Pattern
     track
 }
 
-/// Switch a generator of a kind on in a track's clip in the first scene of the scenario's song, with its settings.
+/// A generator's settings with each switch that its tab shows turned on.
+pub fn switched_on(mut settings: GeneratorSettings) -> GeneratorSettings {
+    let layout = settings.layout().expect("a kind of generator");
+    let around = GeneratorSettingsContext::new(None);
+    for tab in layout.tab_placements() {
+        let in_headings = tab.columns().filter_map(|column| column.switch);
+        for switch in tab.switch.into_iter().chain(in_headings) {
+            let entry = layout.setting(switch.id());
+            if entry.is_some_and(|entry| entry.is_visible(&settings, &around)) {
+                settings.set(switch, Some(true)).expect("switched on");
+            }
+        }
+    }
+    settings
+}
+
+/// Puts a generator of a kind, switched on, in a track's clip in the first scene of the scenario's song, with its
+/// settings.
 pub fn add_generator_to_clip(
     set: &mut Setlist,
     track: &str,
     kind: &str,
-    mut settings: GeneratorSettings,
+    settings: GeneratorSettings,
 ) {
-    settings.set(&ENABLED, Some(true)).expect("switched on");
+    let settings = switched_on(settings);
     let song = set.song_mut(spec::SONG).expect("the song");
     let track = track_id(song, track);
     let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");

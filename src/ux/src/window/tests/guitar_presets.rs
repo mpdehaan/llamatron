@@ -9,15 +9,14 @@ use std::path::Path;
 use llamatron_core::data::Data;
 use llamatron_core::editing::kinds::time::UNIT_SUFFIX;
 use llamatron_model::objects::generators::accompaniment::{
-    ACCENTS, BAR, CELL, FADE, LET_RING, MSG_APPROACH_LABEL, MSG_BAR_LABEL, MSG_CAPO_LABEL,
-    MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_LET_RING_LABEL, MSG_LOOSE_TIMING_LABEL,
-    MSG_PLAY_STROKES_LABEL, MSG_POSITION_LABEL, MSG_SHAPE_CHORDS_LABEL, MSG_SINGLE_NOTES_LABEL,
-    MSG_SPREAD_LABEL, MSG_STRINGS_LABEL, MSG_TAB_LABEL, MSG_TUNING_LABEL,
-    MSG_UPSTROKE_STRINGS_LABEL, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING,
+    ACCENTS, BAR, CELL, CHORDS_SWITCH, FADE, LET_RING, MSG_APPROACH_LABEL, MSG_BAR_LABEL,
+    MSG_CAPO_LABEL, MSG_CHORDS_HEADING, MSG_COLOR_LABEL, MSG_FADE_LABEL, MSG_LET_RING_LABEL,
+    MSG_LOOSE_TIMING_LABEL, MSG_POSITION_LABEL, MSG_SINGLE_NOTES_LABEL, MSG_SPREAD_LABEL,
+    MSG_STRINGS_LABEL, MSG_STROKES_HEADING, MSG_TAB_LABEL, MSG_TUNING_LABEL,
+    MSG_UPSTROKE_STRINGS_LABEL, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING,
 };
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::ENABLED;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
@@ -98,7 +97,7 @@ const SETUP_LABELS: [&str; 7] = [
     MSG_FADE_LABEL,
 ];
 /// The switches that every preset sets: both on, but for the preset that plays what is written.
-const SWITCH_LABELS: [&str; 2] = [MSG_SHAPE_CHORDS_LABEL, MSG_PLAY_STROKES_LABEL];
+const SWITCH_LABELS: [&str; 2] = [MSG_CHORDS_HEADING, MSG_STROKES_HEADING];
 /// What a test reads of a switch, and what is between the values of two settings.
 const ON: &str = "is on";
 const OFF: &str = "is off";
@@ -323,10 +322,10 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
     }
 }
 
-/// A preset chosen shapes the chords and plays the strokes, whatever the two switches were, and the preset that plays
-/// what is written does neither.
+/// A preset chosen turns the chords and the strokes on, whatever the two switches were, and the preset that plays what is
+/// written turns both off.
 #[test]
-fn a_preset_chosen_turns_shaping_and_strokes_on_and_as_written_turns_both_off() {
+fn a_preset_chosen_turns_chords_and_strokes_on_and_as_written_turns_both_off() {
     let mut reader = on_page();
     for name in PRESETS {
         for label in SWITCH_LABELS {
@@ -361,7 +360,6 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
     }
     let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
     let set = [
-        ENABLED.name(),
         BAR.name(),
         ACCENTS.name(),
         CELL.name(),
@@ -373,8 +371,8 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
         LET_RING.name(),
         SPREAD.name(),
         FADE.name(),
-        SHAPE.name(),
-        STROKES.name(),
+        CHORDS_SWITCH.name(),
+        STROKES_SWITCH.name(),
     ];
     let before = without(&saved(&reader), &set);
     assert_eq!(before.pairs().len(), LEFT_ALONE.len(), "each differs from its default");

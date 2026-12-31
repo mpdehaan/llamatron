@@ -217,7 +217,6 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-        let mut overflowing = 0;
         check_each_tab(tour, track, tabs, |tour, _, page| {
             let tab = show_tab(tour, page);
             let hidden = problems_of_rule(tour, ARROWS_IN_VIEW_RULE);
@@ -226,11 +225,7 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             let is_at_top = scrolled.stood_at.abs() < f64::EPSILON;
             tour.expect(is_at_top, format!("{tab} opens at its top: {scrolled:?}"));
-            if scrolled.overflows {
-                overflowing += 1;
-            }
         });
-        tour.expect(overflowing > 0, "no tab stands past the glass at the largest type");
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
     if let Some((half, first)) = tabs.first() {
@@ -262,10 +257,13 @@ pub(crate) fn a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it(tour: &mu
     tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
 }
 
-/// How far down the tab box is scrolled; asking drags its scroll mark's block, which scrolls it elsewhere.
+/// How far down the tab box, which goes past the glass, is scrolled; asking drags its scroll mark's block, which scrolls
+/// it elsewhere.
 fn tab_box_scrolled(tour: &mut UiTour) -> f64 {
     let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
     let scrolled: UiMarkScroll = tour.ask(&down);
+    let is_dragged = scrolled.overflows && scrolled.is_right();
+    tour.expect(is_dragged, format!("the scroll mark of a box past the glass: {scrolled:?}"));
     scrolled.stood_at
 }
 
