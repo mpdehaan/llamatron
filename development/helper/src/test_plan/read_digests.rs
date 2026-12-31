@@ -139,3 +139,53 @@ impl<'plan> ReadDigests<'plan> {
         sha512_hex(format!("{read:?}").as_bytes())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::checked_files::is_under;
+    use super::*;
+    use crate::shell_command::repository;
+    use crate::workspace::EXAMPLES;
+
+    const EXPORTERS: &str = "llamatron-exporters";
+    const IMPORTERS: &str = "llamatron-importers";
+    const SESSION: &str = "llamatron-session";
+    const SYNTHESIS: &str = "llamatron-synthesis";
+    const TESTS_SETS: &str = "llamatron-tests-sets";
+    const PAGES_READ: &str = "llamatron-synthesis::no_page_names_a_part";
+
+    /// A folder or a file in which one file changes, the tests that must then run, and some that need not.
+    const CHANGES: [(&str, &[&str], &[&str]); 5] = [
+        (
+            "src/importers/src",
+            &[IMPORTERS, SESSION],
+            &[EXPORTERS, SYNTHESIS],
+        ),
+        ("src/tests_sets/playing", &[TESTS_SETS], &[SESSION]),
+        (
+            "src/Cargo.lock",
+            &[IMPORTERS, SESSION, SYNTHESIS, PAGES_READ],
+            &[],
+        ),
+        ("src/ux/src", &[PAGES_READ], &[SYNTHESIS]),
+        (EXAMPLES, &[SESSION, SYNTHESIS], &[]),
+    ];
+
+    #[test]
+    fn a_changed_file_runs_the_tests_of_each_crate_that_reads_it_and_no_others() {
+        let top = repository();
+        let plan = Plan::from_repository(&top).expect("the plan is read");
+        let mut digests = ReadDigests::new(&plan, &top).expect("the digests are made");
+        for (changed, run, left_out) in CHANGES {
+            let files = &mut digests.files.files;
+            let is_changed = |file: &CheckedFile| is_under(&file.path, changed);
+            let at = files.iter().position(is_changed);
+            files[at.expect("the file is there")].content.push('*');
+            let after = digests.read_test_programs().expect("the digests are made");
+            let runs = |name: &&&str| after[**name] != digests.test_programs[**name];
+            assert_eq!(run.iter().filter(runs).count(), run.len(), "{changed}");
+            assert_eq!(left_out.iter().filter(runs).count(), 0, "{changed}");
+            digests.test_programs = after;
+        }
+    }
+}
