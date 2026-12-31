@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
 
@@ -134,16 +134,14 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_ro
 fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     let mut reader = UiDescriptionReader::new();
     reader.click_mode(mode);
-    let mut rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let mut rows = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
     let mut kinds = BTreeSet::new();
     rows.retain(|row| {
-        row.is_item() && {
-            reader.click(row.name(), UiClickCount::Single);
-            let kind = reader.shown_place().map(|(kind, _)| kind.to_string());
-            kinds.insert((kind, crate::tab_titles(&reader)))
-        }
+        reader.click(row, UiClickCount::Single);
+        let kind = reader.shown_place().map(|(kind, _)| kind.to_string());
+        kinds.insert((kind, crate::tab_titles(&reader)))
     });
-    rows.into_iter().filter_map(|row| row.cells.into_iter().next()).collect()
+    rows
 }
 
 /// A groove that swings, its cells' amounts shown on its page, where the list's first row is no groove, all of whose

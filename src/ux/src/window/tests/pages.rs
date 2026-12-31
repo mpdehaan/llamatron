@@ -38,6 +38,7 @@ use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::context_bar::test_names::CLIP;
 use crate::window::tests::part_tiles::choose_in;
+use crate::window::tests::sidebar_items;
 use crate::window::UiWindow;
 
 /// The place of the row of Arrange's grid that has the tracks' names, over the row of its first scene.
@@ -275,14 +276,6 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
-/// The items of the sidebar's list, each by the name that the reader finds its row by and the words that the row shows,
-/// which differ for the groove that plays straight.
-fn sidebar_items(reader: &UiDescriptionReader) -> Vec<(String, String)> {
-    let rows = reader.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
-    let items = rows.filter(|row| row.is_item());
-    items.map(|row| (row.name().to_string(), row.cells.concat())).collect()
-}
-
 #[test]
 fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() {
     let mut reader = UiDescriptionReader::new();
@@ -293,8 +286,8 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
         if items.is_empty() {
             problems.push(format!("{mode:?} lists no rows"));
         }
-        for (name, words) in &items {
-            reader.click(name, UiClickCount::Single);
+        for words in &items {
+            reader.click(words, UiClickCount::Single);
             reader.press(Key::Enter);
             problems.extend(page_problems(&reader, &[words]));
             reader.press(Key::Escape);
@@ -572,8 +565,8 @@ fn j_on_a_sidebar_row_opens_its_page() {
     let mut problems = Vec::new();
     for mode in SidebarMode::ALL {
         reader.click_mode(mode.title());
-        for (name, words) in &sidebar_items(&reader) {
-            reader.click(name, UiClickCount::Single);
+        for words in &sidebar_items(&reader) {
+            reader.click(words, UiClickCount::Single);
             reader.press(JUMP_KEY);
             let shown = reader.shown_place();
             // A list's title is the plural of the word for the kind of page that its rows open.

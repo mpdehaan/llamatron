@@ -28,6 +28,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::messages::{MSG_PLUGIN_IS_A_SYNTH, MSG_PLUGIN_STOPPED};
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 use llamatron_synthesis::plugins::COMPONENT_STATE;
 use llamatron_test_plugins::{
@@ -410,7 +411,7 @@ fn listen_on_a_track_through_a_plugin_effect_plays_its_notes_in_the_songs_engine
     let mut reader = on_plugin_effect_of_plugins_found();
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
     let began = std::time::Instant::now();
     while !has_note(reader.window().session.playback.transport().sent_events()) {
         assert!(began.elapsed() < STATE_DEADLINE, "Listen's notes reach the song's engine");
@@ -419,7 +420,7 @@ fn listen_on_a_track_through_a_plugin_effect_plays_its_notes_in_the_songs_engine
     }
     let listened = reader.window().session.playback.preview().sent_events();
     assert!(!has_note(listened), "Listen's own engine sounds none of them");
-    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
 }
 
 /// A track of the built-in synth with the test effect loaded in FX 2 is heard on the Output picture of its Instrument
@@ -430,9 +431,9 @@ fn a_built_in_track_through_a_loaded_plugin_effect_is_heard_on_listen_and_as_the
     let mut reader = on_plugin_effect_in(EMPTY_SLOT);
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
-    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
     reader.send(choose(Command::Play));
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the song is heard");
 }

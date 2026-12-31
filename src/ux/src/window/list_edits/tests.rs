@@ -380,7 +380,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
         rows.iter().find(|row| row.cells.first().is_some_and(|cell| cell == MSG_NO_GROOVE_LABEL));
     let name = straight.and_then(|row| row.item_name.clone()).expect("no groove names its groove");
     assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
-    click_sidebar_row(&mut window, &name);
+    click_sidebar_row(&mut window, MSG_NO_GROOVE_LABEL);
     press_keys(&mut window, &[Key::Enter]);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
@@ -569,7 +569,9 @@ fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_do
         click_sidebar_row(&mut window, &name);
         press_keys(&mut window, &[Key::Enter]);
         let address = window.page_address().clone();
-        assert_ne!(address, PageAddress::Arrange, "ENTER on {name} opens its page");
+        let PageAddress::Item { name, .. } = address.clone() else {
+            panic!("ENTER on {name} opens its page, not {address:?}");
+        };
         let has_button = page_buttons(&mut window).contains(&Command::Copy);
         let scope = window.session.document.scope();
         let copies = shown_section(&window).is_some_and(|section| {

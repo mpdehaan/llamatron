@@ -52,7 +52,7 @@ use crate::description::details::{
 use crate::description::drag::UiDragDescription;
 use crate::description::drawing::UiDrawing;
 use crate::description::legend::UiLegendDescription;
-use crate::description::list::UiListDescription;
+use crate::description::list::{UiListDescription, UiListRow};
 use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -339,7 +339,7 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn click_group_mark(&mut self, heading: &str, clicks: UiClickCount) {
         let mut rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
-        let row = rows.find(|row| row.group.is_some() && row.name() == heading);
+        let row = rows.find(|row| row.group.is_some() && row_words(row) == heading);
         let mark = row.and_then(|row| row.mark.as_ref());
         let mark = expect_shown(mark, "heading of the sidebar", heading, || self.sidebar_rows());
         self.click_target(mark.target, clicks);
@@ -379,10 +379,10 @@ impl UiDescriptionReader {
     /// else of the sidebar's list, not yet letting go.
     #[track_caller]
     pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) {
-        let places = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
-        let from = UiTargetTable::of(places).target(&Focus::Row(ListRowId::new(name)));
-        let from = expect_shown(from, "row of the sidebar", name, || self.sidebar_rows());
-        self.carry_from(from, onto);
+        let mut rows = self.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
+        let row = rows.find(|row| row.is_item() && row_words(row) == name);
+        let row = expect_shown(row, "row of the sidebar", name, || self.sidebar_rows());
+        self.carry_from(row.target, onto);
     }
 
     #[track_caller]
@@ -703,7 +703,7 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn click_subwindow_row(&mut self, name: &str) {
         let list = self.subwindow().and_then(subwindow_list);
-        let row = list.and_then(|list| list.rows.iter().find(|row| row.name() == name));
+        let row = list.and_then(|list| list.rows.iter().find(|row| row_words(row) == name));
         let target =
             expect_shown(row, "row of the open list", name, || self.subwindow_rows()).target;
         self.click_target(target, UiClickCount::Single);
@@ -788,7 +788,7 @@ impl UiDescriptionReader {
     pub fn listed_rows(&self) -> Vec<String> {
         let rows = self.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
         let rows = rows.into_iter().flatten().filter(|row| !row.is_new_item);
-        rows.map(|row| row.name().to_string()).collect()
+        rows.map(|row| row_words(row).to_string()).collect()
     }
 
     /// The commands of the buttons under the details page shown, in order; none where it has none.
@@ -806,7 +806,7 @@ impl UiDescriptionReader {
         let mut lines: Vec<String> = places.collect();
         lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
         let rows = details.list().into_iter().flat_map(|list| &list.rows);
-        lines.extend(rows.map(|row| row.name().to_string()));
+        lines.extend(rows.map(|row| row_words(row).to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
         lines.extend(details.grid.iter().flat_map(|grid| grid.drawing.lines.iter().cloned()));
         lines.extend(details.box_buttons.iter().map(|button| button.label.clone()));
@@ -958,7 +958,7 @@ impl UiDescriptionReader {
     /// The names of the sidebar's list's rows as they show, headings by their marked titles.
     pub fn sidebar_rows(&self) -> Vec<String> {
         let rows = self.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
-        rows.map(|row| row.name().to_string()).collect()
+        rows.map(|row| row_words(row).to_string()).collect()
     }
 
     /// The row the sidebar's cursor is on.
@@ -1244,7 +1244,7 @@ impl UiDescriptionReader {
             Focus::TrackHeader(_) | Focus::SceneHeader(_) => self.header_name(place),
             Focus::Tab(name) => return self.tab_title(*name),
             Focus::BoxButton(section) => return section.label().to_string(),
-            Focus::Row(row) => Some(row.name()),
+            Focus::Row(row) => self.listed_words(row),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),
             Focus::Button(command) => Some(crate::actions::title(*command)),
@@ -1265,6 +1265,20 @@ impl UiDescriptionReader {
         shown.unwrap_or_default().to_string()
     }
 
+    /// The words that a row of the page's list, or else of the sidebar's, shows of its item. They are not always the
+    /// item's name: the groove that plays straight is named none and shown as no groove.
+    fn listed_words(&self, item: &ListRowId) -> Option<&str> {
+        let of_page = match self.page() {
+            Some(UiPageDescription::List(list)) => Some(list),
+            _ => self.details().and_then(UiDetailsDescription::list),
+        };
+        let mut lists = of_page.into_iter().chain(self.sidebar().map(|sidebar| &sidebar.list));
+        let row = lists.find_map(|list| {
+            list.rows.iter().find(|row| row.is_item() && row.name() == item.name())
+        });
+        row.map(row_words)
+    }
+
     /// The title of a tab of the page shown.
     fn tab_title(&self, name: TabName) -> String {
         let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
@@ -1276,7 +1290,7 @@ impl UiDescriptionReader {
     fn group_title(&self, group: &ListGroupKind) -> String {
         let rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
         let mut headings = rows.filter(|row| row.group.as_ref() == Some(group));
-        headings.next().map(|row| row.name().to_string()).unwrap_or_default()
+        headings.next().map(|row| row_words(row).to_string()).unwrap_or_default()
     }
 
     /// Whether the window shows a thing by its words, for a test that something is not there: what else a test names is
@@ -1383,7 +1397,11 @@ pub fn cell_dropdown(window: &UiWindow) -> Option<Vec<Vec<String>>> {
 /// The rows of the list a subwindow shows, by their first cell's words; none where it shows no list.
 pub fn subwindow_rows(subwindow: &UiSubwindowDescription) -> Vec<String> {
     let rows = subwindow_list(subwindow).map(|list| &list.rows);
-    rows.map(|rows| rows.iter().map(|row| row.name().to_string()).collect()).unwrap_or_default()
+    rows.map(|rows| rows.iter().map(|row| row_words(row).to_string()).collect()).unwrap_or_default()
+}
+
+fn row_words(row: &UiListRow) -> &str {
+    row.cells.first().map_or("", String::as_str)
 }
 
 /// The titles of a subwindow's tabs, and of the one shown; none where it shows no tabs.
@@ -1407,7 +1425,7 @@ pub fn subwindow_marks(subwindow: &UiSubwindowDescription) -> (Option<String>, O
     };
     let name = |target: Option<UiTargetId>| {
         let row = list.rows.iter().find(|row| Some(row.target) == target);
-        row.map(|row| row.name().to_string())
+        row.map(|row| row_words(row).to_string())
     };
     (name(list.cursor), name(list.chosen))
 }
@@ -1541,21 +1559,20 @@ pub fn box_input(subwindow: &UiSubwindowDescription, text: &str) -> Option<UiUse
 
 fn row_at(list: &UiListDescription, target: Option<UiTargetId>) -> Option<String> {
     let row = list.rows.iter().find(|row| Some(row.target) == target)?;
-    Some(row.name().to_string())
+    Some(row_words(row).to_string())
 }
 
-/// The names of a list's rows that stand for an item, in order: its groups' headings and the row that adds an item
-/// left out.
+/// The words of a list's rows that show an item, in order: its groups' headings and the row that adds an item left out.
 pub fn item_names(list: &UiListDescription) -> Vec<String> {
-    let items = list.rows.iter().filter(|row| !row.is_new_item && row.group.is_none());
-    items.map(|row| row.name().to_string()).collect()
+    let items = list.rows.iter().filter(|row| row.is_item());
+    items.map(|row| row_words(row).to_string()).collect()
 }
 
 /// A click on the sidebar's row of a name, once, as a person clicks it.
 #[expect(clippy::expect_used, reason = "a test names a row the sidebar's list shows")]
 pub fn click_sidebar_row(window: &mut UiWindow, name: &str) {
     let sidebar = window.sidebar();
-    let row = sidebar.list.rows.iter().find(|row| row.name() == name);
+    let row = sidebar.list.rows.iter().find(|row| row_words(row) == name);
     let target = row.expect("the sidebar's list shows the row").target;
     click_on(window, target, UiClickCount::Single);
 }

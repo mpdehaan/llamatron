@@ -34,6 +34,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::messages::{MSG_PLUGIN_IS_AN_EFFECT, MSG_PLUGIN_NOT_LOADED};
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 use llamatron_test_plugins::{
     make_bundle, received_notes, synth_state, test_folder, ModuleInfo, TestPluginKind,
@@ -388,10 +389,10 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
     for listen in 0..listens {
         click_open(&mut reader);
         wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
-        reader.click_button(KeyRegion::PageButtons, Command::Listen);
+        reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
         let bands = loudest_bands_for(&mut reader, LISTENED);
         assert!(bands.len() > 1, "Listen {listen} plays its notes, not one: {bands:?}");
-        reader.click_button(KeyRegion::PageButtons, Command::Stop);
+        reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
         assert!(falls_silent_within(&mut reader, LISTENED), "Listen {listen} ends at Stop");
     }
 }
@@ -467,9 +468,9 @@ fn a_midi_key_on_a_plugin_track_is_heard_through_its_one_plugin() {
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
     assert!(is_key_heard_through_plugin(&mut reader), "while the song does not play");
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
     assert!(is_key_heard_through_plugin(&mut reader), "while Listen plays the plugin");
-    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
     reader.send(choose(Command::Play));
     assert!(is_key_heard_through_plugin(&mut reader), "while the song plays");
 }
@@ -546,10 +547,10 @@ fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
     reader.play_song();
     let played = wait_for_pitches(&mut reader, &folder, (song, song));
     assert_eq!(played, exported, "the song plays the same notes in the same order");
-    reader.click_button(KeyRegion::TopBar, Command::Stop);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
     reader.click_cell(&track, &scene, UiClickCount::Double);
     let heard = pitches_after(&folder, 0).len();
-    reader.click_button(KeyRegion::TopBar, Command::Play);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
     let looped = wait_for_pitches(&mut reader, &folder, (heard, song));
     assert_eq!(looped[..song], exported, "the clip looped plays them so too");
 }
