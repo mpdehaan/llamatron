@@ -246,7 +246,7 @@ on Voice leading in the box Chords, which is off by default.
 
 | Setting | What it does |
 | --- | --- |
-| Lowest note, Highest note | The range that the chords after the first are played in. A note outside it moves by an octave or more. |
+| Lowest note, Highest note | The range that the chords are played in. A note outside it moves by an octave or more. |
 | Keep root in bass | Leaves the lowest note of each chord where it is and moves only the notes above it. It is off by default. |
 
 ## Guitar: Chords
