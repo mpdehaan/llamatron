@@ -10,7 +10,7 @@ cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `adva
 
 | The user says | The tracker shows |
 | --- | --- |
-| accumulators, draws | Draws, `AD` to `HD`, and the rows `Note+=`, `Vel+=` and `Reset` |
+| accumulators, draws | Draws, `AD` to `HD`, and the rows `Note+=` and `Vel+=` |
 | the set, the file, the setlist | the set, named by its file in the crumbs |
 | song | a song of the set, one of which is current |
 | scene, track | a row and a column of Arrange |

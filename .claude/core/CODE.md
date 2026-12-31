@@ -8,7 +8,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - Before writing a function, type or helper, Claude MUST search the whole workspace, tests and tools included, and reuse code that does the same work, moving it where every caller reaches it; a second version needs the user's choice.
 - New code that replaces old code MUST delete it in the same change (its types, tables, readers and tests); old code a reader still needs is a numbered gap, and the work is unfinished until it goes.
 - A function a change edits MUST meet every code rule whole after the change.
-- When you change how the program works, update the docs to match. When you move or rename something, update everything that refers to it. Bug fixes don't need a docs change unless the docs are now wrong.
+- When you move, rename or remove something, update everything that refers to it, the documents included. `.claude/rules/DOCS.md` says when a change to the program changes the user guide.
 
 ## Shape and names
 

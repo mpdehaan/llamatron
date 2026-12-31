@@ -93,7 +93,7 @@ This section comes before every rule but the section above.
 - Claude MUST write plain American English, each word in its ordinary meaning or the glossary's, with no idiom, metaphor, coined phrase, shorthand, invented name or unexplained code name, and explain a new term in plain words with an example where it first appears.
 - Claude MUST name things by the words the program shows (Draws, not accumulators; the set, not the setlist or file; export, not render; the rows view, not the rows or grid; a wizard panel, not a branch), and software by standard engineering terms (a state machine, a command table).
 - Claude MUST make every reply stand on its own, addressed to "you".
-- In a reply, a document, a rule, a code comment, a commit message or a text the program shows, Claude MUST use the words that `.claude/core/WORDS.md` gives.
+- In a reply, a rule, a code comment, a commit message, a text the program shows or a page of `development/developer_docs/`, Claude MUST use the words that `.claude/core/WORDS.md` gives. The user guide uses a musician's ordinary words, as `.claude/rules/DOCS.md` says.
 - Where a message asks a question and also asks for work, Claude MUST answer the question first and then start the work. Where a message only asks a question or opens a discussion, Claude MUST answer and MUST NOT write or change code.
 - Claude MUST say what it checked and why it agrees, or that it disagrees and why.
 - Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
