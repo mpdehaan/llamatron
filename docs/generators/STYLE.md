@@ -53,8 +53,8 @@ preset chosen while Enabled is off turns it on.
 
 A preset writes the Bar. Many also set Tuning, Chord position, Strings played,
 Single notes, Let ring, Spread and Fade to what suits the bar. The others, such
-as chug, half notes and full scratch, leave these as you set them, so a bar can
-be tried with the sound you already have. No preset changes any other setting,
+as chug, half notes and full scratch, do not change these, so a bar can be
+tried with the sound that is already set. No preset changes any other setting,
 so a Capo stays.
 
 Change any of the settings afterward to make the part your own. Preset is then
@@ -246,7 +246,7 @@ on Voice leading in the box Chords, which is off by default.
 
 | Setting | What it does |
 | --- | --- |
-| Lowest note, Highest note | The range that the chords are played in. A note outside it moves by an octave or more. |
+| Lowest note, Highest note | The range that the chords after the first are played in. A note outside it moves by an octave or more. |
 | Keep root in bass | Leaves the lowest note of each chord where it is and moves only the notes above it. It is off by default. |
 
 ## Guitar: Chords

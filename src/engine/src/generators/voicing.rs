@@ -40,12 +40,16 @@ impl Voicing {
         Ok(Clip { sounds: voiced, ..clip.clone() })
     }
 
-    /// `before` is the pitches of the chord before, lowest first, and becomes those of this one.
+    /// `before` is the pitches of the chord before, lowest first, and becomes those of this one. The first chord plays as
+    /// it is written, also where it is outside the limits.
     fn voiced(&self, sound: &Playable, before: &mut Option<Vec<i64>>) -> Playable {
         match sound {
             Playable::Held { length, sound } => Playable::held(self.voiced(sound, before), *length),
             Playable::Chord { notes, .. } => {
-                let voiced = self.voiced_notes(notes, before.as_deref());
+                let voiced = match before.as_deref() {
+                    Some(before) => self.voiced_notes(notes, before),
+                    None => notes.clone(),
+                };
                 if voiced.is_empty() {
                     return Playable::Rest(sound.place());
                 }
@@ -59,11 +63,11 @@ impl Voicing {
     }
 
     /// The notes stay in the order they are written in, which an arpeggiator can play them in.
-    fn voiced_notes(&self, notes: &[NoteSound], before: Option<&[i64]>) -> Vec<NoteSound> {
+    fn voiced_notes(&self, notes: &[NoteSound], before: &[i64]) -> Vec<NoteSound> {
         let mut lowest_first: Vec<usize> = (0..notes.len()).collect();
         lowest_first.sort_by_key(|place| notes[*place].midi);
         let pitches: Vec<i64> = lowest_first.iter().map(|place| notes[*place].midi).collect();
-        let nearest = self.pitches_nearest(&pitches, before.unwrap_or(&pitches));
+        let nearest = self.pitches_nearest(&pitches, before);
         let mut moved: Vec<(usize, Option<i64>)> = lowest_first.into_iter().zip(nearest).collect();
         moved.sort_by_key(|(place, _)| *place);
         let voiced = notes.iter().zip(moved);
