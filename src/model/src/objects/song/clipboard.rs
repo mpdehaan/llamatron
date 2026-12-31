@@ -69,8 +69,12 @@ pub enum ArrangePlace {
 /// The refusal of a pattern put on a track of another kind, or on the `+` of tracks of other kinds, naming the
 /// pattern's kind and the tracks' name in a sentence, such as "melodic patterns cannot be applied to drum kit tracks".
 pub(crate) fn pattern_kind_refused(pattern: TrackType, tracks: &str) -> Refused {
+    kinds_refused(messages::MSG_PATTERN_KIND_REFUSED, pattern, tracks)
+}
+
+fn kinds_refused(message: &str, pattern: TrackType, tracks: &str) -> Refused {
     let fills = [(fill::PATTERN, pattern.name_in_text().into()), (fill::TRACK, tracks.into())];
-    Refused::said(named(messages::MSG_PATTERN_KIND_REFUSED, &fills))
+    Refused::said(named(message, &fills))
 }
 
 /// What a copied scene's or track's clips play: the same patterns as the original's, or copies of their own.
@@ -193,13 +197,34 @@ impl Song {
         clip: &ClipSlot,
         track: TrackId,
     ) -> Result<(), Refused> {
-        let kind = setlist.pattern_type(&clip.first_pattern_name());
+        match self.clip_kind_mismatch(setlist, clip, track) {
+            Some((kind, track_kind)) => Err(pattern_kind_refused(kind, &track_kind.name_in_text())),
+            None => Ok(()),
+        }
+    }
+
+    /// The kind of a clip's patterns and the kind of a track, where the two differ.
+    fn clip_kind_mismatch(
+        &self,
+        setlist: &Setlist,
+        clip: &ClipSlot,
+        track: TrackId,
+    ) -> Option<(TrackType, TrackType)> {
+        let kind = setlist.pattern_type(&clip.first_pattern_name())?;
         let track_kind = self.track_type(track);
-        match kind {
-            Some(kind) if kind != track_kind => {
-                Err(pattern_kind_refused(kind, &track_kind.name_in_text()))
+        (kind != track_kind).then_some((kind, track_kind))
+    }
+
+    /// Refuses a scene with a clip of another kind than the song's track that would play it. A clip of a track that the
+    /// song does not have is refused where the set's references are checked.
+    fn check_scene_kinds(&self, setlist: &Setlist, scene: &Scene) -> Result<(), Refused> {
+        let mut clips = scene.clip_slots().iter().filter(|(track, _)| self.track(*track).is_some());
+        match clips.find_map(|(track, clip)| self.clip_kind_mismatch(setlist, clip, *track)) {
+            Some((kind, track_kind)) => {
+                let tracks = track_kind.name_in_text();
+                Err(kinds_refused(messages::MSG_SCENE_KIND_REFUSED, kind, &tracks))
             }
-            _ => Ok(()),
+            None => Ok(()),
         }
     }
 
@@ -231,15 +256,18 @@ fn pasted(request: &Request) -> Option<(&ArrangeItem, Taking, ArrangePlace)> {
     }
 }
 
-/// Asked of a scene or a track copied, before it is pasted: what its clips play. Refused, under its title, for a track
-/// FluidSynth has no channel for.
+/// Asked of a scene or a track copied, before it is pasted: what its clips play. Refused for a scene with a clip on a
+/// track of another kind here, and, under its title, for a track FluidSynth has no channel for.
 fn copied_patterns_choice(
     scope: ReadScope<'_>,
     target: &Target,
 ) -> Result<Option<Dialog>, Refused> {
     let Target::Paste { item, taking: Taking::Copy, .. } = target else { return Ok(None) };
     let (title, name) = match item {
-        ArrangeItem::Scene { name, .. } => (messages::MSG_COPY_SCENE_TITLE, name.clone()),
+        ArrangeItem::Scene { scene: copied, name } => {
+            scope.song().check_scene_kinds(scope.setlist(), copied)?;
+            (messages::MSG_COPY_SCENE_TITLE, name.clone())
+        }
         ArrangeItem::Track { track, .. } => {
             check_track_added(scope.song(), track)?;
             (messages::MSG_COPY_TRACK_TITLE, track.name())
@@ -344,13 +372,15 @@ struct Paste<'a> {
 }
 
 impl Paste<'_> {
-    /// A scene put just after another, a copy named after the name the scene was shown by; the focus on it.
+    /// A scene put just after another, a copy named after the name the scene was shown by; the focus on it. Refused
+    /// where one of its clips is of another kind than the track here that would play it.
     fn scene(
         &mut self,
         (scene, name): (&Scene, &str),
         after: SceneId,
         copies: Option<CopiedPatterns>,
     ) -> Result<Outcome, Refused> {
+        self.song.check_scene_kinds(self.setlist, scene)?;
         let song = &mut *self.song;
         let at = song.scene_index(after).map_or(0, |index| index + 1).min(song.scenes().len());
         song.insert_scene(at, scene.clone());

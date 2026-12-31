@@ -115,7 +115,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner | `N` | Renames the song |
 | A track's name | `N` | Renames the track |
 | A track's name | `Ctrl+C` | Copies the track and its clips |
-| A track's name | `Ctrl+X` | Cuts the track. `Ctrl+V` on another track of its kind pastes it. Pasted into the same song, it gets back the clips that grab notes from it and the tracks that use its instrument. |
+| A track's name | `Ctrl+X` | Cuts the track. Press `Ctrl+V` on another track of its kind to paste it. |
 | A track's name | `Bksp` | Deletes the track. If it has clips, or if clips grab from it, a dialog asks first and says how many. |
 | A track's column | `M` | Mutes or unmutes the track |
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo |
@@ -124,14 +124,14 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name, a clip | `Ctrl+N` | Adds a scene after it, as `I` does |
 | A scene's name | `N` | Renames the scene |
 | A scene's name | `Ctrl+C` | Copies the scene and its clips |
-| A scene's name | `Ctrl+X` | Cuts the scene. `Ctrl+V` on another scene's name pastes it. |
+| A scene's name | `Ctrl+X` | Cuts the scene. Press `Ctrl+V` on another scene's name to paste it. |
 | A scene's name | `Bksp` | Deletes the scene. If it has clips, a dialog asks first and says how many. |
 | The row after the scenes | `ENTER` or `Ctrl+N` | Adds a scene at the end |
 | An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
 | A clip | `ENTER` or `J` | Opens the clip page, in the notes of its first pattern |
 | A clip | `N` | Renames this clip alone. With an empty name it shows the name of its pattern again. |
-| A clip | `Ctrl+C` | Copies the clip. `Ctrl+V` on another cell pastes it there. |
-| A clip | `Ctrl+X` | Cuts the clip. `Ctrl+V` on another cell moves it there. |
+| A clip | `Ctrl+C` | Copies the clip. Press `Ctrl+V` on another cell to paste it there. |
+| A clip | `Ctrl+X` | Cuts the clip. Press `Ctrl+V` on another cell to paste it there. |
 | A clip | `Bksp` | Deletes the clip |
 | A clip, a scene's or a track's name, the corner | `F` | Gives the clip, the scene's clips, the track's clips or every clip its own pattern ([Fracture](#fracture)) |
 

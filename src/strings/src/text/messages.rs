@@ -173,3 +173,5 @@ pub const MSG_COPY_TRACK_TITLE: &str = "Copy track ({name})";
 pub const MSG_CLAUSE_JOIN: &str = "; ";
 pub const MSG_PASTE_TRACK_AMONG_ITS_KIND: &str = "a track pastes only among tracks of its kind";
 pub const MSG_PATTERN_KIND_REFUSED: &str = "{pattern} patterns cannot be applied to {track} tracks";
+pub const MSG_SCENE_KIND_REFUSED: &str =
+    "Invalid location for scene: {pattern} patterns on {track} tracks";
