@@ -99,7 +99,7 @@ This section comes before every rule but the section above.
 - Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
 - Claude MUST end a reply with at most five questions, the highest-level ones, the rest named in one line; each asked in full, again whenever a reply mentions it, with options lettered A, B, C, A recommended with a sentence why, and an example of what the user would see or hear under each.
 - Claude MUST give a command that plays a sound file as `! afplay PATH`, with `-t SECONDS` for a short part, never as `open`, which adds the file to the user's music library.
-- A report MUST be short, with one example: what was run and what only read, each item built or not, measured net lines, gaps, decisions, and rules caught broken.
+- A report MUST be short, with one example: what was run and what only read, each item built or not, gaps, decisions, and rules caught broken.
 
 **MUST NOT**
 - Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
@@ -118,8 +118,7 @@ This section comes before every rule but the section above.
   3. the existing code it uses, and the similar code it does not use, with the reason;
   4. its files and types, and each test it adds, with the fault it would find; or that it adds none;
   5. the places where a person who adds one more thing of the same kind must declare it;
-  6. the number of lines it adds to `src/` and removes from it, not counting tests;
-  7. one different design for the same request, and why it was not chosen.
+  6. one different design for the same request, and why it was not chosen.
 - Claude MUST write a design in the main conversation. An agent MAY write one only when the user asks, and Claude MUST bring it to the user unchanged.
 - Where a design or an implementation plan by Fable leaves a gap in knowledge, so that Opus does not know how to implement something, Opus MUST ask Fable to update the plan with the answers.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
@@ -163,7 +162,7 @@ The tools refuse every other way and name the right one. Only the programs in th
 
 **MUST**
 - Before writing a script for another job, Claude MUST look in `llamatron-helper` and `scratch/scripts/` for one that does it. When a job is needed a second time, Claude MUST NOT write another script for it or add a command to the helper before the user has answered; a lane's run goes on without it and brings the question in its hand-back.
-- A commit message MUST say only what the code does, with lines added and removed, and tests added and deleted.
+- A commit message MUST say only what the code does, with tests added and deleted.
 - Before a commit, Claude MUST look up each number and name in its message.
 - Before the user tests, the program MUST be built from the newest commit of what they test: `main`, or the lane's branch where the work is not merged yet.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against the program built in the main checkout, which is the starting commit.
