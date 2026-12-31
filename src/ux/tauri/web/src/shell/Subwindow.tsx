@@ -5,10 +5,10 @@
 // stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
 // buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the X in its upper right corner
 // where it has one; a window of settings is a dialog with that X alone, whose name is in its title bar;
-// or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more
-// room there, the page under it left as it was. A dialog's tabs not shown are drawn unseen under the one shown, so that
-// the dialog's size is its largest tab's. One at a time, but for the dropdown of a dialog's field, which is over its
-// dialog, and a question that a dialog asks, which is over that one.
+// or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where its first lines
+// do not fit below and there is more room above, the page under it left as it was. A dialog's tabs not shown are drawn
+// unseen under the one shown, so that the dialog's size is its largest tab's. One at a time, but for the dropdown of a
+// dialog's field, which is over its dialog, and a question that a dialog asks, which is over that one.
 import { DROPDOWN, GLASS_STACK, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
   type GlassColor,
@@ -30,7 +30,7 @@ import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { TILE_CELL, TILE_TYPE } from '../widgets/PartTiles';
 import { ScrollFrame } from '../widgets/ScrollFrame';
-import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
+import { AREA_END, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 import { DialogBox } from './DialogBox';
 import { FolderPart, QuestionPart } from './FilesPart';
 import { colorOver, frontColor } from './glassColor';
@@ -229,21 +229,34 @@ function edgeFor(anchor: Element, width: number): PlacedEdge {
   return left + width > glassRight ? { end: 'right', at: glassRight } : { end: 'left', at: left };
 }
 
-/** The anchor's box handed to the style sheet, which places the dropdown from it: across the window as `edgeFor` says,
- * and below the anchor, or above it where the room below cannot contain it and the room above is larger. */
+/** The fewest lines of a dropdown that open below its anchor, the rest scrolled to. */
+const LEAST_LINES_BELOW = 6;
+
+/** The least height that a dropdown opens in below its anchor: that of its first lines, or of all it contains. */
+function leastHeightBelow(dropdown: HTMLElement): number {
+  const area = dropdown.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+  if (!area) {
+    return dropdown.scrollHeight;
+  }
+  const edges = dropdown.offsetHeight - area.clientHeight;
+  return Math.min(area.scrollHeight, LEAST_LINES_BELOW * lineOf(area)) + edges;
+}
+
+/** The anchor's box given to the style sheet, which places the dropdown from it: across the window as `edgeFor` says,
+ * and below the anchor, or above it where the dropdown's first lines do not fit below and the room above is larger. It
+ * ends at the edge of the window's glass. */
 function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const box = anchor.getBoundingClientRect();
-  const below = window.innerHeight - box.bottom;
-  const area = dropdown.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-  // The dropdown's height with every row shown: what its area holds, beside the dropdown's own edges.
-  const wanted = area ? area.scrollHeight + dropdown.offsetHeight - area.clientHeight : dropdown.scrollHeight;
-  const isAbove = wanted > below && box.top > below;
+  const glass = anchor.closest(`.${WINDOW_GLASS}`)?.getBoundingClientRect();
+  const below = (glass?.bottom ?? window.innerHeight) - box.bottom;
+  const above = box.top - (glass?.top ?? 0);
+  const isAbove = leastHeightBelow(dropdown) > below && above > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';
   const at = {
     top: box.top,
     bottom: box.bottom,
     width: box.width,
-    room: isAbove ? box.top : below,
+    room: isAbove ? above : below,
     'glass-right': rightEdgeOf(anchor),
   };
   for (const [name, pixels] of Object.entries(at)) {

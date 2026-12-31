@@ -366,9 +366,8 @@
   --scroll-block-width: 6px;
   /* The least room between a dialog and the window's edges: the case, and the glass's own margin inside it. */
   --subwindow-inset: calc(var(--case-margin) + var(--glass-padding));
-  /* A dropdown, touching the thing it opened from: its padding, and the most lines it shows before it scrolls. */
+  /* The padding of a dropdown, touching the thing it opened from. */
   --dropdown-padding: var(--gap);
-  --dropdown-most-height: calc(var(--glass-line) * 12);
   /* The circuit board under the glass, seen while the box turns on and off: its colors and contrast almost as drawn; the
      color under it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its faint cool tint, the
      shadow its bezel casts onto the board below its edges with the bright rim of its top edge, and the room's light

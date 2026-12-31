@@ -387,8 +387,9 @@ keys is a heavy outline, and in a list, a box of settings, a table and Arrange
 what it is on has that light fill too. A setting that is on or off is a switch
 with round ends and a round knob: at the right and light is on, at the left and
 black is off. Play and Stop have their own colors, and Play's triangle glows
-while something plays. A dropdown opens touching the field it opened from. A
-dialog closes by ESC or by its own buttons. A window of settings, such as the
+while something plays. A dropdown opens just below its field, or above it when
+fewer than 6 of its lines fit below and there is more room above.
+A dialog closes by ESC or by its own buttons. A window of settings, such as the
 Keyswitch Map, has its name in the middle of a dark title bar, an X in place of
 buttons, and a band of the display's plain color around its outline; each change
 in it applies at once, and a click outside it closes it and does its own work.

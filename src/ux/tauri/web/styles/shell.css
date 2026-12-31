@@ -469,7 +469,7 @@ body {
   width: max-content;
   min-width: var(--anchor-width);
   max-width: var(--anchor-glass-right);
-  max-height: min(var(--dropdown-most-height), var(--anchor-room));
+  max-height: var(--anchor-room);
   padding: var(--dropdown-padding);
   display: flex;
   border: var(--box-outline);
@@ -477,9 +477,11 @@ body {
   overflow: hidden;
 }
 
-/* A row of a dropdown's list is as wide as the list, with as much room after its text as before it. */
+/* A row of a dropdown's list is as wide as the list, with as much room after its text as before it. No blank line is
+   under the last row. */
 .dropdown .table {
   min-width: 100%;
+  margin-bottom: 0;
 }
 
 .dropdown .table-row {

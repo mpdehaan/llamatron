@@ -436,14 +436,15 @@ function acrossMarkHeight(holder: HTMLElement): number {
 
 /** The area's height set to the whole lines its holder has room for, where it contains more than it shows. */
 function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
-  const style = getComputedStyle(area);
+  const [style, edge] = [getComputedStyle(area), getComputedStyle(holder)];
   const line = lineOf(area);
   if (line === 0 || !holdsMoreDown(area)) {
     return;
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);
   const margins = padding(style.marginTop) + padding(style.marginBottom);
-  const lines = Math.floor((holder.clientHeight - acrossMarkHeight(holder) - pads - margins) / line);
+  const room = holder.clientHeight - padding(edge.paddingTop) - padding(edge.paddingBottom) - acrossMarkHeight(holder);
+  const lines = Math.floor((room - pads - margins) / line);
   const isPaddingInside = style.boxSizing === 'border-box';
   area.style.maxHeight = `${(isPaddingInside ? pads : 0) + lines * line}px`;
 }
