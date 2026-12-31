@@ -15,13 +15,13 @@ use llamatron_model::pages::pattern_cursor::PatternCursor;
 use crate::pattern_page::{CursorGrid, PatternPage};
 
 /// A note dragged by the pointer, by the step it starts on: by its body, so that it starts on another step on another
-/// row, by its right edge, so that it ends elsewhere, or from an empty cell, which draws it from there to its last step,
-/// the entry size long where it has none.
+/// row, by its right edge, so that it ends elsewhere, or from an empty cell, which draws it from there to where it ends,
+/// the entry size long where it has no end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RollDrag {
     Move { start: usize, from_row: i64, to: usize, row: i64 },
     Stretch { start: usize, end: NoteEnd },
-    Draw { start: usize, pitch: i64, last: Option<usize> },
+    Draw { start: usize, pitch: i64, end: Option<NoteEnd> },
 }
 
 impl PatternPage<'_> {
@@ -86,9 +86,9 @@ impl PatternPage<'_> {
                 (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
             }
             RollDrag::Stretch { start, end } => (DragShape::Stretch { start, end }, false),
-            RollDrag::Draw { start, pitch, last } => {
+            RollDrag::Draw { start, pitch, end } => {
                 let note = roll.drawn_note(before, start, pitch);
-                (DragShape::Draw { note, start, last }, false)
+                (DragShape::Draw { note, start, end }, false)
             }
         };
         NoteDrag { name: self.name.to_string(), before: before.clone(), shape, is_new_pitch }

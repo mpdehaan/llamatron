@@ -9,7 +9,9 @@ use std::collections::BTreeSet;
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_ux::testing::live_pages::{every_page_address, is_on_glass, open_page};
+use llamatron_ux::testing::live_pages::{
+    every_page_address, is_on_glass, open_page, page_on_glass,
+};
 
 use crate::constants::{LARGER_TYPE, NOTHING, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE};
 use crate::dialog_tabs::problems_of_rule;
@@ -24,10 +26,12 @@ const CHEVRONS_IN_THE_MARGIN_RULE: &str = "25:";
 const LOOK_JOIN: &str = "|";
 
 /// A page opened by its address, the page shown answering a key that does nothing; a window of settings once the page it
-/// is over is shown, as a person opens it.
+/// is over is shown, as a person opens it. That page is not shown again for the next window over it, which is most of
+/// the time that a walk of every page takes.
 fn show(tour: &mut UiTour, address: &PageAddress) {
-    if !is_on_glass(address) {
-        show(tour, &address.on_glass());
+    let page = address.on_glass();
+    if !is_on_glass(address) && tour.door_window(|window| page_on_glass(window)) != page {
+        show(tour, &page);
     }
     let opened = address.clone();
     tour.door_window(move |window| open_page(window, &opened));

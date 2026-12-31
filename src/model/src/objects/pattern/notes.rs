@@ -444,7 +444,8 @@ pub fn shorten_note(
             return Ok(true);
         }
     }
-    set_note_length(pattern, start, length - step_size, step_size)?;
+    let shortest = lengths_in_step(step_size).next().unwrap_or(step_size);
+    set_note_length(pattern, start, (length - step_size).max(shortest), step_size)?;
     Ok(true)
 }
 
@@ -485,8 +486,27 @@ pub struct NoteEnd {
     pub across: Rational,
 }
 
-/// Lengthen or shorten a note a step at a time until it ends on a step, or as near to it as it can in the steps it can
-/// last in; one that ends on the step it starts on, or before it, lasts the part of that step nearest the end.
+/// The parts of a step that a dragged note can end at, up to the whole step.
+const QUARTERS: i128 = 4;
+
+impl NoteEnd {
+    /// How many steps the end is after the start of a step, less than 0 where it is before it.
+    pub fn steps_after(&self, start: usize) -> Rational {
+        Rational::whole(self.step as i128 - start as i128) + self.across
+    }
+
+    /// The length of a note that starts on a step and ends here, to the nearest quarter of a step and never shorter than
+    /// the shortest note.
+    pub(super) fn length_from(&self, start: usize, step_size: Rational) -> Rational {
+        let quarter = step_size / Rational::whole(QUARTERS);
+        let shortest = (SHORTEST_LENGTH.min(step_size) / quarter).ceil();
+        let quarters = (self.steps_after(start) * Rational::whole(QUARTERS)).round();
+        quarter * Rational::whole(quarters.max(shortest))
+    }
+}
+
+/// Make a note end where it is dragged, or as near to it as it can in the steps it can last in: by ties where it ends
+/// with a step and no other note starts inside it, else by its gate.
 pub fn stretch_note(
     pattern: &mut Pattern,
     room: &Range<usize>,
@@ -494,29 +514,42 @@ pub fn stretch_note(
     step_size: Rational,
 ) -> EditResult {
     let start = room.start;
-    if end.step <= start {
-        remove_ties(pattern, start)?;
-        return set_note_length(pattern, start, length_in_step(start, end, step_size), step_size);
+    let most = length_of_steps(room.end - start, step_size);
+    let length = end.length_from(start, step_size).min(most);
+    let longest_gate = longest_gate_of(pattern, start, step_size);
+    let steps = (length / step_size).round() as usize;
+    let is_whole = length == length_of_steps(steps, step_size);
+    let tied_end = tied_end(pattern, start);
+    let is_free = !(tied_end..start + steps).any(|step| has_sound(pattern, step));
+    remove_ties(pattern, start)?;
+    if is_free && (is_whole || length > longest_gate) {
+        return tie_steps(pattern, start..start + steps, step_size);
     }
-    loop {
-        let last = start + note_span(pattern, start, step_size) - 1;
-        let changed = match last.cmp(&end.step) {
-            std::cmp::Ordering::Less => lengthen_note(pattern, room, step_size)?,
-            std::cmp::Ordering::Greater => shorten_note(pattern, start, step_size)?,
-            std::cmp::Ordering::Equal => false,
-        };
-        if !changed {
-            return Ok(());
-        }
-    }
+    set_note_length(pattern, start, length.min(longest_gate), step_size)
 }
 
-/// The length of a note that ends on the step it starts on, the part of the step nearest its end, or that ends before
-/// it, the shortest.
-fn length_in_step(start: usize, end: NoteEnd, step_size: Rational) -> Rational {
-    let across = if end.step < start { Rational::ZERO } else { end.across };
-    let nearest = |part: &Rational| (*part - across * step_size).abs();
-    lengths_in_step(step_size).rev().min_by_key(nearest).unwrap_or(step_size)
+/// The longest that the gate of a note can make it as it is dragged, in quarters of a step: four whole notes, or as long
+/// as its gate and its dot make it now.
+fn longest_gate_of(pattern: &Pattern, start: usize, step_size: Rational) -> Rational {
+    let quarter = step_size / Rational::whole(QUARTERS);
+    let quarters = (Rational::whole(i128::from(MAX_GATE)) / quarter).floor();
+    let longest = quarter * Rational::whole(quarters);
+    if is_tied(pattern, start) {
+        return longest;
+    }
+    longest.max(note_length(pattern, start, step_size))
+}
+
+/// Make the note on the first of some steps last them all by ties, and end with the last of them.
+fn tie_steps(pattern: &mut Pattern, steps: Range<usize>, step_size: Rational) -> EditResult {
+    set_note_length(pattern, steps.start, step_size, step_size)?;
+    for tied in steps.start + 1..steps.end {
+        set_step_value(pattern, PatternRowWords::TIE, tied, Some(Data::Bool(true)))?;
+    }
+    if is_true(value(pattern, PatternRowWords::TIE, steps.end)) {
+        set_step_value(pattern, PatternRowWords::TIE, steps.end, Some(Data::Bool(false)))?;
+    }
+    Ok(())
 }
 
 pub fn toggle_accidental(pattern: &mut Pattern, start: usize, accidental: &str) -> EditResult {

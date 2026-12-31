@@ -285,8 +285,6 @@ test_time_limits:
       "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_bandwidth": 12
       "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_high_freq": 12
       "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_shelf": 13
-    llamatron-ux:
-      "window::tests::page_walk::part_types::every_engine_and_every_type_of_part_shows_its_settings": 30
     llamatron-ux-tauri:
       "tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size": 41
       "tour::a_tour_of_an_instruments_tiles_keeps_every_rule_of_the_window_at_every_stop": 28

@@ -234,10 +234,10 @@ Entry size in [Details](#pattern-page) chooses how long new notes are.
 | Mouse | What it does |
 | --- | --- |
 | Click on an empty cell | Draws a note of the entry size |
-| Drag from an empty cell | Draws a note as long as the drag |
+| Drag from an empty cell | Draws a note that ends at the nearest quarter of a step |
 | Right click | Erases the note |
 | Drag a note | Moves it to another step or pitch |
-| Drag a note's right edge | Makes it, or its whole chord, longer or shorter, by the lengths of `[` and `]` |
+| Drag a note's right edge | Makes it, or its whole chord, longer or shorter, to the nearest quarter of a step |
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a note since the
 cursor came to it.
@@ -257,7 +257,9 @@ Where notes overlap, `C` works on the note under the cursor. `[`, `]` and `X`
 work on a chord from the row of its written note.
 
 Over a note's right edge, the pointer turns into a left-and-right arrow, and
-dragging there makes the note longer or shorter. The note can go past later
+dragging there makes the note longer or shorter. The note can end a quarter,
+a half or three quarters of the way into any step, or at the step's end, and
+is never shorter than 1/64. The note can go past later
 notes on other rows, and they all sound together. It stops where the next note
 on its own row starts, at the pattern's last step, or, once it passes a later
 note, at 4 whole notes. `]` stops at the same places. A chord lengthens whole,

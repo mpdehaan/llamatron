@@ -44,6 +44,11 @@ pub fn is_on_glass(address: &PageAddress) -> bool {
     address.on_glass() == *address
 }
 
+/// The page shown, else the one under the window of settings shown.
+pub fn page_on_glass(window: &UiWindow) -> PageAddress {
+    window.page_address().on_glass()
+}
+
 /// The windows of settings that a page opens over itself.
 fn window_addresses(page: &PageAddress, document: &Document) -> Vec<PageAddress> {
     let scope = document.scope();

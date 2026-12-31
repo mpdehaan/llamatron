@@ -4,12 +4,13 @@
 //! A pattern's drawing by the mouse, a roll and a kit: the window finds the cell under the pointer and the
 //! session says what a press there does (its grids in session/pattern_page/grids.rs); a note or a hit pressed and
 //! dragged by its body moves to the step and row under the pointer; on the roll a note dragged by its right edge (its
-//! last cell's last column or the divider after it) ends on the step under the pointer, or on a part of its first step,
-//! and a press on an empty cell and a drag draws a note as long as the drag. A whole drag is one undo step. The wheel and
+//! last cell's last column or the divider after it) ends at the quarter of a step nearest the pointer, and a press on an
+//! empty cell and a drag draws a note that ends there. A whole drag is one undo step. The wheel and
 //! the map of the rows move the rows on screen, and a click or a drag on the whole pattern drawn small over the grid the
 //! steps, the cursor staying.
 
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
+use llamatron_math::Rational;
 use llamatron_model::objects::pattern::notes::NoteEnd;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
@@ -39,8 +40,12 @@ enum UiNoteDragKind {
     Draw,
 }
 
+/// How far along the steps the pointer goes from where it was pressed before the press draws a note as long as the drag.
+const LEAST_DRAWN: Rational = Rational::from_lowest_terms(1, 4);
+
 /// A note pressed with the main button: its pattern's name, the pattern as it was before a drag of it, the step it starts
-/// on, the row pressed, what a drag does to it, and how many steps after its start the pressed cell is.
+/// on, the row pressed, what a drag does to it, how many steps after its start the pressed cell is, and how far across
+/// that cell it was pressed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiNotePress {
     name: String,
@@ -49,11 +54,19 @@ pub struct UiNotePress {
     row: i64,
     kind: UiNoteDragKind,
     offset: usize,
+    across: Rational,
 }
 
 impl UiNotePress {
-    /// The drag that puts the note's pressed cell on the cell under the pointer; a note drawn is as long as a click
-    /// puts it until the pointer is past its first step.
+    /// Where a note drawn by a drag to a spot ends; none where the spot is before the note or about where the pointer
+    /// was pressed, which leaves the note as long as a click puts it.
+    fn drawn_end(&self, spot: RollSpot) -> Option<NoteEnd> {
+        let end = NoteEnd { step: spot.step, across: spot.across };
+        let is_dragged = (end.steps_after(self.start) - self.across).abs() >= LEAST_DRAWN;
+        (spot.step >= self.start && is_dragged).then_some(end)
+    }
+
+    /// The drag that puts the note's pressed cell on the cell under the pointer.
     fn drag_to(&self, spot: RollSpot) -> RollDrag {
         let UiNotePress { start, row: from_row, .. } = *self;
         match self.kind {
@@ -65,8 +78,7 @@ impl UiNotePress {
                 RollDrag::Stretch { start, end: NoteEnd { step: spot.step, across: spot.across } }
             }
             UiNoteDragKind::Draw => {
-                let last = (spot.step > start).then_some(spot.step);
-                RollDrag::Draw { start, pitch: from_row, last }
+                RollDrag::Draw { start, pitch: from_row, end: self.drawn_end(spot) }
             }
         }
     }
@@ -246,7 +258,8 @@ impl UiWindow {
         let Some(before) = self.pattern_named(name) else { return };
         let kind = UiNoteDragKind::Stretch;
         let name = name.to_string();
-        let press = UiNotePress { name, before, start, row: spot.row, kind, offset: 0 };
+        let RollSpot { row, across, .. } = spot;
+        let press = UiNotePress { name, before, start, row, kind, offset: 0, across };
         self.begin_press(UiPressOrigin::Note(Box::new(press)));
     }
 
@@ -263,7 +276,8 @@ impl UiWindow {
             _ => (UiNoteDragKind::Move, now),
         };
         let (name, offset) = (name.to_string(), spot.step - start);
-        let press = UiNotePress { name, before, start, row: spot.row, kind, offset };
+        let RollSpot { row, across, .. } = spot;
+        let press = UiNotePress { name, before, start, row, kind, offset, across };
         self.begin_press(UiPressOrigin::Note(Box::new(press)));
     }
 

@@ -49,12 +49,12 @@ pub struct NoteDrag {
 }
 
 /// How a dragged note changes: moved, stretched from the step it starts on to where it ends, or drawn from the step it
-/// starts on to its last, in place of what sounded there, the entry size long where the drag gives it no last step.
+/// starts on to where it ends, in place of what sounded there, the entry size long where the drag gives it no end.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DragShape {
     Move(NoteMove),
     Stretch { start: usize, end: NoteEnd },
-    Draw { note: StepNote, start: usize, last: Option<usize> },
+    Draw { note: StepNote, start: usize, end: Option<NoteEnd> },
 }
 
 /// Space or ENTER: a note of the entry size put on the cursor's step, or the note the cursor is on taken away.
@@ -193,14 +193,16 @@ fn drag_note(
             stretch_note(scope, (&drag.name, *start), *end, defaults.step)?;
             Ok(Outcome::default())
         }
-        DragShape::Draw { note, start, last } => {
-            let to_last = |last: usize| defaults.step * Rational::whole((last + 1 - start) as i128);
-            let length = last.map_or(defaults.entry, to_last);
+        DragShape::Draw { note, start, end } => {
+            let length = end.map_or(defaults.entry, |end| {
+                let steps = (end.length_from(*start, defaults.step) / defaults.step).ceil();
+                defaults.step * Rational::whole(steps)
+            });
             let new = NewNote { length, ..defaults.new_note(*start) };
             notes::draw_note(pattern, note.clone(), new)?;
-            // A chord on the step takes the note's pitch and leaves its own length, which the drag then changes.
-            if let Some(last) = *last {
-                let end = NoteEnd { step: last, across: Rational::whole(1) };
+            // The note takes the place of what is on every step it goes into, and then ends inside the last. A chord on
+            // the step takes the note's pitch and leaves its own length, which this changes.
+            if let Some(end) = *end {
                 stretch_note(scope, (&drag.name, *start), end, defaults.step)?;
             }
             Ok(Outcome::default())

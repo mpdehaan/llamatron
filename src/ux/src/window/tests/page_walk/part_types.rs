@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::synths::MSG_PART_TYPE_LABEL;
+use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL};
 
 use super::tab_faults;
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK};
@@ -56,10 +56,18 @@ fn visit_every_engine(track: &str, visit: UiTabVisit<'_>) {
 /// The type of each part of a track's instrument chosen in turn, the part's tab visited on each; parts that offer the
 /// same types, such as the effects, once.
 fn visit_every_type(track: &str, visit: UiTabVisit<'_>) {
+    visit_types_on(track, |_| true, visit);
+}
+
+fn is_of_oscillators(title: &str) -> bool {
+    title == MSG_OSCILLATORS_TAB
+}
+
+fn visit_types_on(track: &str, is_visited: fn(&str) -> bool, visit: UiTabVisit<'_>) {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(track);
     let mut met = BTreeSet::new();
-    for title in reader.tab_titles() {
+    for title in reader.tab_titles().into_iter().filter(|title| is_visited(title)) {
         reader.click(&title, UiClickCount::Single);
         let of_types = reader.tab_fields_first().filter(|field| field.label == MSG_PART_TYPE_LABEL);
         let of_types = of_types.filter_map(|field| Some((field.id()?.clone(), choices_of(field))));
@@ -103,12 +111,37 @@ fn the_settings_of_every_type_of_part_fit_the_panels_height() {
     assert!(!going_on.is_empty(), "a long group goes on");
 }
 
-#[test]
-fn every_engine_and_every_type_of_part_shows_its_settings() {
+fn assert_tabs_shown(visit_tabs: impl FnOnce(UiTabVisit<'_>)) {
     let (mut met, mut faults) = (BTreeSet::new(), Vec::new());
-    visit_every_part(&mut |reader, place| {
+    visit_tabs(&mut |reader, place| {
         let of_tab = tab_faults(reader, &mut met);
         faults.extend(of_tab.into_iter().map(|fault| format!("{place}: {fault}")));
     });
     assert!(faults.is_empty(), "{faults:#?}");
+}
+
+#[test]
+fn every_engine_of_a_melodic_track_shows_its_settings() {
+    assert_tabs_shown(|visit| visit_every_engine(MATRIX_TRACK, visit));
+}
+
+#[test]
+fn every_type_of_oscillators_of_a_melodic_track_shows_its_settings() {
+    assert_tabs_shown(|visit| visit_types_on(MATRIX_TRACK, is_of_oscillators, visit));
+}
+
+#[test]
+fn every_type_of_the_other_parts_of_a_melodic_track_shows_its_settings() {
+    let is_other = |title: &str| !is_of_oscillators(title);
+    assert_tabs_shown(|visit| visit_types_on(MATRIX_TRACK, is_other, visit));
+}
+
+#[test]
+fn every_engine_of_a_kits_drum_shows_its_settings() {
+    assert_tabs_shown(|visit| visit_every_engine(KIT_TRACK, visit));
+}
+
+#[test]
+fn every_type_of_part_of_a_kits_drum_shows_its_settings() {
+    assert_tabs_shown(|visit| visit_every_type(KIT_TRACK, visit));
 }

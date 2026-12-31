@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_math::constants::units::PAIR;
+use llamatron_math::constants::units::{PAIR, PERCENT};
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_math::rational::Rational;
 use llamatron_model::addresses::addressed::SettingRows as _;
@@ -27,10 +27,13 @@ use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::manipulation_table::MANIPULATIONS;
 use llamatron_model::objects::pattern::note_edits::{
-    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE, SPLIT_NOTE, TOGGLE_FLAT,
-    TOGGLE_SHARP,
+    DragShape, NoteDrag, NotePlace, DRAG_NOTE, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE,
+    SPLIT_NOTE, TOGGLE_FLAT, TOGGLE_SHARP,
 };
-use llamatron_model::objects::pattern::notes::{has_sound, note_span, note_steps, value, StepNote};
+use llamatron_model::objects::pattern::notes::{
+    has_sound, note_span, note_steps, value, NoteEnd, StepNote,
+};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{
@@ -149,6 +152,75 @@ fn a_one_step_note_is_not_split_is_shortened_to_a_quarter_of_the_step_and_is_len
     assert!(apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).is_err(), "the shortest");
     for longer in ["a half of the step", "the step", "two steps"] {
         apply(&mut set, &LENGTHEN_NOTE, on_note(), Vec::new()).expect(longer);
+    }
+}
+
+const SIXTEENTH: Rational = Rational::from_lowest_terms(1, 16);
+const THIRTY_SECOND: Rational = Rational::from_lowest_terms(1, 32);
+const QUARTERS_OF_A_STEP: i128 = 4;
+
+/// A note on the first step whose right edge is dragged.
+struct DragCase {
+    step_size: Rational,
+    /// The step the pointer is on, and how far across it, in percent.
+    pointer: (usize, i128),
+    /// The step where the note's pitch starts again.
+    next: Option<usize>,
+    /// How many quarters of a step the note then lasts, and how many after `[`, none where it is the shortest.
+    lasts: i128,
+    shortened: Option<i128>,
+}
+
+static DRAG_CASES: [DragCase; 6] = [
+    DragCase { step_size: SIXTEENTH, pointer: (0, 75), next: None, lasts: 3, shortened: Some(2) },
+    DragCase { step_size: SIXTEENTH, pointer: (2, 30), next: None, lasts: 9, shortened: Some(5) },
+    DragCase { step_size: SIXTEENTH, pointer: (2, 95), next: None, lasts: 12, shortened: Some(8) },
+    DragCase {
+        step_size: SIXTEENTH,
+        pointer: (6, 50),
+        next: Some(4),
+        lasts: 16,
+        shortened: Some(12),
+    },
+    // To the pattern's end, and to 1/64, the shortest note.
+    DragCase { step_size: SIXTEENTH, pointer: (8, 50), next: None, lasts: 32, shortened: Some(28) },
+    DragCase { step_size: THIRTY_SECOND, pointer: (0, 0), next: None, lasts: 2, shortened: None },
+];
+
+/// How many quarters of a step the note on the first step lasts, as the roll draws it.
+fn first_note_quarters(set: &Setlist) -> Option<Rational> {
+    let scope = ReadScope::new(set, &GLOBAL, SONG)?;
+    let roll = Roll::of(scope, PATTERN);
+    let end = roll.notes().find(|note| note.first_step() == FIRST_STEP)?.end();
+    Some(end * Rational::whole(QUARTERS_OF_A_STEP))
+}
+
+#[test]
+fn a_dragged_note_ends_at_the_nearest_quarter_of_a_step_and_is_shortened_from_there() {
+    for case in &DRAG_CASES {
+        let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+        let pattern = set.pattern_mut(PATTERN).expect("the pattern");
+        pattern.set(&STEP_SIZE, Some(case.step_size)).expect(PUT);
+        for step in [Some(FIRST_STEP), case.next].into_iter().flatten() {
+            apply(&mut set, &PLACE_NOTE, note_at(step, None), Vec::new()).expect(PUT);
+        }
+        let (step, percent) = case.pointer;
+        let end = NoteEnd { step, across: Rational::new(percent, PERCENT.into()) };
+        let drag = NoteDrag {
+            name: PATTERN.to_string(),
+            before: set.pattern(PATTERN).expect("the pattern").clone(),
+            shape: DragShape::Stretch { start: FIRST_STEP, end },
+            is_new_pitch: false,
+        };
+        apply(&mut set, &DRAG_NOTE, Target::NoteDrag(Box::new(drag)), Vec::new()).expect(PUT);
+        let dragged_to = case.pointer;
+        let lasts = first_note_quarters(&set);
+        assert_eq!(lasts, Some(Rational::whole(case.lasts)), "dragged to {dragged_to:?}");
+        let on_note = note_at(FIRST_STEP, Some(FIRST_STEP));
+        let is_shortened = apply(&mut set, &SHORTEN_NOTE, on_note, Vec::new()).is_ok();
+        assert_eq!(is_shortened, case.shortened.is_some(), "[ after {dragged_to:?}");
+        let expected = Rational::whole(case.shortened.unwrap_or(case.lasts));
+        assert_eq!(first_note_quarters(&set), Some(expected), "[ after {dragged_to:?}");
     }
 }
 

@@ -378,8 +378,8 @@ fn a_note_passed_over_in_a_drag_is_left_as_it_was() {
     assert_eq!(notes(&reader), [passed, dragged], "the note passed over, and the note dragged");
 }
 
-/// A press on an empty cell and a drag along its row draws a note from that cell to the step let go on, on the row
-/// pressed though the pointer strays from it, the press and the drag one undo step.
+/// A press on an empty cell and a drag along its row draws a note from that cell to where it is let go, inside the same
+/// step too, on the row pressed though the pointer strays from it, the press and the drag one undo step.
 #[test]
 fn a_press_on_an_empty_cell_and_a_drag_draws_a_note_as_long_as_the_drag() {
     let mut reader = roll_of(&[]);
@@ -389,6 +389,12 @@ fn a_press_on_an_empty_cell_and_a_drag_draws_a_note_as_long_as_the_drag() {
     reader.drag_steps((&row, FIRST), &[(&row, SECOND), (&other, THIRD)]);
     assert_eq!(notes(&reader), [note(&row, FIRST, THIRD)], "as long as the drag");
     assert_undone(&mut reader, &before);
+    reader.drag_in_drawing(reader.right_edge((&row, FIRST)), &[reader.step_cell((&row, FIRST))]);
+    let part = one_box(&reader, Role::Note).width;
+    assert_undone(&mut reader, &before);
+    reader.click_step(&row, FIRST, UiClickCount::Single);
+    let clicked = one_box(&reader, Role::Note).width;
+    assert!(part < clicked, "a drag inside the step draws a part of it: {part} of {clicked}");
 }
 
 /// With an Entry size that would reach the next note, a note drawn takes away only the notes the drag covers: a shorter
@@ -460,7 +466,8 @@ fn a_note_dragged_by_its_right_edge_ends_on_the_step_let_go() {
     let row = row_of_note(&reader, FIRST);
     reader.drag_right_edge((&row, FIRST), &[(&row, THIRD)]);
     assert_eq!(notes(&reader), [note(&row, FIRST, THIRD)], "stretched to the step let go on");
-    reader.drag_right_edge((&row, THIRD), &[(&row, FIRST)]);
+    // It ends in the middle of the step, where it was let go.
+    reader.drag_steps((&row, THIRD), &[(&row, FIRST)]);
     assert_eq!(notes(&reader), [note(&row, FIRST, FIRST)], "shortened to its own step");
 }
 
