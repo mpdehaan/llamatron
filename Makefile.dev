@@ -214,7 +214,7 @@ $(ANALYSIS_COMMANDS): build-analysis
 # Timed in the full build, whose sound code is faster than that of the programs a merge builds.
 show-headroom: build  ## how much of the time for one block of sound the built-in synths take; ARGUMENTS= effects, oscillators or all
 show-pictures:  ## an instrument as JSON, with the points of its pictures; ARGUMENTS= a type and a preset, or a set and a track
-show-picture-times:  ## how long each picture of the Instrument page takes to work out; ARGUMENTS= a set
+show-picture-times:  ## how long each picture of a track's page takes to work out; ARGUMENTS= a set
 
 ##@ Reading the code
 

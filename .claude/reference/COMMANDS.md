@@ -270,9 +270,9 @@ llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' 
                                                  #   first, at its defaults and at each of its presets after the first, each
                                                  #   also as a multiple of Basic's; both words may be given together
 llamatron-helper show-pictures TYPE PRESET       # a preset of a type of the built-in synth as JSON: each part with its rows as the
-                                                 #   Instrument page shows them, and the points of its pictures
+                                                 #   page of a track shows them, and the points of its pictures
 llamatron-helper show-pictures SET TRACK         # the same of a track of a set's first song, by the track's name
-llamatron-helper show-picture-times [SET]        # how many milliseconds each picture of the Instrument page takes, the slowest first,
+llamatron-helper show-picture-times [SET]        # how many milliseconds each picture of a track's page takes, the slowest first,
                                                  #   of every preset and of the set's tracks; a formula may take 5, a measured one 15,
                                                  #   and one over 30 lags; in the release build
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it

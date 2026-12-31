@@ -6,6 +6,7 @@
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_clip_s_Fades_least_size.png a window of settings over a clip's page in the smallest window
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Kit_1024_wide_type_160.png the Kit in the least room: the smallest window, the largest type
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Roll_1024_wide_type_160.png the Roll in the least room: the smallest window, the largest type
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_track_s_Settings_least_size.png a window of settings with more boxes than the smallest window has room for, and its arrows
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Fades_with_Velocity_on_least_size.png a box that is on between two that are off, with their graphs
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Help_About_1024_wide.png the tab About of Help
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Status_a_file_not_there_1024_wide.png a refusal too long for its box, over a dialog
