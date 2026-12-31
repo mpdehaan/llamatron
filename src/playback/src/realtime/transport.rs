@@ -1327,11 +1327,11 @@ fn has_a_device(document: &Document, track: TrackId) -> bool {
     })
 }
 
-/// Each instrument whose MIDI port this computer doesn't list now, with its device.
+/// The tracks of the current song whose MIDI port is not connected, each with the name of the port.
 fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
-    for (track, instrument) in document.setlist().sounding_instruments() {
+    for (track, instrument) in played_instruments(document.song()) {
         let port = port_of(document, instrument).filter(|port| !connected.contains(port));
         if let Some(port) = port {
             missing.push((document.song().track_name(track), port));

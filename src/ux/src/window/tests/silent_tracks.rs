@@ -25,6 +25,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::track::{Track, MUTE};
+use llamatron_playback::realtime::backend::connect_test_ports;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{
@@ -169,6 +170,29 @@ pub(super) fn assert_told(reader: &mut UiDescriptionReader, title: &str, lines: 
     assert_eq!(reader.subwindow_rows(), lines);
     reader.press(Key::Enter);
     assert!(!reader.is_subwindow_open(), "OK closes the dialog");
+}
+
+#[test]
+fn a_song_plays_unless_one_of_its_own_devices_is_not_connected() {
+    let connected = "Brass Rack";
+    let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let first_song = document.current_song_name().to_string();
+    connect_test_ports(&[connected]);
+    play_first_track_through(&mut document, connected);
+    copy_song(&mut document);
+    document.select_song(NEW_SONG);
+    play_first_track_through(&mut document, NOWHERE);
+    document.select_song(&first_song);
+    let mut window = UiWindow::new(SetSession::new(document));
+    window.perform(choose(Command::Play));
+    assert!(window.is_playing(), "the first song's device is connected");
+    window.perform(choose(Command::Stop));
+    window.turn_to_song(NEW_SONG);
+    let mut reader = UiDescriptionReader::of(window);
+    reader.send(choose(Command::Play));
+    assert!(!reader.window().is_playing(), "the second song's device is not");
+    let told = reader.subwindow_rows().join(" ");
+    assert!(told.contains(NOWHERE), "{told}");
 }
 
 /// A set opened whose tracks cannot play says so once: the tracks of all its songs counted, FluidSynth's in one line
