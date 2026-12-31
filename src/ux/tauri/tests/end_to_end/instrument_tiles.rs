@@ -19,8 +19,8 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOWN, ENTER, ESCAPE, LARGER_TYPE, LEAST_SIZE, LISTEN, MOST_ANSWERS, SMALLER_TYPE,
-    STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    DOWN, ENTER, ESCAPE, LARGER_TYPE, LEAST_SIZE, LISTEN, MOST_ANSWERS, MOST_ANSWERS_TO_SILENCE,
+    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::{UiFieldBoxes, UiGlassType};
 use crate::lists::UiCursorWords;
@@ -30,16 +30,16 @@ use crate::tour::UiTour;
 use crate::window::EDGE_GRAIN;
 use crate::{UiDoorStep, UiSubwindowShown};
 
-/// The page as it is checked against every layout rule, its cursor in view, and pictured by a name.
-fn check_and_picture(tour: &mut UiTour, name: &str) {
+/// Checks the page as it is against every layout rule, its cursor in view, and names it.
+fn check_look(tour: &mut UiTour, name: &str) {
     let glass: UiGlassType = tour.ask(&UiDoorStep::GlassType);
     tour.expect(glass.layout.is_empty(), format!("{name} breaks {:?}", glass.layout));
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(cursor.is_in_view, format!("{name}: the cursor is out of view: {cursor:?}"));
-    tour.picture_named(name);
+    tour.name_look(name);
 }
 
-/// The type of synth whose tiles are pictured, by the name its picker shows, and its preset, whose sound has a filter
+/// The type of synth whose tiles are shown, by the name its picker shows, and its preset, whose sound has a filter
 /// that an envelope sweeps, an effect and routes of the Mod Matrix.
 const SYNTH: &str = "Oh3";
 const PRESET_FIELD: &str = "Preset";
@@ -66,7 +66,7 @@ const STARTING_MODE: &str = "Electric";
 const OTHER_MODE: &str = "Bass";
 /// The switch of the other mode, on the first of the tabs, that gives a column one more setting.
 const FRETLESS_FIELD: &str = "Fretless";
-/// The tiles whose lists of types are pictured on an instrument's page: of parts alone, one at the glass's left edge among
+/// The tiles whose lists of types are shown on an instrument's page: of parts alone, one at the glass's left edge among
 /// them, and two of a tile that parts share.
 const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EFFECT];
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
@@ -74,8 +74,6 @@ const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
 /// The tiles whose pictures move while the instrument sounds.
 const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
-/// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
-const MOST_ANSWERS_TO_SILENCE: usize = 1000;
 const DRAGGED: &str = "effect dragged";
 /// The end of the name of a picture at the least size in the largest type.
 const LARGEST_TYPE: &str = " largest type";
@@ -95,7 +93,7 @@ pub(crate) fn wait_for_pictures(tour: &mut UiTour) {
     let _: Value = tour.ask(&UiDoorStep::Cursor);
 }
 
-/// Each tile of the page shown chosen by a click, checked by the rules of the layout and pictured under the names of the
+/// Each tile of the page shown chosen by a click, checked by the rules of the layout under the names of the
 /// instrument and the tile, in the pictures' window, and in the least in the largest type, there with its settings
 /// scrolled to.
 fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
@@ -108,8 +106,8 @@ fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
     });
 }
 
-/// Each of some tiles of an instrument chosen, some keys pressed on it, and pictured in the window as it is, the picture's
-/// name ending in the window's size.
+/// Each of some tiles of an instrument chosen, some keys pressed on it, and checked in the window as it is, under a
+/// name that ends in the window's size.
 fn show_each_tile(
     tour: &mut UiTour,
     (instrument, size): (&str, &str),
@@ -120,7 +118,7 @@ fn show_each_tile(
         tour.click(tab);
         tour.press(keys);
         wait_for_pictures(tour);
-        check_and_picture(tour, &format!("{instrument} {tab}{size}"));
+        check_look(tour, &format!("{instrument} {tab}{size}"));
     }
 }
 
@@ -169,13 +167,13 @@ fn show_what_moves(tour: &mut UiTour) {
     for tile in MOVING {
         tour.click(tile);
         wait_for_output(tour, UiAwaitedOutput::Sounding);
-        tour.picture_named(&format!("{tile} playing"));
+        tour.name_look(&format!("{tile} playing"));
     }
     tour.press(&[LISTEN]);
     for tile in MOVING {
         tour.click(tile);
         wait_for_output(tour, UiAwaitedOutput::Silent);
-        check_and_picture(tour, &format!("{tile} played"));
+        check_look(tour, &format!("{tile} played"));
     }
 }
 
@@ -193,7 +191,7 @@ fn show_the_types_on(tour: &mut UiTour, (page, tile): (&str, &str)) {
         let list: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
         let is_in_place = list.as_ref().is_some_and(|list| list.is_in_place);
         tour.expect(is_in_place, format!("{tile}: its types are not at its block: {list:?}"));
-        check_and_picture(tour, &format!("{page} {tile} types{size}"));
+        check_look(tour, &format!("{page} {tile} types{size}"));
         tour.press(&[ESCAPE]);
     };
     show(tour, "");
@@ -204,9 +202,9 @@ fn show_the_types_on(tour: &mut UiTour, (page, tile): (&str, &str)) {
 fn show_the_route_at_the_cursor(tour: &mut UiTour) {
     tour.click(ROUTES);
     tour.press(&[DOWN]);
-    check_and_picture(tour, ROUTE_AT_THE_CURSOR);
+    check_look(tour, ROUTE_AT_THE_CURSOR);
     tour.at_least_size(|tour| {
-        check_and_picture(tour, &format!("{ROUTE_AT_THE_CURSOR}{LEAST_SIZE}"));
+        check_look(tour, &format!("{ROUTE_AT_THE_CURSOR}{LEAST_SIZE}"));
     });
 }
 
@@ -215,8 +213,8 @@ fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
     for (tile, choice) in DRAWN_THEIR_OWN_WAY {
         choose_on_tile(tour, (tile, choice));
         wait_for_pictures(tour);
-        check_and_picture(tour, choice);
-        tour.at_least_size(|tour| check_and_picture(tour, &format!("{choice}{LEAST_SIZE}")));
+        check_look(tour, choice);
+        tour.at_least_size(|tour| check_look(tour, &format!("{choice}{LEAST_SIZE}")));
     }
     tour.press(&[UNDO; DRAWN_THEIR_OWN_WAY.len()]);
 }
@@ -248,7 +246,7 @@ fn show_the_playing_style(tour: &mut UiTour, shown: &str) {
     let show = |tour: &mut UiTour, size: &str| {
         tour.click(last);
         tour.click(MSG_STROKES_HEADING);
-        check_and_picture(tour, &format!("{name}{size}"));
+        check_look(tour, &format!("{name}{size}"));
     };
     show(tour, "");
     tour.at_least_size(|tour| show(tour, LEAST_SIZE));
@@ -263,8 +261,8 @@ fn show_a_strumming_style(tour: &mut UiTour) {
     tour.click(MSG_FOLK_STRUM_BAR);
     let (_, part) = WITH_TABS;
     let name = format!("{part} {MSG_TAB_LABEL} tab");
-    check_and_picture(tour, &name);
-    tour.at_least_size(|tour| check_and_picture(tour, &format!("{name}{LEAST_SIZE}")));
+    check_look(tour, &name);
+    tour.at_least_size(|tour| check_look(tour, &format!("{name}{LEAST_SIZE}")));
     tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
     show_the_playing_style(tour, MSG_FOLK_STRUM_BAR);
     tour.press(&[UNDO]);
@@ -276,8 +274,8 @@ fn show_each_tab(tour: &mut UiTour, mode: &str) {
         tour.click(tab);
         wait_for_pictures(tour);
         let name = format!("{part} {mode} {tab}");
-        check_and_picture(tour, &name);
-        tour.at_least_size(|tour| check_and_picture(tour, &format!("{name}{LEAST_SIZE}")));
+        check_look(tour, &name);
+        tour.at_least_size(|tour| check_look(tour, &format!("{name}{LEAST_SIZE}")));
     }
 }
 
@@ -303,7 +301,7 @@ fn drag_an_effect(tour: &mut UiTour) {
     choose_on_tile(tour, CHORUS);
     choose_on_tile(tour, ECHOES);
     drag_over(tour, CHORUS, ECHOES.0);
-    check_and_picture(tour, DRAGGED);
+    check_look(tour, DRAGGED);
     let _: Value = tour.ask(&UiDoorStep::LetGo);
     expect_effect(tour, (CHORUS.0, ECHOES.1));
     expect_effect(tour, (ECHOES.0, CHORUS.1));

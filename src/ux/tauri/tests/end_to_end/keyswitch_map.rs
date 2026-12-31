@@ -50,7 +50,7 @@ fn the_maps_name_box_leaves_its_height_as_it_was(tour: &mut UiTour) {
 }
 
 /// The first track's Instrument page: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
-/// and ESC the map; each pictured.
+/// and ESC the map.
 pub(crate) fn the_instrument_pages_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
     let (track, _) = crate::first_track_tabs();
     tour.open_track_page(&track, TrackHalf::Instrument);
@@ -62,13 +62,13 @@ pub(crate) fn the_instrument_pages_keyswitch_map_opens_with_its_note_picker(tour
     let problem =
         format!("the first slot draws other than none for its name and its note: {lines:#?}");
     tour.expect(nones == NAME_AND_NOTE, problem);
-    tour.picture_named("the Keyswitch Map");
+    tour.name_look("the Keyswitch Map");
     the_maps_name_box_leaves_its_height_as_it_was(tour);
     tour.press(&[ENTER]);
     let lines = map_lines(tour);
     let has_picker = lines.iter().any(|line| line.contains(NOTE_PICKER_TITLE));
     tour.expect(has_picker, format!("ENTER opens no note picker: {lines:#?}"));
-    tour.picture_named("the Keyswitch Map's note picker");
+    tour.name_look("the Keyswitch Map's note picker");
     tour.press(&[ESCAPE]);
     let is_shown = is_map_open(tour);
     tour.expect(is_shown, "ESC on the note picker closes the map");

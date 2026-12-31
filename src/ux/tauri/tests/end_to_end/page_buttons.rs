@@ -20,11 +20,11 @@ fn buttons_top(tour: &mut UiTour, tab: &str) -> f64 {
     buttons.top
 }
 
-/// The tabs of the page shown clicked in turn and pictured, and how far down the buttons are on each.
-fn tops_pictured(tour: &mut UiTour, page: &str, names: &[String], size: &str) -> Vec<f64> {
+/// How far down the buttons are on each tab of the page shown, clicked in turn.
+fn tops_on_tabs(tour: &mut UiTour, page: &str, names: &[String], size: &str) -> Vec<f64> {
     let top = |name: &String| {
         let top = buttons_top(tour, name);
-        tour.picture_named(&format!("{page} {name}{size}"));
+        tour.name_look(&format!("{page} {name}{size}"));
         top
     };
     names.iter().map(top).collect()
@@ -39,7 +39,7 @@ fn show_the_buttons(tour: &mut UiTour, size: &str) {
 
 /// The page's buttons are as far down the glass on each of some tabs.
 fn buttons_are_in_one_place(tour: &mut UiTour, page: &str, names: &[String], size: &str) {
-    let tops = tops_pictured(tour, page, names, size);
+    let tops = tops_on_tabs(tour, page, names, size);
     tour.expect(
         tops.iter().all(|top| (top - tops[0]).abs() < f64::EPSILON),
         format!("the page's buttons are at {tops:?} on {names:?}{size}"),

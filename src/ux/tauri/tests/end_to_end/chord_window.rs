@@ -17,7 +17,7 @@ fn window_shown(tour: &mut UiTour) -> Option<UiSubwindowShown> {
     tour.ask(&UiDoorStep::Subwindow)
 }
 
-/// C on a pattern's Roll opens the Chord window; on each of its lists Down goes to the next row, which is pictured, and
+/// C on a pattern's Roll opens the Chord window; on each of its lists Down goes to the next row, and
 /// the window is as large as it was when it opened; ESC closes it.
 pub(crate) fn a_chords_window_stays_one_size_as_each_list_changes_it(tour: &mut UiTour) {
     tour.press(&[CHORD_KEY]);
@@ -30,7 +30,7 @@ pub(crate) fn a_chords_window_stays_one_size_as_each_list_changes_it(tour: &mut 
         }
         tour.press(&[DOWN]);
         let heading = list.heading();
-        tour.picture_named(&format!("the chord window's {heading}"));
+        tour.name_look(&format!("the chord window's {heading}"));
         let size = window_shown(tour).map(|shown| (shown.width, shown.height));
         tour.expect(
             size == Some((opened.width, opened.height)),

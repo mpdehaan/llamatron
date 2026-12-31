@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The box turning on and off: every headless page starts with its boot, which ENTER must end at once while it plays;
 //! the power button, only a cosmetic simulation (3402 A), switches the box off, and a click on any cell or any key
-//! brings it back, playing the boot again, the window then exactly as before; the boot left alone plays to its end, pictured at each stage, as is the shutdown;
-//! and left alone with its clock running, it draws each frame within a budget and ends in the window.
+//! brings it back, playing the boot again, the window then exactly as before; the boot is stopped in each stage, as
+//! is the shutdown, and then plays to its end; and left alone with its clock running, it draws each frame within a
+//! budget and ends in the window.
 
 use llamatron_model::commands::command::Command;
 use llamatron_ux::actions::hint;
@@ -12,8 +13,7 @@ use llamatron_ux::description::boot::{BOOT_TIMES, SHUTDOWN_TIMES};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{BOOTING, DOWN, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
-use crate::pictures::UiMotion;
+use crate::constants::{BOOTING, DOWN, ENTER, OFF, SHUTTING_DOWN, STOPS_A_STAGE};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageDoor};
 
@@ -74,14 +74,14 @@ fn expect_mode(tour: &mut UiTour, report: &UiBootReport, mode: Option<&str>, pro
     tour.expect(report.mode.as_deref() == mode, format!("{problem}: {:?}", report.mode));
 }
 
-/// The boot the window starts with, pictured at each of its stages, ending in the window. Its times are said for the
+/// The boot the window starts with, stopped twice in each of its stages, ending in the window. Its times are said for the
 /// start's measure.
 pub(crate) fn the_boot_plays_each_stage_into_the_window(door: &mut UiPageDoor) {
     let mut start = 0;
     for &length in STAGE_LENGTHS {
-        for share in PICTURES_A_STAGE {
-            let thirds = PICTURES_A_STAGE.len() as u32 + 1;
-            let at = picture_at(door, BOOTING, start + length * share / thirds);
+        for share in STOPS_A_STAGE {
+            let thirds = STOPS_A_STAGE.len() as u32 + 1;
+            let at = stop_boot_at(door, BOOTING, start + length * share / thirds);
             if length == BOOT_TIMES.self_test {
                 let lit = at.lights_lit;
                 assert!(lit > 1, "only {lit} light lit in the self-test at {start} ms");
@@ -110,7 +110,7 @@ pub(crate) fn the_boot_left_alone_plays_smoothly_into_the_window(door: &mut UiPa
     );
 }
 
-/// The power button, only a cosmetic simulation (3402 A), plays its shutdown, pictured at each stage, and leaves the
+/// The power button, only a cosmetic simulation (3402 A), plays its shutdown, stopped in each stage, and leaves the
 /// box off, which stays off while nothing is pressed (the user, where it powered back up by itself); a click on a cell
 /// of the glass, and a key, each bring it back with the boot, which ENTER skips, the window then exactly as before.
 pub(crate) fn the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_the_box_back(
@@ -121,10 +121,10 @@ pub(crate) fn the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_th
     let _: Value = tour.ask(&UiDoorStep::Button { hint: power_hint() });
     let shutdown = SHUTDOWN_TIMES;
     for time in [shutdown.flicker / 2, shutdown.flicker + shutdown.light_out * 2] {
-        picture_at(tour.door(), SHUTTING_DOWN, time);
+        stop_boot_at(tour.door(), SHUTTING_DOWN, time);
     }
     the_box_ends_off_and_stays_off(tour);
-    tour.picture_named(OFF);
+    tour.name_look(OFF);
     the_box_comes_back_as_before(
         tour,
         cell,
@@ -159,12 +159,9 @@ fn the_box_comes_back_as_before(tour: &mut UiTour, wake: &str, step: &UiDoorStep
     tour.expect(after == *before, problem);
 }
 
-/// A picture of the boot stopped at a time, named by what the boot does and the time; what the boot then does. The
-/// board's status lights, lit after the power light, go on blinking.
-fn picture_at(door: &mut UiPageDoor, name: &str, time: u32) -> UiBootReport {
+/// The boot or the shutdown stopped at a time, its look named by what it is and the time; what it then does.
+fn stop_boot_at(door: &mut UiPageDoor, name: &str, time: u32) -> UiBootReport {
     let report: UiBootReport = door.ask(&UiDoorStep::BootAt { time });
-    let look = format!("{name} {time}");
-    let motion = if report.lights_lit > 1 { UiMotion::Moving } else { UiMotion::Still };
-    door.picture(&look, &look, motion);
+    door.picture(&format!("{name} {time}"));
     report
 }

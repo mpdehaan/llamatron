@@ -23,8 +23,10 @@ pub(crate) const LEAST_SIZE: &str = " least size";
 pub(crate) const BOOTING: &str = "boot";
 pub(crate) const SHUTTING_DOWN: &str = "shutdown";
 pub(crate) const OFF: &str = "off";
-/// The boot's pictures in each of its stages, at a third and two thirds of the way through.
-pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
+/// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
+pub(crate) const MOST_ANSWERS_TO_SILENCE: usize = 1000;
+/// Where the boot is stopped in each of its stages, at a third and two thirds of the way through.
+pub(crate) const STOPS_A_STAGE: [u32; 2] = [1, 2];
 /// The window the headless page opens in and the tours walk, the size of their pictures, as wide as most screens
 /// (3958 A); the window's least size is the window program's (`least_window`).
 pub(crate) const PICTURES_WINDOW: (u32, u32) = (1920, 1080);

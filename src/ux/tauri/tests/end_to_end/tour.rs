@@ -6,9 +6,8 @@
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is checked (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by the pointer
-//! (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). A record of the window (`pictures.rs`)
-//! pictures a look once a tour: each tab of a page walked whole, by its kind, tab and labels, and each stop or picture
-//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone.
+//! (`edits.rs`), a drag of each kind made by the mouse (`drags.rs`). What the page shows on the way is named, and its
+//! picture is taken where a table of the pictures has that name (`pictures.rs`).
 
 use std::collections::BTreeSet;
 use std::fmt::Display;
@@ -283,41 +282,32 @@ impl UiTour {
         self.page.clear();
     }
 
-    /// A stop whose look, the state named (none for a page's tab) with the page's kind, tab and labels, is
-    /// pictured where the tour has not pictured it yet.
-    fn picture_stop(&mut self, state: &str) -> UiStopReport {
+    /// A stop whose picture is taken where a table asks for one of the stop's place.
+    fn stop_for_picture(&mut self) -> UiStopReport {
         let report = self.stop();
-        let shown = &report.shown;
-        let tab = shown.chosen.clone();
-        let look = [
-            vec![state.to_string(), kind_of(&report.covering.caption), tab.unwrap_or_default()],
-            shown.labels.clone(),
-        ];
-        let motion = self.door.motion();
-        self.door.picture(&look.concat().join(KEY_JOIN), &self.place, motion);
+        self.door.picture(&self.place);
         report
     }
 
-    /// The window as it stands, a stop named by the state it shows, wherever it is, pictured once a tour.
+    /// The window as it is now, a stop named by what it shows, wherever it is.
     pub(crate) fn stop_named(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
-        let report = self.picture_stop(name);
+        let report = self.stop_for_picture();
         self.page.clear();
         report
     }
 
-    /// An open dropdown or dialog, named by what it shows: its picture in the record, once a tour, the rules of the
-    /// window as a whole, which apply with nothing open over the page, left to the stops.
-    pub(crate) fn picture_named(&mut self, name: &str) {
+    /// Names what the page shows, such as an open dropdown or dialog: a problem found next is told with that name, and a
+    /// table asks for the picture by it. The rules of the window as a whole apply with nothing open over the page, so
+    /// they are left to the stops.
+    pub(crate) fn name_look(&mut self, name: &str) {
         self.place = name.to_string();
-        let motion = self.door.motion();
-        self.door.picture(name, name, motion);
+        self.door.picture(name);
     }
 
-    /// What the page shows while it is listened to, pictured under its name on the first glass color, and on each
-    /// other color once a tour, since another color changes only the glass's colors; the glass back on its first color
-    /// after.
-    pub(crate) fn picture_listened_to_on_every_glass(&mut self, name: &str) {
+    /// What the page shows while it is listened to, named with the page on the first glass color and by the color alone
+    /// on every other, since another color changes only the glass's colors; the glass back on its first color after.
+    pub(crate) fn listen_on_every_glass(&mut self, name: &str) {
         self.press(&[LISTEN]);
         for glass in GlassColor::ALL {
             let look = if *glass == GLASS_COLOR.default_value() {
@@ -325,7 +315,7 @@ impl UiTour {
             } else {
                 format!("listening on {glass:?}")
             };
-            self.picture_named(&look);
+            self.name_look(&look);
             self.press(&[NEXT_GLASS]);
         }
         self.press(&[LISTEN]);
@@ -337,7 +327,7 @@ impl UiTour {
     /// given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
-        let opened = self.picture_stop("");
+        let opened = self.stop_for_picture();
         self.expect(
             opened.shown.is_cursor_seen,
             format!("the cursor on {name}'s page lies outside the glass"),
@@ -371,7 +361,7 @@ impl UiTour {
     fn walk_tabs(&mut self, at: &UiStopReport) {
         for tab in at.tabs.iter().filter(|tab| at.shown.chosen.as_ref() != Some(*tab)) {
             self.click(tab);
-            let shown = self.picture_stop("").shown;
+            let shown = self.stop_for_picture().shown;
             self.expect(
                 shown.chosen.as_ref() == Some(tab),
                 format!("{tab} is not chosen: {shown:?}"),
@@ -379,14 +369,14 @@ impl UiTour {
         }
     }
 
-    /// Each box that a button under the notes of the pattern shown opens, opened by a click, pictured at a stop, and
-    /// closed by ENTER.
+    /// Each box that a button under the notes of the pattern shown opens, opened by a click, named at a stop, and closed by
+    /// ENTER.
     fn open_and_close_each_box(&mut self) {
         let buttons: Vec<String> = self.ask(&UiDoorStep::BoxButtons);
         for button in &buttons {
             self.click(button);
             self.stop();
-            self.picture_named(&format!("a pattern's box {button}"));
+            self.name_look(&format!("a pattern's box {button}"));
             self.press(&[ENTER]);
         }
     }
@@ -415,8 +405,10 @@ impl UiTour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// Nothing found wrong on the way.
-    fn finish(self) {
+    /// Nothing found wrong on the way, and every picture that the tables ask of the test shown.
+    fn finish(mut self) {
+        let awaited = self.door.awaited_pictures();
+        self.expect(awaited.is_empty(), format!("no stop has the names of the pictures {awaited:?}"));
         assert!(self.problems.is_empty(), "{:#?}", self.problems);
     }
 }
@@ -461,7 +453,7 @@ fn the_boot_left_alone_draws_each_frame_within_its_budget() {
     timed.finish();
 }
 
-/// The boot the window starts with, pictured at each stage, ends in the window; the power button, only a cosmetic
+/// The boot the window starts with, stopped in each stage, ends in the window; the power button, only a cosmetic
 /// simulation (3402 A), then plays its shutdown and leaves the box off until a click or a key brings it back with the
 /// boot.
 #[test]
@@ -502,7 +494,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     tour.stop_named(ARRANGE);
     tour.reach();
-    arrange::the_cursor_on_a_tracks_header_is_pictured(&mut tour);
+    arrange::a_click_on_a_tracks_name_puts_the_cursor_on_its_header(&mut tour);
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     arrange::a_songs_name_too_long_for_its_tile_ends_in_a_cut(&mut tour);
@@ -621,13 +613,13 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
 #[test]
 fn a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
-    main_paths::a_patterns_roll_is_pictured_in_each_meter(&mut tour);
-    roll::a_drum_voices_roll_is_pictured_as_it_opens(&mut tour);
+    main_paths::a_patterns_roll_is_shown_in_each_meter(&mut tour);
+    roll::a_drum_voices_roll_opens_from_the_sidebar(&mut tour);
     tour.finish();
 }
 
 /// Every part the built-in synth offers, chosen as a person chooses it, and the top bar's dropdown and dialogs, Import
-/// MIDI's opened by a file dropped, each at a stop of its own whose picture is named by what it shows.
+/// MIDI's opened by a file dropped, each at a stop of its own, named by what it shows.
 #[test]
 fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_every_rule() {
     let mut tour = UiTour::start();

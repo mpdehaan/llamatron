@@ -26,7 +26,7 @@ fn show_the_tabs(tour: &mut UiTour, size: &str) {
     for tab in [tabs::ROLL, tabs::DETAILS] {
         let name = tab.label();
         tour.click(&name);
-        tour.picture_named(&format!("Joined tabs {name}{size}"));
+        tour.name_look(&format!("Joined tabs {name}{size}"));
     }
     let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::DETAILS.label() });
     tour.expect(

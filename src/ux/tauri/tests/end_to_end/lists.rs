@@ -467,7 +467,7 @@ fn the_scroll_mark_stands_right_of_the_patterns_pictures(tour: &mut UiTour) {
             shown.icons_right
         ),
     );
-    tour.picture_named("the scroll mark beside the patterns' pictures");
+    tour.name_look("the scroll mark beside the patterns' pictures");
     tour.press(&[UNDO; ADDED_ITEMS + 1]);
 }
 
@@ -479,7 +479,7 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     tour.press(&vec![UP; rows.len()]);
     tour.press(&vec![DOWN; rows.len()]);
     expect_block_at_an_end(tour, rows.last(), UiListEnd::Last);
-    tour.picture_named("the sidebar's scroll mark");
+    tour.name_look("the sidebar's scroll mark");
     // Up from the last row through every row above it reaches the list's first row.
     tour.press(&vec![UP; rows.len() - 1]);
     expect_block_at_an_end(tour, rows.first(), UiListEnd::First);

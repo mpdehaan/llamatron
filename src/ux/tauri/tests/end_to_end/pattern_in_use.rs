@@ -192,7 +192,7 @@ fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     let opened = shown(tour);
     let is_beside = opened.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
     tour.expect(is_beside, format!("the Kit's bar is not beside its voices: {:?}", opened.bar));
-    tour.picture_named(&format!("kit with its bar{size}"));
+    tour.name_look(&format!("kit with its bar{size}"));
     if size == LEAST_SIZE {
         the_wheel_scrolls_the_rows(tour, &format!("kit scrolled by the wheel{size}"));
         the_bar_scrolls_the_rows(tour, &format!("kit scrolled by its bar{size}"));
@@ -237,7 +237,7 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
             tour.expect(is_in_place, format!("{label} stepped moves {clicked:?} to {stepped:?}"));
         }
     }
-    tour.picture_named(&format!("roll with its fields stepped{size}"));
+    tour.name_look(&format!("roll with its fields stepped{size}"));
 }
 
 /// Chords from and Compare with are both shown, one beside the other on one line, however wide the window is.
@@ -262,7 +262,7 @@ fn page_keys_move_the_roll_by_an_octave(tour: &mut UiTour, size: &str) {
         let is_level = moved.cursor_line == opened.cursor_line;
         tour.expect(is_level, format!("{key} moves the cursor on screen: {moved:?}"));
     }
-    tour.picture_named(&format!("roll an octave down{size}"));
+    tour.name_look(&format!("roll an octave down{size}"));
     for key in [PAGE_UP, PAGE_DOWN] {
         tour.press(&[key; MOST_PRESSES]);
         let [end, after] = [key, key].map(|key| pressed(tour, key).cursor_note());
@@ -286,7 +286,7 @@ fn turned_to_end(tour: &mut UiTour, lines: f64) -> UiPatternOnPage {
 /// The wheel scrolls the rows as far as it turned, quick turns one after another together, and no further than the last
 /// row either way; the cursor stays on its row, off screen where that is, and the next key that moves it brings its row
 /// back.
-fn the_wheel_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
+fn the_wheel_scrolls_the_rows(tour: &mut UiTour, look: &str) {
     turned_to_end(tour, -PAST_THE_END);
     let cursor = pressed(tour, RIGHT).cursor_row();
     let top = turned_to_end(tour, -PAST_THE_END);
@@ -297,7 +297,7 @@ fn the_wheel_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
     tour.expect(is_scrolled, format!("the wheel turned {TURNED_ROWS} rows: {before:?}, {after:?}"));
     let is_beside = turned.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
     tour.expect(is_beside, format!("the bar is not beside the rows: {:?}", turned.bar));
-    tour.picture_named(picture);
+    tour.name_look(look);
     turned_to_end(tour, PAST_THE_END);
     let back = pressed(tour, LEFT).cursor_row();
     tour.expect(cursor == back, format!("the wheel moved the cursor from {cursor:?} to {back:?}"));
@@ -305,7 +305,7 @@ fn the_wheel_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
 
 /// The bar beside the rows: a click on its track shows the rows there, its block dragged scrolls them to either end,
 /// and the cursor stays on its row.
-fn the_bar_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
+fn the_bar_scrolls_the_rows(tour: &mut UiTour, look: &str) {
     let cursor = shown(tour).cursor_row();
     for (from, to) in [(TRACK_END, TRACK_END), (TRACK_START, TRACK_START)] {
         let clicked: UiPatternOnPage = tour.ask(&UiDoorStep::DragBar { from, to });
@@ -320,7 +320,7 @@ fn the_bar_scrolls_the_rows(tour: &mut UiTour, picture: &str) {
     tour.expect(is_at_end, format!("the block dragged down stops at {:?}", dragged.block()));
     let is_scrolled = top.rows().first() != dragged.rows().first();
     tour.expect(is_scrolled, format!("the block dragged leaves {:?}", dragged.rows()));
-    tour.picture_named(picture);
+    tour.name_look(look);
     let back = pressed(tour, RIGHT).cursor_row();
     tour.expect(cursor == back, format!("the bar moved the cursor from {cursor:?} to {back:?}"));
 }

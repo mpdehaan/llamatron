@@ -33,10 +33,10 @@ pub(crate) fn a_midi_file_dropped_on_the_window_opens_import_midi(tour: &mut UiT
     for (width, height) in [PICTURES_WINDOW, least_window()] {
         tour.at_size((width, height), |tour| {
             expect_open(tour, DIALOG, "a file dropped");
-            tour.picture_named(&format!("{DIALOG} {width} wide"));
+            tour.name_look(&format!("{DIALOG} {width} wide"));
             tour.press(&[DOWN, ENTER]);
             expect_open(tour, LONGEST, ENTER);
-            tour.picture_named(&format!("{LONGEST} {width} wide"));
+            tour.name_look(&format!("{LONGEST} {width} wide"));
             tour.press(&[ESCAPE, UP]);
         });
     }

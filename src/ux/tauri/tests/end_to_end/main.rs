@@ -105,12 +105,12 @@ use tauri::test::MockRuntime;
 use tauri::{App, Manager, WebviewWindow};
 
 #[cfg(test)]
-use crate::constants::LIGHTS_CALL;
+use crate::constants::{LIGHTS_CALL, MOST_ANSWERS_TO_SILENCE};
 use crate::constants::{
     BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE, PICTURES_WINDOW,
 };
 #[cfg(test)]
-use crate::pictures::{UiMotion, UiPictures};
+use crate::pictures::{UiAwaitedPicture, UiMotion, UiPictures};
 
 /// The window program's configuration, which declares the window's least size.
 const WINDOW_CONFIG: &str = include_str!("../../tauri.conf.json");
@@ -598,17 +598,30 @@ impl UiPageDoor {
         self.ask(&UiDoorStep::Press { keys, count })
     }
 
-    /// Whether anything on the page moved when it last asked for its lights.
-    pub(crate) fn motion(&self) -> UiMotion {
-        self.motion
+    /// Waits until nothing on the page moves, as after a note that a key played has ended.
+    fn wait_until_still(&mut self) {
+        let is_still = (0..MOST_ANSWERS_TO_SILENCE).any(|_| {
+            let _: Value = self.ask(&UiDoorStep::Keys { keys: Vec::new() });
+            self.motion == UiMotion::Still
+        });
+        assert!(is_still, "something on the page never stops moving");
     }
 
-    /// The page pictured as it is now, where a record of the window is being made and the test has not pictured the
-    /// look yet, under the name of what it shows and whether that moves.
-    pub(crate) fn picture(&mut self, look: &str, name: &str, motion: UiMotion) {
-        if let Some(path) = self.pictures.path_of_new(look, name, motion) {
-            let _: String = self.ask(&UiDoorStep::Picture { path });
+    /// Takes the picture of the page by the name of what it shows, where a table asks for it and a record of the window
+    /// is being made: as it is now, or once nothing moves where the table names it as a still one.
+    pub(crate) fn picture(&mut self, name: &str) {
+        let Some(UiAwaitedPicture { path, motion }) = self.pictures.take_awaited(name) else {
+            return;
+        };
+        if motion == UiMotion::Still && self.motion == UiMotion::Moving {
+            self.wait_until_still();
         }
+        let _: String = self.ask(&UiDoorStep::Picture { path });
+    }
+
+    /// The files of the pictures that the tables ask of the test and that it has not shown.
+    pub(crate) fn awaited_pictures(&self) -> Vec<&'static str> {
+        self.pictures.awaited()
     }
 
     /// The page's answer to one step.

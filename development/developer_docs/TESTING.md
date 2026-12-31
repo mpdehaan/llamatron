@@ -362,14 +362,20 @@ description (`described.page.tabs[].label`) with how many tests differ there, or
 check, since only a person knows whether it was meant.
 
 Where a file of the page itself (`src/ux/tauri/`) differs from `main`'s, the walks
-also take a picture of each look they stop at, once a tour, named by what it
-shows, and the check says which pictures differ from `main`'s and where. This
-takes about 50 seconds more. Any other change takes none: the page only draws
+also take the pictures that two tables ask for, and the check says which of them
+differ from `main`'s and where. One table names the user guide's screenshots
+(`development/scripts/docs_site/screenshots.txt`), the other the looks that no
+screenshot shows (`src/ux/tauri/tests/end_to_end/looks.txt`), each with what it
+alone shows. A stop has a name, and its picture is taken where a table has that
+name; every other stop only checks the rules of the layout. A name in a table
+that no stop of its walk has is a problem that the walk reports. Any other change
+takes no picture: the page only draws
 what the window describes, so a picture then changes only where a description
 does. The comparison passes over the web engine's own rounding of a color, which
 differs by up to two steps of 255 between two runs. A picture of something that
-moves, such as Arrange while a song plays, looks different in each run. Its file
-ends in `.moving.png`, and the check says only how many of these differ. The
+moves, such as Arrange while a song plays, looks different in each run. The table
+gives it a name that ends in `.moving.png`, and the check says only how many of
+these differ. Any other picture is taken once nothing on the page moves. The
 pictures of `main` are those of the last landing that changed the page, and the
 check names their commit.
 

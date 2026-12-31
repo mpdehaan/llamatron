@@ -363,7 +363,7 @@ pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
     a_kits_drawing_shows_on_every_glass_listened_to(&mut walk);
     the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
-    walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
+    walk.tour.listen_on_every_glass(ROLL_PICTURES);
     crate::chord_window::a_chords_window_stays_one_size_as_each_list_changes_it(walk.tour);
     crate::dialog_tabs::a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(
         walk.tour,
@@ -514,7 +514,7 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
 
 /// A clip's pattern's steps edited in the box Velocity under its Roll: Up from the box's button puts the cursor on the
 /// box's lowest row, Accent, and Up again on Velocity, where [ steps the cursor's step's value, and undo puts it back;
-/// F1's keys list is pictured over it.
+/// F1 opens the keys list over it.
 fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainPaths<'_>) {
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
         return;
@@ -533,14 +533,14 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
     a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk);
     walk.tour.press(&[KEYS_LIST]);
-    walk.tour.picture_named("the keys list over a pattern");
+    walk.tour.name_look("the keys list over a pattern");
     walk.tour.press(&[KEYS_LIST]);
     walk.leave();
 }
 
 /// In the box Timing under a pattern's Roll, the blank step before the cursor's removed so that the first step has a
 /// note, one click on the first cell of the row Dot opens its choices in a dropdown just under the cell, lined up
-/// with it (3373 B), and pictured; ESC closes it, and undo puts the blank step back.
+/// with it (3373 B); ESC closes it, and undo puts the blank step back.
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[LEFT, REMOVE_STEP_KEY]);
     walk.tour.click(RowSection::Timing.label());
@@ -553,7 +553,7 @@ fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMain
     let shown = clicked.subwindow;
     let is_under = shown.as_ref().is_some_and(|shown| shown.is_in_place && !shown.rows.is_empty());
     walk.tour.expect(is_under, format!("the picker of {label} is under no cell: {shown:?}"));
-    walk.tour.picture_named("a step's choices under its cell");
+    walk.tour.name_look("a step's choices under its cell");
     walk.tour.press(&[ESC]);
     let closed: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(closed.is_none(), format!("ESC leaves the picker of {label} open"));
@@ -586,7 +586,7 @@ pub(crate) fn open_mode(
 /// A melodic pattern's Roll and a kit pattern's Kit, as the sidebar opens them, at the window's least size at every type
 /// size, and in larger windows at the type's first size: the roll fills the glass (layout rule 19), no scroll box or
 /// status cuts a text (rules 16 and 38), and every text is on the drawing's lines with the cursor's outline around its
-/// cell's value (rule 30); each pictured, the window left at the pictures' size and the type size it opens with.
+/// cell's value (rule 30); the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
     let patterns = open_patterns(walk.tour);
     for tab in [ROLL_TAB, KIT_TAB] {
@@ -618,8 +618,7 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
     walk.leave();
 }
 
-/// A pattern's tab, as the window shows it at a size and a type size, held to the rules a pattern's drawings keep,
-/// and pictured.
+/// Checks a pattern's tab, as the window shows it at a size and a type size, against the rules of a pattern's drawings.
 fn hold_a_patterns_drawing(
     walk: &mut UiMainPaths<'_>,
     tab: &str,
@@ -634,12 +633,12 @@ fn hold_a_patterns_drawing(
         .collect();
     let at = format!("a pattern's {tab} at {width} by {height}, type {percent}%: {broken:?}");
     walk.tour.expect(broken.is_empty(), at);
-    walk.tour.picture_named(&format!("a pattern's {tab} {width} wide type {percent}"));
+    walk.tour.name_look(&format!("a pattern's {tab} {width} wide type {percent}"));
 }
 
-/// The time signatures chosen on a pattern's Details for its lines' pictures, each with the grouping chosen for it
-/// (UX-77's examples, and 9/8 counted 2+2+2+3); the songs' own 4/4 is pictured by the sidebar's tour.
-const PICTURED_METERS: [(&str, Option<&str>); 4] =
+/// The time signatures chosen on a pattern's Details, each with the grouping chosen for it (UX-77's examples, and 9/8
+/// counted 2+2+2+3); the sidebar's tour stops at the songs' own 4/4.
+const SHOWN_METERS: [(&str, Option<&str>); 4] =
     [("3/4", None), ("6/8", None), ("7/8", None), ("9/8", Some("2+2+2+3"))];
 /// A field of choices on a pattern's Details given a value as a person gives it: a click on the field opens its
 /// picker, and a click on the value's row chooses it.
@@ -652,16 +651,16 @@ fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
     tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
 }
 
-/// A melodic pattern's Roll, as the sidebar opens it, pictured in each meter other than the songs' set on its Details,
+/// A melodic pattern's Roll, as the sidebar opens it, a stop in each meter other than the songs' set on its Details,
 /// under the tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
-pub(crate) fn a_patterns_roll_is_pictured_in_each_meter(tour: &mut UiTour) {
+pub(crate) fn a_patterns_roll_is_shown_in_each_meter(tour: &mut UiTour) {
     let patterns = open_patterns(tour);
     let has_roll = patterns.iter().any(|pattern| {
         tour.click_row(pattern);
         tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
     });
     tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
-    for (meter, grouping) in PICTURED_METERS {
+    for (meter, grouping) in SHOWN_METERS {
         set_details_field(tour, TIME_SIGNATURE.label(), meter);
         if let Some(grouping) = grouping {
             set_details_field(tour, GROUPING.label(), grouping);
@@ -671,7 +670,7 @@ pub(crate) fn a_patterns_roll_is_pictured_in_each_meter(tour: &mut UiTour) {
     }
 }
 
-/// A kit pattern's Kit, as the sidebar opens it, pictured while the pattern is listened to, on every glass color.
+/// A kit pattern's Kit, as the sidebar opens it, shown while the pattern is listened to, on every glass color.
 fn a_kits_drawing_shows_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
     let patterns = open_patterns(walk.tour);
     let has_kit = patterns.iter().any(|pattern| {
@@ -680,7 +679,7 @@ fn a_kits_drawing_shows_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
     });
     walk.tour.expect(has_kit, format!("the tests' set has no pattern with a {KIT_TAB} tab"));
     walk.tour.click(KIT_TAB);
-    walk.tour.picture_listened_to_on_every_glass(KIT_PICTURES);
+    walk.tour.listen_on_every_glass(KIT_PICTURES);
     walk.leave();
 }
 
@@ -764,7 +763,7 @@ fn expect_parts_unmoved_by_the_type(tour: &mut UiTour, shown: &str) {
 }
 
 /// Help, opened by F1, shows every text of its two tabs whole, the keys list and About, at the window's least size and
-/// at the pictures' size, each tab pictured, the window left at the pictures' size.
+/// at the pictures' size, the window left at the pictures' size.
 fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[KEYS_LIST]);
     for (width, height) in help_sizes() {
@@ -776,7 +775,7 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
                 report.layout_problems().iter().filter(|each| each.starts_with(CUT_RULE)).collect();
             walk.tour
                 .expect(cut.is_empty(), format!("Help's {tab} at {width} by {height}: {cut:?}"));
-            walk.tour.picture_named(&format!("Help {tab} {width} wide"));
+            walk.tour.name_look(&format!("Help {tab} {width} wide"));
         }
     }
     walk.tour.press(&[ESC]);
@@ -784,8 +783,7 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
 
 /// Help's keys list at the window's least size, opened by F1, behaves as a column group's row of columns: from its
 /// first end, each click on its after-chevron moves it by one whole column until its last end, every column reached
-/// whole on the way, none ever cut at either end, and no chevron ever standing over its text; its last end
-/// is pictured, its first being Help as it opens; ESC closes it.
+/// whole on the way, none ever cut at either end, and no chevron ever over its text; ESC closes it.
 fn helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(walk: &mut UiMainPaths<'_>) {
     walk.tour.at_least_size(helps_keys_list_is_reached_whole_by_its_chevrons);
 }
@@ -813,7 +811,7 @@ fn helps_keys_list_is_reached_whole_by_its_chevrons(tour: &mut UiTour) {
         }
         rows = tour.ask(&UiDoorStep::Columns { chevrons: 1 });
     }
-    tour.picture_named("the keys list's last end at the least size");
+    tour.name_look("the keys list's last end at the least size");
     let all: BTreeSet<String> =
         rows.iter().flat_map(|row| row.columns.iter().map(|column| column.name.clone())).collect();
     let unseen: Vec<&String> = all.difference(&seen).collect();
@@ -895,7 +893,7 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     let broken: Vec<String> =
         WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();
     tour.expect(broken.is_empty(), format!("the top bar breaks {broken:?}"));
-    tour.picture_named("Top bar at the least size");
+    tour.name_look("Top bar at the least size");
     tour.press(&[UP; PRESSES_TO_AN_EDGE]);
     let walked = walk_along(tour, |cursor| cursor.top_bar.clone());
     tour.expect(walked == offered, format!("the arrows reach {walked:?}, not {offered:?}"));
@@ -927,8 +925,7 @@ fn a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     stop_at_both_sizes(walk, "a track's page");
 }
 
-/// The tab Fades of the first scene's page follows every layout rule at the window's least size and at the pictures',
-/// where it is pictured.
+/// The tab Fades of the first scene's page follows every layout rule at the window's least size and at the pictures'.
 fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else { return };
     walk.tour.click_place(scene.target, DOUBLE_CLICK);

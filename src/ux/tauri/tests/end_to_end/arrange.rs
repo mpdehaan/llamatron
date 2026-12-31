@@ -194,9 +194,8 @@ const SCENE_DRAGGED: &str = "a scene dragged";
 /// The stop of the cursor on a track's header.
 const TRACK_CHOSEN: &str = "a track's header";
 
-/// The cursor on the first track's header, put there by a click on the track's name, pictured: the cursor lights the
-/// whole header.
-pub(crate) fn the_cursor_on_a_tracks_header_is_pictured(tour: &mut UiTour) {
+/// The cursor on the first track's header, put there by a click on the track's name: it lights the whole header.
+pub(crate) fn a_click_on_a_tracks_name_puts_the_cursor_on_its_header(tour: &mut UiTour) {
     let track = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     tour.click(&track.unwrap_or_default());
     tour.stop_named(TRACK_CHOSEN);
@@ -448,7 +447,7 @@ pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour
             let tile = named_tile(tour, LONGEST_NAME);
             let is_cut = tile.as_ref().is_some_and(|name| name.is_cut && name.ends_in_cut);
             tour.expect(is_cut, format!("at {size:?} the song's tile shows {tile:?}"));
-            tour.picture_named(&format!("Arrange a long song's name {} wide", size.0));
+            tour.name_look(&format!("Arrange a long song's name {} wide", size.0));
         });
     };
     at_size(PICTURES_WINDOW);
@@ -489,8 +488,8 @@ pub(crate) fn the_songs_square_opens_the_current_songs_page(tour: &mut UiTour) {
 }
 
 /// A real drag of the first scene's header over the third's: on the way, a block as its header on the pointer, its
-/// header marked as where it came from and a move's bar on the edge after the third scene, no box outlined, the stop
-/// pictured; let go, the first scene then third, and Undo puts it back.
+/// header marked as where it came from and a move's bar on the edge after the third scene, no box outlined; let go, the
+/// first scene then third, and Undo puts it back.
 pub(crate) fn a_scene_dragged_onto_another_takes_its_place(tour: &mut UiTour) {
     let before: Vec<String> =
         crate::test_arrange().scenes.iter().map(|row| row.header.name.clone()).collect();

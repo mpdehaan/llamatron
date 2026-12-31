@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings; and pictures of the windows Songs and Global, Help's keys list, the
+//! with a stop showing its settings; and the windows Songs and Global, Help's keys list, the
 //! Export dialog and an export's progress, and stops on Arrange while the song plays. The parts are every kind's
 //! registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen
 //! in the first picker that offers it on a track of a kind: the tests' melodic track, and a track of each kind the
@@ -194,7 +194,7 @@ fn registry_of(registries: &[Vec<&'static str>], field: &UiPartPicker) -> Option
     counts.max_by_key(|(_, count)| *count).map(|(registry, _)| registry)
 }
 
-/// Every kind of part's registry, and the parts already given a stop, by registry and name, so that each is pictured
+/// Every kind of part's registry, and the parts already given a stop, by registry and name, so that each is shown
 /// once.
 struct UiPartsSeen {
     registries: Vec<Vec<&'static str>>,
@@ -232,7 +232,7 @@ impl UiPartsSeen {
 }
 
 /// Every part a track of each kind offers on its Instrument page, each once: on each tab, each choice field's choices
-/// that a registry holds, each registry's part pictured on the first field that offers it.
+/// that a registry contains, each registry's part shown on the first field that offers it.
 fn part_stops() -> Vec<UiPartStop> {
     let tracks = kind_tracks();
     let mut parts = UiPartsSeen { registries: registries(), seen: BTreeSet::new() };
@@ -255,11 +255,11 @@ fn part_stops() -> Vec<UiPartStop> {
     stops
 }
 
-/// What no stop pictured: each registry's parts no track's Instrument page offered.
+/// What no stop shows: each registry's parts no track's Instrument page offered.
 fn parts_not_offered(stops: &[UiPartStop]) -> Vec<&'static str> {
-    let pictured: BTreeSet<&str> = stops.iter().map(|stop| stop.choice.as_str()).collect();
+    let shown: BTreeSet<&str> = stops.iter().map(|stop| stop.choice.as_str()).collect();
     let parts = registries().into_iter().flatten();
-    parts.filter(|part| !pictured.contains(part)).collect()
+    parts.filter(|part| !shown.contains(part)).collect()
 }
 
 /// On the headless page, from the tests' track's name, Right pressed until the cursor stops: on the drums' `+`.
@@ -351,31 +351,31 @@ fn a_picker_opened_far_down_its_choices_shows_the_cursors_row_whole(
 }
 
 /// At the window's least size, where a part has more groups of settings than its panel shows, the arrows and the pickers
-/// reach each of its settings; pictured there.
+/// reach each of its settings.
 fn every_group_of_a_part_is_reached_in_the_least_window(tour: &mut UiTour, name: &str) {
     tour.at_least_size(|tour| {
         tour.check_fields();
-        tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
+        tour.name_look(&format!("{name} {LEAST_SIZE_STOP}"));
     });
 }
 
-/// From Arrange: pictures of the window of the songs, the Export dialog, each tab of the window Global and Help's keys
+/// From Arrange: the window of the songs, the Export dialog, each tab of the window Global and Help's keys
 /// list, each closed by ESC; and on each glass color, stops on Arrange while the song plays, the cursor on the scene
 /// that plays and then on the next, stopped after.
 fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour) {
     for (command, name) in [(Command::Songs, SONGS_PICTURE), (Command::Export, EXPORT_PICTURE)] {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(command) });
-        tour.picture_named(name);
+        tour.name_look(name);
         tour.press(&[ESCAPE]);
     }
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::GlobalSettings) });
     for tab in [MSG_AUDIO_TAB, MSG_MIDI_TAB] {
         tour.click(tab);
-        tour.picture_named(&format!("{} {tab}", PageName::GLOBAL));
+        tour.name_look(&format!("{} {tab}", PageName::GLOBAL));
     }
     tour.press(&[ESCAPE]);
     tour.press(&[HELP_KEY]);
-    tour.picture_named(KEYS_LIST_PICTURE);
+    tour.name_look(KEYS_LIST_PICTURE);
     tour.press(&[ESCAPE]);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Play) });
     for glass in GlassColor::ALL {
@@ -389,7 +389,7 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Stop) });
 }
 
-/// An export under way shows its progress in a dialog, whole in its place and pictured, which the page follows with no
+/// An export under way shows its progress in a dialog, whole in its place, which the page follows with no
 /// key pressed until the export ends and the dialog closes.
 fn an_exports_progress_is_followed_to_its_end(tour: &mut UiTour) {
     let folder = from_crate("..").join(WINDOW_TESTS_FOLDER);
@@ -408,7 +408,7 @@ fn an_exports_progress_is_followed_to_its_end(tour: &mut UiTour) {
         .as_ref()
         .is_some_and(|shown| shown.title == PROGRESS && shown.is_in_place && shown.cut.is_empty());
     tour.expect(is_whole, format!("an export's progress is not whole in its place: {shown:?}"));
-    tour.picture_named(PROGRESS);
+    tour.name_look(PROGRESS);
     let began = Instant::now();
     let mut is_open = true;
     while is_open && began.elapsed() < LONGEST_EXPORT {
@@ -417,14 +417,14 @@ fn an_exports_progress_is_followed_to_its_end(tour: &mut UiTour) {
     tour.expect(!is_open, "an export's progress does not close as it ends");
 }
 
-/// On a drum voice's track, added: its presets dropped down under their headings, pictured, and closed by ESC;
+/// On a drum voice's track, added: its presets dropped down under their headings, and closed by ESC;
 /// the track taken away again.
 fn a_drum_voices_presets_drop_down_under_headings(tour: &mut UiTour) {
     let kinds = kind_tracks();
     let track = kinds.iter().find(|track| track.kind == TrackType::Drum.label());
     open_instrument(tour, track.expect("the drums' + offers a drum voice"));
     tour.click(PRESET_FIELD);
-    tour.picture_named(PRESETS_PICTURE);
+    tour.name_look(PRESETS_PICTURE);
     tour.press(&[ESCAPE]);
     let _: Value = tour.ask(&UiDoorStep::Back);
     tour.press(&[UNDO]);

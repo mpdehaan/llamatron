@@ -4,7 +4,7 @@
 //! A pattern's page and a dialog's row of tabs in the window's least size, through the real page: the pattern's page
 //! follows layout rule 3 (nothing runs past what contains it, such as a field of the header over its roll); Manipulate,
 //! opened by M on it, stepped by Right to its last tab and by Left back to its first, follows layout rule 24 at every
-//! tab (its More marks seen at each end with tabs past it, no tab cut at either end), each tab's picture recorded.
+//! tab (its More marks seen at each end with tabs past it, no tab cut at either end).
 
 use llamatron_model::objects::pattern::manipulation_table::ManipulationTab;
 
@@ -38,12 +38,12 @@ pub(crate) fn hold_the_cursors_row_whole(tour: &mut UiTour, place: &str) {
     tour.expect(broken.is_empty(), format!("{place}: {broken:?}"));
 }
 
-/// Manipulate's row of tabs at one tab, in a window of one width: rule 24's problems told, the picture recorded under
-/// the width and the tab.
+/// Manipulate's row of tabs at one tab, in a window of one width: rule 24's problems told under the width and
+/// the tab.
 fn hold_the_ends(tour: &mut UiTour, width: u32, at: usize) {
     let broken = problems_of_rule(tour, TAB_ROW_RULE);
     tour.expect(broken.is_empty(), format!("Manipulate's tab {at}, {width} wide: {broken:?}"));
-    tour.picture_named(&format!("Manipulate {width} wide tab {at}"));
+    tour.name_look(&format!("Manipulate {width} wide tab {at}"));
 }
 
 /// On a pattern's page, in the window's least size: the page following rule 3, where its header's columns do not all

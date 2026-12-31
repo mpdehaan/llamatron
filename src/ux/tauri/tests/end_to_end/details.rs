@@ -184,7 +184,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
 
 /// The first track's Instrument page on each other engine its Engine offers, such as the General MIDI player and MIDI,
 /// a stop on every tab the engine shows, or on its page where it has no row of tabs, the set put back by Undo after
-/// each, so that every engine's settings are pictured.
+/// each, so that every engine's settings are shown.
 pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
     let (track, _) = crate::first_track_tabs();
     tour.open_track_page(&track, TrackHalf::Instrument);
@@ -484,10 +484,10 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
     let back_again = move_columns(tour, -CHEVRON_CLICKS);
     tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Rush step, a choice field of the first column, opens its dropdown too, pictured; ESC closes it, the
+    // A click on Rush step, a choice field of the first column, opens its dropdown too; ESC closes it, the
     // cursor staying on the field.
     tour.click("Rush step");
-    tour.picture_named("a choice field's dropdown at the least size");
+    tour.name_look("a choice field's dropdown at the least size");
     tour.press(&["Escape"]);
     tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
     let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
@@ -664,7 +664,7 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
 }
 
 /// From Arrange's cursor on a clip: the clip opened on its Settings, Down reaching its Name and then its first pattern,
-/// which ENTER opens over it, pictured, its crumbs the clip's; then Back to Arrange.
+/// which ENTER opens over it, its crumbs the clip's; then Back to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     tour.press(&["Enter", DOWN, DOWN, "Enter"]);
     let opened = tour.stop_named("a clip's pattern").covering;

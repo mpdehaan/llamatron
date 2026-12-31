@@ -174,7 +174,7 @@ fn a_name_too_long_for_its_place_is_cut_and_still_clicked(tour: &mut UiTour, cli
         let is_cut = shown.as_ref().is_some_and(|place| place.is_cut);
         let is_named = shown.as_ref().is_some_and(|place| place.title.contains(LONGEST_NAME));
         tour.expect(is_cut && is_named, format!("the longest name shows as {shown:?}"));
-        tour.picture_named("Status a name too long for its place");
+        tour.name_look("Status a name too long for its place");
         let scene = UiTargetId(UiTargetRange::ContextBar.first() + CLIPS_PLACE + 1);
         tour.click_place(scene, SINGLE_CLICK);
         let other = places(tour).into_iter().find(|place| place.is_shown);
@@ -189,7 +189,7 @@ fn a_name_too_long_for_its_place_is_cut_and_still_clicked(tour: &mut UiTour, cli
 }
 
 /// The status at the pictures' size and at the window's least, each time seen, the whole of its words under the
-/// pointer, over no button, and pictured under its name.
+/// pointer, and over no button.
 fn at_each_size(tour: &mut UiTour, name: &str) -> Vec<UiStatusShown> {
     let mut shown = Vec::new();
     for size in [PICTURES_WINDOW, least_window()] {
@@ -202,7 +202,7 @@ fn at_each_size(tour: &mut UiTour, name: &str) -> Vec<UiStatusShown> {
             tour.expect(is_whole, format!("{name} at {width} wide tells {status:?}"));
             let broken = problems_of_rule(tour, STATUS_RULE);
             tour.expect(broken.is_empty(), format!("{name} at {width} wide: {broken:?}"));
-            tour.picture_named(&format!("Status {name} {width} wide"));
+            tour.name_look(&format!("Status {name} {width} wide"));
             shown.extend(status);
         });
     }

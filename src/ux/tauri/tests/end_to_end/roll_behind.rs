@@ -70,7 +70,7 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     tour.click(CHORDS_FIELD);
     tour.press(&[HOME, DOWN, ENTER, DOWN]);
     tour.stop_in_any_size();
-    tour.picture_named(&format!("roll over its chords{size}"));
+    tour.name_look(&format!("roll over its chords{size}"));
     the_rows_of_a_chord_have_one_shade(tour, size);
     the_overview_scrolls_the_steps(tour, size);
     the_bar_is_beside_a_roll_of_any_steps(tour, size);
@@ -88,7 +88,7 @@ fn the_rows_of_a_chord_have_one_shade(tour: &mut UiTour, size: &str) {
     let is_one = on.chord_shades.len() == 1 && on.chord_shades == off.chord_shades;
     let (with, without) = (&on.chord_shades, &off.chord_shades);
     tour.expect(is_one, format!("the shades with the cursor are {with:?}, without {without:?}"));
-    tour.picture_named(&format!("roll with its cursor on a chord{size}"));
+    tour.name_look(&format!("roll with its cursor on a chord{size}"));
     tour.press(&[HOME]);
 }
 
@@ -144,7 +144,7 @@ fn the_overview_scrolls_the_steps(tour: &mut UiTour, size: &str) {
     let at_end = shown(tour).step_numbers();
     let is_at_end = at_end.last().is_some_and(|last| *last == MANY_STEPS.to_string());
     tour.expect(is_at_end, format!("a drag past the overview's end shows steps {at_end:?}"));
-    tour.picture_named(&format!("roll at the overview's end{size}"));
+    tour.name_look(&format!("roll at the overview's end{size}"));
     drag(tour, end, (end.0, 0));
     let at_start = shown(tour).step_numbers();
     tour.expect(at_start == numbers, format!("the frame dragged back shows steps {at_start:?}"));
@@ -165,7 +165,7 @@ fn the_bar_is_beside_a_roll_of_any_steps(tour: &mut UiTour, size: &str) {
     tour.press(&[ENTER, ENTER]);
     the_bar_is_beside_a_roll_of(tour, FEW_STEPS);
     tour.stop_in_any_size();
-    tour.picture_named(&format!("roll of {FEW_STEPS} steps{size}"));
+    tour.name_look(&format!("roll of {FEW_STEPS} steps{size}"));
     tour.press(&[UNDO]);
 }
 
@@ -193,7 +193,7 @@ fn a_pattern_dragged_over_compare_with_outlines_it(tour: &mut UiTour, size: &str
     let dragged: UiDragShown = tour.ask(&UiDoorStep::DragRowOver { from, onto });
     let is_drawn = dragged.is_outline_drawn(COMPARED);
     tour.expect(is_drawn, format!("{COMPARED} over {COMPARE_FIELD} is drawn {dragged:?}"));
-    tour.picture_named(&format!("roll with a pattern dragged over {COMPARE_FIELD}{size}"));
+    tour.name_look(&format!("roll with a pattern dragged over {COMPARE_FIELD}{size}"));
     let _: Value = tour.ask(&UiDoorStep::LetGo);
     expect_compared(tour, COMPARED);
     tour.press(&[DELETE]);
@@ -212,13 +212,13 @@ fn expect_compared(tour: &mut UiTour, expected: &str) {
 fn a_pattern_chosen_is_compared(tour: &mut UiTour, size: &str) {
     tour.click(COMPARE_FIELD);
     tour.press(&[DOWN; ROWS_DOWN]);
-    tour.picture_named(&format!("list of patterns to compare{size}"));
+    tour.name_look(&format!("list of patterns to compare{size}"));
     tour.press(&[ENTER]);
     expect_compared(tour, COMPARED);
     tour.press(&[DOWN]);
     go_to_a_chord(tour, size);
     tour.stop_in_any_size();
-    tour.picture_named(&format!("roll with a pattern compared{size}"));
+    tour.name_look(&format!("roll with a pattern compared{size}"));
     tour.click(COMPARE_FIELD);
     tour.press(&[ESCAPE]);
     tour.press(&[DELETE]);

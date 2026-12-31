@@ -122,7 +122,7 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     );
 }
 
-/// On a page: F1 opens the keys list boxed inside the glass, pictured, its scroll mark shown only where
+/// On a page: F1 opens the keys list boxed inside the glass, its scroll mark shown only where
 /// it is taller than the dialog, and so does the top bar's Keys button; ESC closes it, then the page.
 pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(
     tour: &mut UiTour,
@@ -151,7 +151,7 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
     tour.press(&["F1"]);
     let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(is_keys_list(&shown), format!("F1 opens {shown:?}"));
-    tour.picture_named("the keys list over a track's page");
+    tour.name_look("the keys list over a track's page");
     let marked: UiMarkScroll =
         tour.ask(&UiDoorStep::ScrollMark { place: UiScrolledPlace::Dialog, across: false });
     tour.expect(marked.is_right(), format!("the keys list's scroll mark: {marked:?}"));
@@ -204,7 +204,7 @@ pub(crate) fn the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_p
     let clicked: UiButtonClasses =
         tour.ask(&UiDoorStep::Button { hint: "Play (Space)".to_string() });
     tour.expect(clicked.classes.contains(LIT), format!("Play is not lit: {}", clicked.classes));
-    tour.picture_named("Play lit");
+    tour.name_look("Play lit");
 }
 
 /// The action of the top bar's button under the keys' cursor, none while the keys are elsewhere.

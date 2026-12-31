@@ -62,12 +62,12 @@ pub(crate) fn a_track_shows_its_midi_device_in_its_block(tour: &mut UiTour) {
     stop_at_each_size(tour, "MIDI with its first effect chosen");
 }
 
-/// The page whole at the pictures' size and at the window's least, pictured under a name at each.
+/// The page whole at the pictures' size and at the window's least, named at each.
 pub(crate) fn stop_at_each_size(tour: &mut UiTour, name: &str) {
     tour.stop();
-    tour.picture_named(name);
+    tour.name_look(name);
     tour.at_least_size(|tour| {
         tour.stop_in_any_size();
-        tour.picture_named(&format!("{name} at the least size"));
+        tour.name_look(&format!("{name} at the least size"));
     });
 }
