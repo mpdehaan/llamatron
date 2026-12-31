@@ -195,8 +195,6 @@ fn highest_octaves(
     chords.get(&LOWEST_OCTAVE)..=MAX_OCTAVE
 }
 
-/// A Chords' settings in its file's order; its page showing its Mode, then the columns of the modes, each shown only
-/// in its mode, and its voicing in every mode.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let voices_left_out = |chords: &GeneratorSettings, _: &GeneratorSettingsContext| {
         PlainValue::Flag(voices_in_its_mode(chords))
@@ -220,9 +218,9 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ..SettingsTab::new(
             tabs::CHORDS,
             vec![
+                (MSG_VOICING_HEADING, voicing),
                 (MSG_FOLLOW_HEADING, vec![CHORDS_FROM.id()]),
                 (MSG_AUTOCHORD_HEADING, vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
-                (MSG_VOICING_HEADING, voicing),
             ],
         )
     })

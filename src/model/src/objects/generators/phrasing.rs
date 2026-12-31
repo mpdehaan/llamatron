@@ -22,7 +22,6 @@ use crate::objects::generators::{
 
 pub const MSG_TAB_LABEL: &str = "Phrasing";
 pub const MSG_LINE_LABEL: &str = "Line";
-pub const MSG_LINES_HEADING: &str = "Lines";
 pub const MSG_BREATH_LABEL: &str = "Breath";
 pub const MSG_RISE_AND_FALL_LABEL: &str = "Rise and fall";
 
@@ -87,16 +86,15 @@ pub static RISE_AND_FALL: Setting<WholeKind> = Setting::new(
 .defaulting_to(STARTING_RISE_AND_FALL)
 .drawn(ControlKind::GAUGE);
 
-/// A Phrasing's settings in its file's order, its page showing all but Enabled under its lines' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let shown = vec![
         ObjectSetting::of(&LINE_BARS),
         ObjectSetting::of(&BREATH),
         ObjectSetting::of(&RISE_AND_FALL),
     ];
-    let placed = shown.iter().map(ObjectSetting::id).collect();
+    let top = shown.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(shown);
-    let tab = SettingsTab::new(tabs::PHRASING, vec![(MSG_LINES_HEADING, placed)]);
+    let tab = SettingsTab { top, ..SettingsTab::new(tabs::PHRASING, Vec::new()) };
     ObjectLayout::filed(entries).with_tab(tab.with_switch(&ENABLED))
 }

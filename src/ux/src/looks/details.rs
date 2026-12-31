@@ -184,10 +184,27 @@ fn placed_tab(
     }
     let mut above = groups_above_columns(tab, document, numbers);
     let mut columns = column_groups(tab, document, numbers);
-    let widest = measure_of_all(&tab.first_rows, document);
-    align_first_boxes(&mut above, columns.first_mut(), widest);
+    if tab.tile.is_none() {
+        align_boxes_in_places(&mut columns);
+    }
+    align_first_boxes(&mut above, columns.first_mut());
     align_graphed_boxes(&mut columns);
     (above, columns)
+}
+
+/// The boxes at the same place of each row of boxes given the room of the widest of them, so that the boxes of one row
+/// are straight under those of the row before.
+fn align_boxes_in_places(groups: &mut [UiColumnGroupDescription]) {
+    let places = groups.iter().map(|group| group.columns.len()).max().unwrap_or(0);
+    for place in 0..places {
+        let mut at_place: Vec<_> =
+            groups.iter_mut().filter_map(|group| group.columns.get_mut(place)).collect();
+        let measures = at_place.iter().map(|column| column.measure);
+        let Some(widest) = measures.reduce(UiColumnMeasure::max) else { continue };
+        for column in &mut at_place {
+            column.measure = widest;
+        }
+    }
 }
 
 /// Each box with a graph beside its settings given the room of the widest of them, so that the graphs start in one line.
@@ -410,7 +427,9 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
         let fewest = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
         match row_lines(&column.rows, document) {
             0 => fewest,
-            fields => fewest.max(HEADING_LINES + fields),
+            fields => {
+                fewest.max(column.heading.as_ref().map_or(0, |_| HEADING_LINES) + fields)
+            }
         }
     };
     let group_lines = |group: Vec<&PageColumn>| group.iter().map(lines_of).max().unwrap_or(0);
@@ -518,22 +537,12 @@ fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
         .with_value(name.to_string())
 }
 
-/// The measure of a column of rows, whether each shows or not.
-fn measure_of_all(rows: &[PageRow], document: &Document) -> UiColumnMeasure {
-    let mut numbers = UiDetailsNumbers::default();
-    let facts = rows.iter().zip(all_facts(rows, document));
-    let fields: Vec<_> =
-        facts.flat_map(|(row, facts)| fields_of(row, facts, &mut numbers)).collect();
-    column_measure(&fields, UiColumnFrame::Boxed)
-}
-
 /// The box above a page's columns (the page's name, the rows above its columns) and the first box of settings under it,
-/// each with the room of the wider, and of the widest the first box can be, so that they are as wide as each other and
-/// their values start in one line; a first box that is not one of settings stays as wide as it is.
+/// each with the room of the wider, so that they are as wide as each other and their values start in one line; a first
+/// box that is not one of settings stays as wide as it is.
 fn align_first_boxes(
     above: &mut [UiColumnGroupDescription],
     columns: Option<&mut UiColumnGroupDescription>,
-    widest: UiColumnMeasure,
 ) {
     let first = columns.and_then(|group| group.columns.first_mut());
     let Some(first) = first else { return };
@@ -541,10 +550,8 @@ fn align_first_boxes(
     let spanning = above.iter_mut().filter(|group| group.style == UiGroupStyle::Columns);
     let columns = spanning.flat_map(|group| group.columns.iter_mut());
     for column in columns.filter(|column| !column.fields.is_empty()) {
-        let shown_label = column.measure.label_cells.max(first.measure.label_cells);
-        let label_cells = shown_label.max(widest.label_cells);
-        let shown_value = column.measure.value_cells.max(first.measure.value_cells);
-        let value_cells = shown_value.max(widest.value_cells);
+        let label_cells = column.measure.label_cells.max(first.measure.label_cells);
+        let value_cells = column.measure.value_cells.max(first.measure.value_cells);
         column.measure = UiColumnMeasure { label_cells, value_cells, ..column.measure };
         if is_settings {
             first.measure = UiColumnMeasure { label_cells, value_cells, ..first.measure };
@@ -785,6 +792,7 @@ pub(crate) fn column_of(
         switch: None,
         measure: column_measure(&fields, frame),
         fields,
+        blank_lines: 0,
         graph: None,
         frame,
     }
@@ -803,10 +811,11 @@ pub(super) fn heading_switch(
     numbers: &mut UiDetailsNumbers,
 ) -> Option<UiFieldDescription> {
     let switch = row_fields(column.switch.as_slice(), document, numbers).pop()?;
-    Some(UiFieldDescription { label: column.heading.clone(), ..switch })
+    Some(UiFieldDescription { label: column.heading.clone().unwrap_or_default(), ..switch })
 }
 
-/// A column of a tab with its fields that show; None where none shows.
+/// A column of a tab with its fields that show, and the room of every field that can show in its place; None where none
+/// can.
 fn described_column(
     column: &PageColumn,
     document: &Document,
@@ -814,15 +823,22 @@ fn described_column(
 ) -> Option<UiColumnDescription> {
     let switch = heading_switch(column, document, numbers);
     let fields = row_fields(&column.rows, document, numbers);
-    if fields.is_empty() {
+    let every_field = every_field(&column.every_row, document);
+    if fields.is_empty() && every_field.is_empty() {
         return None;
     }
     let graph = column.graph.as_ref().and_then(|graph| {
         let facts = all_facts(&column.rows, document);
         UiColumnFacts { rows: &column.rows, facts: &facts }.picture(graph, document)
     });
-    let shown = column_of(Some(&column.heading), fields, UiColumnFrame::Unboxed);
-    Some(UiColumnDescription { switch, graph, ..shown })
+    let shown = column_of(column.heading.as_deref(), fields, UiColumnFrame::Unboxed);
+    if every_field.is_empty() {
+        return Some(UiColumnDescription { switch, graph, ..shown });
+    }
+    let fewest_lines = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
+    let blank_lines = fewest_lines.saturating_sub(shown.lines());
+    let measure = shown.measure.max(column_measure(&every_field, UiColumnFrame::Unboxed));
+    Some(UiColumnDescription { switch, graph, blank_lines, measure, ..shown })
 }
 
 /// A tab's groups of columns, one above another, a new group at each column that starts a row.

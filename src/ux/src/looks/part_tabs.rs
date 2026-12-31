@@ -56,6 +56,6 @@ fn part_column(
     let widest = tiled_column_of(None, every_field(&column.rows, document), frame);
     let switch = heading_switch(column, document, numbers);
     let fields = row_fields(&column.rows, document, numbers);
-    let shown = tiled_column_of(Some(&column.heading), fields, frame);
+    let shown = tiled_column_of(column.heading.as_deref(), fields, frame);
     UiColumnDescription { switch, measure: widest.measure, ..shown }
 }

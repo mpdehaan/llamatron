@@ -36,9 +36,4 @@ impl<O, C> Visibility<O, C> {
             Visibility::WhenIn(shows) => shows(object, context),
         }
     }
-
-    /// Whether the row shows for every object, wherever it is.
-    pub(crate) fn is_always(&self) -> bool {
-        matches!(self, Visibility::Always)
-    }
 }

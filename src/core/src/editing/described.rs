@@ -26,6 +26,7 @@ use crate::editing::setting::{Setting, SettingId};
 use crate::editing::setting_switch::SettingSwitch;
 use crate::editing::settings::Settings;
 use crate::editing::settings_layout::{SavedSetting, SettingsLayout};
+use crate::editing::shown_rows::ShownRowsSearch;
 use crate::editing::tab::Tab;
 use crate::editing::tab_name::TabName;
 use crate::editing::text_limit::TextLimit;
@@ -537,11 +538,6 @@ impl<O, C> ObjectSetting<O, C> {
         self.switches.iter().any(|switch| switch.is_off(object, context))
     }
 
-    /// Whether the setting's row shows whatever the object's settings are and wherever the object is.
-    pub fn is_always_visible(&self) -> bool {
-        self.visibility.is_always()
-    }
-
     /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.
     pub(crate) fn text_limit(&self, object: &O, context: &C) -> TextLimit {
         self.text_limit_by
@@ -814,6 +810,13 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.tabs.clone()
     }
 
+    /// Each set of settings that shows for the object where it is, as it is now or once some of its choices are changed.
+    pub fn every_shown(&self, object: &O, context: &C) -> Vec<Vec<SettingId>> {
+        let search = ShownRowsSearch::new(self.entries.iter().collect(), context);
+        let ids = |rows: Vec<usize>| rows.into_iter().map(|row| self.entries[row].id).collect();
+        search.every_shown(object).into_iter().map(ids).collect()
+    }
+
     /// Every entry, in the file's order.
     pub fn into_settings(self) -> Vec<ObjectSetting<O, C>> {
         self.entries
@@ -847,7 +850,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             for (at, placed) in place.column_groups.iter().enumerate() {
                 let mut taken = |group: &PlacedGroup| take_placed(&mut entries, &group.settings);
                 let columns = placed.iter().map(|column| Column {
-                    heading: Some(column.heading.clone()),
+                    heading: column.heading.clone(),
                     groups: column.groups.iter().map(&mut taken).collect(),
                 });
                 column_groups.push(ColumnGroup {

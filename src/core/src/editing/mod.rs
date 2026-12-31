@@ -30,6 +30,7 @@ pub mod setting;
 pub(crate) mod setting_switch;
 pub mod settings;
 pub mod settings_layout;
+pub(crate) mod shown_rows;
 pub(crate) mod tab;
 pub mod tab_name;
 pub mod text_limit;

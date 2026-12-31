@@ -37,7 +37,7 @@ pub struct PlacedGroup {
 /// The switch is in the heading, and turns every setting of the groups off.
 #[derive(Clone)]
 pub struct PlacedColumn {
-    pub heading: ColumnHeading,
+    pub heading: Option<ColumnHeading>,
     pub switch: Option<&'static Setting<FlagKind>>,
     pub groups: Vec<PlacedGroup>,
     pub graph: Option<RampGraph>,
@@ -46,8 +46,13 @@ pub struct PlacedColumn {
 impl PlacedColumn {
     /// A column of one group, with no heading inside it, no switch and no graph.
     pub fn new(heading: ColumnHeading, settings: Vec<SettingId>) -> PlacedColumn {
+        PlacedColumn { heading: Some(heading), ..PlacedColumn::from_settings(settings) }
+    }
+
+    /// A column of one group with nothing over it.
+    pub fn from_settings(settings: Vec<SettingId>) -> PlacedColumn {
         let groups = vec![PlacedGroup { heading: None, settings }];
-        PlacedColumn { heading, switch: None, groups, graph: None }
+        PlacedColumn { heading: None, switch: None, groups, graph: None }
     }
 
     pub fn with_switch(self, switch: &'static Setting<FlagKind>) -> PlacedColumn {

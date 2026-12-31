@@ -527,8 +527,12 @@ fn mode_boxes() -> Vec<PlacedColumn> {
     boxes.into_iter().map(placed).collect()
 }
 
-/// An Accompaniment's settings in its file's order; its page showing its Mode with a guitar's Preset under it, then the
-/// boxes of its mode.
+/// Preset is in a box of its own, since only a guitar has presets.
+fn mode_and_preset_boxes() -> Vec<PlacedColumn> {
+    let settings = [MODE.id(), PRESET.id().again()];
+    settings.map(|setting| PlacedColumn::from_settings(vec![setting])).to_vec()
+}
+
 pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     ObjectLayout::filed(vec![
         ObjectSetting::of(&CHORDS_SWITCH).when(plays_a_guitar),
@@ -561,8 +565,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
     ])
     .with_tab(SettingsTab {
-        top: vec![MODE.id(), PRESET.id().again()],
-        column_groups: vec![mode_boxes()],
+        column_groups: vec![mode_and_preset_boxes(), mode_boxes()],
         ..SettingsTab::new(tabs::ACCOMPANIMENT, Vec::new())
     })
     .switched_by(&STROKES_SWITCH, &[ACCENTS.id(), CELL.id()])

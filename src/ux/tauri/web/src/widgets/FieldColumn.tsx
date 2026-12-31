@@ -16,6 +16,9 @@ import { ColumnHeading, FieldRow, SwitchedHeading } from './FieldRow';
 import { gaugeTextCells } from './Gauge';
 import { RampGraph } from './RampGraph';
 
+/** The class of a column that only takes the room of what another choice shows there. */
+export const EMPTY_PLACE = 'empty-place';
+
 /** A column of fields, in a box of its own or in none, as over a pattern's drawing; and the drag under way that touches
  * it. */
 type UiColumnShown = {
@@ -64,11 +67,13 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
       </div>
     );
   }
-  const classes = ['column', isBoxed && 'box'].filter(Boolean);
+  const isEmptyPlace = column.fields.length === 0 && column.blank_lines > 0;
+  const classes = ['column', isBoxed && 'box', isEmptyPlace && EMPTY_PLACE].filter(Boolean);
   return (
     <div class={classes.join(' ')} style={cells}>
       {shownHeading}
       {column.fields.map(field)}
+      {column.blank_lines > 0 && <div class="blank-lines" style={{ '--lines': column.blank_lines }} />}
     </div>
   );
 }

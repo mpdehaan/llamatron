@@ -7,8 +7,7 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::column::PlacedColumn;
-use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -21,7 +20,8 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
-use crate::pages::page_tab::{PageRow, PageTab};
+use crate::pages::column_places::ColumnPlaces;
+use crate::pages::page_tab::PageTab;
 
 /// A generator by where it is: the track or the clip it is built into, and its kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,57 +56,25 @@ impl GeneratorAddress {
         Some(ResolvedRow::of(&row, &settings, &self.context(scope), &settings))
     }
 
-    /// The generator's tab as its layout places it, with only the settings that show as it is now. A column is left out
-    /// where it shows none of its own, only settings that another column has too, so that a setting in two modes' columns
-    /// shows in the column of the mode in force. None for no kind.
-    fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
+    /// The generator's tab with the settings that show as it is now, each column with the room of all that can show in its
+    /// place; None for no kind.
+    pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let settings = self.settings(scope)?;
         let layout = settings.layout()?;
-        let mut placed = layout.tab_placements().into_iter().next()?;
         let context = self.context(scope);
+        let mut placed = layout.tab_placements().into_iter().next()?;
         let is_shown = |id: &SettingId| {
             layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
         };
-        let columns_with = |id: &SettingId| {
-            placed.columns().filter(|column| column.settings().any(|each| each == id)).count()
-        };
-        let shows_its_own = |column: &PlacedColumn| {
-            column.settings().any(|id| is_shown(id) && columns_with(id) == 1)
-        };
-        let shown = |group: &Vec<PlacedColumn>| {
-            let own = group.iter().filter(|column| shows_its_own(column));
-            own.map(|column| column.clone().retaining(is_shown)).collect()
-        };
-        placed.column_groups = placed.column_groups.iter().map(shown).collect();
+        let shown_now: Vec<SettingId> = placed.settings().into_iter().filter(is_shown).collect();
+        let every_shown = layout.every_shown(&settings, &context);
+        let places =
+            ColumnPlaces { tab: &placed, shown_now: &shown_now, every_shown: &every_shown };
+        let groups = placed.column_groups.iter().map(|group| places.of_group(group)).collect();
         placed.switch = placed.switch.filter(|switch| is_shown(&switch.id()));
         placed.top.retain(is_shown);
-        Some(placed)
-    }
-
-    /// The settings that the first column of the generator's tab can have, whatever its mode is: those of each column as
-    /// its layout places them, down to the first with a setting that always shows. None for no kind.
-    fn first_settings(&self, scope: ReadScope<'_>) -> Option<Vec<SettingId>> {
-        let layout = self.settings(scope)?.layout()?;
-        let placed = layout.tab_placements().into_iter().next()?;
-        let always_shows =
-            |id: &SettingId| layout.setting(*id).is_some_and(|setting| setting.is_always_visible());
-        let mut first = Vec::new();
-        for column in placed.columns() {
-            first.extend(column.settings());
-            if column.settings().any(always_shows) {
-                break;
-            }
-        }
-        Some(first)
-    }
-
-    /// The generator's tab as it is now, on its own rows, with the rows of its first column in each of its modes; None for
-    /// no kind.
-    pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
-        let (placed, rows) = (self.shown_tab(scope)?, self.shared());
-        let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
-        let is_on = self.is_on(scope);
-        Some(PageTab { first_rows, is_on, ..PageTab::from_placed(placed, &rows) })
+        let tab = PageTab::from_places(placed, groups, &self.shared());
+        Some(PageTab { is_on: self.is_on(scope), ..tab })
     }
 
     /// Whether a switch of the generator's is on, without which it does not play.

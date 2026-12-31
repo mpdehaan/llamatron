@@ -26,7 +26,6 @@ use crate::objects::generators::{
 /// The most octaves an arpeggio climbs.
 const MAX_OCTAVE_RANGE: i64 = 4;
 
-pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Arp";
 pub const MSG_STEP_LABEL: &str = "Step";
 pub const MSG_ORDER_LABEL: &str = "Order";
@@ -116,7 +115,6 @@ pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
 .error_text(errors::ERR_BAD_VALUE)
 .drawn(ControlKind::OwnEditor);
 
-/// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let notes = vec![
         ObjectSetting::of(&STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
@@ -125,9 +123,9 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&OCTAVE_JUMP),
         ObjectSetting::of(&OFFSETS),
     ];
-    let placed = notes.iter().map(ObjectSetting::id).collect();
+    let top = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(notes);
-    let tab = SettingsTab::new(tabs::ARP, vec![(MSG_NOTES_HEADING, placed)]);
+    let tab = SettingsTab { top, ..SettingsTab::new(tabs::ARP, Vec::new()) };
     ObjectLayout::filed(entries).with_tab(tab.with_switch(&ENABLED))
 }

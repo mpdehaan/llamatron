@@ -303,7 +303,7 @@ impl SoundTabs<'_> {
         let mut second = name.rows.clone();
         second.extend(audio.clone().into_rows_under_heading());
         second.extend(self.input_levels(instrument));
-        [first, second].map(|rows| PageColumn::new(String::new(), rows)).to_vec()
+        [first, second].map(|rows| PageColumn::new(None, rows)).to_vec()
     }
 
     /// The level of each audio input that an instrument's MIDI device plays into.
@@ -542,7 +542,7 @@ impl SoundTabs<'_> {
             let text = plays_text(self.scope, index + 1);
             rows.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
         }
-        let columns = vec![PageColumn::new(synths::MSG_OUTPUT_TAB.to_string(), rows)];
+        let columns = vec![PageColumn::new(Some(synths::MSG_OUTPUT_TAB.to_string()), rows)];
         PageTab { tile, type_row, columns, ..PageTab::new(part_tabs::OUTPUT) }
     }
 
@@ -559,7 +559,7 @@ impl SoundTabs<'_> {
         let BlockItem { list, number, rows, is_chosen } = item;
         let heading = named(declared.heading(), &[(fill::NUMBER, number.into())]);
         if !is_chosen {
-            return vec![PageColumn::new(heading, Vec::new())];
+            return vec![PageColumn::new(Some(heading), Vec::new())];
         }
         let place = VoicePlace::Item { list, number };
         let mut columns = self.part_boxes(&heading, Vec::new(), place);
@@ -603,11 +603,13 @@ impl SoundTabs<'_> {
     ) -> Vec<PageColumn> {
         let part = self.part(place);
         head.extend(part.rows_above_columns());
-        let is_of_part = |column: &PageColumn| column.heading.eq_ignore_ascii_case(title);
+        let is_of_part = |column: &PageColumn| {
+            column.heading.as_ref().is_some_and(|heading| heading.eq_ignore_ascii_case(title))
+        };
         let (of_part, others): (Vec<_>, Vec<_>) =
             part.page_columns(title).into_iter().partition(is_of_part);
         head.extend(of_part.into_iter().flat_map(|column| column.rows));
-        let first = PageColumn::new(title.to_string(), head);
+        let first = PageColumn::new(Some(title.to_string()), head);
         std::iter::once(first).chain(others).collect()
     }
 }
@@ -659,7 +661,8 @@ impl ShownPart {
         heading: &str,
         rows: Vec<PageRow>,
     ) -> Option<PageColumn> {
-        let shown = PageColumn::new(column.heading.as_ref()?.text(heading), rows);
+        let heading = column.heading.as_ref()?.text(heading);
+        let shown = PageColumn::new(Some(heading), rows);
         let is_row_start = column.is_row_start;
         Some(PageColumn { fewest_lines: self.fewest_lines, is_row_start, ..shown })
     }

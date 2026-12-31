@@ -35,6 +35,7 @@ import { LEGEND_LINE, LEGEND_ROOM } from '../shell/Legend';
 import { SETTINGS_WINDOW, UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, cellDots, roleClass } from '../widgets/Drawing';
+import { EMPTY_PLACE } from '../widgets/FieldColumn';
 import { isSeen, shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
@@ -1154,16 +1155,17 @@ function chevronArrowsInView(): string[] {
 }
 
 /** The columns of a row of a page's boxes that are in a box. */
-const BOXED_COLUMNS = '.column.box';
+const BOXED_COLUMNS = `.column.box:not(.${EMPTY_PLACE})`;
 
-/** Rule 57: every column of a page's boxes has a heading, but the box at the top of the page, alone in the first row,
- * with what names the page's thing and the rows under it. */
+/** Rule 57: every column of a page's boxes has a heading, but those of the first row, where none of them has one: they
+ * name the page's thing or choose its type. */
 function boxesHaveHeadings(glass: HTMLElement): string[] {
+  const hasHeading = (column: HTMLElement) => column.querySelector(`.${COLUMN_HEADING}`) !== null;
   const rows = all(glass, SETTINGS_ROWS).map((row) => all(row, BOXED_COLUMNS));
-  const [first, ...others] = rows;
-  const headed = [...(first && first.length > 1 ? first : []), ...others.flat()];
+  const [first = [], ...others] = rows;
+  const headed = [...(first.some(hasHeading) ? first : []), ...others.flat()];
   return lookedAt(RULE.BoxesHaveHeadings, headed)
-    .filter((column) => !column.querySelector(`.${COLUMN_HEADING}`))
+    .filter((column) => !hasHeading(column))
     .map((column) => `57: the box of "${column.querySelector(`.${FIELD}`)?.textContent}" has no heading`);
 }
 

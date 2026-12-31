@@ -330,10 +330,10 @@ impl UiColumnDescription {
         before + u32::from(self.heading.is_some()) + above
     }
 
-    /// The lines the column takes: its heading, and its fields, each with the line under it.
+    /// The lines the column takes: its heading, its fields, each with the line under it, and its blank lines.
     pub fn lines(&self) -> u32 {
         let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
-        u32::from(self.heading.is_some()) + fields
+        u32::from(self.heading.is_some()) + fields + self.blank_lines
     }
 }
 
@@ -468,7 +468,8 @@ impl UiColumnGroupDescription {
 }
 
 /// The box at the top of a tab and the columns over a pattern's drawing have no heading. The switch is in the heading,
-/// labeled with its text, and is on where the graph is not gray.
+/// labeled with its text, and is on where the graph is not gray. The blank lines under the fields are for those that
+/// another choice shows; a column of blank lines alone is an empty place.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -478,6 +479,7 @@ pub struct UiColumnDescription {
     pub switch: Option<UiFieldDescription>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
+    pub blank_lines: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub graph: Option<RampPicture>,

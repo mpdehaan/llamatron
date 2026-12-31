@@ -25,7 +25,7 @@ use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::generators::timing;
+use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
@@ -893,7 +893,7 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
 }
 
 /// The windows of the first track follow every layout rule at the window's least size, Timing with one of its boxes on
-/// too, and at the pictures'.
+/// and Style in a mode with an empty place too, and at the pictures'.
 fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     for window in TRACK_WINDOWS {
         walk.tour.open_track_page(&first_track());
@@ -903,6 +903,15 @@ fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiM
     walk.tour.click(timing::MSG_TAB_LABEL);
     walk.tour.at_least_size(|tour| {
         show_switch_on(tour, timing::MSG_RUSH_HEADING, "Timing with Rush on least size");
+    });
+    walk.leave();
+    walk.tour.open_track_page(&first_track());
+    walk.tour.click(accompaniment::MSG_TAB_LABEL);
+    walk.tour.at_least_size(|tour| {
+        tour.press(&[STEP_UP]);
+        tour.stop_in_any_size();
+        tour.name_look("Style in keys band mode on least size");
+        tour.press(&[UNDO]);
     });
     walk.leave();
 }

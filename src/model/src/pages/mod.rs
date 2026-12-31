@@ -8,6 +8,7 @@
 pub mod about;
 pub mod artwork;
 pub mod chord_lists;
+pub(crate) mod column_places;
 pub mod lists;
 pub mod matrix_table;
 pub mod opened_from;

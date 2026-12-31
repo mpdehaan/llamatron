@@ -46,7 +46,7 @@ columns, Style: Chords and Style: Strokes.
 
 ## Presets
 
-In guitar mode, Preset under the Mode sets the guitar up for a way of playing,
+In guitar mode, Preset beside the Mode sets the guitar up for a way of playing,
 such as travis pick, gallop or four to the bar. Press `ENTER` on it to choose
 one by name, type part of the name to narrow the list, or step through the
 presets with `[` and `]`. `Ctrl+Z` takes back all of the presets stepped

@@ -75,7 +75,7 @@ impl RowGroup {
     }
 
     fn of_column(column: PageColumn) -> RowGroup {
-        RowGroup::new(Some(column.heading), column.rows)
+        RowGroup::new(column.heading, column.rows)
     }
 }
 

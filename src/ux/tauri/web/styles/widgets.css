@@ -1694,6 +1694,14 @@
   width: var(--column-width);
 }
 
+.blank-lines {
+  height: calc(var(--lines) * var(--setting-line));
+}
+
+.empty-place {
+  visibility: hidden;
+}
+
 .column-heading {
   box-sizing: border-box;
   height: var(--setting-line);

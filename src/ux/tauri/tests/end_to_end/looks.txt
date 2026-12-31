@@ -18,6 +18,7 @@ tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Status_a_name_too_long_for_its_place.png a name cut on the context bar
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Status_silence_in_the_largest_type_1024_wide.png a message over a pattern
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/the_keys_list_s_last_end_at_the_least_size.png the keys list moved to its last column, with its chevrons
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Style_in_keys_band_mode_on_least_size.png a window with the room of a box that another mode shows
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Timing_with_Rush_on_least_size.png a column that is on beside columns that are off
 tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/a_step_s_choices_under_its_cell.png a list open under a cell, and an open box of rows under the notes
 tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/listening_on_Blue.moving.png the glass in its other color, with the play head on the Kit

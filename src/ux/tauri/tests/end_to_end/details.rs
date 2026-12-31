@@ -33,7 +33,9 @@ use crate::dialog_tabs::problems_of_rule;
 use crate::lists::{cursor_after, UiSidebarShown};
 use crate::tour::UiTour;
 use crate::window::UiShown;
-use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
+use crate::{
+    lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown,
+};
 
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
@@ -44,6 +46,12 @@ const STEPS_PAST_THE_END: usize = 12;
 const WINDOW_WITH_GAUGES: &str = "Timing";
 const GAUGE: &str = "Rush amount";
 const LISTED: &str = "Rush step";
+/// The windows of a track's page whose boxes change with their Mode, each with fields that it has in every mode, and the
+/// most modes that one of them has.
+const WINDOWS_WITH_MODES: [(&str, &[&str]); 2] =
+    [("Style", &[MODE]), ("Chords", &[MODE, "Voice leading"])];
+const MODE: &str = "Mode";
+const MOST_MODES: usize = 3;
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// A part of an instrument, whose settings are under the tiles, and the last of them.
@@ -147,6 +155,9 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     tour.press(&[ESCAPE]);
     the_gauges_and_a_list_of_a_window_of_settings(tour);
+    for (window, in_every_mode) in WINDOWS_WITH_MODES {
+        a_change_of_mode_moves_nothing(tour, window, in_every_mode);
+    }
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
     every_tab_of_a_tracks_page_shows_its_own_rows(tour, &track, &tabs);
     tour.open_track_page(&track);
@@ -364,6 +375,37 @@ fn stepping_a_gauge_through_its_range_moves_no_field(tour: &mut UiTour) {
     tour.press(&["]"; STEPS_PAST_THE_END]);
     let stepped: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
     tour.expect(before == stepped, format!("stepping {GAUGE} moves {before:?} to {stepped:?}"));
+}
+
+/// On a track's page: each mode of a window of settings is chosen in turn, and the window stays the same size, with the
+/// fields that every mode has in the same places.
+fn a_change_of_mode_moves_nothing(tour: &mut UiTour, window: &str, in_every_mode: &[&str]) {
+    tour.click(window);
+    tour.turn_on_switches();
+    // The click opens the list of modes, and ESC closes it with the cursor on Mode.
+    tour.click(MODE);
+    tour.press(&[ESCAPE]);
+    tour.press(&["["; MOST_MODES]);
+    let first = window_places(tour, in_every_mode);
+    let is_whole = first.0.is_some() && first.1.iter().all(Option::is_some);
+    tour.expect(is_whole, format!("{window} does not show {in_every_mode:?}: {first:?}"));
+    for _ in 1..MOST_MODES {
+        tour.press(&["]"]);
+        let next = window_places(tour, in_every_mode);
+        tour.expect(first == next, format!("{window}'s mode moves {first:?} to {next:?}"));
+    }
+    tour.press(&[ESCAPE]);
+}
+
+/// The size of the window that is open, and the places of some of its fields.
+fn window_places(
+    tour: &mut UiTour,
+    fields: &[&str],
+) -> (Option<UiPixelSize>, Vec<Option<UiPixelPosition>>) {
+    let window: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    let size = window.map(|shown| UiPixelSize { width: shown.width, height: shown.height });
+    let mut boxes: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+    (size, fields.iter().map(|label| boxes.fields.remove(*label)).collect())
 }
 
 /// What is wrong with a tab's rows of columns: a column cut at the glass's edge, or one shown out of the glass.
