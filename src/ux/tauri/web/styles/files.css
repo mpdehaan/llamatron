@@ -34,9 +34,11 @@
 /* A question with no icon is as wide as its words, with its title in the middle and a band around it, as a window of
    settings has. */
 .question-dialog:not(:has(> .subwindow-head > .icon)) {
+  --subwindow-band: var(--window-band);
+
   width: fit-content;
   min-width: calc(var(--question-width) / 2);
-  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
+  box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 
 .question-dialog > .subwindow-head:not(:has(> .icon)) {

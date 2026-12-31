@@ -59,7 +59,8 @@ groove, tracks, draws and scenes.
   (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
   sidebar.
 - The paint roller, which changes the color of the display between green and
-  blue, also with `Ctrl+K`. llamatron starts in the color you last chose.
+  blue, also with `Ctrl+K`. Dialogs have the other color. llamatron starts in
+  the color you last chose.
 - The power button, which is only a cosmetic simulation. It darkens the
   display as if the box were switched off, while the program runs on and
   nothing is lost. Any key or click switches it back on.

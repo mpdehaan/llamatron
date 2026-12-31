@@ -320,13 +320,13 @@
 }
 
 /* What the last input told, in a small box in the middle of the page's foot, taking no press; a refusal in reverse
-   video, with its mark, until the next input. */
+   video, with its mark, until the next input. Its color is a dialog's. */
 .status {
   position: absolute;
   right: 0;
   bottom: var(--page-foot-room);
   left: 0;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: var(--gap);
@@ -339,6 +339,7 @@
   border: var(--box-outline);
   background: var(--glass-backlight);
   box-shadow: var(--box-shadow);
+  color: var(--glass-ink);
   white-space: pre;
   pointer-events: none;
 }

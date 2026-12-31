@@ -303,6 +303,7 @@ pub enum UiDoorStep {
     FilterBox,
     SystemItem { event: String, in_box: bool },
     SystemItemChosen { item: SystemMenuItem },
+    LayerColors,
     Subwindow,
     ClickShade,
     Dropdowns,

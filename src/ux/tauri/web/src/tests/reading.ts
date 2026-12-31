@@ -545,6 +545,12 @@ export function titled(hint: string): HTMLElement | undefined {
   return clickable.find((element) => element.title === hint);
 }
 
+/** The colors of the window's glass and of each dialog over it, from the back to the front. */
+export function layerColors(): string[] {
+  const layers = document.querySelectorAll(`.${WINDOW_GLASS}, .${SUBWINDOW}`);
+  return [...layers].map((layer) => getComputedStyle(layer).backgroundColor);
+}
+
 type SubwindowShown = {
   title: string;
   rows: string[];

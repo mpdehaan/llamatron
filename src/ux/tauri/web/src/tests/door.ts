@@ -47,6 +47,7 @@ import {
   focused,
   gaps,
   glassType,
+  layerColors,
   names,
   parts,
   answersPainted,
@@ -96,6 +97,7 @@ const STEP = {
   Button: 'Button',
   PressInSidebar: 'PressInSidebar',
   TypeFilter: 'TypeFilter',
+  LayerColors: 'LayerColors',
   Subwindow: 'Subwindow',
   ClickShade: 'ClickShade',
   Dropdowns: 'Dropdowns',
@@ -164,6 +166,7 @@ type DoorStep =
   | { step: typeof STEP.Button; hint: string }
   | { step: typeof STEP.PressInSidebar; text: string }
   | { step: typeof STEP.TypeFilter; text: string }
+  | { step: typeof STEP.LayerColors }
   | { step: typeof STEP.Subwindow }
   | { step: typeof STEP.ClickShade }
   | { step: typeof STEP.Dropdowns }
@@ -358,6 +361,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return button(step.hint);
     case STEP.TypeFilter:
       return typeFilter(step.text);
+    case STEP.LayerColors:
+      return layerColors();
     case STEP.Subwindow:
       return subwindow();
     case STEP.Dropdowns:

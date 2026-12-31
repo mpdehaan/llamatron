@@ -427,7 +427,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
             ActionTitle::GLASS_COLOR,
             Some(Icon::PaintRoller),
             &Operation(&NEXT_GLASS_COLOR, Song),
-        ),
+        )
+        .in_dialog_when(Fact::KeysTaken),
     ),
     (
         Command::LargerType,
@@ -1071,11 +1072,12 @@ impl Command {
     }
 
     /// Whether a window of settings closes as the command's button, outside it, is pressed, before the command acts: not
-    /// for one that acts beside such a window, nor for one that closes the window itself, as Back does and the command
-    /// that opened it.
+    /// for one that acts beside such a window, nor for an operation that runs over every dialog, nor for one that closes
+    /// the window itself, as Back does and the command that opened it.
     pub fn closes_settings_window(self, context: &CommandContext) -> bool {
         let is_beside_window = match self.in_dialog_fact() {
             Some(fact @ (Fact::SettingsWindowOpen | Fact::KeyswitchMapOpen)) => context.has(fact),
+            Some(Fact::KeysTaken) => matches!(self.action(), Some(Operation(..))),
             _ => false,
         };
         !is_beside_window && !matches!(self.action(), Some(Navigate(Back)))

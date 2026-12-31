@@ -11,6 +11,7 @@
 // dialog, and a question that a dialog asks, which is over that one.
 import { DROPDOWN, GLASS_STACK, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
+  type GlassColor,
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
   type UiDropdownFoot,
@@ -32,6 +33,7 @@ import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
 import { DialogBox } from './DialogBox';
 import { FolderPart, QuestionPart } from './FilesPart';
+import { colorOver, frontColor } from './glassColor';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
@@ -62,25 +64,29 @@ const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
 type UiOpenDialog = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Open }>;
 type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Dropdown }>;
 
+/** What is open, and the color of the glass that it opened over. */
+type UiSubwindowShown = { subwindow: UiSubwindowDescription | null; glassColor: GlassColor };
+
 /** The dialog open, and the question asked over it where one is. */
-export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
+export function Subwindow({ subwindow, glassColor }: UiSubwindowShown) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
   }
+  const color = colorOver(glassColor);
   return (
     <>
-      <Dialog dialog={subwindow} />
-      <Subwindow subwindow={subwindow.question ?? null} />
+      <Dialog dialog={subwindow} color={color} />
+      <Subwindow subwindow={subwindow.question ?? null} glassColor={color} />
     </>
   );
 }
 
 /** A dialog on the glass around it. */
-function Dialog({ dialog }: { dialog: UiOpenDialog }) {
+function Dialog({ dialog, color }: { dialog: UiOpenDialog; color: GlassColor }) {
   const shade = [SHADE, dialog.dropdown && UNDER_DROPDOWN, dialog.is_alone && ALONE].filter(Boolean).join(' ');
   return (
     <div class={shade} data-closing-action={dialog.close ?? undefined}>
-      <div class={STYLE_CLASSES[dialog.style]}>
+      <div class={STYLE_CLASSES[dialog.style]} data-glass={color}>
         <div class="subwindow-head">
           {dialog.files?.icon && <Icon icon={ICON_DRAWINGS[dialog.files.icon]} />}
           <div class="subwindow-title">{dialog.title}</div>
@@ -257,7 +263,8 @@ function dropdownOf(subwindow: UiSubwindowDescription | null | undefined): UiOpe
   return subwindow?.state === UiSubwindowDescriptionStates.Dropdown ? subwindow : null;
 }
 
-export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
+/** The dropdown open, in the color of what it opened from: the page, or a dialog. */
+export function Dropdown({ subwindow, glassColor }: UiSubwindowShown) {
   const dropdown = dropdownOf(subwindow);
   if (!dropdown) {
     return null;
@@ -272,7 +279,7 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   };
   return (
     <ScrollFrame
-      frame={{ class: DROPDOWN, 'data-anchor': anchor }}
+      frame={{ class: DROPDOWN, 'data-anchor': anchor, 'data-glass': frontColor(subwindow, glassColor) }}
       cursor={list.cursor}
       search={search?.text}
       place={place}

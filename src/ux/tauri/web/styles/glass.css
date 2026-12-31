@@ -27,8 +27,12 @@
 }
 
 /* The fine lines of the LCD over everything the glass shows, dark or light, and the bezel's shadow: one layer, never
-   changing and taking no pointer, so that nothing under it is mixed with them as it is drawn. */
+   changing and taking no pointer, so that nothing under it is mixed with them as it is drawn. What may have another
+   color than the page is over that layer and has lines of its own. */
 .window-glass::after,
+.subwindow::after,
+.dropdown::after,
+.status::after,
 .drag-block::after {
   content: '';
   position: absolute;

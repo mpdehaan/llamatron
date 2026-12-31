@@ -296,12 +296,22 @@ pub(crate) fn longest_name() -> String {
     std::iter::repeat_n(widest_letter, length).collect()
 }
 
+/// The window of the songs has another color than the page, and the box for a name over it another color than that
+/// window.
+fn each_dialog_differs_in_color_from_what_it_is_over(tour: &mut UiTour) {
+    let colors: Vec<String> = tour.ask(&UiDoorStep::LayerColors);
+    let differ =
+        matches!(&colors[..], [page, songs, name_box] if page != songs && songs != name_box);
+    tour.expect(differ, format!("the page and the dialogs, back to front, have {colors:?}"));
+}
+
 /// A song added by the button of the window of the songs, under a name as long as a name may be, shows whole when the
 /// window opens again (3120); Undo takes the song out again.
 fn a_song_of_the_longest_name_shows_whole_in_the_window_of_the_songs(tour: &mut UiTour) {
     let longest = longest_name();
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Add) });
+    each_dialog_differs_in_color_from_what_it_is_over(tour);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: longest.clone() });
     tour.press(&[ENTER]);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });

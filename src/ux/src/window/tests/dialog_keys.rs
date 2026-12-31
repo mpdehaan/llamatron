@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! While a dialog is open only its own keys work, with Silence, Help's F1 and the type size's (4007): no other command's
-//! key or menu item reaches the page behind it, changes the set, or replaces the dialog.
+//! While a dialog is open only its own keys work, with Silence, Help's F1, the color's and the type size's: no other
+//! command's key or menu item reaches the page behind it, changes the set, or replaces the dialog.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MENU_BAR};
@@ -15,12 +15,17 @@ use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
-/// The commands that act over any dialog: Silence, Help, the type size and ESC.
-const COMMANDS_OVER_DIALOGS: [Command; 5] =
-    [Command::Silence, Command::KeysList, Command::LargerType, Command::SmallerType, Command::Back];
-/// The keys of Insert scene, Silence and larger type.
+const COMMANDS_OVER_DIALOGS: [Command; 6] = [
+    Command::Silence,
+    Command::KeysList,
+    Command::GlassColor,
+    Command::LargerType,
+    Command::SmallerType,
+    Command::Back,
+];
 const INSERT_SCENE_KEY: Key = Key::Character('i');
 const SILENCE_KEY: Key = Key::Control('t');
+const GLASS_COLOR_KEY: Key = Key::Control('k');
 const LARGER_TYPE_KEY: Key = Key::Control('+');
 
 /// A dialog open over a page: how a person opens it, and the keys that answer it or close it.
@@ -135,10 +140,10 @@ fn space_chooses_in_a_dropdown_and_plays_nothing_behind_it() {
     assert!(reader.window().is_playing(), "with nothing open, Space plays the scene");
 }
 
-/// Over a question Ctrl+T silences what plays and Ctrl++ steps the type size, the question still open; F1 closes it, and
-/// ESC refuses it.
+/// Over a question Ctrl+T silences what plays, Ctrl++ steps the type size and Ctrl+K the color, the question still open;
+/// F1 closes it, and ESC refuses it.
 #[test]
-fn silence_the_type_size_and_f1_work_over_a_question() {
+fn silence_the_type_size_the_color_and_f1_work_over_a_question() {
     let mut reader = on_question();
     reader.press(Key::Escape);
     assert!(!reader.is_subwindow_open(), "ESC refuses");
@@ -154,6 +159,10 @@ fn silence_the_type_size_and_f1_work_over_a_question() {
     let before = type_size(&reader);
     reader.press(LARGER_TYPE_KEY);
     assert!(type_size(&reader) > before, "Ctrl++ makes the type larger");
+    let color = |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.glass_color);
+    let before = color(&reader);
+    reader.press(GLASS_COLOR_KEY);
+    assert_ne!(color(&reader), before, "Ctrl+K changes the color");
     assert_eq!(reader.subwindow_title().map(str::to_string), question, "the question stays");
     reader.press(Key::F1);
     assert!(!reader.is_subwindow_open(), "F1 closes it");

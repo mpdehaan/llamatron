@@ -6,8 +6,8 @@
 // region whose description is another than before, changing only what differs in it; the drag under way, which each
 // description gives whole, drawn on the sidebar, the page and the pointer's label; the page's glass and a dragged
 // block at the size of type the top bar says, set on them alone, so that a change of it styles nothing off them; the
-// system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
-// box turns on or off, and what stands in front scrolls, as the description says.
+// system's Edit items Rust takes go to the page's listener; the window has the color the top bar says, and a dialog the
+// other; and the box turns on or off, and what stands in front scrolls, as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
 import {
@@ -26,6 +26,7 @@ import { forgetLights } from './lights';
 import { power } from './shell/Boot';
 import { ContextBar } from './shell/ContextBar';
 import { DragBlock } from './shell/DragBlock';
+import { colorOver, frontColor } from './shell/glassColor';
 import { MessageBox } from './shell/MessageBox';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
@@ -65,10 +66,14 @@ const ShownContextBar = memo(ContextBar);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
+/** The color that the paint roller has chosen, green until the top bar is described. */
+const windowColor = (regions: Regions) => regions.top_bar?.glass_color ?? GlassColorValues.Green;
+
 /** One glass: a bar at its top and one at its foot, each as wide as it, and between them the open sidebar, which takes
  * its room from the page alone. */
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
+  const glassColor = windowColor(regions);
   return (
     <>
       <div class={WINDOW_GLASS}>
@@ -83,14 +88,15 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
               partPictures={regions.part_pictures}
               legend={regions.legend}
               subwindow={regions.subwindow}
+              glassColor={glassColor}
               drag={drag}
             />
-            <MessageBox status={regions.status} />
+            <MessageBox status={regions.status} color={colorOver(frontColor(regions.subwindow, glassColor))} />
           </main>
         </div>
         <ShownContextBar bar={regions.context_bar} />
       </div>
-      <ShownDropdown subwindow={regions.subwindow} />
+      <ShownDropdown subwindow={regions.subwindow} glassColor={glassColor} />
       <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />
     </>
   );
@@ -153,7 +159,7 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
-  const glassColor = shown.top_bar?.glass_color ?? GlassColorValues.Green;
+  const glassColor = windowColor(shown);
   const isOtherGlass = document.documentElement.dataset.glass !== glassColor;
   document.documentElement.dataset.glass = glassColor;
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;

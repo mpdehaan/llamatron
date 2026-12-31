@@ -903,6 +903,9 @@ fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiM
     walk.tour.click(timing::MSG_TAB_LABEL);
     walk.tour.at_least_size(|tour| {
         show_switch_on(tour, timing::MSG_RUSH_HEADING, "Timing with Rush on least size");
+        tour.press(&[NEXT_GLASS]);
+        tour.name_look("Timing over the blue page least size");
+        tour.press(&[NEXT_GLASS]);
     });
     walk.leave();
     walk.tour.open_track_page(&first_track());

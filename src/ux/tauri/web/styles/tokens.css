@@ -2,9 +2,10 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The one place a color, a size, a font or a shadow is named; every other style sheet reads these. The fonts are
-   named by their part on the page, each in fonts/ with its license file. Every name is declared again on the page's
+   named by their part on the page, each in fonts/ with its license file. Every size is declared again on the page's
    glass, so that its type and what is measured by it scale there alone by --glass-scale, which Control or Command
-   with + and - step (input.ts). */
+   with + and - step (input.ts); and every color wherever data-glass names one, so that a dialog has a color of its
+   own. */
 
 @font-face {
   font-family: 'labels';
@@ -41,25 +42,14 @@
   --bar-cut-dashes: 4px 3px;
   --note-curve: 2px;
   --sign-line: 1.3px;
-  /* A cursor's outline, and the same drawn inside the edge of a row or a box; the play head's light and the soft glow
-     around it, near and wide (the user, 2026-12-17). */
+  /* A cursor's outline; the play head's light and the soft glow around it, near and wide. */
   --cursor-outline: 2px;
-  --cursor-line: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
   --play-head: rgb(255 255 255 / 95%);
   --play-glow: drop-shadow(0 0 3px rgb(255 255 255 / 100%)) drop-shadow(0 0 8px rgb(255 255 255 / 75%))
     drop-shadow(0 0 18px rgb(255 255 255 / 50%));
-  /* The tints a drawing's lines take: a step line a light grey, clearly lighter than a beat line; the ink's tints for a
-     pitch's row line and an octave's boundary (the user's mockup), for a step on which a row's note is one of the
-     chord's under the pattern, and for the text over the steps that is lighter than a beat's number. */
+  /* A drawing's step line, a light grey that is clearly lighter than a beat line. */
   --step-line-ink: rgb(128 128 128 / 45%);
-  --outside-row-ink: color-mix(in srgb, var(--glass-ink) 6%, transparent);
-  --chord-cell-ink: color-mix(in srgb, var(--glass-ink) 18%, transparent);
-  --over-steps-ink: color-mix(in srgb, var(--glass-ink) 82%, transparent);
-  --pitch-line-ink: color-mix(in srgb, var(--glass-ink) 15%, transparent);
-  --octave-line-ink: color-mix(in srgb, var(--glass-ink) 70%, transparent);
-  /* The small maps of a whole pattern: the part off screen, the lines across it, and the names beside it. */
-  --map-shade: color-mix(in srgb, var(--glass-ink) 30%, transparent);
-  --map-line-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
+  /* The names beside the small map of a whole pattern. */
   --map-name-line: round(calc(14px * var(--glass-scale)), 1px);
   --map-name-gap: 0.75ch;
   /* The tint of the name of the cursor's row and the number of its step in a pattern's grid, lighter than the glass. */
@@ -163,34 +153,10 @@
   --play-ink: var(--green-lit);
   --stop-ink: var(--red-hot);
 
-  /* The glass: backlit, its ink, the unlit segments, the bezel's shadow and the faint scanlines. */
-  --glass-backlight: #b6c784;
-  --glass-ink: #1b2810;
-  --glass-unlit: rgb(27 40 16 / 16%);
+  /* The shadow of the glass's bezel, the distance between two of the LCD's fine lines, and a box's outline. */
   --glass-bezel: inset 0 2px 8px rgb(0 0 0 / 55%);
-  /* The LCD's fine horizontal lines, one layer over each pane of the glass, in a tint between its ink and its
-     backlight, so that they show on what is light and on what is filled dark. */
   --glass-lines-pitch: 3px;
-  --glass-lines-ink: color-mix(in srgb, color-mix(in srgb, var(--glass-ink), var(--glass-backlight)) 18%, transparent);
-  --glass-lines: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--glass-lines-pitch) - var(--hairline)),
-    var(--glass-lines-ink) calc(var(--glass-lines-pitch) - var(--hairline)),
-    var(--glass-lines-ink) var(--glass-lines-pitch)
-  );
-  /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
-     backlight, lighter for a tab or a button, a little lighter under the pointer, and lightest for what is on, open or
-     chosen, for what the keys' cursor is on, and for a box of Arrange that plays. */
   --box-line: 1.5px;
-  --box-outline: var(--box-line) solid var(--glass-ink);
-  --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
-  --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
-  --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
-  --hover-fill: color-mix(in srgb, white 35%, var(--glass-backlight));
-  --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
-  /* What fills a chosen key of a keyboard, halfway between the glass and the ink. */
-  --chosen-key-fill: color-mix(in srgb, var(--glass-ink) 45%, var(--glass-backlight));
   /* A toggle switch: its width and its height, and the gap between its outline and its knob; and the first two on an
      instrument's panel, whose rows are lower on a small glass. */
   --toggle-width: round(calc(30px * var(--glass-scale)), 1px);
@@ -211,16 +177,6 @@
   --folder-date-cells: 16;
   --folder-size-cells: 6;
   --question-width: calc(640px * var(--glass-scale));
-  /* The words of a refusal: the glass's own color, nearly white. */
-  --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
-  /* Text and lines over what else is filled dark; the ink's tints: a rule inside a box and the light one between its
-     rows, a heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
-  --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
-  --box-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 45%, transparent);
-  --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
-  --heading-tint: color-mix(in srgb, var(--glass-ink) 9%, transparent);
-  --strip-tint: color-mix(in srgb, var(--glass-ink) 6%, transparent);
-  --off-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   --glass-corner: 6px;
   --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
@@ -236,8 +192,6 @@
   --glass-cell: 1ch;
   /* The cursor's mark before a list's row. */
   --cursor-mark-width: var(--glass-cell);
-  /* The line at the left edge of a table's part, which shows where it starts. */
-  --column-rule: var(--hairline) solid var(--glass-ink);
   /* The margin of the glass each side of a page and of the bars over it, where the chevrons of a row of tabs or of boxes
      are, and the gap a chevron leaves in it to the row and to the glass's edge. */
   --chevron-margin: 24px;
@@ -307,29 +261,19 @@
   --arrange-heavy-edge: 4px;
   /* The sign of a play button: a triangle as tall as wide, or a square. */
   --play-sign-size: calc(20px * var(--glass-scale));
-  /* What a box shows as it plays: a plain bright line round it and one glow, drawn once; and the boxes of a clip's
-     passes. */
-  --playing-outline: 0 0 0 2.5px color-mix(in srgb, white 92%, var(--glass-backlight));
-  --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
+  /* The boxes of a clip's passes. */
   --passes-height: 6px;
   --passes-gap: 3px;
-  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs; the most room a row of it
-     takes, a melody's, a lone sound's and a kit's; and its steps that are not struck, a beat's first the darker. */
-  --picture-ink: color-mix(in srgb, var(--glass-ink) 42%, var(--glass-backlight));
+  /* A clip's picture: the most room a row of it takes, a melody's, a lone sound's and a kit's; and its steps that are
+     not struck, a beat's first the darker. */
   --picture-note-row: calc(9px * var(--glass-scale));
   --picture-lone-row: calc(26px * var(--glass-scale));
   --picture-strike-row: calc(16px * var(--glass-scale));
   --picture-step: 9%;
   /* A header's lighter shade than the glass, for the group headings of the sidebar's list. */
   --header-tint: rgb(255 255 255 / 25%);
-  /* The dashes of an empty cell and of the places that add. */
-  --empty-line: color-mix(in srgb, var(--glass-ink) 38%, transparent);
-  /* A drag under way (3356 A): the dashes, the dim words and the dimmer notes of the box it came from; the heavy
-     outline of the box it would be dropped on and the heavy bar of a move; and how much of what lies under it the block
-     on the pointer covers. */
-  --drag-from-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
-  --drag-from-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
-  --drag-from-notes: color-mix(in srgb, var(--glass-ink) 31.5%, transparent);
+  /* A drag under way: the heavy outline of the box it would be dropped on and the heavy bar of a move; and how much of
+     what lies under it the block on the pointer covers. */
   --landing-line: calc(2 * var(--heavy-line));
   --drag-block-opacity: 0.85;
   /* The line before the drum tracks, standing in the middle of the room between the groups: that room each side of
@@ -338,11 +282,10 @@
   --arrange-drums-room: 9px;
   --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
 
-  /* The window: the case's one margin round the glass; the gap between two things side by side; the lines between the
-     glass's parts, and how far each ends from the glass's edge or from the line across it. */
+  /* The window: the case's one margin round the glass; the gap between two things side by side; and how far a line
+     between the glass's parts ends from the glass's edge or from the line across it. */
   --gap: 8px;
   --case-margin: 25px;
-  --part-line: var(--heavy-line) solid var(--glass-ink);
   --part-line-inset: 10px;
   /* The top bar: the room over its buttons and under them; its buttons, which touch, their icons, and the gap between two
      groups; and the set's file name's frame and the song's button, each one width, of whole pixels, so that nothing
@@ -406,21 +349,16 @@
   /* The square of an arrow whose drawing, three quarters of it high, is as high as the capitals of a heading. */
   --heading-arrow-size: calc(var(--icon-size) * 4 / 3);
   --placeholder-tint: 50%;
-  /* The pictures printed under the glass (UX-96): their dim ink and the lighter shade of it, each solid, never
-     see-through, 35% lighter than the approved mockup's (3947 B); a sidebar mode's square, half the open list wide, its
-     right edge on that of the rows' icons, and its foot above the list's; a page's picture ten of the glass's lines
-     wide, as wide to its height as the mockup's 300 by 170, 10 of the picture's 300 above the page's foot, and the page's
-     kind in words as large as the mockup's, 43 to the picture's 300, 12 of its 300 from the picture's right edge and
-     foot, inside the picture. */
-  --artwork-ink: color-mix(in srgb, var(--glass-ink) 22%, var(--glass-backlight));
-  --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
+  /* The pictures printed under the glass (UX-96): a sidebar mode's square, half the open list wide, its right edge on
+     that of the rows' icons, and its foot above the list's; a page's picture ten of the glass's lines wide, as wide to
+     its height as the mockup's 300 by 170, 10 of the picture's 300 above the page's foot, and the page's kind in words
+     as large as the mockup's, 43 to the picture's 300, 12 of its 300 from the picture's right edge and foot, inside the
+     picture. */
   --sidebar-artwork-size: calc(var(--sidebar-width) / 2);
   --page-artwork-width: calc(round(calc(24px * var(--glass-scale)), 1px) * 10);
   --page-artwork-rise: calc(var(--page-artwork-width) * 10 / 300);
   --artwork-label-size: calc(var(--page-artwork-width) * 43 / 300);
   --artwork-label-inset: calc(var(--page-artwork-width) * 12 / 300);
-  /* The light tint of the ink the scroll mark's track is drawn in (LCD.8). */
-  --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   /* The scroll mark's block, standing across its track (LCD.8). */
   --scroll-block-width: 6px;
   /* The least room between a dialog and the window's edges: the case, and the glass's own margin inside it. */
@@ -543,12 +481,82 @@
   }
 }
 
-/* The glass's other backlight, which the bar's paint roller steps to after the green: an electric blue, lit from
-   behind with its ink in its own dark (the user, 2026-12-14); the page and a dragged block, which declare the tokens
-   again, take them too. */
-:root[data-glass='Blue'],
-:root[data-glass='Blue'] :is(.glass-stack, .drag-block) {
+/* The two colors of the glass, each a backlight, its ink and the unlit segments. The paint roller chooses the window's;
+   a dialog names the one that what it opened over does not have (glassColor.ts). */
+:root,
+[data-glass='Green'] {
+  --glass-backlight: #b6c784;
+  --glass-ink: #1b2810;
+  --glass-unlit: rgb(27 40 16 / 16%);
+}
+
+[data-glass='Blue'] {
   --glass-backlight: #6fd0ff;
   --glass-ink: #06253a;
   --glass-unlit: rgb(6 37 58 / 16%);
+}
+
+/* Every tint of those colors, declared again wherever a color is named, since a tint is mixed where it is declared. */
+:root,
+[data-glass] {
+  /* A cursor's outline, drawn inside the edge of a row or a box. */
+  --cursor-line: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
+  /* A drawing's rows and lines: a row outside the scale, a step on which a row's note is one of the chord's under the
+     pattern, the text over the steps that is lighter than a beat's number, a pitch's row line, an octave's boundary;
+     and in the small map of a whole pattern, the part off screen and the lines across it. */
+  --outside-row-ink: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  --chord-cell-ink: color-mix(in srgb, var(--glass-ink) 18%, transparent);
+  --over-steps-ink: color-mix(in srgb, var(--glass-ink) 82%, transparent);
+  --pitch-line-ink: color-mix(in srgb, var(--glass-ink) 15%, transparent);
+  --octave-line-ink: color-mix(in srgb, var(--glass-ink) 70%, transparent);
+  --map-shade: color-mix(in srgb, var(--glass-ink) 30%, transparent);
+  --map-line-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
+  /* The LCD's fine horizontal lines, one layer over each pane of the glass, in a tint between its ink and its
+     backlight, so that they show on what is light and on what is filled dark. */
+  --glass-lines-ink: color-mix(in srgb, color-mix(in srgb, var(--glass-ink), var(--glass-backlight)) 18%, transparent);
+  --glass-lines: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--glass-lines-pitch) - var(--hairline)),
+    var(--glass-lines-ink) calc(var(--glass-lines-pitch) - var(--hairline)),
+    var(--glass-lines-ink) var(--glass-lines-pitch)
+  );
+  /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
+     backlight, lighter for a tab or a button, a little lighter under the pointer, and lightest for what is on, open or
+     chosen, for what the keys' cursor is on, and for a box of Arrange that plays. */
+  --box-outline: var(--box-line) solid var(--glass-ink);
+  --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
+  --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
+  --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
+  --hover-fill: color-mix(in srgb, white 35%, var(--glass-backlight));
+  --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
+  /* What fills a chosen key of a keyboard, halfway between the glass and the ink. */
+  --chosen-key-fill: color-mix(in srgb, var(--glass-ink) 45%, var(--glass-backlight));
+  /* The words of a refusal, nearly white; and text and lines over what else is filled dark. */
+  --light-ink: color-mix(in srgb, white 85%, var(--glass-backlight));
+  --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
+  /* A rule inside a box and the light one between its rows, a heading's ground, the strip at a box's side, the words of
+     what does not apply, the line at the left edge of a table's part, a line between the glass's parts, the track of a
+     scroll mark, and the dashes of an empty cell and of the places that add. */
+  --box-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
+  --heading-tint: color-mix(in srgb, var(--glass-ink) 9%, transparent);
+  --strip-tint: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  --off-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
+  --column-rule: var(--hairline) solid var(--glass-ink);
+  --part-line: var(--heavy-line) solid var(--glass-ink);
+  --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
+  --empty-line: color-mix(in srgb, var(--glass-ink) 38%, transparent);
+  /* What a box shows as it plays, a plain bright line round it and one glow, drawn once; and the notes and strikes of a
+     clip's picture, lighter than its words and signs. */
+  --playing-outline: 0 0 0 2.5px color-mix(in srgb, white 92%, var(--glass-backlight));
+  --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
+  --picture-ink: color-mix(in srgb, var(--glass-ink) 42%, var(--glass-backlight));
+  /* The dashes, the dim words and the dimmer notes of the box that a drag came from. */
+  --drag-from-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
+  --drag-from-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --drag-from-notes: color-mix(in srgb, var(--glass-ink) 31.5%, transparent);
+  /* The pictures printed under the glass: their dim ink and its lighter shade, each solid, never see-through. */
+  --artwork-ink: color-mix(in srgb, var(--glass-ink) 22%, var(--glass-backlight));
+  --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
 }

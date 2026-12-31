@@ -10,6 +10,7 @@ import { useRef } from 'preact/hooks';
 import { GLASS_PAGE } from '../classNames';
 import {
   type ClipPicture,
+  type GlassColor,
   type UiDragDescription,
   type UiLegendDescription,
   type UiPageDescription,
@@ -30,6 +31,7 @@ type Frame = {
   partPictures: PicturesByPart;
   legend: UiLegendDescription | null;
   subwindow: UiSubwindowDescription | null;
+  glassColor: GlassColor;
   drag: UiDragDescription | null;
 };
 
@@ -41,7 +43,7 @@ const ShownLook = memo(Look);
 const ShownDetails = memo(Details);
 const ShownLegend = memo(Legend);
 
-export function PageFrame({ visit, page, pictures, partPictures, legend, subwindow, drag }: Frame) {
+export function PageFrame({ visit, page, pictures, partPictures, legend, subwindow, glassColor, drag }: Frame) {
   const details = page?.look === UiPageDescriptionLooks.Details ? page : null;
   const under = useRef<Shown | null>(null);
   if (page && !details) {
@@ -63,7 +65,7 @@ export function PageFrame({ visit, page, pictures, partPictures, legend, subwind
           <ShownLegend legend={legend} />
         </div>
       )}
-      <Subwindow subwindow={subwindow} />
+      <Subwindow subwindow={subwindow} glassColor={glassColor} />
     </>
   );
 }

@@ -147,12 +147,12 @@ body {
   min-width: 0;
 }
 
-/* The page's glass round a dialog, left as it is, a click on which closes the dialog; over the message
-   box, as the dialog on it may cover that. */
+/* The page's glass round a dialog, left as it is, a click on which closes the dialog; over the page's fine lines, as the
+   dialog on it has its own. */
 .subwindow-shade {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
 }
 
 /* Round a window of settings a click reaches what it is on, which does its own work as the window closes. */
@@ -174,12 +174,14 @@ body {
   pointer-events: auto;
 }
 
-/* Every dialog is a box drawn on the glass, centered on the window, with a box's outline and shadow, in the glass's own
-   backlight. It is centered across by its margins rather than moved by half its width, so that it may take the glass's
-   whole room: a box placed from the glass's middle would have only half. Its room at its left and right is three of the
-   glass's cells (2478 B), and eight in the wide style, Help's (3098). */
+/* Every dialog is a box centered on the window, with a box's outline and shadow, in the color of the glass that what is
+   behind it does not have (glassColor.ts), with a band of that color around its outline where its kind has one. It is
+   centered across by its margins rather than moved by half its width, so that it may take the glass's whole room: a box
+   placed from the glass's middle would have only half. Its room at its left and right is three of the glass's cells
+   (2478 B), and eight in the wide style, Help's (3098). */
 .subwindow {
   --subwindow-side: max(calc(3 * var(--glass-cell)), var(--chevron-margin));
+  --subwindow-band: 0px;
   position: fixed;
   top: 50%;
   left: 0;
@@ -203,6 +205,11 @@ body {
   line-height: var(--glass-line);
 }
 
+/* Its fine lines reach over its outline and its band. */
+.subwindow::after {
+  inset: calc(-1 * (var(--box-line) + var(--subwindow-band)));
+}
+
 .subwindow.wide {
   --subwindow-side: calc(8 * var(--glass-cell));
 }
@@ -224,7 +231,9 @@ body {
 /* A window of settings: the plain color of the glass in a band around its outline, and its name in the middle of its
    title bar, the X at the bar's right end. */
 .settings-window {
-  box-shadow: 0 0 0 var(--window-band) var(--glass-backlight);
+  --subwindow-band: var(--window-band);
+
+  box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 
 .settings-window > .subwindow-head {
@@ -453,7 +462,7 @@ body {
    (3120); the anchor's box, the glass's edge and the placed edge come from where they are drawn. */
 .dropdown {
   position: fixed;
-  z-index: 2;
+  z-index: 4;
   width: max-content;
   min-width: var(--anchor-width);
   max-width: var(--anchor-glass-right);
