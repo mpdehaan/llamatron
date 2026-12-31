@@ -26,6 +26,7 @@ use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::copy_name;
 use crate::objects::scene::{self, Scene};
 use crate::objects::setlist::Setlist;
+use crate::objects::song::track_uses::TrackUses;
 use crate::objects::song::Song;
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::TrackType;
@@ -46,7 +47,7 @@ pub static MOVE_CLIP: Operation = Operation::on_cell(move_clip);
 #[derive(Clone, Debug, PartialEq)]
 pub enum ArrangeItem {
     Scene { scene: Scene, name: String },
-    Track { track: Box<Track>, clips: Vec<(usize, ClipSlot)> },
+    Track { track: Box<Track>, clips: Vec<(usize, ClipSlot)>, uses: TrackUses },
     Clip(ClipSlot),
 }
 
@@ -120,7 +121,8 @@ impl ArrangeItem {
                 let clips = (song.scenes().iter().enumerate())
                     .filter_map(|(index, scene)| Some((index, scene.clip_slot(id)?.clone())))
                     .collect();
-                Some(ArrangeItem::Track { track: Box::new(track), clips })
+                let uses = TrackUses::of(song, id);
+                Some(ArrangeItem::Track { track: Box::new(track), clips, uses })
             }
             ArrangePlace::Cell { scene, track } => {
                 let found = song.scene(song.scene_index(scene)?)?;
@@ -298,8 +300,8 @@ fn apply_paste(
         (ArrangeItem::Scene { scene, name }, ArrangePlace::Scene(after)) => {
             paste.scene((scene, name), after, copies)
         }
-        (ArrangeItem::Track { track, clips }, ArrangePlace::Track(after)) => {
-            paste.track((track, clips), after, copies)
+        (ArrangeItem::Track { track, clips, uses }, ArrangePlace::Track(after)) => {
+            paste.track((track, clips, uses), after, copies)
         }
         (ArrangeItem::Clip(clip), ArrangePlace::Cell { scene, track }) => {
             paste.clip(clip, scene, track)
@@ -368,13 +370,17 @@ impl Paste<'_> {
     /// channel left for it.
     fn track(
         &mut self,
-        (track, clips): (&Track, &[(usize, ClipSlot)]),
+        (track, clips, uses): (&Track, &[(usize, ClipSlot)], &TrackUses),
         after: TrackId,
         copies: Option<CopiedPatterns>,
     ) -> Result<Outcome, Refused> {
         let song = &mut *self.song;
         if track.is_drum() != song.is_drum_track(after) {
             return Err(Refused::said(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
+        }
+        let is_cut = copies.is_none();
+        if is_cut {
+            song.give_back_instrument(track, uses);
         }
         check_track_added(song, track)?;
         let mut pasted = track.clone();
@@ -385,6 +391,9 @@ impl Paste<'_> {
         let id = song.insert_track(place, pasted);
         for (index, clip) in clips {
             song.put_clip(*index, id, clip.clone());
+        }
+        if is_cut {
+            song.give_back_uses(uses, id);
         }
         let outcome = Outcome::at(FocusAfter::Track(id));
         if copies == Some(CopiedPatterns::Own) {

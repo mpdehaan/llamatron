@@ -6,7 +6,6 @@
 //! question before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -412,9 +411,7 @@ fn arranged_question(
         ListedItem::Track(id) => {
             let what = named(legends::MSG_TRACK_WHAT, &[(fill::NAME, song.track_name(*id).into())]);
             let mut lines = also_deleted(song.track_clip_count(*id));
-            let grabbing = (song.scenes().iter().flat_map(|scene| scene.clip_slots()))
-                .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK) == Some(*id))
-                .count();
+            let grabbing = song.grabbing_clips(*id).count();
             if grabbing > 0 {
                 lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
             }

@@ -115,7 +115,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner | `N` | Renames the song |
 | A track's name | `N` | Renames the track |
 | A track's name | `Ctrl+C` | Copies the track and its clips |
-| A track's name | `Ctrl+X` | Cuts the track. `Ctrl+V` on another track of its kind pastes it. |
+| A track's name | `Ctrl+X` | Cuts the track. `Ctrl+V` on another track of its kind pastes it. Pasted into the same song, it gets back the clips that grab notes from it and the tracks that use its instrument. |
 | A track's name | `Bksp` | Deletes the track. If it has clips, or if clips grab from it, a dialog asks first and says how many. |
 | A track's column | `M` | Mutes or unmutes the track |
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo |

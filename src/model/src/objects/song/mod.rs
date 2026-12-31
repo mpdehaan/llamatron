@@ -13,6 +13,7 @@ mod grabs;
 pub mod settings;
 #[cfg(test)]
 mod tests;
+mod track_uses;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -306,15 +307,24 @@ impl Song {
     /// track has it, else the lowest id no track has; its id. A track whose MIDI device another track plays through uses
     /// that track's instrument, since one track plays a device.
     pub fn insert_track(&mut self, place: usize, track: Track) -> TrackId {
-        let taken = self.tracks.iter().any(|each| each.id() == track.id());
-        let mut track = if taken { track.with_new_id(self.free_track_id()) } else { track };
+        let id = self.id_to_insert(&track);
+        let mut track = track.with_new_id(id);
         let device = track.own_instrument().played_device();
         if let Some(user) = device.and_then(|device| self.track_on_midi_device(&device, None)) {
             track.set_instrument(Instrument::through_track(user));
         }
-        let id = track.id();
         self.tracks.insert(place.min(self.tracks.len()), track);
         id
+    }
+
+    /// The id that a track inserted gets: its own while no track has it, else the lowest that no track has.
+    fn id_to_insert(&self, track: &Track) -> TrackId {
+        let is_taken = self.track(track.id()).is_some();
+        if is_taken {
+            self.free_track_id()
+        } else {
+            track.id()
+        }
     }
 
     /// Puts a copy of a scene, its clips with it, right after it under a new name and the lowest id no scene has.

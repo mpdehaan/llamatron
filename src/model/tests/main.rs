@@ -22,4 +22,5 @@ mod plugin_instrument;
 mod row_questions;
 mod scale_names;
 mod set_items;
+mod track_uses;
 mod yaml_scalars;
