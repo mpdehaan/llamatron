@@ -89,7 +89,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_GATED_KICK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(126)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -106,7 +106,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SWEEP_KICK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(120)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -153,7 +153,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_GATED_SNARE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(139)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -218,7 +218,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_LONG_GATED_SNARE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(146)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -438,7 +438,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_HARD_RIM_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(103)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -471,7 +471,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_HIGH_RIM_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(105)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -528,7 +528,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_KARPLUS_STRING_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(110)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[

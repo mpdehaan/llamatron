@@ -12,7 +12,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_COMPUTER_VOICE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::SPEECH))])),
             (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),
@@ -37,7 +37,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_ROBOT_VOICE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -51,7 +51,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SPOKEN_VOICE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -65,7 +65,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_LOW_VOICE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(134)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::SPEECH)), (spec::SIZE, Whole(-7))])),
             (spec::ENVELOPES, List(&[Map(&[(spec::TYPE, Text(spec::ADSR))])])),

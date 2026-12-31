@@ -106,7 +106,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SAW_BASS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(101)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,

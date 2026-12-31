@@ -467,7 +467,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SOFT_KIT_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(130)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -562,7 +562,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_GLITCH_KIT_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(115)),
+            (spec::VOLUME, Whole(100)),
             (
                 spec::OSCILLATORS,
                 Map(&[

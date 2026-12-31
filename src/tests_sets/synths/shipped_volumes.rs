@@ -1,18 +1,30 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Volumes that the program itself sets: in every demo of `examples/`, the Volume of each instrument's sound is 100
-//! at the most, the rest of its range left to a person.
+//! No demo in `examples/` and no preset sets a Volume over 100. Only the user goes higher.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::objects::instrument::settings::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::dsp::threads::map_on_threads;
+use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{FULL_VOLUME, VOLUME};
 use llamatron_tests_sets::sets::every_demo;
 
-/// The Volume of each instrument of a set that is over the most, with the set's name and the track.
+fn presets_over_the_most() -> Vec<String> {
+    let mut over = Vec::new();
+    for entry in oscillators::REGISTRY {
+        for preset in entry.presets {
+            let volume = preset.sound().get(&VOLUME);
+            if volume > FULL_VOLUME {
+                over.push(format!("{}, {}: {volume}", entry.name, preset.name()));
+            }
+        }
+    }
+    over
+}
+
 fn over_the_most(name: &str, set: &Setlist) -> Vec<String> {
     let mut over = Vec::new();
     for (track, instrument) in set.sounding_instruments() {
@@ -25,7 +37,8 @@ fn over_the_most(name: &str, set: &Setlist) -> Vec<String> {
 }
 
 #[test]
-fn no_demo_sets_a_volume_over_100() {
+fn no_demo_or_preset_sets_a_volume_over_100() {
+    assert_eq!(presets_over_the_most(), Vec::<String>::new());
     let demos = every_demo();
     let over = map_on_threads(&demos, |path| {
         let opened = Document::open_with_note(path).expect("the demo opens");

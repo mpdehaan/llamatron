@@ -23,7 +23,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_CLEAN_DRONE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(122)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -120,7 +120,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_TALKING_DRONE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -173,7 +173,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_CHORD_DRONE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(105)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,

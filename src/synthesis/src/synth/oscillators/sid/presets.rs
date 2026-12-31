@@ -23,7 +23,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SAW_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(150)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -37,7 +37,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_TRIANGLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(144)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,

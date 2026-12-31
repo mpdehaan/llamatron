@@ -13,7 +13,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SAW_BASS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(102)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(spec::ASHEVILLE))])),
             (
@@ -52,7 +52,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SUB_BASS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(122)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -100,7 +100,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_SAW_LEAD_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(140)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::GLIDES, Flag(true)),
             (spec::GLIDE, Whole(40)),
@@ -146,7 +146,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_PULSE_LEAD_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(129)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -211,7 +211,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FIFTH_LEAD_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(114)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::GLIDES, Flag(true)),
             (spec::GLIDE, Whole(40)),
@@ -261,7 +261,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_PLUCK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(140)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
