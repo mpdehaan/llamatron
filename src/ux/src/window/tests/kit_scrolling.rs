@@ -17,7 +17,7 @@ use crate::window::roll_keys_tests::cursor_cell;
 /// A glass with room for every drum of a kit of the tests.
 const TALL_ROOM: UiGlassRoom = glass_of(40, 97);
 /// A glass with room for some of them.
-const LOW_ROOM: UiGlassRoom = glass_of(13, 97);
+const LOW_ROOM: UiGlassRoom = glass_of(12, 97);
 
 fn kit_on_low_glass() -> UiDescriptionReader {
     let mut reader = kit();

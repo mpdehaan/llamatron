@@ -22,7 +22,6 @@ use llamatron_strings::{errors, fill, labels, marks, messages, named};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
 use crate::addresses::scope::ReadScope;
-use crate::constants::tabs;
 use crate::file::constants::file_format::{PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
@@ -77,13 +76,12 @@ pub static STEP_ORDER: Setting<ChoiceKind<StepOrder>> = Setting::new(
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
-/// The lines a speech synth says, one each pass of the pattern, under the remark that only a speech synth says them;
-/// a line that counts where it is left out, and nothing once it is cleared.
+/// The lines a speech synth says, one each pass of the pattern; a line that counts where it is left out, and nothing
+/// once it is cleared.
 pub static WORDS: Setting<TextLinesKind> =
     Setting::new(PatternWords::WORDS, labels::MSG_WORDS_LABEL, TextLinesKind)
         .defaulting_to(&[labels::MSG_DEFAULT_WORDS])
-        .drawn(ControlKind::TextArea(WORDS_AREA))
-        .with_remark(labels::MSG_WORDS_REMARK);
+        .drawn(ControlKind::TextArea(WORDS_AREA));
 /// Why typed Words, a pattern's or an instrument's Preview words, cannot be stored: the first line Speech cannot read,
 /// such as one with an unknown sound between slashes, with its line and its character's place; None where every line
 /// reads.
@@ -116,9 +114,9 @@ impl<'a> PatternContext<'a> {
     }
 }
 
-/// A pattern's settings in the file's order; its Details show those a person changes on the pattern.
+/// A pattern's settings in the file's order.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
-    let entries = vec![
+    ObjectLayout::filed(vec![
         ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&GROUP),
         ObjectSetting::of(&STEP_SIZE).copied_from(set_step_size),
@@ -133,13 +131,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .when_in(has_entry_size),
         ObjectSetting::of(&STEP_ORDER),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
-    ];
-    let timing =
-        vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), STEP_ORDER.id()];
-    ObjectLayout::filed(entries).tab(
-        tabs::DETAILS,
-        vec![(labels::MSG_TIMING_HEADING, timing), (labels::MSG_SPEECH_HEADING, vec![WORDS.id()])],
-    )
+    ])
 }
 
 /// Whether a pattern's page offers how long an entered note is: a kit's, and one whose notes sound for as long as they

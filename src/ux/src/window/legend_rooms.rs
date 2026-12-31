@@ -11,7 +11,6 @@ use llamatron_model::commands::availability::{CommandContext, Fact};
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
-use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::EditorPage;
 
@@ -64,17 +63,16 @@ const ADD_TRACK: UiPlaceFacts =
 const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
-/// A tab in the row of tabs of a page that has others, and the one of a clip's that shows a pattern's notes.
+/// A tab in the row of tabs of a page that has others.
 const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
-const NOTES_TAB: UiPlaceFacts = &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
 
 /// The places of a page of settings: a setting beside the page's name; and one that a click alone changes, as a scale's
 /// do.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const CLICKED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::ClickAdjusts, Fact::HasName];
 
-/// The places over a pattern's notes: a setting of the pattern; and in the row of a clip's patterns, a pattern's name and
-/// how many times it plays.
+/// The places over a pattern's notes: a setting of the pattern; and in the line about a clip, a pattern's name, how many
+/// times it plays, and a button that opens a window.
 const PATTERN_SETTING: UiPlaceFacts =
     &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const CLIP_PATTERN: UiPlaceFacts =
@@ -88,6 +86,7 @@ const CLIP_PATTERN_COUNT: UiPlaceFacts = &[
     Fact::AddKeyReaches,
     Fact::HasName,
 ];
+const CLIP_BUTTON: UiPlaceFacts = &[Fact::OnPattern, Fact::ManipulateKeyReaches];
 
 /// The places of a sound's page, a track's or a mixer's, with all that one engine or another adds to them, so that
 /// the room is the same on all of them, whichever engine is chosen: a tab of a part of a sound that starts again, a
@@ -206,8 +205,7 @@ impl UiWindow {
         if !self.is_legend_shown() {
             return Vec::new();
         }
-        let on_first_tab = self.visit_on_first_tab();
-        let of_notes = note_facts(self.roll_on(&on_first_tab).as_ref());
+        let of_notes = note_facts(self.roll_on(self.session.navigation.trail().top()).as_ref());
         let page = of_notes
             .into_iter()
             .fold(self.page_context(), |context, (fact, is_true)| context.with(fact, is_true));
@@ -221,13 +219,6 @@ impl UiWindow {
             }
         }
         legends
-    }
-
-    /// The page shown as it is on its first tab, the one that a pattern's notes are on.
-    fn visit_on_first_tab(&self) -> PageVisit {
-        let mut visit = self.session.navigation.trail().top().clone();
-        visit.show_tab(None);
-        visit
     }
 
     /// The facts the places of the page shown can have, a kind of place each.
@@ -244,11 +235,11 @@ impl UiWindow {
                 vec![SOUND_TAB, SOUND_SETTING, WORDS_SETTING]
             }
             PageAddress::Clip { .. } => {
-                let patterns =
-                    self.visit_on_first_tab().clip_patterns(self.session.document.scope());
+                let visit = self.session.navigation.trail().top();
+                let patterns = visit.clip_patterns(self.session.document.scope());
                 let has_order = patterns.is_some_and(|names| names.len() > 1);
                 let moved = has_order.then_some(CLIP_PATTERN);
-                let others = [CLIP_PATTERN_COUNT, NOTES_TAB, NAMED_SETTING];
+                let others = [CLIP_PATTERN_COUNT, CLIP_BUTTON, PATTERN_SETTING];
                 moved.into_iter().chain(others).chain(self.drawing_places()).collect()
             }
             PageAddress::Item { mode: SidebarMode::Patterns, .. } => {
@@ -304,7 +295,7 @@ fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
     let edits = [Fact::CanAdjust, Fact::CanClear, Fact::HasName];
     context
         .with(Fact::HasValues, edits.iter().any(|fact| place.contains(fact)))
-        .with(Fact::UnderTabs, ![TAB, NOTES_TAB, SOUND_TAB].contains(&place))
+        .with(Fact::UnderTabs, ![TAB, SOUND_TAB].contains(&place))
 }
 
 /// Whether a legend has every key of another.

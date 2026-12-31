@@ -4,8 +4,8 @@
 // The details look on the glass, its caption above the glass on a strip of its own: first the page's header, a line of
 // fields, where it has one; then the fields above the object's
 // tabs, where it has any, each in a box of its own; then its tabs, on tiles with their parts' pictures where the page has
-// tiles, the tab box then in the panel of the chosen part; at the right of those fields, else of the tabs, the page's
-// buttons that open windows and turn things on; under the tabs a clip's row of patterns; then the tab box, as
+// tiles, the tab box then in the panel of the chosen part, or a clip's row of patterns; at the right of those fields, else
+// of the tabs or the patterns, the page's buttons that open windows and turn things on; then the tab box, as
 // tall as what its tab shows where the glass has the room and else scrolling up and down inside it, plain text arrows at
 // its right where it contains more (answer 1126), with what the chosen tab contains: a drawing over the rest, such as a
 // dialog's remarks above its fields or a chord's lists; its column groups top to bottom, a table of fields such as the
@@ -200,11 +200,14 @@ function slotAt({ table, cursor }: UiDetailsDescription): number | null {
   return at < 0 ? null : at;
 }
 
-/** The page's tabs: its tiles, or a row of tabs with the buttons that open windows at its right, where they are not at
- * the right of the fields above the tabs; nothing on a page with neither. */
+/** The page's tabs: its tiles; or a row of tabs, or on a clip's page the row of its patterns, with the buttons that open
+ * windows at the right, where they are not at the right of the fields above the tabs; nothing on a page with none. */
 function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' | 'pictures' | 'drag'>>) {
-  const { tabs, cursor } = details;
+  const { tabs, cursor, pattern_row: patternRow } = details;
   const buttons = details.above_tabs.length === 0 ? details.tab_row_buttons : [];
+  if (patternRow) {
+    return <PatternRow row={patternRow} buttons={buttons} cursor={cursor} drag={shown.drag} />;
+  }
   if (hasTiles(tabs)) {
     const chosen = chosenSettings(details);
     return <PartTiles tabs={tabs} cursor={cursor} chosen={chosen} slot={slotAt(details)} {...shown} />;
@@ -275,7 +278,6 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
     <div class="details">
       <PageLines details={details}>
         <PageTabs details={details} pictures={pictures} drag={drag} />
-        {details.pattern_row && <PatternRow row={details.pattern_row} cursor={details.cursor} drag={drag} />}
         <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
           {tabBox}
         </UnderTabs>

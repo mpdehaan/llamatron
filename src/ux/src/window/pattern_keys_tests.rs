@@ -14,7 +14,6 @@ use llamatron_document::Document;
 use llamatron_drawing::drawn::Role;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
-use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::rows::DEFAULT_STEP_VELOCITY;
 use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
@@ -22,9 +21,9 @@ use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_GROUPING_LABEL, MSG_STEPS_SHORT_LABEL,
-    MSG_TIME_SHORT_LABEL, MSG_TIMING_SECTION_NAME, MSG_VELOCITY_PATTERN_ROW_LABEL,
-    MSG_VELOCITY_SECTION_NAME,
+    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL,
+    MSG_STEPS_SHORT_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIMING_SECTION_NAME,
+    MSG_VELOCITY_PATTERN_ROW_LABEL, MSG_VELOCITY_SECTION_NAME,
 };
 use llamatron_strings::text::window::ActionTitle;
 
@@ -144,10 +143,10 @@ fn on_every_drawing() -> Vec<(&'static str, UiDescriptionReader)> {
     ]
 }
 
-/// On every drawing a click on each field over it puts the cursor on it, and the fields edit as on Details: `]` steps
-/// Grouping, Bksp on Time copies the song's, and ENTER on Steps asks the count of steps.
+/// On every drawing a click on each field over it puts the cursor on it, `]` steps Grouping, Bksp on Time copies the
+/// song's, and ENTER on Steps asks the count of steps.
 #[test]
-fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
+fn the_fields_over_each_drawing_take_a_click_and_the_keys_that_edit_a_field() {
     for (drawing, mut reader) in on_every_drawing() {
         for label in &field_labels(&reader) {
             click_field(&mut reader, label);
@@ -181,7 +180,7 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
 /// goes back into the drawing.
 #[test]
 fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
-    let lowest = [MSG_CHORDS_FROM_LABEL, MSG_CHORDS_FROM_LABEL, MSG_STEPS_SHORT_LABEL];
+    let lowest = [MSG_ENTRY_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL];
     for ((drawing, mut reader), lowest) in on_every_drawing().into_iter().zip(lowest) {
         let step = cursor_cell(&reader).1;
         reader.move_over_drawing();

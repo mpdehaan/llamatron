@@ -7,7 +7,6 @@ use llamatron_document::Document;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::clip_pattern_ref::ClipPatternRef;
 use llamatron_model::addresses::ClipRef;
-use llamatron_model::commands::bars::CLIP_PATTERN_BUTTONS;
 use llamatron_model::objects::clip::clip_pattern::COUNT;
 use llamatron_model::pages::lists::row_ids;
 use llamatron_model::pages::page_tab::PageRow;
@@ -17,10 +16,9 @@ use llamatron_strings::text::marks::MSG_PATTERN_COUNT_SHOWN;
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_PATTERN, MSG_WINDOW_PATTERN_LIST};
 use llamatron_strings::{fill, named};
 
-use crate::description::button_bar::enabled_buttons;
 use crate::description::details::UiFieldDescription;
 use crate::description::pattern_row::{UiAddingButton, UiPatternRow, UiPlacedPattern};
-use crate::looks::details::{placed_buttons, row_fields, UiDetailsNumbers};
+use crate::looks::details::{row_fields, UiDetailsNumbers};
 
 /// None on a page that shows no row of patterns. A pattern picked up is where the keys took it.
 pub(super) fn pattern_row(
@@ -47,9 +45,8 @@ pub(super) fn pattern_row(
     }
     let title = MSG_WINDOW_ADD_PATTERN.to_string();
     let adding = UiAddingButton { target: numbers.target(), title };
-    let buttons = placed_buttons(enabled_buttons(CLIP_PATTERN_BUTTONS), numbers);
     let label = MSG_WINDOW_PATTERN_LIST.to_string();
-    Some(UiPatternRow { label, patterns, adding, buttons })
+    Some(UiPatternRow { label, patterns, adding })
 }
 
 fn count_field(

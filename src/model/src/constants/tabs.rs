@@ -14,9 +14,8 @@ use llamatron_strings::text::window::{
 
 use crate::objects::generators::{accompaniment, arp, chords, phrasing, timing};
 
-/// The tab of a scene's, a clip's or a track's own settings.
-pub const SETTINGS: TabName =
-    TabName::new("settings", labels::MSG_SETTINGS_TAB).with_icon(Icon::Wrench);
+pub const CLIP_SETTINGS: TabName =
+    TabName::new("clip_settings", labels::MSG_CLIP_SETTINGS_TAB).with_icon(Icon::Wrench);
 pub const CC_LANES: TabName =
     TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB).with_icon(Icon::ChartLine);
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
@@ -33,8 +32,6 @@ pub const SONG_SETTINGS: TabName =
 pub const AUDIO: TabName = TabName::new("audio", labels::MSG_AUDIO_TAB).with_icon(Icon::Volume);
 pub const MIDI_INPUT: TabName =
     TabName::new("midi_input", labels::MSG_MIDI_TAB).with_icon(Icon::MidiPort);
-pub const DETAILS: TabName =
-    TabName::new("details", labels::MSG_DETAILS_TAB).with_icon(Icon::Wrench);
 
 /// The tab of what makes an instrument's sound where the built-in synth does not, each called by its engine.
 pub const FLUIDSYNTH: TabName = TabName::new("fluidsynth", labels::MSG_FLUIDSYNTH_ENGINE_HEADING);

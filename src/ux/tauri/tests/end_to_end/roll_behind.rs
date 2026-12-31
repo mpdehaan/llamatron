@@ -24,6 +24,7 @@ use crate::UiDoorStep;
 const COLUMNS_PAST_THE_END: u32 = 20;
 const STEPS_FIELD: &str = "Steps";
 const COMPARE_FIELD: &str = "Compare with";
+const MOST_LINES_OF_FIELDS: usize = 3;
 /// The pattern compared, and the rows of the list under (none) it is on.
 const COMPARED: &str = "lift tune";
 const ROWS_DOWN: usize = 8;
@@ -67,7 +68,8 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     open_pattern_of(tour, TUNE_TRACK);
     // The first track in the list of those that play chords, under (none), whose row stays chosen at the second size.
     tour.click(CHORDS_FIELD);
-    tour.press(&[HOME, DOWN, ENTER, DOWN]);
+    tour.press(&[HOME, DOWN, ENTER]);
+    go_down_to_the_roll(tour);
     tour.stop_in_any_size();
     tour.name_look(&format!("roll over its chords{size}"));
     the_rows_of_a_chord_have_one_shade(tour, size);
@@ -75,6 +77,17 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     the_map_is_beside_a_roll_of_any_steps(tour, size);
     a_pattern_dragged_over_compare_with_outlines_it(tour, size);
     a_pattern_chosen_is_compared(tour, size);
+}
+
+/// Down from a field over the Roll to its notes, past the lines of fields under it, of which a wide window has fewer.
+fn go_down_to_the_roll(tour: &mut UiTour) {
+    for _ in 0..MOST_LINES_OF_FIELDS {
+        tour.press(&[DOWN]);
+        if shown(tour).is_cursor_in_view {
+            return;
+        }
+    }
+    tour.fault("Down from the fields does not reach the Roll".to_string());
 }
 
 /// Each cell of a chord's rows is painted in one shade, the same with the cursor on one of them and on none; and every
@@ -214,7 +227,7 @@ fn a_pattern_chosen_is_compared(tour: &mut UiTour, size: &str) {
     tour.name_look(&format!("list of patterns to compare{size}"));
     tour.press(&[ENTER]);
     expect_compared(tour, COMPARED);
-    tour.press(&[DOWN]);
+    go_down_to_the_roll(tour);
     go_to_a_chord(tour, size);
     tour.stop_in_any_size();
     tour.name_look(&format!("roll with a pattern compared{size}"));

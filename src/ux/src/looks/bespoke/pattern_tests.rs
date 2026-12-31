@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page on the wizard's song: where it opens, the fields over its notes and in Details, the cells of the
+//! A pattern's page on the wizard's song: where it opens, the fields over its notes, the cells of the
 //! boxes under its notes that can have no value, and the lines between its steps by its time signature and its grouping.
 
 use std::collections::HashMap;
@@ -20,9 +20,8 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL, MSG_NAME_LABEL,
-    MSG_STEPS_SHORT_LABEL, MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SHORT_LABEL,
+    PageName, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_HEADING,
+    MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
 };
 
 use super::*;
@@ -33,6 +32,7 @@ use crate::window::UiWindow;
 
 /// A name that the wizard's song has no pattern of.
 const NEW_NAME: &str = "renamed tune";
+const RENAME_KEY: Key = Key::Character('n');
 
 /// The window on a song, the sidebar on its Patterns mode.
 fn on_patterns(document: Document) -> UiDescriptionReader {
@@ -61,22 +61,20 @@ fn a_patterns_page_opens_in_its_notes() {
 }
 
 #[test]
-fn details_shows_a_patterns_name_and_its_settings_and_changes_them() {
+fn the_fields_over_a_patterns_notes_change_its_settings_and_n_its_name() {
     let name = wizard_song().setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    assert_eq!(reader.value(MSG_NAME_LABEL), name);
     for label in [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_STEP_ORDER_LABEL] {
         reader.move_to(label);
         let before = reader.value(label).to_string();
         reader.press(Key::Character(']'));
         assert_ne!(reader.value(label), before, "] steps {label}");
     }
-    reader.move_to(MSG_NAME_LABEL);
-    reader.press(Key::Enter);
+    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, name.as_str())));
+    reader.press(RENAME_KEY);
     reader.type_in_box(NEW_NAME);
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_NAME_LABEL), NEW_NAME);
+    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, NEW_NAME)));
 }
 
 #[test]

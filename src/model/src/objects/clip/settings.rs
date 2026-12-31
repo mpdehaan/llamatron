@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
@@ -144,8 +145,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ClipSlot { settings }
     }
 
-    /// The clip's settings in the file's order, and its tabs: its page's, with its name at the top, which its page shows
-    /// in place of a name above its tabs; then its window's, Fades.
+    /// The clip's settings in the file's order, and the tabs that its page shows in windows: Clip settings and Fades.
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
@@ -183,17 +183,19 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         entries.extend(VELOCITY_FADE.entries());
         entries.extend(VOLUME_FADE.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
+        let under = |heading: &str, settings| {
+            PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
+        };
         let order =
-            vec![REPEAT.id(), LOOP.id(), MORPH_TO.id(), MORPH_STYLE.id(), FOLLOW_ACTION.id()];
+            vec![REPEAT.id(), LOOP.id(), FOLLOW_ACTION.id(), MORPH_TO.id(), MORPH_STYLE.id()];
+        let playing = vec![SCALE.id(), GRAB_TRACK.id(), VELOCITY.id()];
         let settings = SettingsTab {
             top: vec![NAME.id()],
-            ..SettingsTab::new(
-                tabs::SETTINGS,
-                vec![
-                    (labels::MSG_ORDER_HEADING, order),
-                    (labels::MSG_PLAYING_HEADING, vec![SCALE.id(), GRAB_TRACK.id(), VELOCITY.id()]),
-                ],
-            )
+            column_groups: vec![vec![
+                under(labels::MSG_ORDER_HEADING, order).with_room_for_hidden(),
+                under(labels::MSG_PLAYING_HEADING, playing),
+            ]],
+            ..SettingsTab::new(tabs::CLIP_SETTINGS, Vec::new())
         };
         ObjectLayout::filed(entries)
             .with_tab(settings)

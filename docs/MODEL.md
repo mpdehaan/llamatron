@@ -90,8 +90,8 @@ Song Info.
 | Drum octave | The octave a new drum note goes in. |
 
 A new pattern copies Step size and Entry size. A change here does not change the
-patterns already in the set. Change one pattern with the button
-[Details](PATTERNS.md#pattern-page) on its page.
+patterns already in the set. Change one pattern with the
+[settings over its notes](PATTERNS.md#pattern-page).
 
 ### Description
 

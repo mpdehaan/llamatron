@@ -46,6 +46,11 @@ impl PageRow {
         heading.into_iter().chain(PageRow::settings(rows, &group.settings))
     }
 
+    /// Every row that a column places, in the order of its groups.
+    fn of_column(rows: &SharedRows, column: &PlacedColumn) -> Vec<PageRow> {
+        column.groups.iter().flat_map(|group| PageRow::group(rows, group)).collect()
+    }
+
     /// The buttons of a bar as rows, each acting on the object of some rows.
     pub fn buttons(rows: &SharedRows, bar: &Bar) -> Vec<PageRow> {
         bar.commands().map(|command| PageRow::Button { rows: rows.clone(), command }).collect()
@@ -89,6 +94,12 @@ impl PageColumn {
 
     pub fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
         self.switch.iter().chain(&self.rows)
+    }
+
+    /// The column with the room of every row it has, whichever of them are hidden.
+    fn with_room_for_hidden(self) -> PageColumn {
+        let fewest_lines = usize::from(self.heading.is_some()) + self.rows.len();
+        PageColumn { every_row: self.rows.clone(), fewest_lines, ..self }
     }
 
     /// The column's rows as a group of a longer column's, under its heading.
@@ -304,10 +315,13 @@ impl PageTab {
         let mut columns = Vec::new();
         for (row, group) in placed.column_groups.into_iter().enumerate() {
             for (at, placed) in group.into_iter().enumerate() {
-                let rows =
-                    placed.groups.iter().flat_map(|group| PageRow::group(rows, group)).collect();
+                let every_row = PageRow::of_column(rows, &placed);
                 let heading = placed.heading.map(|heading| heading.text(&of_tab));
-                let column = PageColumn::new(heading, rows);
+                let column = PageColumn::new(heading, every_row);
+                let column = match placed.has_room_for_hidden {
+                    true => column.with_room_for_hidden(),
+                    false => column,
+                };
                 let is_row_start = row > 0 && at == 0;
                 let switch = placed.switch.map(switch_row);
                 columns.push(PageColumn { switch, is_row_start, graph: placed.graph, ..column });

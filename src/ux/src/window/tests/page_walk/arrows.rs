@@ -9,7 +9,6 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 
-use crate::description::details::UiDetailsDescription;
 use crate::testing::held_stroke;
 use crate::testing::live_pages::details;
 use crate::window::input::UiUserInput;
@@ -18,24 +17,13 @@ use crate::window::UiWindow;
 /// The arrows, in the order they are pressed from each place; the place the last leads to is the first gone on from.
 const ARROWS: [Key; 4] = [Key::Left, Key::Up, Key::Right, Key::Down];
 
-/// The buttons at the right of the tabs that no arrow goes to from the tab shown, since Right shows the tab beside it: all
-/// but from the last tab. The buttons over the tabs are reached from every tab.
-fn buttons_past_other_tabs(page: &UiDetailsDescription) -> Vec<Focus> {
-    if page.has_buttons_above() || page.tabs.labels.last().is_none_or(|tab| tab.is_chosen) {
-        return Vec::new();
-    }
-    page.tab_row_buttons.iter().map(|placed| placed.place().1).collect()
-}
-
-/// The places of the tab shown that the arrows go to: all but the names of the other tabs, the buttons past them, the type
-/// of a part on its tile and the name of a group of settings, which a click chooses, and a place only a drag lands on.
+/// The places of the tab shown that the arrows go to: all but the names of the other tabs, the type of a part on its tile
+/// and the name of a group of settings, which a click chooses, and a place only a drag lands on.
 fn places_to_reach(window: &UiWindow) -> Vec<Focus> {
     let page = details(window);
     let tab_shown = page.as_ref().and_then(|page| page.chosen_tab().and_then(|tab| tab.name));
     let is_type = |id: &FieldId| page.as_ref().is_some_and(|page| page.tab_of_type(id).is_some());
-    let past_tabs = page.as_ref().map(buttons_past_other_tabs).unwrap_or_default();
     let is_reached = |place: &Focus| match place {
-        _ if past_tabs.contains(place) => false,
         Focus::Field(id) => !is_type(id),
         Focus::Tab(name) => Some(*name) == tab_shown,
         Focus::SettingsGroup(_) => false,

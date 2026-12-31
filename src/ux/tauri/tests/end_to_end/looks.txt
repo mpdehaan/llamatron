@@ -30,8 +30,11 @@ tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_of_8_
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_over_its_chords_least_size.png the shades of the chords behind the notes
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_with_a_pattern_compared_least_size.png the notes of the pattern compared
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_with_a_pattern_dragged_over_Compare_with_least_size.png a field outlined under a dragged row
-tour.a_tour_of_a_clips_tabs_finds_each_as_a_card_before_the_next/Joined_tabs_Patterns_least_size.png a clip's page in the smallest window: its tabs and buttons in one row, its patterns and the fields over the notes
-tour.a_tour_of_a_clips_tabs_finds_each_as_a_card_before_the_next/Joined_tabs_Settings_least_size.png a clip's settings in the smallest window
+tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_page_least_size.png a clip's page in the smallest window: its patterns and its buttons in one row, and the fields over the notes on two lines
+tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_settings_least_size.png a window of settings with room left for those that another value shows
+tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page.png a button at the end of the fields over the notes
+tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page_least_size.png a button at the end of the second line of fields in the smallest window
+tour.a_tour_of_the_sets_tabs_finds_each_as_a_card_before_the_next/Joined_tabs_Set_Defaults_least_size.png the tabs of a page in the smallest window
 tour.a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop/MIDI_with_a_stereo_device_at_the_least_size.moving.png a device's block with the levels of its audio input
 tour.a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop/drum_voice_pattern.png the shaded rows outside the drums' octave
 tour.a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop/pattern_Roll_in_9_8.png bars, uneven groups, beats and steps, each with its own line

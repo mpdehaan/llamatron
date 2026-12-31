@@ -41,12 +41,10 @@ pub(super) const CHOICES: [&str; 14] = [
 pub(super) const SPARE_LETTERS: &str = "spa";
 /// The scale one of its notes is borrowed from.
 pub(super) const BORROWED_SCALE: &str = "minor";
-/// The words on the overview of the chorus's tune: its bars and the chord of each.
-pub(super) const OVERVIEW_WORDS: [&str; 10] =
-    ["8", "bars", "G", "Eb", "F", "G", "G", "Eb", "F", "G"];
+/// The words on the overview of the chorus's tune: the chord of each bar.
+pub(super) const OVERVIEW_WORDS: [&str; 8] = ["G", "Eb", "F", "G", "G", "Eb", "F", "G"];
 /// The words on the overview of the verse's tune.
-pub(super) const VERSE_OVERVIEW_WORDS: [&str; 10] =
-    ["8", "bars", "G", "G", "F", "C", "G", "G", "F", "C"];
+pub(super) const VERSE_OVERVIEW_WORDS: [&str; 8] = ["G", "G", "F", "C", "G", "G", "F", "C"];
 /// The length of a chord struck in the middle of a bar that lasts to the bar's end.
 pub(super) const HALF_A_BAR: Rational = Rational::from_lowest_terms(1, 2);
 /// The folders the exports' tests write to.

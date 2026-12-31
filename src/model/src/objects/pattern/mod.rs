@@ -253,6 +253,11 @@ impl Pattern {
         self.own(&ENTRY_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
     }
 
+    /// Whether Speech says anything as it plays the pattern: a line of its Words is more than blank.
+    pub fn has_words(&self) -> bool {
+        self.get(&WORDS).iter().any(|line| !line.trim().is_empty())
+    }
+
     /// The grouping its bars play in: its own where it fills a bar, else its time signature's usual one.
     pub(crate) fn grouping(&self) -> Grouping {
         let signature = self.get(&TIME_SIGNATURE);

@@ -187,19 +187,15 @@ impl PageVisit {
         }
     }
 
-    /// The names of the patterns in the row that the page of a clip shows, in the clip's order; none on any other page or
-    /// tab.
+    /// The names of the patterns in the row that the page of a clip shows, in the clip's order; none on any other page.
     pub fn clip_patterns(&self, scope: ReadScope<'_>) -> Option<Vec<String>> {
         let PageAddress::Clip { track, scene } = self.address else { return None };
-        if self.shown_tab(scope) != Some(tabs::PATTERNS) {
-            return None;
-        }
         let song = scope.song();
         ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song)
     }
 
     /// The place of the pattern chosen in the row that the page of a clip shows, from 0, the last where the row has become
-    /// shorter; none on any other page or tab.
+    /// shorter; none on any other page.
     pub fn chosen_pattern(&self, scope: ReadScope<'_>) -> Option<usize> {
         self.chosen_place(&self.clip_patterns(scope)?)
     }
@@ -218,7 +214,7 @@ impl PageVisit {
     }
 
     /// The name of the pattern whose notes the page shows: a pattern's own page, or the one chosen on a clip's; none on any
-    /// other page or tab.
+    /// other page.
     pub fn shown_pattern(&self, scope: ReadScope<'_>) -> Option<String> {
         match self.clip_patterns(scope) {
             Some(mut names) => {

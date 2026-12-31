@@ -18,6 +18,8 @@ mod arrange_in_use;
 mod boot;
 #[cfg(test)]
 mod chord_window;
+#[cfg(test)]
+mod clip_page;
 mod constants;
 use constants::DESCRIBE_CALL;
 #[cfg(test)]

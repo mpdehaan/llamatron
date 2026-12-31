@@ -34,13 +34,15 @@ pub struct PlacedGroup {
     pub settings: Vec<SettingId>,
 }
 
-/// The switch is in the heading, and turns every setting of the groups off.
+/// The switch is in the heading, and turns every setting of the groups off. `has_room_for_hidden` says that the column is
+/// as large while some of its settings are hidden as when all of them show.
 #[derive(Clone)]
 pub struct PlacedColumn {
     pub heading: Option<ColumnHeading>,
     pub switch: Option<&'static Setting<FlagKind>>,
     pub groups: Vec<PlacedGroup>,
     pub graph: Option<RampGraph>,
+    pub has_room_for_hidden: bool,
 }
 
 impl PlacedColumn {
@@ -52,7 +54,17 @@ impl PlacedColumn {
     /// A column of one group with nothing over it.
     pub fn from_settings(settings: Vec<SettingId>) -> PlacedColumn {
         let groups = vec![PlacedGroup { heading: None, settings }];
-        PlacedColumn { heading: None, switch: None, groups, graph: None }
+        PlacedColumn {
+            heading: None,
+            switch: None,
+            groups,
+            graph: None,
+            has_room_for_hidden: false,
+        }
+    }
+
+    pub fn with_room_for_hidden(self) -> PlacedColumn {
+        PlacedColumn { has_room_for_hidden: true, ..self }
     }
 
     pub fn with_switch(self, switch: &'static Setting<FlagKind>) -> PlacedColumn {

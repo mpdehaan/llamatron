@@ -3,24 +3,26 @@
 A clip plays one or more patterns on a track, in a scene. Use the clip page to
 change how they play there without changing the patterns.
 
-![The Patterns tab of a clip's page](screenshots/clip_patterns.png)
+![A clip's page](screenshots/clip_patterns.png)
 
 ## Clip Page
 
 On Arrange, double click a clip, or press `ENTER` or `J` on it. The bar with the
 llama shows the clip after its scene and its track. Click one to
-show its page, and click the clip to come back. The page has two tabs, Patterns
-and Settings, and opens on Patterns, in the notes of the clip's first pattern.
+show its page, and click the clip to come back. The page opens in the notes of
+the clip's first pattern. Over the notes are the clip's patterns, its buttons,
+and the fields of the pattern shown.
 
-At the right of the tabs are buttons. Fades, Chords, Arp, Style, Phrasing and
-Timing each open a window of settings of the clip, which `ESC`, its X or a click
-outside closes. The button of a generator is lit while the generator is on, and
-Style or Timing while any of its parts is on. A drum voice's clip has no Chords,
-Style or Phrasing, and a kit's has Fades and Timing alone. In a narrow window
-the buttons are pictures without words.
+Clip settings, Fades, Chords, Arp, Style, Phrasing and Timing each open a window
+of settings of the clip, which `ESC`, its X or a click outside closes. The button
+of a generator is lit while the generator is on, and Style or Timing while any
+of its parts is on. A drum voice's clip has no Chords, Style or Phrasing, and a
+kit's has Clip settings, Fades and Timing alone. In a narrow window the buttons
+are pictures without words. Point at one to see its name.
 
 | Window | What it is for |
 | --- | --- |
+| Clip settings | The clip's name, how it repeats, and its scale and velocity. See [Clip Settings](#clip-settings). |
 | Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
 | Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
 
@@ -28,15 +30,15 @@ the buttons are pictures without words.
 
 ## The Clip's Patterns
 
-The Patterns tab shows the clip's patterns in a row, in the order they play. Each
+Pattern list shows the clip's patterns in a row, in the order they play. Each
 is a box with its name, joined to a box with its [count](#pattern-lists), such as
 `riff` and `x3`. The lighter one is the pattern whose notes are under the row.
 Those are edited as on the pattern's own page. See
-[Pattern Page](PATTERNS.md#pattern-page). Where the row is longer than the page,
-a black arrow at its end shows the next pattern with each click.
+[Pattern Page](PATTERNS.md#pattern-page). Where the row is too long for its
+place, a black arrow at its end shows the next pattern with each click.
 
-Up from the notes goes to the fields over them, to the row and to the tabs. Left
-and Right go along the names and the counts to `+ Pattern`.
+Up from the notes goes to the fields over them, and then to the row. Left and
+Right go along the names and the counts to `+ Pattern`, and on to the buttons.
 
 | Where | Key | What it does |
 | --- | --- | --- |
@@ -45,7 +47,7 @@ and Right go along the names and the counts to `+ Pattern`.
 | A name | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
 | A name | `M` | Picks up the pattern, to move it. `Left` and `Right` carry it along the row, `ENTER` drops it there and `ESC` puts it back. |
 | A count | `[`, `]` or a number | Sets how many times the pattern plays in a row, from 1 to 99 |
-| `+ Pattern` | `ENTER` | Adds an existing pattern of the track's kind, or a new blank one by the name typed. `Ctrl+N` does the same anywhere on the tab. |
+| `+ Pattern` | `ENTER` | Adds an existing pattern of the track's kind, or a new blank one by the name typed. `Ctrl+N` does the same anywhere on the page. |
 | Any | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
 | Where | Mouse | What it does |
@@ -75,15 +77,17 @@ installed.
 
 ## Clip Settings
 
-![The Settings tab of a clip's page](screenshots/clip_settings.png)
+The button Clip settings on the clip's page opens this window.
 
-| Setting on the Settings tab | What it does |
+![The window Clip settings](screenshots/clip_settings.png)
+
+| Setting | What it does |
 | --- | --- |
 | Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |
-| Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
 | Follow action | What happens after the clip plays live. See [Follow Action](#follow-action). |
+| Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
 | Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
 | Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
 | Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
@@ -117,7 +121,7 @@ follows the bass.
 1. Open the clip, and click [Advanced](PATTERNS.md#advanced) under its notes.
 2. In the row Grab, press `Space` or click on each step that should grab. A step
    with no note can grab too.
-3. Click the Settings tab, and choose the track to grab from with Grab track.
+3. Click Clip settings, and choose the track to grab from with Grab track.
 
 Each grab step plays the note that the other track started most recently. A
 step keeps its own note if the other track has not played yet. Grabs use the

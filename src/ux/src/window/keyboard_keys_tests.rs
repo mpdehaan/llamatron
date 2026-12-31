@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A MIDI keyboard's keys, fed as the messages a keyboard sends, no device needed: in the pattern editor each Recording
-//! mode on the piano roll, keys held together, a kit pattern, and Recording off; the keys held
-//! sounding there with Audition notes on, and always on a track's and a clip's page; and a note written by a key of the
-//! computer heard once.
+//! mode on the piano roll, keys held together, a kit pattern, and Recording off; the keys held sounding there with
+//! Audition notes on, and always on a track's page; and a note written by a key of the computer heard once.
 
 use std::collections::BTreeSet;
 
@@ -406,26 +405,15 @@ fn a_key_on_a_kit_pattern_sounds_nothing() {
     assert!(reader.sounding_keys().is_empty());
 }
 
-/// What opens, from Arrange, the page of the tests' track and the settings of a clip of it.
-static OPEN_TRACK_OR_CLIP: &[fn(&mut UiDescriptionReader)] = &[
-    |reader| reader.click_track(TEST_TRACK, UiClickCount::Double),
-    |reader| reader.open_clip_settings(TEST_TRACK, TEST_SCENE),
-];
-
-/// On a track's page and on the settings of a clip a key always sounds the track's instrument, Audition notes off and
-/// Recording off, writing nothing; on Arrange with its cursor on the song's corner it sounds nothing (3490 B, 3491 A).
+/// On a track's page a key always sounds the track's instrument, Audition notes off and Recording off, writing nothing;
+/// on Arrange with its cursor on the song's corner it sounds nothing (3490 B, 3491 A).
 #[test]
-fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
+fn a_key_on_a_tracks_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader.click_stacked_button(Command::AuditionNotes);
     let before = reader.saved_set();
-    for open in OPEN_TRACK_OR_CLIP {
-        reader.press(ARRANGE_KEY);
-        open(&mut reader);
-        let place = format!("{:?}", reader.shown_place());
-        assert!(is_key_heard(&mut reader), "{place}");
-    }
+    reader.click_track(TEST_TRACK, UiClickCount::Double);
+    assert!(is_key_heard(&mut reader), "the track's page");
     reader.press(ARRANGE_KEY);
     reader.press(Key::Home);
     reader.take_midi_key(pressed(G));
@@ -522,9 +510,10 @@ fn assert_heard_on_editor(reader: &mut UiDescriptionReader, field: &str) {
 #[test]
 fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_was_opened_from() {
     assert_heard_on_editor(&mut on_arpeggio_field(), MSG_ARPEGGIO_LABEL);
-    for open in OPEN_TRACK_OR_CLIP {
+    let first = UiDescriptionReader::new();
+    for place in [first.track_header(TEST_TRACK), first.cell(TEST_TRACK, TEST_SCENE)] {
         let mut reader = UiDescriptionReader::new();
-        open(&mut reader);
+        reader.click_place(&place, UiClickCount::Double);
         reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
         reader.turn_on_switches();
         assert_heard_on_editor(&mut reader, accompaniment::MSG_BAR_LABEL);
@@ -586,6 +575,14 @@ pub(super) fn on_speech() -> UiDescriptionReader {
     reader.open_instrument(TEST_TRACK);
     reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single);
     choose_speech(&mut reader);
+    reader
+}
+
+/// The page of a clip whose track's Type is set to Speech, in the notes of its first pattern.
+pub(super) fn on_speech_clip() -> UiDescriptionReader {
+    let mut reader = on_speech();
+    reader.press(ARRANGE_KEY);
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader
 }
 

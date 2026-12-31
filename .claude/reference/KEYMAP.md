@@ -147,8 +147,8 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch in the heading of a box turns
   the box on or off. The cursor goes from a switch past the fields that it turns off, which are gray, and no key and
   no click changes them
-- A clip's tab Patterns: the row of its patterns, then the settings and the notes of the pattern chosen in it, with the
-  keys of Pattern Page. In the row, Left and Right go along each name, its count, and `+ Pattern` · on a name: `ENTER`
+- A clip's page has no tabs: the row of its patterns with the clip's buttons at the right, then the settings and the
+  notes of the pattern chosen in the row, with the keys of Pattern Page. In the row, Left and Right go along each name, its count, and `+ Pattern` · on a name: `ENTER`
   shows its notes, `N` Rename, `Bksp` takes it out (never the last), `M` move pattern, where the clip plays
   another: Left and Right carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · on a count: `[`, `]` and
@@ -156,8 +156,8 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
   one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a pattern
   dragged from the sidebar onto a name goes in at its place, onto `+ Pattern` last; a name dragged onto another takes
   its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
-- The buttons at the right of a clip's tabs, reached by Right from the last tab, and Details at the right of the row of
-  patterns: `Space`, `ENTER` or a click opens the window of its settings
+- The buttons at the right of a clip's patterns (Clip settings, Fades and the others), reached by Right from
+  `+ Pattern`: `Space`, `ENTER` or a click opens the window of its settings
 - A track's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
   Down enters; `ENTER` on a tile, or a click on the type at its right, opens the list of its types, `[` and `]` step the
   type, and `Bksp` puts back the one it starts with; where a part has tabs of its own, they are on the top line of its
@@ -199,10 +199,10 @@ Down from Slots and a click on a slot go.
 
 ## Pattern Page
 
-The page has no tabs: the button Details, the pattern's fields
-(Steps, Step order, Time, Grouping; on the Roll also Chords from and Compare with, on a line of their own in a narrow
-window; Words on a line of its own where a Speech instrument plays it), then the drawing, a Roll (melodic and drum voice)
-or a Kit (drum kit). A clip's tab Patterns has the same fields and drawing. Up and Down go from one line to the next, from
+The page has no tabs: the pattern's fields (Steps, Step size, Step order, Time, Grouping; on the Roll also Chords from
+and Compare with; Entry size, but not for a drum that rings out by itself; the button Words where a Speech instrument plays it, on which `ENTER`
+or a click opens the box of its lines and `Bksp` puts the first words back), then the drawing, a Roll (melodic and drum
+voice) or a Kit (drum kit). A clip's page has the same fields and drawing. Up and Down go from one line to the next, from
 the uppermost to the context bar; `N` Rename, outside the Roll's and the Kit's own keys; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
 goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
 then Copy and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a

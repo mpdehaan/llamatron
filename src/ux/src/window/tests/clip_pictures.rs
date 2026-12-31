@@ -266,11 +266,15 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     let passes = |reader: &UiDescriptionReader| {
         reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| (clip.passes, clip.has_pass_boxes))
     };
-    // The tests' clip loops, and its page shows its Repeat only once its Loop is off.
+    // The tests' clip loops, and its settings show its Repeat only once its Loop is off.
     let flip_loop = |reader: &mut UiDescriptionReader| {
         reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
         reader.click(MSG_LOOP_LABEL, UiClickCount::Single);
         reader.press(SPACE);
+    };
+    let back_to_arrange = |reader: &mut UiDescriptionReader| {
+        reader.press(Key::Escape);
+        reader.press(ARRANGE_KEY);
     };
     let mut reader = UiDescriptionReader::new();
     flip_loop(&mut reader);
@@ -278,10 +282,10 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     reader.press(Key::Enter);
     reader.type_in_box(&REPEATS_TYPED.to_string());
     reader.press(Key::Enter);
-    reader.press(Key::Escape);
+    back_to_arrange(&mut reader);
     assert_eq!(passes(&reader), Some((REPEATS, true)));
     flip_loop(&mut reader);
-    reader.press(Key::Escape);
+    back_to_arrange(&mut reader);
     assert_eq!(passes(&reader), Some((1, false)));
 }
 

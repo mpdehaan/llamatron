@@ -48,8 +48,8 @@ use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, PowerOff, SmallerType,
 };
 use crate::constants::tabs::{
-    ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, DETAILS, FADES, HELP_KEYS, PHRASING, RESET_DRAWS,
-    TIMING,
+    ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, CLIP_SETTINGS, FADES, HELP_KEYS, PHRASING,
+    RESET_DRAWS, TIMING,
 };
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
@@ -112,6 +112,7 @@ pub enum Command {
     SongSettings,
     KeyswitchMap,
     MidiCcs,
+    ClipSettings,
     Fades,
     ResetDraws,
     Chords,
@@ -119,7 +120,6 @@ pub enum Command {
     Style,
     Phrasing,
     Timing,
-    Details,
     OpenPlugin,
     MeasureLatency,
     NewDevice,
@@ -725,6 +725,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 118] = [
         .turning_on_and_off(),
     ),
     (Command::MidiCcs, tab_window(CC_LANES, &Navigate(Window(CC_LANES)))),
+    (Command::ClipSettings, tab_window(CLIP_SETTINGS, &Navigate(Window(CLIP_SETTINGS)))),
     (Command::Fades, tab_window(FADES, &Navigate(Window(FADES)))),
     (Command::ResetDraws, tab_window(RESET_DRAWS, &Navigate(Window(RESET_DRAWS)))),
     (Command::Chords, tab_window(CHORDS, &Navigate(Window(CHORDS)))),
@@ -732,7 +733,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 118] = [
     (Command::Style, tab_window(ACCOMPANIMENT, &Navigate(Window(ACCOMPANIMENT)))),
     (Command::Phrasing, tab_window(PHRASING, &Navigate(Window(PHRASING)))),
     (Command::Timing, tab_window(TIMING, &Navigate(Window(TIMING)))),
-    (Command::Details, tab_window(DETAILS, &Navigate(Window(DETAILS)))),
     (
         Command::OpenPlugin,
         CommandDefinition::new(

@@ -36,16 +36,14 @@ use llamatron_strings::labels::PageName;
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
-use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW, SCENE_TAB_ROW, TRACK_TAB_ROW};
+use crate::commands::bars::{CLIP_TAB_ROW, SCENE_TAB_ROW, TRACK_TAB_ROW};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::global::GlobalSettings;
 use crate::objects::pattern::chord_settings::{BASS, BASS_OCTAVE, OMIT};
 use crate::objects::pattern::playing_clips::PlayingClips;
-use crate::objects::pattern::{
-    Pattern, PatternContext, GROUPING, STEP_ORDER, TIME_SIGNATURE, WORDS,
-};
+use crate::objects::pattern::{ENTRY_SIZE, GROUPING, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE, WORDS};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::{Scene, GROOVE, LAUNCH_TOGETHER, REPEAT, SCALE, TEMPO, VELOCITY};
@@ -108,6 +106,7 @@ pub static CLIP_PAGE: Page = Page::new(
         TabSource::Generators,
     ])
     .with_windows(&[
+        tabs::CLIP_SETTINGS,
         tabs::FADES,
         tabs::CHORDS,
         tabs::ARP,
@@ -137,13 +136,11 @@ pub static DRAW_PAGE: Page = Page::new(
 
 pub static PATTERN_PAGE: Page = Page::new(
     Some(&page_kind::PATTERN),
-    PageHead::Name,
-    PageTabs::new(&[
-        TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
-        TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
-    ])
-    .with_windows(&[tabs::DETAILS])
-    .with_tab_row_buttons(&PATTERN_TAB_ROW),
+    PageHead::Nothing,
+    PageTabs::new(&[TabSource::Drawings(TabDrawings {
+        names: pattern_drawings,
+        lines: pattern_lines,
+    })]),
     Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
 
@@ -241,8 +238,8 @@ fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabN
     }
 }
 
-/// The lines of fields over a pattern's drawing, the words that it says on a line of their own; none for another object.
-/// A front end puts the pattern's count of steps first.
+/// The groups of fields over a pattern's drawing: how its steps play, how long a note entered is, and the words that it
+/// says; none for another object. A front end puts the pattern's count of steps first.
 fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
     let PageObject::Pattern(pattern) = object else { return Vec::new() };
     let rows = pattern.shared();
@@ -250,15 +247,18 @@ fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField
         label,
         row: PageRow::Setting { rows: rows.clone(), setting },
     };
-    let mut lines = vec![vec![
-        field(STEP_ORDER.id(), None),
-        field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL)),
-        field(GROUPING.id(), None),
-    ]];
-    if PlayingClips::of(scope.setlist(), &pattern.name).say_words() {
-        lines.push(vec![field(WORDS.id(), None)]);
-    }
-    lines
+    let says_words = PlayingClips::of(scope.setlist(), &pattern.name).say_words();
+    let words = says_words.then(|| field(WORDS.id(), None));
+    vec![
+        vec![
+            field(STEP_SIZE.id(), None),
+            field(STEP_ORDER.id(), None),
+            field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL)),
+            field(GROUPING.id(), None),
+        ],
+        vec![field(ENTRY_SIZE.id(), None)],
+        words.into_iter().collect(),
+    ]
 }
 
 fn chord_tab(object: &PageObject, _scope: ReadScope<'_>) -> &'static [TabName] {

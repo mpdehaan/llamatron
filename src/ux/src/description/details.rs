@@ -110,10 +110,10 @@ impl Default for UiDetailsDescription {
 }
 
 impl UiDetailsDescription {
-    /// Every target with the place it is, top to bottom: the header; the fields above the tabs; the tabs and the buttons at their
-    /// right; the row of a clip's patterns; the types of the parts on their tiles; the drawing over the rest, where it has
-    /// the cursor; group by group, the group's fields column by column; the buttons at the foot of the tab's settings;
-    /// the table's fields; then the drawing under them that has its own cursor, and last the buttons under it.
+    /// Every target with the place it is, top to bottom: the header; the fields above the tabs; the tabs or the row of a
+    /// clip's patterns, and the buttons at their right; the types of the parts on their tiles; the drawing over the rest,
+    /// where it has the cursor; group by group, the group's fields column by column; the buttons at the foot of the tab's
+    /// settings; the table's fields; then the drawing under them that has its own cursor, and last the buttons under it.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let grid_place = |grid: &UiDrawing| Some((grid.target?, Focus::GridCell));
         let over_tabs = self.header_fields().chain(self.fields_above_tabs());
@@ -121,8 +121,8 @@ impl UiDetailsDescription {
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
-        places.extend(self.tab_row_buttons.iter().map(UiPlacedButton::place));
         places.extend(self.pattern_row.iter().flat_map(UiPatternRow::places));
+        places.extend(self.tab_row_buttons.iter().map(UiPlacedButton::place));
         places.extend(self.type_fields().filter_map(UiFieldDescription::place));
         places.extend(self.opening.iter().filter_map(grid_place));
         places.extend(self.group_places());
@@ -211,20 +211,12 @@ impl UiDetailsDescription {
         self.above_tabs.iter().flat_map(|column| &column.fields)
     }
 
-    /// Whether the buttons that open windows are at the end of the line of fields above the tabs, as a page with such a
-    /// line has them, rather than at the right of the tabs.
-    pub fn has_buttons_above(&self) -> bool {
-        !self.above_tabs.is_empty()
-    }
-
-    /// The buttons that open windows, from the left: a row for each group above the tabs, else the one row that the tabs
-    /// are in.
+    /// The buttons that open windows, from the left, a row for each group.
     pub fn button_rows(&self) -> Vec<Vec<Focus>> {
         let mut rows: Vec<Vec<Focus>> = Vec::new();
         for placed in &self.tab_row_buttons {
             let (_, place) = placed.place();
-            let starts_row = placed.button.starts_group && self.has_buttons_above();
-            match rows.last_mut().filter(|_| !starts_row) {
+            match rows.last_mut().filter(|_| !placed.button.starts_group) {
                 Some(row) => row.push(place),
                 None => rows.push(vec![place]),
             }
@@ -289,22 +281,20 @@ impl UiDetailsDescription {
         every_column.flat_map(|column| column.switch.iter_mut().chain(&mut column.fields))
     }
 
-    /// Every button that is a place of the page: at the right of the tabs, in the row of a clip's patterns, and at the
-    /// foot of a tab's settings, the chosen tab's and those the tiles show.
+    /// Every button that is a place of the page: those that open windows, and those at the foot of a tab's settings, the
+    /// chosen tab's and those the tiles show.
     pub fn placed_buttons(&self) -> impl Iterator<Item = &UiPlacedButton> {
         let settings = self.tabs.labels.iter().filter_map(|tab| tab.settings.as_ref());
-        let of_patterns = self.pattern_row.iter().flat_map(|row| &row.buttons);
         let of_tabs = settings.flat_map(|shown| &shown.buttons);
-        self.tab_row_buttons.iter().chain(of_patterns).chain(&self.tab_buttons).chain(of_tabs)
+        self.tab_row_buttons.iter().chain(&self.tab_buttons).chain(of_tabs)
     }
 
     /// Each button that is a place of the page given its availability where the person is.
     pub fn mark_availability(&mut self, availability: impl Fn(Command) -> Availability) {
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let of_tabs = settings.flat_map(|shown| &mut shown.buttons);
-        let of_patterns = self.pattern_row.iter_mut().flat_map(|row| &mut row.buttons);
         let of_page = self.tab_row_buttons.iter_mut().chain(&mut self.tab_buttons);
-        for placed in of_page.chain(of_patterns).chain(of_tabs) {
+        for placed in of_page.chain(of_tabs) {
             placed.button.availability = availability(placed.button.action);
         }
     }
@@ -334,7 +324,7 @@ impl UiColumnDescription {
         before + u32::from(self.heading.is_some()) + above
     }
 
-    /// The lines the column takes: its heading, its fields, each with the line under it, and its blank lines.
+    /// The lines the column takes: its heading, its fields, and its blank lines.
     pub fn lines(&self) -> u32 {
         let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
         u32::from(self.heading.is_some()) + fields + self.blank_lines
@@ -544,18 +534,14 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub heading_above: Option<String>,
-    /// The line directly under the field, where its setting declares one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub remark: Option<String>,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
 
 impl UiFieldDescription {
-    /// The lines the field takes: those over it, its own and the one under it, where it has one.
+    /// The lines the field takes: those over it and its own.
     pub fn lines(&self) -> u32 {
-        self.lines_above() + 1 + u32::from(self.remark.is_some())
+        self.lines_above() + 1
     }
 
     /// The lines over the field: those of its heading, where it has one.
@@ -600,7 +586,6 @@ impl UiFieldDescription {
             source_text: None,
             is_locked: false,
             has_no_effect: false,
-            remark: None,
             heading_above: None,
             subject: None,
         }
@@ -681,6 +666,11 @@ pub enum UiFieldControl {
     },
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
     TextArea(TextArea),
+    /// A button with the field's label on it. ENTER or a press opens the box that the value is typed in.
+    PromptButton {
+        icon: Option<Icon>,
+        availability: Availability,
+    },
 }
 
 impl UiFieldControl {

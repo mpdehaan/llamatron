@@ -13,8 +13,8 @@ pattern's notes set its pitch.
 
 ## Words
 
-Type the lines into Words, over the notes of the
-[pattern](../../PATTERNS.md#pattern-page), one line to each row. Each time
+Click Words, at the right over the notes of the
+[pattern](../../PATTERNS.md#pattern-page), and type one line to each row. Each time
 the pattern plays, Speech says its next line, spread over the whole pattern.
 "lorem ipsum dolor sit amet" in a long pattern is likely said whole, and
 the next time round the pattern says the line written after it.
@@ -32,8 +32,8 @@ the next time round the pattern says the line written after it.
   unless Note trigger is on.
 - A blank line says nothing, so the pattern is silent that time round.
 - A new pattern says "test 1 2 3 4" until other words are typed. `Bksp` on
-  Words gives that line back.
-- A pattern whose Words are cleared in their box is silent on Speech.
+  the Words button gives that line back.
+- A pattern with no words is silent on Speech, and its Words button is not lit.
 
 ### Note Trigger
 

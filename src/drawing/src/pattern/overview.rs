@@ -8,7 +8,6 @@ use std::ops::Range;
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_strings::shown;
 
 use crate::clip_picture::PictureBox;
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
@@ -17,7 +16,7 @@ use crate::pattern::note_rows::NoteRows;
 use crate::pattern::small_map::SmallMap;
 use crate::pattern_grid::{column_middle, PatternGridWidths, StepSpan, EDGE_WIDTH};
 use crate::text::{cell_width, Text};
-use crate::{fit, Styles, SPACE};
+use crate::{Styles, SPACE};
 
 /// The dots between its notes and the line of its frame over them or under them.
 const FRAME_MARGIN: u32 = 1;
@@ -99,13 +98,9 @@ impl Overview {
         (left..=left + width).contains(&x).then(|| self.step_toward(x))
     }
 
-    /// Its lines as text: how many bars the pattern has over the rows' labels, and each chord's name where the
-    /// chord or a bar of it starts, as far as it fits before the next.
+    /// Its lines as text: each chord's name where the chord or a bar of it starts, as far as it fits before the next.
     pub fn lines(&self) -> Vec<Text> {
-        let count = self.bar_starts.len();
-        let bars = shown::bars(Rational::whole(count as i128));
-        let mut line = Text::plain(SPACE);
-        line.append(&fit(&format!("{SPACE}{bars}"), self.label_width), Styles::PLAIN);
+        let mut line = Text::plain(&SPACE.repeat(EDGE_WIDTH + self.label_width));
         for (step, name) in &self.chords {
             let column = (self.step_dot(*step) / DOTS_ACROSS) as usize + 1;
             let has_room = column + cell_width(name) <= self.right_column;
@@ -121,21 +116,20 @@ impl Overview {
         lines
     }
 
-    /// Its shapes over its lines, from a line of the drawing: the small map of the pattern with its bar lines, its notes
-    /// under the chords' names where it has them, and where the line of the moment playing can be.
-    pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
+    /// Its shapes over its lines, which are the first of the drawing: the small map of the pattern with its bar lines, its
+    /// notes under the chords' names where it has them, and where the line of the moment playing can be.
+    pub fn add_shapes(&self, drawing: &mut Drawing) {
         let (left, width) = self.across();
-        let first = top as u32 * DOTS_DOWN;
-        let foot = first + self.line_count as u32 * DOTS_DOWN;
-        let notes_top = first + if self.chords.is_empty() { FRAME_MARGIN } else { DOTS_DOWN };
+        let foot = self.line_count as u32 * DOTS_DOWN;
+        let notes_top = if self.chords.is_empty() { FRAME_MARGIN } else { DOTS_DOWN };
         let notes_foot = foot - FRAME_MARGIN;
         let bar = |start: &Rational| {
             let x = self.dot(*start);
-            (Dot { x, y: first }, Dot { x, y: foot })
+            (Dot { x, y: 0 }, Dot { x, y: foot })
         };
         let area = DotArea { left, top: notes_top, width, height: notes_foot - notes_top };
         let notes = Primitive::Notes { area, boxes: self.notes.clone(), role: Role::Note };
-        let whole = DotArea { left, top: first, width, height: foot - first };
+        let whole = DotArea { left, top: 0, width, height: foot };
         let shown = self.step_dot(self.on_screen.start);
         let end = self.step_dot(self.on_screen.end);
         let map = SmallMap {
@@ -150,7 +144,7 @@ impl Overview {
             last_step: self.steps as u32,
             left,
             width,
-            top: first,
+            top: 0,
             bottom: foot,
         });
     }

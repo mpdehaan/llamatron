@@ -113,11 +113,10 @@ impl SetSession {
 
     /// The instrument the keyboard's keys sound on the page shown: where the page shows a pattern's notes, the one that
     /// the pattern is heard through, while the global Audition notes is on and the pattern is not a kit's; on a track's
-    /// page, its Instrument side included, and on a clip's other tabs, that track's instrument, always; on Arrange with
-    /// its cursor on a track's header or a clip, that track's instrument, as on the track's page; in the window Global and
-    /// on the set's page, on every tab, the one a MIDI input is tried on; on the page of its own a setting is edited on,
-    /// such as SID's Arpeggio, the one the page it was opened from sounds; in a window of a tab, the one the page under
-    /// it sounds; none anywhere else.
+    /// page, that track's instrument, always; on Arrange with its cursor on a track's header or a clip, that track's
+    /// instrument, as on the track's page; in the window Global and on the set's page, on every tab, the one a MIDI input
+    /// is tried on; on the page of its own a setting is edited on, such as SID's Arpeggio, the one the page it was opened
+    /// from sounds; in a window of settings, the one the page under it sounds; none anywhere else.
     pub fn keys_instrument(&self) -> Option<ListenInstrument> {
         let visit = self.navigation.trail().page_under_window();
         let scope = self.document.scope();
@@ -127,7 +126,7 @@ impl SetSession {
             return is_heard.then(|| listened_instrument(scope, &pattern, visit.opened_track()));
         }
         let track = match visit.address {
-            PageAddress::Track { track } | PageAddress::Clip { track, .. } => track,
+            PageAddress::Track { track } => track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
             PageAddress::SetFile | PageAddress::Global => return Some(ListenInstrument::Trial),
             _ => return None,

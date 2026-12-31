@@ -31,9 +31,8 @@ function padding(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** The class of a field, a row of its box, of the text under one, and of the heading over one. */
+/** The class of a field, a row of its box, and of the heading over one. */
 export const FIELD = 'field';
-export const FIELD_REMARK = 'field-remark';
 export const COLUMN_HEADING = 'column-heading';
 
 /** How far across an element's own things reach: a field's to the end of what the last of them shows, which its row runs
@@ -57,24 +56,19 @@ export function boxOfShown(elements: HTMLElement[]): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-/** The heading over the field an element is of and the line under it, where the field has them. */
-function linesAroundField(element: HTMLElement): HTMLElement[] {
-  const field = element.closest(`.${FIELD}`);
-  const [above, under] = [field?.previousElementSibling, field?.nextElementSibling];
-  const isAround = (line: Element | null | undefined, kind: string): line is HTMLElement =>
-    line instanceof HTMLElement && line.classList.contains(kind);
-  return [isAround(above, COLUMN_HEADING) ? above : null, isAround(under, FIELD_REMARK) ? under : null].filter(
-    (line) => line !== null,
-  );
+/** The heading over the field an element is of, where the field has one. */
+function headingsOverField(element: HTMLElement): HTMLElement[] {
+  const above = element.closest(`.${FIELD}`)?.previousElementSibling;
+  return above instanceof HTMLElement && above.classList.contains(COLUMN_HEADING) ? [above] : [];
 }
 
 /** Scroll an area the least that shows the whole of a thing inside it, the elements it is drawn by, inside its borders,
- * by whole pixels; up and down, a field's heading and the line under it with it. */
+ * by whole pixels; up and down, a field's heading with it. */
 function keepInView(area: HTMLElement, elements: HTMLElement[]): void {
   const style = getComputedStyle(area);
   const box = area.getBoundingClientRect();
   const { left: start, right: end } = boxOfShown(elements);
-  const lines = boxOfShown([...elements, ...elements.flatMap(linesAroundField)]);
+  const lines = boxOfShown([...elements, ...elements.flatMap(headingsOverField)]);
   const top = box.top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
   const bottom = box.bottom - padding(style.borderBottomWidth) - padding(style.scrollPaddingBottom);
   const left = box.left + padding(style.scrollPaddingLeft);

@@ -322,10 +322,12 @@ page, which its header opens ([Instruments](INSTRUMENTS.md)).
 Each cell can hold a clip, which plays a pattern.
 
 1. Double click `scene-1`'s clip on `lead`, or press `ENTER` on it, to open
-   the clip's page. Click its Settings tab and set Repeat to 4 with `]`, so the
-   melody plays four times. Press `ESC`.
-2. Open the clip on `drums` the same way, put the cursor on Loop and press
-   `Space` to turn it on, so the kick plays for the whole scene. Press `ESC`.
+   the clip's page. Click Clip settings and set Repeat to 4 with `]`, so the
+   melody plays four times. Press `ESC` twice, to close the window and then the
+   page.
+2. Open the clip on `drums` and its Clip settings the same way, put the cursor on
+   Loop and press `Space` to turn it on, so the kick plays for the whole scene.
+   Press `ESC` twice.
 
 Arrange shows `×4` after a clip that repeats and `∞` after a clip that
 loops. A scene lasts as long as its longest clip that does not loop

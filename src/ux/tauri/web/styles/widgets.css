@@ -26,13 +26,13 @@
   position: relative;
 }
 
-/* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
-   the groups of tabs, past the buttons at their right too. */
-:is(.tabs-and-buttons, .subwindow > .tab-row, .panel-head > .tab-row) {
+/* A line of the tabs' own outline under the whole row of tabs, or under the line about a clip, from the page's left edge
+   to its right, through the gaps between the groups of tabs, past the buttons at their right too. */
+:is(.tabs-and-buttons, .pattern-line, .subwindow > .tab-row, .panel-head > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-buttons, .subwindow > .tab-row, .panel-head > .tab-row)::after {
+:is(.tabs-and-buttons, .pattern-line, .subwindow > .tab-row, .panel-head > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
@@ -1121,7 +1121,7 @@
 }
 
 .tab-box > .tab-body:has(> .column-row.header) + .character-grid {
-  margin-top: 0;
+  margin-top: calc(var(--panel-line) / 3);
 }
 
 .drawing-caption {
@@ -1563,13 +1563,9 @@
   margin-bottom: 0;
 }
 
-/* The row of a clip's patterns, as high as the buttons at the right end of its line. */
-.pattern-line {
-  margin-top: calc(var(--box-gap-down) / 2);
-}
-
+/* The fields of a clip's pattern start right under the line about the clip, so that the notes have the height. */
 .pattern-line + .tab-frame > .tab-box {
-  margin-top: calc(var(--box-gap-down) / 2 + var(--panel-line));
+  margin-top: calc(var(--panel-line) / 3);
 }
 
 .pattern-list-label {
@@ -1635,8 +1631,14 @@
 /* Fields in a line over a drawing: the first label, after the room at its field's left, is straight over the drawing's
    own words. */
 .column-row.header {
+  --label-value-gap: var(--header-label-value-gap);
+  --glass-column-gap: var(--header-column-gap);
   display: flow-root;
-  padding-left: calc(var(--header-indent) - 0.75ch);
+  padding-left: calc(var(--header-indent) - var(--header-paddings) / 2);
+}
+
+.column-row.header .column {
+  --box-paddings: var(--header-paddings);
 }
 
 /* Two such lines are as near each other as the rows of a panel. */
@@ -1649,6 +1651,21 @@
   margin: calc(-1 * var(--landing-line));
   padding: var(--landing-line);
   overflow: hidden;
+}
+
+/* A button in such a line is at its right end and as high as the line, so that the notes under it lose no room. */
+.header .column:has(> .bar-button) {
+  width: max-content;
+  margin-left: auto;
+}
+
+.header .column:has(> .bar-button)::before {
+  display: none;
+}
+
+.header .column > .bar-button {
+  height: var(--panel-line);
+  font-size: var(--panel-type);
 }
 
 .column-row .columns {
@@ -1733,7 +1750,7 @@
   vertical-align: top;
 }
 
-:is(.field, .field-remark, .column-blank) + .column-heading {
+:is(.field, .column-blank) + .column-heading {
   border-top: var(--box-rule);
 }
 
@@ -1913,7 +1930,7 @@
   padding: 0 calc(var(--box-paddings) / 2);
 }
 
-.column > :is(.field, .field-remark, .column-blank) + .field {
+.column > :is(.field, .column-blank) + .field {
   border-top: var(--row-rule);
 }
 
@@ -2006,13 +2023,6 @@
   display: block;
   line-height: var(--glass-line);
   white-space: pre-wrap;
-}
-
-/* The text a field's setting declares directly under its value, such as the words a speech synth alone says, starting
-   where the value does, on as many lines as it takes inside its box. */
-.field-remark {
-  padding: 0 calc(var(--box-paddings) / 2) calc((var(--setting-line) - var(--glass-line)) / 2)
-    calc(var(--box-paddings) / 2 + var(--label-cells) * var(--glass-cell) + var(--label-value-gap));
 }
 
 .field .value,

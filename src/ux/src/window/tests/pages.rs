@@ -7,7 +7,6 @@
 use std::path::Path;
 
 use llamatron_math::Rational;
-use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::accompaniment;
@@ -17,10 +16,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_PLAYING_HEADING,
-    MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SCALE_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB,
-    MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL,
+    PageName, MSG_CLIP_SETTINGS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
+    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PLAYING_HEADING, MSG_RESET_DRAWS_TAB,
+    MSG_RESET_LABEL, MSG_SCALE_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
+    MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
     MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -460,7 +459,6 @@ fn j_on_a_clip_opens_the_notes_of_its_first_pattern_and_escape_goes_back_to_the_
     let clip = reader.cursor();
     reader.press(JUMP_KEY);
     assert_eq!(reader.shown_place(), Some((PageName::CLIP, CLIP)));
-    assert_eq!(reader.chosen_tab(), Some(MSG_PATTERNS_LABEL));
     assert_eq!(reader.chosen_clip_pattern(), Some(0));
     assert!(reader.is_cursor_in_drawing());
     reader.press(Key::Escape);
@@ -468,23 +466,17 @@ fn j_on_a_clip_opens_the_notes_of_its_first_pattern_and_escape_goes_back_to_the_
     assert_eq!(reader.cursor(), clip);
 }
 
-/// Up from the notes goes over the fields to the row of patterns and then to the tabs, from where Right goes on past
-/// the tab Settings to the buttons, and Left back.
+/// Up from the fields over the notes goes to the patterns, and from there to the bar over the page.
 #[test]
 fn the_arrows_reach_every_row_over_a_clips_notes() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     reader.move_to(MSG_STEPS_SHORT_LABEL);
     reader.arrow_to(Key::Up, CLIP);
-    reader.arrow_to(Key::Up, reader.tab_place(MSG_PATTERNS_LABEL));
-    reader.arrow_to(Key::Right, reader.tab_place(MSG_SETTINGS_TAB));
-    reader.arrow_to(Key::Right, Focus::Button(Command::Fades));
-    reader.arrow_to(Key::Right, Focus::Button(Command::Chords));
-    reader.arrow_to(Key::Left, Focus::Button(Command::Fades));
-    reader.arrow_to(Key::Left, reader.tab_place(MSG_SETTINGS_TAB));
-    reader.arrow_to(Key::Left, reader.tab_place(MSG_PATTERNS_LABEL));
-    reader.arrow_to(Key::Down, CLIP);
     reader.arrow_to(Key::Down, MSG_STEPS_SHORT_LABEL);
+    reader.arrow_to(Key::Up, CLIP);
+    reader.press(Key::Up);
+    assert_eq!(reader.keys_region(), KeyRegion::ContextBar);
 }
 
 /// J on every row of every sidebar mode opens the row's page; ESC goes back to Arrange.
@@ -588,26 +580,23 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
         (field.value_text.clone(), field.source_text.clone())
     };
     let alone = |name: &str| (name.to_string(), None);
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
+    reader.click(MSG_CLIP_SETTINGS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
-    let type_name = |reader: &mut UiDescriptionReader, name: &str| {
-        reader.move_to(MSG_NAME_LABEL);
-        reader.press(Key::Enter);
-        reader.type_in_box(name);
-        reader.press(Key::Enter);
-    };
-    type_name(&mut reader, typed);
+    reader.move_to(MSG_NAME_LABEL);
+    reader.press(Key::Enter);
+    reader.type_in_box(typed);
+    reader.press(Key::Enter);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(typed));
     reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Backspace);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
-    reader.click(MSG_PATTERNS_LABEL, UiClickCount::Single);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    type_name(&mut reader, renamed);
     reader.press(Key::Escape);
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
+    reader.click(pattern, UiClickCount::Double);
+    reader.type_in_box(renamed);
+    reader.press(Key::Enter);
+    reader.click(MSG_CLIP_SETTINGS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(renamed));
 }
 
@@ -619,8 +608,7 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     let mut reader = UiDescriptionReader::new();
     reader.click_mode(PageName::PATTERNS);
     reader.click("verse tune", UiClickCount::Single);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    let labels = [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
+    let labels = [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_TIME_SHORT_LABEL];
     let shown = |reader: &UiDescriptionReader| {
         labels.map(|label| {
             let field = reader.field(label);
@@ -628,7 +616,6 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
         })
     };
     let own = shown(&reader);
-    reader.press(Key::Escape);
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
     reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
     choose_in(&mut reader, MSG_STEP_SIZE_LABEL, step_size);
@@ -636,7 +623,6 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     choose_in(&mut reader, MSG_TIME_SIGNATURE_LABEL, signature);
     reader.press(Key::Escape);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader), own);
     for label in labels {
         reader.move_to(label);

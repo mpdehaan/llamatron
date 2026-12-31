@@ -143,6 +143,7 @@ pub static TRACK_TAB_ROW: Bar = Bar::new(&[
 pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades, Command::ResetDraws]]);
 
 pub static CLIP_TAB_ROW: Bar = Bar::new(&[&[
+    Command::ClipSettings,
     Command::Fades,
     Command::Chords,
     Command::Arp,
@@ -150,11 +151,6 @@ pub static CLIP_TAB_ROW: Bar = Bar::new(&[&[
     Command::Phrasing,
     Command::Timing,
 ]]);
-
-pub static PATTERN_TAB_ROW: Bar = Bar::new(&[&[Command::Details]]);
-
-/// The button after a clip's row of patterns, which opens the settings of the pattern chosen in it.
-pub static CLIP_PATTERN_BUTTONS: Bar = Bar::new(&[&[Command::Details]]);
 
 /// The buttons under a page that names none of its own.
 pub static PAGE_BUTTONS: [&Bar; 1] = [&ITEM_BUTTONS];

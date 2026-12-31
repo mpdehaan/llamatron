@@ -57,7 +57,6 @@ pub const MSG_NEW_PATTERN_SOURCE_CHOICE: &str = "New pattern";
 pub const MSG_LOOP_LABEL: &str = "Loop";
 pub const MSG_STEP_ORDER_LABEL: &str = "Step order";
 pub const MSG_WORDS_LABEL: &str = "Words";
-pub const MSG_WORDS_REMARK: &str = "* Speech synth only";
 /// The line a new pattern's Words say.
 pub const MSG_DEFAULT_WORDS: &str = "test 1 2 3 4";
 pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
@@ -149,15 +148,12 @@ pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";
 /// The drum voice and drum kit kinds together, as a sentence names the tracks the drum tracks' `+` adds.
 pub const MSG_DRUM_KINDS: &str = "drum";
 pub const MSG_OWN_BAR: &str = "custom";
-pub const MSG_SETTINGS_TAB: &str = "Settings";
-/// The tab of a pattern's page that holds its name, its size and its settings.
-pub const MSG_DETAILS_TAB: &str = "Details";
+pub const MSG_CLIP_SETTINGS_TAB: &str = "Clip settings";
 pub const MSG_ORDER_HEADING: &str = "Order";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_PLAYING_HEADING: &str = "Playing";
 pub const MSG_TIMING_HEADING: &str = "Timing";
 pub const MSG_PERFORMANCE_HEADING: &str = "Performance";
-pub const MSG_SPEECH_HEADING: &str = "Speech";
 pub const MSG_LANES_HEADING: &str = "Lanes";
 pub const MSG_SLOTS_HEADING: &str = "Slots";
 pub const MSG_RESET_DRAWS_TAB: &str = "Reset Draws";

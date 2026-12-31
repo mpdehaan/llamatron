@@ -4,7 +4,9 @@
 //! The row of a clip's patterns as a person uses it: adding, choosing, renaming, repeating and taking out a pattern, each
 //! change undone as one step.
 
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::labels::{
     MSG_COUNT_LABEL, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
 };
@@ -83,7 +85,7 @@ fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
 }
 
 /// Each pattern's name and then its count is a place of its own, those of the second place of a repeated pattern too, and
-/// ENTER on a name shows that pattern's notes.
+/// ENTER on a name shows that pattern's notes. Right goes on from + Pattern to the buttons, and Left back.
 #[test]
 fn right_goes_along_the_names_and_counts_and_enter_shows_the_notes_of_the_pattern() {
     let mut reader = on_clip_repeating_a_pattern();
@@ -99,6 +101,10 @@ fn right_goes_along_the_names_and_counts_and_enter_shows_the_notes_of_the_patter
             None => reader.arrow_to(Key::Right, MSG_WINDOW_ADD_PATTERN),
         }
     }
+    reader.arrow_to(Key::Right, Focus::Button(Command::ClipSettings));
+    reader.arrow_to(Key::Right, Focus::Button(Command::Fades));
+    reader.arrow_to(Key::Left, Focus::Button(Command::ClipSettings));
+    reader.arrow_to(Key::Left, MSG_WINDOW_ADD_PATTERN);
 }
 
 /// A digit, `[` and `]` on a count change that place of the pattern alone.

@@ -57,7 +57,6 @@ import {
   SCROLL_FRAME,
   SCROLL_MARK,
   SET_CLOSER,
-  FIELD_REMARK,
   TAB_ROW,
   boxOfShown,
   holdsMoreAcross,
@@ -806,7 +805,7 @@ function cursorsRowWhole(): string[] {
  * is cut at the area's right edge; and a row of a tile's settings, its marks with it, and the mark of a part's type ends
  * inside the tile, where a value too long for it is cut with "…". */
 function valuesWholeAcross(glass: HTMLElement): string[] {
-  const lines = all(glass, `${SETTINGS_COLUMNS} > :is(.${FIELD}, .${FIELD_REMARK})`);
+  const lines = all(glass, `${SETTINGS_COLUMNS} > .${FIELD}`);
   const shown = lines.filter((line) => line.getClientRects().length > 0);
   const inAreas = lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
     const area = field.closest<HTMLElement>(`.${SCROLL_AREA}`);

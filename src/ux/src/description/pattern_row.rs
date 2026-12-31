@@ -8,7 +8,7 @@ use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::details::{UiFieldDescription, UiPlacedButton};
+use crate::description::details::UiFieldDescription;
 use crate::window::targets::UiTargetId;
 
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -17,7 +17,6 @@ pub struct UiPatternRow {
     pub label: String,
     pub patterns: Vec<UiPlacedPattern>,
     pub adding: UiAddingButton,
-    pub buttons: Vec<UiPlacedButton>,
 }
 
 /// A pattern at its place in the row, with how many times it plays there.
@@ -50,7 +49,6 @@ impl UiPatternRow {
         };
         let mut places: Vec<_> = self.patterns.iter().flat_map(of_pattern).collect();
         places.push((self.adding.target, Focus::NewItem));
-        places.extend(self.buttons.iter().map(UiPlacedButton::place));
         places
     }
 

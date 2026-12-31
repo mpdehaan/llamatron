@@ -9,8 +9,8 @@
 // The numbers beside a box's gauges end at one edge, and their units start at one beside it.
 // The level of an audio input is a row of segments like a gauge's, which the lights light.
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
-// lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
-// among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
+// lines than the box shows. A button among the fields, such as a plugin effect's Open or a pattern's Words, is drawn as
+// every button of a bar is, ringed where the cursor is.
 // The heading of a box may have a switch, and the fields that a switch turns off are gray.
 // A row of steps is a drawing across the whole box.
 import { CURSOR, GREYED } from '../classNames';
@@ -22,13 +22,13 @@ import {
   type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
+import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
-import { ButtonBar } from './ButtonBar';
+import { ButtonBar, buttonClass } from './ButtonBar';
 import { Drawing, columnsOf } from './Drawing';
 import { Gauge } from './Gauge';
 import { ScrollBox } from './ScrollBox';
-import { COLUMN_HEADING, FIELD, FIELD_REMARK } from './scrolling';
+import { COLUMN_HEADING, FIELD } from './scrolling';
 import { Toggle } from './Toggle';
 
 /** The class of a text area's lines, inside the box that scrolls them. */
@@ -75,6 +75,7 @@ export function Value({ field }: { field: UiFieldDescription }) {
       return <ValueText field={field} />;
     // Each is drawn across its box by the row, with no label beside it.
     case UiFieldControlKinds.Button:
+    case UiFieldControlKinds.PromptButton:
     case UiFieldControlKinds.Steps:
       return null;
   }
@@ -115,6 +116,20 @@ export function PickerMark({ field }: { field: UiFieldDescription }) {
 function FieldButton({ button, target, isCursor }: { button: UiBarButton; target: UiTargetId; isCursor: boolean }) {
   return (
     <ButtonBar buttons={[button]} cursor={isCursor ? button.action : null} targets={{ [button.action]: target }} />
+  );
+}
+
+/** A field shown as a button with its label on it, its value under the pointer. */
+function PromptButton({ field, isCursor }: { field: UiFieldDescription; isCursor: boolean }) {
+  if (field.control.kind !== UiFieldControlKinds.PromptButton) {
+    return null;
+  }
+  const { icon, availability } = field.control;
+  return (
+    <span class={buttonClass({ availability, isCursor })} data-target={field.target} title={field.value_text}>
+      {icon && <Icon icon={ICON_DRAWINGS[icon]} />}
+      <span class="button-word">{field.label}</span>
+    </span>
   );
 }
 
@@ -175,6 +190,9 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
       </>
     );
   }
+  if (field.control.kind === UiFieldControlKinds.PromptButton) {
+    return <PromptButton field={field} isCursor={isCursor} />;
+  }
   if (field.control.kind === UiFieldControlKinds.Steps) {
     const { steps } = field.control;
     const classes = field.has_no_effect ? `${STEPS} ${GREYED}` : STEPS;
@@ -195,7 +213,6 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
         <span class="label">{field.label}</span>
         <FieldValue field={field} />
       </div>
-      {field.remark !== undefined && <div class={FIELD_REMARK}>{field.remark}</div>}
     </>
   );
 }

@@ -29,10 +29,12 @@ use llamatron_model::objects::generators::{accompaniment, arp, timing};
 use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
-use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
+use llamatron_model::objects::pattern::GROUPING;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_strings::text::labels::{MSG_FADES_TAB, MSG_KIND_LABEL, MSG_VELOCITY_PERCENT_LABEL};
+use llamatron_strings::text::labels::{
+    MSG_FADES_TAB, MSG_KIND_LABEL, MSG_TIME_SHORT_LABEL, MSG_VELOCITY_PERCENT_LABEL,
+};
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
@@ -92,8 +94,6 @@ fn help_sizes() -> Vec<(u32, u32)> {
 /// What a pattern's notes are drawn on, a melodic one's and a kit's, as the pictures of them are named.
 const ROLL: &str = "Roll";
 const KIT: &str = "Kit";
-/// The button that opens the settings of a pattern in a window.
-const DETAILS_BUTTON: &str = "Details";
 /// The layout rules a pattern's drawings are held to at every size, by the start of their problems: no text cut, a
 /// scroll box ending on a whole line, the roll filling the glass, the text standing on the drawing's lines, and every
 /// key of the legend shown whole.
@@ -618,33 +618,28 @@ fn hold_a_patterns_drawing(
     walk.tour.name_look(&format!("a pattern's {drawing} {width} wide type {percent}"));
 }
 
-/// The time signatures chosen on a pattern's Details, each with the grouping chosen for it (UX-77's examples, and 9/8
+/// The time signatures chosen over a pattern's notes, each with the grouping chosen for it (UX-77's examples, and 9/8
 /// counted 2+2+2+3); the sidebar's tour stops at the songs' own 4/4.
 const SHOWN_METERS: [(&str, Option<&str>); 4] =
     [("3/4", None), ("6/8", None), ("7/8", None), ("9/8", Some("2+2+2+3"))];
-/// A field of choices on a pattern's Details given a value as a person gives it: a click on the field opens its
+/// A field of choices over a pattern's notes given a value as a person gives it: a click on the field opens its
 /// picker, and a click on the value's row chooses it.
-fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
-    tour.click(DETAILS_BUTTON);
+fn choose_over_notes(tour: &mut UiTour, label: &str, value: &str) {
     tour.click(label);
     tour.click(value);
     let field: UiFieldShown = tour.ask(&UiDoorStep::Field { label: label.to_string() });
     let is_shown = field.value.as_deref() == Some(value);
     tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
-    tour.press(&[ESC]);
 }
 
-/// A melodic pattern's Roll, as the sidebar opens it, a stop with its Details open, and one in each meter other than the
-/// songs' set there, for a person to see the lines of its bars, groups, beats and steps.
+/// A melodic pattern's Roll, as the sidebar opens it, a stop in each meter other than the songs', for a person to see the
+/// lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_is_shown_in_each_meter(tour: &mut UiTour) {
     open_from_sidebar(tour, MELODIC_PATTERN);
-    tour.click(DETAILS_BUTTON);
-    tour.stop_named("a pattern's Details");
-    tour.press(&[ESC]);
     for (meter, grouping) in SHOWN_METERS {
-        set_details_field(tour, TIME_SIGNATURE.label(), meter);
+        choose_over_notes(tour, MSG_TIME_SHORT_LABEL, meter);
         if let Some(grouping) = grouping {
-            set_details_field(tour, GROUPING.label(), grouping);
+            choose_over_notes(tour, GROUPING.label(), grouping);
         }
         tour.stop_named(&format!("pattern {ROLL} in {meter}"));
     }

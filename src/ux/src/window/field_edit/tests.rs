@@ -13,9 +13,9 @@ use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::numbered;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::arp::MSG_OCTAVE_RANGE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::ids::TrackId;
@@ -25,10 +25,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB,
-    MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_FADES_TAB, MSG_OVER_RAMP_PART,
+    MSG_PROTECTED_LABEL, MSG_WORDS_LABEL,
 };
-use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 
 use super::*;
@@ -39,6 +38,7 @@ use crate::testing::{
     gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
 };
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
+use crate::window::keyboard_keys_tests::on_speech_clip;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// The keys this file presses, each by what it does here.
@@ -426,24 +426,19 @@ fn tab_leaves_the_sets_description_keeping_the_lines_and_moves_to_the_next_field
     assert_eq!(page_cursor(&window), Some(Focus::Field(next)), "the cursor on the next field");
 }
 
-/// The Details of the first pattern of the wizard's song, opened from its page, and the pattern's name.
-fn on_patterns_details() -> (UiDescriptionReader, String) {
-    let (mut window, _) = on_track_page();
-    let names = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
-    let name = names.into_iter().next().expect("the wizard's song has a pattern");
-    assert!(window.open(PageAddress::pattern(&name)));
-    let mut reader = UiDescriptionReader::of(window);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+/// A speech track's clip, and the name of its first pattern.
+fn on_words() -> (UiDescriptionReader, String) {
+    let reader = on_speech_clip();
+    let name = reader.clip_patterns().swap_remove(0);
     (reader, name)
 }
 
-/// The Words box of a pattern's Details, opened and typed into.
-fn words_typed(typed: &str) -> (UiDescriptionReader, String) {
-    let (mut reader, name) = on_patterns_details();
-    reader.move_to(MSG_WORDS_LABEL);
-    reader.press(ENTER);
-    reader.type_in_box(typed);
-    (reader, name)
+/// Whether the button Words is lit.
+fn words_button(reader: &UiDescriptionReader) -> Availability {
+    match reader.field(MSG_WORDS_LABEL).control {
+        UiFieldControl::PromptButton { availability, .. } => availability,
+        ref other => panic!("Words is a button, not {other:?}"),
+    }
 }
 
 /// The lines typed into a pattern's Words, a blank one among them.
@@ -455,14 +450,11 @@ fn pattern_words(reader: &UiDescriptionReader, name: &str) -> Option<Vec<String>
     setlist.pattern(name).map(|pattern| pattern.get(&pattern::WORDS))
 }
 
-/// Words on a pattern's Details, the remark that only a speech synth says them directly under its box, shows the line
-/// that counts until lines are typed into the box its ENTER opens, which holds that line; OK stores each line as one
-/// line of the pattern's words and shows them all, one undo step, and undo takes them back.
+/// The box of Words opens with the line that counts, and OK stores each line typed as one line of the pattern's words, in
+/// one undo step.
 #[test]
-fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
-    let (mut reader, name) = on_patterns_details();
-    let remark = reader.field(MSG_WORDS_LABEL).remark.as_deref();
-    assert_eq!(remark, Some(MSG_WORDS_REMARK), "the remark stands under the Words box");
+fn words_typed_in_their_box_are_stored_a_line_each_as_one_undo_step() {
+    let (mut reader, name) = on_words();
     assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_DEFAULT_WORDS);
     let steps = reader.window().session.document.undo_step_count();
     reader.move_to(MSG_WORDS_LABEL);
@@ -482,16 +474,25 @@ fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
     assert_eq!(pattern_words(&reader, &name), counting, "undo takes the words back");
 }
 
-/// Words cleared in their box leave the pattern silent, shown as (none), and Bksp on the field gives back the line that
-/// counts.
+/// Words cleared in their box, which a click on the button opens, leave the pattern silent and the button unlit. Undo
+/// gives them back, and so does Bksp.
 #[test]
-fn a_patterns_words_cleared_in_their_box_are_none_until_bksp_gives_the_line_back() {
-    let (mut reader, name) = words_typed("");
+fn the_button_words_is_lit_while_a_pattern_has_words() {
+    let (mut reader, name) = on_words();
+    assert_eq!(words_button(&reader), Availability::Active, "with the words of a new pattern");
+    reader.click(MSG_WORDS_LABEL, UiClickCount::Single);
+    reader.type_in_box("");
     reader.press(ENTER);
     assert_eq!(pattern_words(&reader, &name), Some(Vec::new()), "cleared");
-    assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_NONE_SHOWN);
+    assert_eq!(words_button(&reader), Availability::Enabled, "cleared");
+    reader.press(UNDO_KEY);
+    assert_eq!(words_button(&reader), Availability::Active, "undone");
+    reader.press(REDO_KEY);
+    assert_eq!(words_button(&reader), Availability::Enabled, "redone");
+    reader.move_to(MSG_WORDS_LABEL);
     reader.press(Key::Backspace);
     assert_eq!(reader.value(MSG_WORDS_LABEL), MSG_DEFAULT_WORDS);
+    assert_eq!(words_button(&reader), Availability::Active, "with the line that counts again");
 }
 
 /// Two gauges of the Filter tab of the tests' track's instrument, one beside the other.

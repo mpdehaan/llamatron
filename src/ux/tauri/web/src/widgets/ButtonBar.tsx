@@ -10,6 +10,7 @@
 // bar's buttons change.
 import { BUTTON_ROWS, CURSOR, GREYED } from '../classNames';
 import {
+  type Availability,
   AvailabilityValues,
   type Command,
   type UiBarButton,
@@ -18,14 +19,17 @@ import {
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
-function buttonClass(button: UiBarButton, cursor: Command | null): string {
+type ButtonState = { availability: Availability; isCursor: boolean; isGroupStart?: boolean };
+
+/** The classes of a button in a state, by which the style sheet draws every button one way. */
+export function buttonClass({ availability, isCursor, isGroupStart = false }: ButtonState): string {
   const marks = {
-    [GREYED]: button.availability === AvailabilityValues.Disabled,
-    lit: button.availability === AvailabilityValues.Active,
-    idle: button.availability === AvailabilityValues.Idle,
-    loading: button.availability === AvailabilityValues.Loading,
-    'group-start': button.starts_group,
-    [CURSOR]: button.action === cursor,
+    [GREYED]: availability === AvailabilityValues.Disabled,
+    lit: availability === AvailabilityValues.Active,
+    idle: availability === AvailabilityValues.Idle,
+    loading: availability === AvailabilityValues.Loading,
+    'group-start': isGroupStart,
+    [CURSOR]: isCursor,
   };
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
@@ -44,7 +48,11 @@ export function ButtonBar({ buttons, cursor = null, targets = {} }: ButtonBarSho
       {buttons.map((button) => (
         <span
           key={button.action}
-          class={buttonClass(button, cursor)}
+          class={buttonClass({
+            availability: button.availability,
+            isCursor: button.action === cursor,
+            isGroupStart: button.starts_group,
+          })}
           data-action={button.action}
           data-target={targets[button.action]}
           title={button.hint}

@@ -6,7 +6,6 @@
 
 pub mod chord_row;
 mod drum_rows;
-pub mod header;
 mod kit;
 mod note_cells;
 mod note_rows;

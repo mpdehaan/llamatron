@@ -371,6 +371,7 @@ fn kind_changed(control: &UiFieldControl) -> Option<UiKindChanged> {
         // A choice of several shows on a page as a switch for each.
         UiFieldControl::MultiPicker
         | UiFieldControl::Prompted
+        | UiFieldControl::PromptButton { .. }
         | UiFieldControl::OwnEditor
         | UiFieldControl::Steps { .. }
         | UiFieldControl::Button { .. }

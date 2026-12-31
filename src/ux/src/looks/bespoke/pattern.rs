@@ -2,13 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's notes, on its own page or on the page of a clip that plays it: its drawing, a kit's grid or the piano
-//! roll, under the lines of the pattern's fields, its count of steps first and on the piano roll what is behind its notes
-//! last, and over the buttons that open the boxes of the notes' settings.
+//! roll, under the lines of the pattern's fields, with the button for its Words at their end, and over the buttons that
+//! open the boxes of the notes' settings.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_document::Document;
 use llamatron_drawing::pattern::room::PatternRoom;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::objects::pattern::{GROUPING, MAX_STEPS};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::opened_from::OpenedFrom;
@@ -32,17 +34,14 @@ use crate::looks::bespoke::clip_patterns::pattern_row;
 use crate::looks::bespoke::roll_sources::source_fields;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{
-    cells, describe_sourced_page, header_group, header_line, joined_headers, line_fields,
-    UiDetailsNumbers, UiHeaderRoom, UiSourcedPage,
+    cells, describe_sourced_page, header_group, joined_headers, line_fields, UiDetailsNumbers,
+    UiHeaderRoom, UiSourcedPage,
 };
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetId;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::PATTERN, describe };
-
-/// What is between two words of a text shown on one line.
-const WORD_GAP: &str = " ";
 
 /// The room for a pattern's drawing, in cells, until the page has measured its own.
 const BODY: PatternRoom = PatternRoom { width: 97, note_rows: 14, text_lines: 21 };
@@ -147,8 +146,8 @@ fn describe(
     Some(described)
 }
 
-/// The lines of fields over a pattern's notes: its count of steps before the fields of the first of its page's lines and
-/// what is behind a roll's notes after them, then each other line.
+/// The fields over a pattern's notes, in as few lines as they fit in: its count of steps, the first group of its page's
+/// fields, what is behind a roll's notes, then the other groups.
 fn lines_over_notes(
     page: &PatternPage<'_>,
     room: &UiHeaderRoom,
@@ -168,21 +167,22 @@ fn lines_over_notes(
         true => Vec::new(),
         false => source_fields(document, page.view.behind(), numbers),
     };
-    let settings = header_group(top, room.least_value_cells);
-    let mut groups = joined_headers(vec![settings, header_line(sources, room)], room.cells);
-    let in_one_line = |line: Vec<_>| line.into_iter().map(on_one_line).collect();
-    groups.extend(lines.into_iter().map(|line| header_line(in_one_line(line), room)));
-    groups
+    let in_line = |field| shown_in_line(field, page);
+    let others = lines.into_iter().map(|line| line.into_iter().map(in_line).collect());
+    let groups = [top, sources].into_iter().chain(others);
+    let headers = groups.map(|group| header_group(group, room.least_value_cells)).collect();
+    joined_headers(headers, room.cells)
 }
 
-/// A field of a text of several lines, as the words over a pattern's notes, on one line; any other field as it is.
-fn on_one_line(field: UiFieldDescription) -> UiFieldDescription {
+/// The Words of a pattern as a button, since their lines do not fit in a line of fields, lit where the pattern has words.
+/// Any other field as it is.
+fn shown_in_line(field: UiFieldDescription, page: &PatternPage<'_>) -> UiFieldDescription {
     if !matches!(field.control, UiFieldControl::TextArea(_)) {
         return field;
     }
-    let words: Vec<&str> = field.value_text.split_whitespace().collect();
-    let value_text = words.join(WORD_GAP);
-    UiFieldDescription { control: UiFieldControl::Typed, value_text, ..field }
+    let availability = Availability::active_if(page.rows().pattern().has_words());
+    let control = UiFieldControl::PromptButton { icon: Some(Icon::Paragraph), availability };
+    UiFieldDescription { control, ..field }
 }
 
 /// The room of the fields over a drawing, in the cells of their own type, and the least cells that each value is given.

@@ -93,12 +93,17 @@ pub enum LabelKind {
     Dim,
     /// The row whose notes' settings the box under the grid shows.
     Chosen,
+    /// The highest row on screen of a box with more rows above it, and the lowest of one with more below.
+    MoreAbove,
+    MoreBelow,
 }
 
 impl LabelKind {
     fn style(self) -> &'static str {
         match self {
-            LabelKind::Plain | LabelKind::Chosen => style_of(Role::Label),
+            LabelKind::Plain | LabelKind::Chosen | LabelKind::MoreAbove | LabelKind::MoreBelow => {
+                style_of(Role::Label)
+            }
             LabelKind::Dim => Styles::DIM,
         }
     }
@@ -106,6 +111,8 @@ impl LabelKind {
     fn mark(self) -> &'static str {
         match self {
             LabelKind::Chosen => marks::MSG_CHOSEN_ROW_MARK,
+            LabelKind::MoreAbove => marks::MSG_MORE_ABOVE,
+            LabelKind::MoreBelow => marks::MSG_MORE_BELOW,
             LabelKind::Plain | LabelKind::Dim => SPACE,
         }
     }

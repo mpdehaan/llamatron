@@ -229,10 +229,12 @@ body {
 }
 
 /* A window of settings: the plain color of the glass in a band around its outline, and its name in the middle of its
-   title bar, the X at the bar's right end. */
+   title bar, the X at the bar's right end. It may be a little wider than a dialog, so that two boxes of settings are
+   side by side in the smallest window. */
 .settings-window {
   --subwindow-band: var(--window-band);
 
+  max-width: min(88%, 1200px);
   box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 
@@ -344,33 +346,40 @@ body {
   gap: calc(var(--tab-gap) * 0.7);
 }
 
-.tabs-and-buttons {
+:is(.tabs-and-buttons, .pattern-line) {
   container: tabs-and-buttons / inline-size;
   font-size: var(--tab-size);
   min-height: var(--tab-line);
 }
 
-/* In the smallest window, narrower buttons, so that both tabs and every button's word show. */
+/* In a small window, narrower buttons, so that more of the items at their left show. */
 @container tabs-and-buttons (width < 70em) {
-  .tabs-and-buttons .bar-button {
+  :is(.tabs-and-buttons, .pattern-line) .bar-button {
     padding: 0 calc(var(--tab-padding) * 0.45);
   }
 }
 
-/* Where the line is too narrow for the tabs and every button's word, a button is its icon alone. */
+/* The line about a clip leaves its patterns that room earlier, since a clip can have many. */
+@container tabs-and-buttons (width < 70em) {
+  .pattern-line .button-word {
+    display: none;
+  }
+}
+
+/* Where the line is too narrow for its items and every button's word, a button is its icon alone. */
 @container tabs-and-buttons (width < 60em) {
   .tabs-and-buttons .button-word {
     display: none;
   }
 }
 
-/* In the largest type of the smallest window, room for one whole tab beside the buttons. */
+/* In the largest type of the smallest window, room for one whole item beside the buttons. */
 @container tabs-and-buttons (width < 36em) {
-  .tabs-and-buttons .bar-button {
+  :is(.tabs-and-buttons, .pattern-line) .bar-button {
     padding: 0 calc(var(--tab-padding) * 0.25);
   }
 
-  .tabs-and-buttons > .button-bar {
+  :is(.tabs-and-buttons, .pattern-line) > .button-bar {
     --bar-group-gap: calc(var(--gap) / 2);
 
     gap: calc(var(--gap) / 4);

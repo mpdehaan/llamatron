@@ -411,11 +411,6 @@ impl<'a> Roll<'a> {
         Some(self.clamp_pitch(note.midi_number()))
     }
 
-    /// How many rows an octave has, none of a note outside the scale counted.
-    pub fn rows_an_octave(&self) -> usize {
-        self.context.scale_steps.len()
-    }
-
     pub fn is_degree(&self, pitch: i64) -> bool {
         self.context.scale_steps.contains(&pitch.rem_euclid(self.context.per_octave))
     }

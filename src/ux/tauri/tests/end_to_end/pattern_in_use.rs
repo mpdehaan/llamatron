@@ -8,11 +8,13 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
+use llamatron_strings::text::labels::MSG_BAR_HEADING;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use serde::Deserialize;
 
 use crate::constants::{
-    ARRANGE_KEY, ENTER, ESCAPE, KIT_PATTERN, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
+    ARRANGE_KEY, ENTER, ESCAPE, KIT_PATTERN, LARGER_TYPE, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
+    SMALLER_TYPE,
 };
 use crate::details::UiFieldBoxes;
 use crate::lists::{choose_mode, PATTERNS};
@@ -35,12 +37,14 @@ pub(crate) const STEP_HEADING: &str = "Step ";
 const NAME_GAP: &str = "  ";
 /// The first of the lanes under a kit's voices.
 const FIRST_LANE: &str = "Velocity";
-/// The word after the number of bars on the whole pattern drawn small over the Roll.
-const OVERVIEW_BARS: &str = " bars ";
+/// The line of the drawing with the numbers of the bars, under the grid's top edge, where nothing is over the grid.
+const LINE_OF_THE_BARS: usize = 1;
 /// More presses than a pattern's Roll has octaves.
 const MOST_PRESSES: usize = 20;
-/// The rows a person's one turn of the wheel scrolls in the test, no more than a kit has out of view at the least size,
-/// and the quick turns it is made of.
+/// How many sizes larger the type is in which a kit's voices do not all fit at the least size.
+const LARGER_TYPE_STEPS: usize = 2;
+/// The rows a person's one turn of the wheel scrolls in the test, no more than a kit then has out of view, and the quick
+/// turns it is made of.
 const TURNED_ROWS: usize = 1;
 const QUICK_TURNS: u32 = 6;
 /// Turned past the rows, so that a row's exact height does not decide how many scroll.
@@ -102,13 +106,13 @@ impl UiPatternOnPage {
         numbers.unwrap_or_default().split_whitespace().map(str::to_string).collect()
     }
 
-    /// The line of the drawing the whole pattern small starts on, which says how many bars it has, and the last column
-    /// of the drawing from there down; none where the window has no room for it.
+    /// The first line and the last column of the drawing, where the whole pattern small ends, which is over the numbers of
+    /// the bars; none where the window has no room for it.
     pub(crate) fn overview_end(&self) -> Option<(u32, u32)> {
-        let line = self.lines.iter().position(|line| line.contains(OVERVIEW_BARS))?;
-        let drawn = self.lines.iter().skip(line);
-        let columns = drawn.map(|line| line.trim_end().chars().count()).max()?;
-        Some((line as u32, columns.saturating_sub(1) as u32))
+        let is_of_bars = |line: &String| line.trim_start().starts_with(MSG_BAR_HEADING.trim());
+        let is_drawn = self.lines.iter().position(is_of_bars)? > LINE_OF_THE_BARS;
+        let columns = self.lines.iter().map(|line| line.trim_end().chars().count()).max()?;
+        is_drawn.then(|| (0, columns.saturating_sub(1) as u32))
     }
 
     /// Where the part on screen starts and ends on the map.
@@ -187,22 +191,23 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     a_kits_voices_scroll_as_the_rolls_rows_do(tour, size);
 }
 
-/// A kit's map is beside its voices at either size: at the pictures' size all of it is on screen, for which the window
-/// has the room; at the least size it has not, and the wheel and the map scroll them. PgDn goes to the first lane, and
-/// PgUp back to the highest voice.
+/// A kit's map is beside its voices at either size, and all of it is on screen. At the least size in a larger type the
+/// window has no room for that, and the wheel and the map scroll the voices. PgDn goes to the first lane, and PgUp back to
+/// the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     open_from_sidebar(tour, KIT_PATTERN);
     let opened = shown(tour);
     let is_beside = opened.is_map_beside_rows();
     tour.expect(is_beside, format!("the Kit's map is not beside its voices: {opened:?}"));
     tour.name_look(&format!("kit with its map{size}"));
+    let (from, to) = opened.part_on_screen();
+    let is_whole = from.abs() < ALMOST_A_ROW && (MAP_FOOT - to).abs() < ALMOST_A_ROW;
+    tour.expect(is_whole, format!("the part on screen of all voices is {from} to {to}"));
     if size == LEAST_SIZE {
+        tour.press(&[LARGER_TYPE; LARGER_TYPE_STEPS]);
         the_wheel_scrolls_the_rows(tour, &format!("kit scrolled by the wheel{size}"));
         the_map_scrolls_the_rows(tour, &format!("kit scrolled by its map{size}"));
-    } else {
-        let (from, to) = opened.part_on_screen();
-        let is_whole = from.abs() < ALMOST_A_ROW && (MAP_FOOT - to).abs() < ALMOST_A_ROW;
-        tour.expect(is_whole, format!("the part on screen of all voices is {from} to {to}"));
+        tour.press(&[SMALLER_TYPE; LARGER_TYPE_STEPS]);
     }
     let lanes = pressed(tour, PAGE_DOWN).cursor_row();
     tour.expect(lanes.as_deref() == Some(FIRST_LANE), format!("PgDn goes to {lanes:?}"));

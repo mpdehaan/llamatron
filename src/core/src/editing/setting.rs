@@ -67,7 +67,6 @@ pub struct Setting<K: ValueKind> {
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
-    remark: Option<&'static str>,
     kind: K,
     default: Option<K::Default>,
     unset_value: Option<K::Default>,
@@ -83,7 +82,6 @@ impl<K: ValueKind> Setting<K> {
             name,
             label,
             short_label: None,
-            remark: None,
             kind,
             default: None,
             unset_value: None,
@@ -124,11 +122,6 @@ impl<K: ValueKind> Setting<K> {
         Setting { control: Some(control), ..self }
     }
 
-    /// The line a page shows directly under the setting's field, such as which sound uses it.
-    pub const fn with_remark(self, remark: &'static str) -> Setting<K> {
-        Setting { remark: Some(remark), ..self }
-    }
-
     pub const fn formatted_as(self, format: Format) -> Setting<K> {
         Setting { format, ..self }
     }
@@ -147,10 +140,6 @@ impl<K: ValueKind> Setting<K> {
 
     pub fn short_label(&self) -> Option<&'static str> {
         self.short_label
-    }
-
-    pub fn remark(&self) -> Option<&'static str> {
-        self.remark
     }
 
     pub fn kind(&self) -> &K {

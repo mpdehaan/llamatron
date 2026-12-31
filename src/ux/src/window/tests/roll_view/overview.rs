@@ -33,9 +33,9 @@ const DOTS_APART: f64 = 2.0;
 /// How long a frame lasts, and the frames shown as the pattern plays.
 const FRAME: Duration = Duration::from_millis(50);
 const FRAMES: usize = 40;
-/// The heights of glass the Roll is drawn on in turn, and the rows an octave of a scale of seven notes has.
+/// The heights of glass the Roll is drawn on in turn, and the fewest rows it has under the overview.
 const HEIGHTS: std::ops::Range<u16> = 10..60;
-const OCTAVE_ROWS: usize = 7;
+const LEAST_ROWS: usize = 10;
 /// The tune's first two steps, over which are the first bar's number and its chord's name.
 const FIRST_STEPS: std::ops::Range<usize> = 1..3;
 
@@ -62,8 +62,7 @@ fn assert_frame_is_around(reader: &UiDescriptionReader, step_count: usize) {
     }
 }
 
-/// Over the Roll is the whole pattern small: how many bars it has, its bar lines, its chords' names and a frame around
-/// the part on screen (9).
+/// Over the Roll is the whole pattern small: its bar lines, its chords' names and a frame around the part on screen (9).
 #[test]
 fn over_the_roll_is_the_whole_pattern_small_with_its_bars_chords_and_the_part_on_screen() {
     let reader = on_narrow_tune();
@@ -90,11 +89,10 @@ fn assert_own_chords_are_named_first() {
     reader.resize_glass(WIDE_ROOM);
     let words =
         |reader: &UiDescriptionReader| roll(reader).overview().expect("the overview").words();
-    let [bars, label, under @ ..] = OVERVIEW_WORDS;
-    assert_eq!(words(&reader), [bars, label, OWN_CHORD], "with no track in Chords from");
+    assert_eq!(words(&reader), [OWN_CHORD], "with no track in Chords from");
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({CHORUS})"));
     // The first bar's chord under the tune is struck again later in the bar, and has its name there.
-    let expected = [&[bars, label, OWN_CHORD], &under[..]].concat();
+    let expected = [&[OWN_CHORD], &OVERVIEW_WORDS[..]].concat();
     assert_eq!(words(&reader), expected, "over the chords of another track");
 }
 
@@ -158,10 +156,10 @@ fn a_pattern_that_fits_whole_has_the_frame_around_all_of_it() {
     assert_eq!(reader.value(MSG_STEPS_SHORT_LABEL), count, "every step on screen");
 }
 
-/// On a low glass the overview is not drawn where the Roll would have fewer rows than an octave; the row of bars and
-/// chords is drawn on every glass (14).
+/// On a low glass the overview is not drawn where the Roll would have fewer than ten rows; the row of bars and chords is
+/// drawn on every glass (14).
 #[test]
-fn a_low_glass_has_no_overview_where_the_roll_would_have_less_than_an_octave_of_rows() {
+fn a_low_glass_has_no_overview_where_the_roll_would_have_fewer_than_ten_rows() {
     let mut reader = on_narrow_tune();
     let mut heights = [0, 0];
     for lines in HEIGHTS {
@@ -175,7 +173,7 @@ fn a_low_glass_has_no_overview_where_the_roll_would_have_less_than_an_octave_of_
         let has_overview = shown.overview().is_some();
         heights[usize::from(has_overview)] += 1;
         let rows = shown.rows().len();
-        assert!(!has_overview || rows >= OCTAVE_ROWS, "{rows} rows on {lines} lines");
+        assert!(!has_overview || rows >= LEAST_ROWS, "{rows} rows on {lines} lines");
     }
     assert!(heights.iter().all(|count| *count > 0), "with and without it: {heights:?}");
 }

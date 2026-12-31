@@ -17,7 +17,7 @@ use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
+    MSG_DESCRIPTION_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
     MSG_SONG_SETTINGS_TAB, MSG_TEMPO_LABEL, MSG_WORDS_LABEL,
 };
 use llamatron_strings::synths::MSG_VOLUME_LABEL;
@@ -32,10 +32,10 @@ use crate::testing::constants::{
 };
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::keyboard_keys_tests::{on_speech, type_preview_words};
+use crate::window::keyboard_keys_tests::{on_speech, on_speech_clip, type_preview_words};
 use crate::window::UiWindow;
 
-/// The files these tests save, one a test, the pattern they rename and give words, and the letter of a long text.
+/// The files these tests save, one a test, the pattern they rename, and the letter of a long text.
 mod test_names {
     pub(super) const NAMES_SET: &str = "typed_names.yml";
     pub(super) const FILTERED_SET: &str = "typed_filters.yml";
@@ -298,19 +298,16 @@ fn a_file_name_typed_in_the_save_dialog_is_the_files_name_or_is_refused() {
 /// A pattern's Words hold each text a line each, as typed, in the set saved and opened again.
 #[test]
 fn a_patterns_words_are_saved_as_typed() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_mode("Patterns");
-    reader.click(PATTERN, UiClickCount::Double);
+    let mut reader = on_speech_clip();
+    let pattern = reader.clip_patterns().swap_remove(0);
     for (typed, text) in typed_texts(VISIBLE_LINES, LONGEST_LINES) {
-        reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
         reader.move_to(MSG_WORDS_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &text);
         assert_eq!(reader.value(MSG_WORDS_LABEL), text.as_str());
-        reader.press(Key::Escape);
         let opened = saved_and_opened(&mut reader, WORDS_SET);
         let setlist = opened.window().session.document.setlist();
-        let words = setlist.pattern(PATTERN).map(|pattern| pattern.get(&WORDS));
+        let words = setlist.pattern(&pattern).map(|pattern| pattern.get(&WORDS));
         assert_eq!(words, Some(text.lines().map(str::to_string).collect()));
     }
 }

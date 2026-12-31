@@ -70,6 +70,24 @@ impl BoxRows for SectionRows<'_> {
     }
 }
 
+/// Marks the name of the highest row on screen where there are more above it, and of the lowest where there are more
+/// below.
+fn mark_hidden_rows(on_screen: &mut [StepGridPart], shown: &ScrollingList) {
+    let visible = shown.visible_items();
+    if let Some(highest) = on_screen.first_mut().filter(|_| visible.start > 0) {
+        set_label_kind(highest, LabelKind::MoreAbove);
+    }
+    if let Some(lowest) = on_screen.last_mut().filter(|_| visible.end < shown.item_count) {
+        set_label_kind(lowest, LabelKind::MoreBelow);
+    }
+}
+
+fn set_label_kind(part: &mut StepGridPart, kind: LabelKind) {
+    if let StepGridPart::Row(row) = part {
+        row.label_kind = kind;
+    }
+}
+
 /// The box as it is drawn: its grid, and which of its rows the grid has.
 pub(super) struct StepBox {
     grid: StepGrid,
@@ -93,8 +111,10 @@ impl StepBox {
     ) -> StepBox {
         let steps = columns.span;
         let row = |place: usize| rows.part(place, steps, cursor.row == Some(place));
+        let mut on_screen: Vec<StepGridPart> = shown.visible_items().map(row).collect();
+        mark_hidden_rows(&mut on_screen, &shown);
         let grid = StepGrid {
-            parts: StepGridPart::framed(shown.visible_items().map(row)),
+            parts: StepGridPart::framed(on_screen),
             first: steps.first,
             last: steps.last,
             cursor_step: cursor.step,

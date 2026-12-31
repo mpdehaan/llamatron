@@ -1,14 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The row of a clip's patterns: its label, each name in a box joined to the box of its count, then the button that adds a
-// pattern, and at the right end of the line the buttons for the pattern chosen. The row shows the run of whole patterns
+// The line about a clip: the label of its patterns, each name in a box joined to the box of its count, then the button
+// that adds a pattern, and at the right end the buttons that open windows. The row shows the run of whole patterns
 // that fits, as a row of tabs does, with a chevron at each end that has more past it.
 import { CURSOR } from '../classNames';
 import type {
   UiAddingButton,
   UiDragDescription,
   UiPatternRow,
+  UiPlacedButton,
   UiPlacedPattern,
   UiTargetId,
 } from '../generated/descriptions';
@@ -16,6 +17,9 @@ import { PlacedButtonBar } from './ButtonBar';
 import { Chevron } from './Chevron';
 import { DOWN, dragMarks, LANDING_BAR, landingBeside } from './dragMarks';
 import { itemWithCursor, PATTERN_ROW, useFittedRow } from './scrolling';
+
+/** The class of the whole line. */
+const PATTERN_LINE = 'pattern-line';
 
 /** The class of a pattern in the row, its name and its count. */
 export const PLACED_PATTERN = 'placed-pattern';
@@ -75,10 +79,10 @@ function itemToShow({ row, drag }: UiPatternRowShown): (items: Element[]) => num
   };
 }
 
-export function PatternRow({ row, cursor, drag }: UiPatternRowShown) {
+export function PatternRow({ row, buttons, cursor, drag }: UiPatternRowShown & { buttons: UiPlacedButton[] }) {
   const area = useFittedRow<HTMLDivElement>(itemToShow({ row, cursor, drag }), row);
   return (
-    <div class="pattern-line">
+    <div class={PATTERN_LINE}>
       <span class="pattern-list-label">{row.label}</span>
       <div class={PATTERN_ROW}>
         <Chevron end="before" />
@@ -90,7 +94,7 @@ export function PatternRow({ row, cursor, drag }: UiPatternRowShown) {
         </div>
         <Chevron end="after" />
       </div>
-      <PlacedButtonBar buttons={row.buttons} cursor={cursor} />
+      <PlacedButtonBar buttons={buttons} cursor={cursor} />
     </div>
   );
 }

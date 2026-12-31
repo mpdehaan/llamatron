@@ -19,7 +19,7 @@ use llamatron_session::input::key::Key;
 use super::roll_keys_tests::cursor_cell;
 use crate::testing::roll::glass_of;
 use crate::testing::{box_areas, window_on, UiDescriptionReader};
-use crate::window::input::{UiClickCount, UiGlassRoom};
+use crate::window::input::UiGlassRoom;
 
 /// The set of two drum voice tracks and a melodic one, and its patterns: the beat of the drum whose hit rings out on
 /// its own, the beat of the drum played by voices that last as long as their notes, and the melodic track's tune.
@@ -123,8 +123,6 @@ const UNDER_LOWEST: &str = "B0";
 const OVER_HIGHEST: &str = "C2";
 /// The label of a pattern's field for how long an entered note is.
 const ENTRY_SIZE: &str = "Entry size";
-/// The tab of a pattern's settings.
-const DETAILS_TAB: &str = "Details";
 
 /// Whether a row's label names a note of the octave the drums are played in.
 fn is_in_drum_octave(label: &str) -> bool {
@@ -178,8 +176,6 @@ fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
 #[test]
 fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
     for (name, is_shown) in [(HIT_BEAT, false), (VOICED_BEAT, true), (TUNE, true)] {
-        let mut reader = roll(name);
-        reader.click(DETAILS_TAB, UiClickCount::Single);
-        assert_eq!(reader.is_shown(ENTRY_SIZE), is_shown, "{name}: on Details");
+        assert_eq!(roll(name).is_shown(ENTRY_SIZE), is_shown, "{name}");
     }
 }

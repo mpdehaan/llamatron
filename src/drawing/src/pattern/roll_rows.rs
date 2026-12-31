@@ -22,6 +22,8 @@ use crate::pattern_grid::CellKind;
 use crate::roll_grid::{NoteEdges, RollGlide};
 
 const OVERVIEW_LINES: usize = 2;
+/// An octave of most scales and a few rows more, so that a small window gives its height to the notes.
+const ROWS_UNDER_OVERVIEW: usize = 10;
 
 /// A chord as the scale of a roll's rows spells it.
 fn labeled_chord(roll: &Roll<'_>, chord: &SoundingChord) -> LabeledChord {
@@ -63,7 +65,7 @@ impl NoteRows for Roll<'_> {
     }
 
     fn rows_under_overview(&self) -> usize {
-        self.rows_an_octave()
+        ROWS_UNDER_OVERVIEW
     }
 
     fn note_on(&self, row: i64, step: usize) -> Option<RollNote> {

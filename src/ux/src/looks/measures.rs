@@ -23,11 +23,16 @@ pub const PICKER_MARK_CELLS: u32 = 3;
 pub const VALUE_GAP_CELLS: u32 = 1;
 
 /// Fields side by side in a line, such as those over a pattern's drawing: how far the first label is from the drawing's
-/// left; and as whole cells, the gap between two fields, which the page's style sheet draws as in a panel, and what a
-/// field takes beyond its label and its value, which are the gap between them and the room at its two sides.
+/// left; the gap between a label and its value, the room at the two sides of a field together and the gap between two
+/// fields, small enough that all of a pattern's fields are on one line of a large window; and what a field takes beyond
+/// its label and its value.
 pub const HEADER_INDENT_CELLS: u32 = 2;
-pub const HEADER_GAP_CELLS: u32 = 3;
-pub const HEADER_FIELD_EDGE_CELLS: u32 = LABEL_GAP_CELLS + 2;
+pub const HEADER_LABEL_GAP_CELLS: u32 = 1;
+pub const HEADER_PADDINGS_CELLS: u32 = 1;
+pub const HEADER_GAP_CELLS: u32 = 2;
+pub const HEADER_FIELD_EDGE_CELLS: u32 = HEADER_LABEL_GAP_CELLS + HEADER_PADDINGS_CELLS;
+/// The room of a button in such a line around its word, beyond what any field takes: its icon and its sides.
+pub const BUTTON_EDGE_CELLS: u32 = 4;
 /// The room of a toggle switch, which the page's style sheet draws in pixels, its width no more than these.
 pub const TOGGLE_CELLS: u32 = 4;
 /// The segments a gauge is drawn in, and the cells they take together.

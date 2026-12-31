@@ -30,9 +30,10 @@ use crate::constants::{
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
-    arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
-    instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths, menus,
-    midi_device, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, clip_page, components, details, drags, edits, every_page,
+    instrument_tiles, instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths,
+    menus, midi_device, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep,
+    UiPageDoor,
 };
 
 /// The place the tour starts at, named as a stop.
@@ -605,6 +606,7 @@ fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
     details::a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_first(&mut tour);
+    clip_page::a_clips_page_shows_whole_at_both_sizes(&mut tour);
     tour.finish();
 }
 
@@ -668,7 +670,7 @@ fn a_key_on_an_instruments_page_makes_and_draws_only_what_it_changes() {
 }
 
 #[test]
-fn a_tour_of_a_clips_tabs_finds_each_as_a_card_before_the_next() {
+fn a_tour_of_the_sets_tabs_finds_each_as_a_card_before_the_next() {
     let mut tour = UiTour::start();
     joined_tabs::each_tab_continues_into_the_corner_cut_from_the_next(&mut tour);
     tour.finish();

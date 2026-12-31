@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a pattern: the line of its steps on screen, the whole pattern small, a row a pitch or a drum with a cell a step,
-//! and under them the box of settings; lays it out so that the cursor is on screen, and finds the cell under a character.
+//! Draws a pattern: the whole pattern small, a row a pitch or a drum with a cell a step, and under them the box of
+//! settings; lays it out so that the cursor is on screen, and finds the cell under a character.
 
 use std::ops::Range;
 
@@ -12,7 +12,6 @@ use crate::drawn::{Drawing, LineKind};
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::chord_row::ChordRow;
-use crate::pattern::header::{places_line, settings_shown_text, steps_shown_text};
 use crate::pattern::note_cells::row_cells;
 use crate::pattern::overview::Overview;
 use crate::pattern::parts::PatternParts;
@@ -26,13 +25,11 @@ use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
 use crate::viewport::ScrollingList;
 
-/// The lines of a pattern's drawing besides its rows, its overview and its box: the line of the steps on screen, the
-/// frame's top, the bars and chords, and the step numbers.
-const LINES_AROUND_ROWS: usize = 4;
+/// The lines of a pattern's drawing besides its rows, its overview and its box: the frame's top, the bars and chords, and
+/// the step numbers.
+const LINES_AROUND_ROWS: usize = 3;
 /// The fewest rows the box under the grid leaves it: the cursor's with one over it and one under it.
 const LEAST_ROWS: usize = 3;
-/// The line the overview starts on, under the line of the steps on screen.
-const OVERVIEW_TOP: usize = 1;
 
 /// What a pattern draws, at the size it is drawn at in a room: the numbers of its rows from the highest, how wide its
 /// labels and cells are, and the characters across and the lines down that the size leaves it.
@@ -89,10 +86,9 @@ struct GridView<'a> {
     cursor_row: i64,
 }
 
-/// A pattern as it is drawn in a room: the line of the steps on screen, the whole pattern small, where there is room for
-/// it, the grid under them, all of its rows, and the box under the grid, where one is open.
+/// A pattern as it is drawn in a room: the whole pattern small, where there is room for it, the grid under it, all of its
+/// rows, and the box under the grid, where one is open.
 struct DrawnPattern {
-    places: Text,
     overview: Option<Overview>,
     grid: RollGrid,
     rows: MappedRows,
@@ -102,13 +98,12 @@ struct DrawnPattern {
 impl DrawnPattern {
     /// The lines over the grid.
     fn lines_above(&self) -> Vec<Text> {
-        let overview = self.overview.as_ref().map(Overview::lines).unwrap_or_default();
-        std::iter::once(self.places.clone()).chain(overview).collect()
+        self.overview.as_ref().map(Overview::lines).unwrap_or_default()
     }
 
     /// How many lines are over the grid.
     fn height_above(&self) -> usize {
-        OVERVIEW_TOP + self.overview.as_ref().map_or(0, Overview::line_count)
+        self.overview.as_ref().map_or(0, Overview::line_count)
     }
 
     /// The line the box under the grid starts on.
@@ -203,7 +198,7 @@ impl<'a> PatternDrawing<'a> {
         let mut drawing = Drawing::from_lines(&lines);
         drawing.line_kind = sized.line_kind;
         if let Some(overview) = &drawn.overview {
-            overview.add_shapes(&mut drawing, OVERVIEW_TOP);
+            overview.add_shapes(&mut drawing);
         }
         drawn.grid.add_shapes(&mut drawing, above);
         let rows_top = (above + drawn.grid.lines_over_rows()) as u32;
@@ -240,8 +235,7 @@ impl<'a> PatternDrawing<'a> {
     /// The step of the whole pattern drawn small at a line and a dot across of the drawing; none off it.
     pub fn overview_step(&self, room: PatternRoom, line: usize, x: u32) -> Option<usize> {
         let overview = self.drawn_in(room).overview?;
-        let is_on_line = (OVERVIEW_TOP..OVERVIEW_TOP + overview.line_count()).contains(&line);
-        overview.step_at(x).filter(|_| is_on_line)
+        overview.step_at(x).filter(|_| line < overview.line_count())
     }
 
     /// The step of the whole pattern drawn small a drag on it is over at a dot across, on whatever line, its first or
@@ -322,14 +316,6 @@ impl<'a> PatternDrawing<'a> {
         Some(StepBox::new(sized.parts.box_rows.as_deref()?, shown, columns, cursor))
     }
 
-    /// The line of what is on screen of what is partly hidden.
-    fn places(&self, sized: &SizedParts<'_>, steps: StepSpan<'_>) -> Text {
-        let shown = self.shown_box_rows(sized);
-        let settings = shown.as_ref().map_or_else(String::new, settings_shown_text);
-        let steps = steps_shown_text(sized.step_count(), steps.first, steps.last);
-        places_line(&[steps, settings], sized.body.width)
-    }
-
     /// The pattern as it is drawn, as it is laid out.
     fn drawn(&self, sized: &SizedParts<'_>) -> DrawnPattern {
         let SizedParts { parts, rows, widths, body, .. } = sized;
@@ -347,7 +333,6 @@ impl<'a> PatternDrawing<'a> {
         let grid = self.grid(parts, &rows[on_screen.clone()], &GridView { columns, cursor_row });
         let has_note = |place: &usize| parts.rows.has_note(rows[*place]);
         DrawnPattern {
-            places: self.places(sized, columns.span),
             overview,
             grid,
             rows: MappedRows {

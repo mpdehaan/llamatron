@@ -42,9 +42,9 @@ use crate::description::drawing::UiDrawing;
 use crate::description::list::UiListHeading;
 use crate::looks::gauges::{gauge_cells, gauge_of, widest_gauge_text};
 use crate::looks::measures::{
-    GAUGE_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_GAP_CELLS,
-    LEAST_BOX_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, STEPS_TYPE_PERCENT,
-    TOGGLE_CELLS, VALUE_GAP_CELLS,
+    BUTTON_EDGE_CELLS, GAUGE_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS,
+    LABEL_GAP_CELLS, LEAST_BOX_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS,
+    STEPS_TYPE_PERCENT, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::own_editor::steps_in_field;
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
@@ -353,14 +353,6 @@ pub(crate) fn joined_headers(
     joined.into_iter().map(|columns| limited_header(line(columns), room)).collect()
 }
 
-/// A line of fields as wide as the room at most.
-pub(crate) fn header_line(
-    line: Vec<UiFieldDescription>,
-    room: &UiHeaderRoom,
-) -> UiColumnGroupDescription {
-    limited_header(header_group(line, room.least_value_cells), room.cells)
-}
-
 /// The cells a header of some columns takes across: its indent, its columns and the gaps between them.
 fn header_cells<'a>(columns: impl IntoIterator<Item = &'a UiColumnDescription>) -> u32 {
     let cells = columns.into_iter().map(|UiColumnDescription { measure, .. }| {
@@ -466,15 +458,14 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
     shown.iter().sum::<u32>() + gaps + u32::try_from(table).unwrap_or(u32::MAX)
 }
 
-/// How many lines rows take for their objects as they are, as `row_fields` describes them, the line under a field and
-/// the heading over it counted.
+/// How many lines rows take for their objects as they are, as `row_fields` describes them, the heading over a field
+/// counted.
 fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
     let count = |(row, facts): (&PageRow, Option<ResolvedRow>)| match (row, facts) {
         (PageRow::Setting { .. }, None) | (PageRow::Heading(_), _) => 0,
         (_, Some(facts)) if facts.control == ControlKind::MultiPicker => {
             facts.choices.iter().flatten().count()
         }
-        (_, Some(facts)) => 1 + usize::from(facts.remark.is_some()),
         _ => 1,
     };
     let mut lines = 0;
@@ -705,7 +696,6 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
         has_no_effect: row.has_no_effect,
-        remark: row.remark.clone(),
         heading_above: None,
         subject: None,
     }
@@ -733,7 +723,8 @@ fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
 
 /// The cells a field's value takes at its widest: its value with its source, or any of its picker's choices; an area of
 /// text its own columns, whatever its lines contain; a switch its room with its source; a gauge its segments, the room
-/// its column gives the texts beside its gauges, and its source, also while the value is the field's own.
+/// its column gives the texts beside its gauges, and its source, also while the value is the field's own; a button what
+/// it has around its word.
 fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
     let shown = shown_value_cells(field);
     match &field.control {
@@ -747,6 +738,7 @@ fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32
         }
         UiFieldControl::Gauge { source_cells, .. } => gauge_cells(gauge_text) + source_cells,
         UiFieldControl::Level { .. } => GAUGE_CELLS,
+        UiFieldControl::PromptButton { .. } => BUTTON_EDGE_CELLS,
         _ => shown,
     }
 }

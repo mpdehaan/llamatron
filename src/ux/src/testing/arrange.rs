@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::labels::MSG_SETTINGS_TAB;
+use llamatron_strings::text::labels::MSG_CLIP_SETTINGS_TAB;
 
 use super::finding::expect_shown;
 use super::UiDescriptionReader;
@@ -142,11 +142,11 @@ impl UiDescriptionReader {
         self.click_track(track, UiClickCount::Double);
     }
 
-    /// Open a clip's page from Arrange by a double click, then its tab Settings.
+    /// Open a clip's page from Arrange by a double click, then its window Clip settings.
     #[track_caller]
     pub fn open_clip_settings(&mut self, track: &str, scene: &str) {
         self.click_cell(track, scene, UiClickCount::Double);
-        self.click(MSG_SETTINGS_TAB, UiClickCount::Single);
+        self.click(MSG_CLIP_SETTINGS_TAB, UiClickCount::Single);
     }
 
     /// The clip in a track's column on a scene's row of Arrange; none where the cell is empty.

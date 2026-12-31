@@ -11,6 +11,9 @@
   --value-gap: 1ch;
   --marks-width: 4ch;
   --header-indent: 2ch;
+  --header-label-value-gap: 1ch;
+  --header-paddings: 1ch;
+  --header-column-gap: 2ch;
   --gauge-width: 15ch;
   --panel-gauge-width: 9ch;
   --steps-type-percent: 80;

@@ -5,14 +5,13 @@
 //! shown in place of showing tabs (3678).
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::KeyRegion;
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::window::UiScroll;
 use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-
-/// The key that opens the set's page.
-const SETTINGS_KEY: Key = Key::Control('f');
 
 /// A clip's page, the cursor in the notes of its first pattern.
 fn on_notes() -> UiDescriptionReader {
@@ -22,15 +21,13 @@ fn on_notes() -> UiDescriptionReader {
     reader
 }
 
-/// Each page of fields with tabs as a person opens it, by name: a track's, a clip's and the set's.
+/// Each page of fields with tabs as a person opens it, by name: a track's and the set's.
 fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut track = UiDescriptionReader::new();
     track.click(TEST_TRACK, UiClickCount::Double);
-    let mut clip = UiDescriptionReader::new();
-    clip.open_clip_settings(TEST_TRACK, TEST_SCENE);
     let mut set = UiDescriptionReader::new();
-    set.press(SETTINGS_KEY);
-    vec![("a track's", track), ("a clip's", clip), ("the set's", set)]
+    set.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    vec![("a track's", track), ("the set's", set)]
 }
 
 /// The tabs of the dialog open and the one shown.
