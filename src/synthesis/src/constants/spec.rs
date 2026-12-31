@@ -100,7 +100,6 @@ pub(crate) const EVEN_CLAP: &str = "even_clap";
 pub(crate) const EVOLVE: &str = "evolve";
 pub(crate) const FADE_IN: &str = "fade_in";
 pub const FEEDBACK: &str = "feedback";
-pub const FEEDBACK_ON: &str = "feedback_on";
 pub const FILTER_FM: &str = "filter_fm";
 pub const FILTER_SHARING: &str = "filter_sharing";
 pub const FINE: &str = "fine";

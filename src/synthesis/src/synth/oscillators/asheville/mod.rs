@@ -110,8 +110,6 @@ pub(crate) static TUNE_SNAP: Setting<FlagKind> =
     Setting::new(spec::TUNE_SNAP, text::MSG_TUNE_SNAP, FlagKind);
 pub(crate) static DRIFT: Setting<WholeKind> =
     declared::percent(spec::DRIFT, text::MSG_DRIFT, STARTING_DRIFT);
-pub(crate) static FEEDBACK_ON: Setting<FlagKind> =
-    Setting::new(spec::FEEDBACK_ON, text::MSG_FEEDBACK_ON, FlagKind);
 pub(crate) static FEEDBACK: Setting<WholeKind> =
     declared::percent(spec::FEEDBACK, text::MSG_FEEDBACK, 0);
 

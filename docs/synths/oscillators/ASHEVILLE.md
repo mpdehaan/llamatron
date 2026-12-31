@@ -38,7 +38,7 @@ Each oscillator has these settings:
 | Ring | 0% to 100% | Adds Osc 1 multiplied by Osc 2, for bells and clangs |
 | Snap | on or off | Pulls Tune toward unisons, fifths and octaves |
 | Drift | 0% to 100% | How much the oscillators wander from their tuning |
-| Feedback | on or off, 0% to 100% | Feeds the mixer back into itself, for growl |
+| Feedback | 0% to 100% | Feeds the mixer back into itself, for growl |
 
 For vibrato, set Osc 3's Range to LO, turn it off, and route it to
 `Osc (All) / Pitch` in the Mod Matrix. For FM, route Osc 2 to `Osc 1 / Pitch` or

@@ -23,9 +23,7 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::AshevilleOscillators;
-use super::{
-    CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
-};
+use super::{CHARACTER, DRIFT, FEEDBACK, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP};
 use crate::dsp::blep::{pulse, saw, sine, triangle, WaveMix, NARROW_WIDTH};
 use crate::dsp::{
     signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TWICE,
@@ -198,17 +196,14 @@ fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
     }
 }
 
-/// Asheville from its settings: its three oscillators, its Model and Character, and its panel's Noise, Ring, Snap,
-/// Drift and Feedback, the knobs as shares, Feedback none while it is off.
 pub(crate) fn compiled(settings: &AshevilleOscillators) -> Asheville {
     let oscillators = std::array::from_fn(|place| oscillator(settings, place));
-    let feedback = if settings.get(&FEEDBACK_ON) { share(settings.get(&FEEDBACK)) } else { 0.0 };
     let mut asheville = Asheville {
         oscillators,
         continuous: settings.is_continuous(),
         character: settings.get(&CHARACTER),
         drift: share(settings.get(&DRIFT)),
-        feedback,
+        feedback: share(settings.get(&FEEDBACK)),
         noise: share(settings.get(&NOISE_LEVEL)),
         ring: share(settings.get(&RING)),
         snap: settings.get(&TUNE_SNAP),

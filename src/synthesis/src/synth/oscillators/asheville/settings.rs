@@ -13,9 +13,7 @@ use llamatron_core::editing::word::ClosedSet;
 
 use super::oscillator::AshevilleSpeed;
 use super::sound::{Character, OSCILLATOR_COUNT};
-use super::{
-    text, CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
-};
+use super::{text, CHARACTER, DRIFT, FEEDBACK, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP};
 use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
@@ -136,7 +134,6 @@ impl HasLayout for AshevilleOscillators {
             ObjectSetting::of(&RING),
             ObjectSetting::of(&TUNE_SNAP),
             ObjectSetting::of(&DRIFT),
-            ObjectSetting::of(&FEEDBACK_ON),
             ObjectSetting::of(&FEEDBACK),
         ];
         let oscillators = [
@@ -167,7 +164,7 @@ impl HasLayout for AshevilleOscillators {
         ObjectLayout::filed(filed)
             .tab(tabs::OSCILLATORS, columns)
             .with_first(&first.collect::<Vec<_>>())
-            .with_last(&[FEEDBACK.id(), FEEDBACK_ON.id(), TUNE_SNAP.id()])
+            .with_last(&[FEEDBACK.id(), TUNE_SNAP.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
