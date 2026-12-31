@@ -45,7 +45,7 @@ impl UiDescriptionReader {
         }
         let sent = self.previewed_events();
         self.click_button(KeyRegion::TopBar, Command::Stop);
-        let name = self.window.page_address().pattern_name().expect("a pattern's page").to_string();
+        let name = self.window.shown_pattern().expect("a page with a pattern").name;
         let step_size = Roll::of(self.window.session().document.scope(), &name).context.step_size;
         let first = sent.first().expect("the pattern is heard").tag.clone();
         let is_kind = |kind: i64, wanted: u8| kind == i64::from(wanted);

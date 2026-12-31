@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The switch that a generator's tab of a track or a clip shows: a click on it switches the generator on or off, as one
-//! undo step, and shows its tab.
+//! The switch that a generator's tab of a track shows: a click on it switches the generator on or off, as one undo step,
+//! and shows its tab; and the light of the button that opens a clip's generator.
 
+use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_ENABLED_LABEL;
 
@@ -14,13 +15,10 @@ use crate::window::input::UiClickCount;
 /// A tab of a track's Instrument page that shows a modulator.
 const MODULATOR: &str = "Mod 1";
 
-/// The tests' track's page, and its clip's.
-fn holders() -> Vec<UiDescriptionReader> {
-    let mut on_track = UiDescriptionReader::new();
-    on_track.click(TEST_TRACK, UiClickCount::Double);
-    let mut on_clip = UiDescriptionReader::new();
-    on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    vec![on_track, on_clip]
+fn on_track() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    reader
 }
 
 /// The tabs of the page shown that have a switch, by their titles.
@@ -52,9 +50,8 @@ fn a_switch_turns_the_fields_it_covers_on_and_off() {
     let modulator = (vec![MODULATOR.to_string()], on_instrument);
     let mut on_scene = UiDescriptionReader::new();
     on_scene.click(TEST_SCENE, UiClickCount::Double);
-    let pages = holders().into_iter().chain([on_scene]);
     let mut seen = 0;
-    for (tabs, mut reader) in pages.map(every_tab).chain([modulator]) {
+    for (tabs, mut reader) in [every_tab(on_track()), every_tab(on_scene), modulator] {
         for tab in tabs {
             reader.click(&tab, UiClickCount::Single);
             let switches = reader.switches();
@@ -83,36 +80,58 @@ fn a_switch_turns_the_fields_it_covers_on_and_off() {
 /// its tab, whose Enabled reads the same; another click switches it back, and Undo undoes each click.
 #[test]
 fn a_click_on_a_tabs_switch_switches_its_generator_and_shows_its_tab() {
-    for mut reader in holders() {
-        let tabs = switched_tabs(&reader);
-        assert!(!tabs.is_empty(), "the page has generators' tabs");
-        let first = reader.tab_titles().first().cloned().expect("the page has tabs");
-        for tab in tabs {
-            reader.click(&first, UiClickCount::Single);
-            let before = reader.is_tab_on(&tab).expect("the tab has a switch");
-            for is_on in [!before, before] {
-                reader.click_tab_switch(&tab);
-                assert_eq!(reader.is_tab_on(&tab), Some(is_on), "{tab}");
-                assert_eq!(reader.chosen_tab(), Some(tab.as_str()));
-                assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(is_on), "{tab}");
-            }
-            for is_on in [!before, before] {
-                reader.press(UNDO_KEY);
-                assert_eq!(reader.is_tab_on(&tab), Some(is_on), "{tab} after Undo");
-            }
+    let mut reader = on_track();
+    let tabs = switched_tabs(&reader);
+    assert!(!tabs.is_empty(), "the page has generators' tabs");
+    let first = reader.tab_titles().first().cloned().expect("the page has tabs");
+    for tab in tabs {
+        reader.click(&first, UiClickCount::Single);
+        let before = reader.is_tab_on(&tab).expect("the tab has a switch");
+        for is_on in [!before, before] {
+            reader.click_tab_switch(&tab);
+            assert_eq!(reader.is_tab_on(&tab), Some(is_on), "{tab}");
+            assert_eq!(reader.chosen_tab(), Some(tab.as_str()));
+            assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(is_on), "{tab}");
         }
+        for is_on in [!before, before] {
+            reader.press(UNDO_KEY);
+            assert_eq!(reader.is_tab_on(&tab), Some(is_on), "{tab} after Undo");
+        }
+    }
+}
+
+/// On a clip's page: one generator with a switch of its own, and one that is on while any of its parts is.
+#[test]
+fn a_clips_button_is_lit_while_the_generator_of_its_window_is_on() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    for tab in [tabs::ARP, tabs::TIMING] {
+        let title = tab.label();
+        reader.click(&title, UiClickCount::Single);
+        let switch = reader.switches().first().cloned().expect("the window has a switch");
+        for is_on in [true, false] {
+            if is_on {
+                reader.turn_on(&switch);
+            } else {
+                reader.turn_off(&switch);
+            }
+            reader.press(Key::Escape);
+            let is_lit = reader.lit_buttons().iter().any(|lit| *lit == title);
+            assert_eq!(is_lit, is_on, "{title}");
+            reader.click(&title, UiClickCount::Single);
+        }
+        reader.press(Key::Escape);
     }
 }
 
 /// A click on a tab's name, and Space with the cursor on the tab, switch nothing.
 #[test]
 fn a_click_on_a_tabs_name_and_space_on_the_tab_switch_nothing() {
-    for mut reader in holders() {
-        for tab in switched_tabs(&reader) {
-            let before = reader.is_tab_on(&tab);
-            reader.click(&tab, UiClickCount::Single);
-            reader.press(Key::Space);
-            assert_eq!(reader.is_tab_on(&tab), before, "{tab}");
-        }
+    let mut reader = on_track();
+    for tab in switched_tabs(&reader) {
+        let before = reader.is_tab_on(&tab);
+        reader.click(&tab, UiClickCount::Single);
+        reader.press(Key::Space);
+        assert_eq!(reader.is_tab_on(&tab), before, "{tab}");
     }
 }

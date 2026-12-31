@@ -5,19 +5,19 @@
 //! that the legend's line stays where it is wherever the cursor goes: each kind of place of a page declared as the
 //! facts a place of it can have, so that no place is walked as a page opens or a key is pressed.
 
-use llamatron_core::editing::tab_name::TabName;
+use std::iter;
+
 use llamatron_model::commands::availability::{CommandContext, Fact};
-use llamatron_model::constants::tabs;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
+use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::EditorPage;
 
 use crate::description::legend::UiLegendKey;
-use crate::description::page::UiPageDescription;
-use crate::window::command_context::taken_facts;
+use crate::window::command_context::{note_facts, taken_facts};
 use crate::window::legend::legend_of;
 use crate::window::UiWindow;
 
@@ -65,16 +65,37 @@ const ADD_TRACK: UiPlaceFacts =
 const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
-/// A tab in the row of tabs of a page that has others.
+/// A tab in the row of tabs of a page that has others, and the one of a clip's that shows a pattern's notes.
 const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
+const NOTES_TAB: UiPlaceFacts =
+    &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
 
 /// The places of a page of settings: a setting beside the page's name; one that a click alone changes, as a scale's do;
-/// one beside a list a person adds to; a row of such a list on a tab of no settings.
+/// and a row of a list that a person adds to.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const CLICKED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::ClickAdjusts, Fact::HasName];
-const LISTED_SETTING: UiPlaceFacts =
-    &[Fact::CanAdjust, Fact::CanClear, Fact::CanAdd, Fact::AddKeyReaches];
 const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
+
+/// The places over a pattern's notes: a setting of the pattern; and in the row of a clip's patterns, a pattern's name and
+/// how many times it plays.
+const PATTERN_SETTING: UiPlaceFacts = &[
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::HasName,
+];
+const CLIP_PATTERN: UiPlaceFacts =
+    &[Fact::OnPattern, Fact::OnMovableRow, Fact::CanAdd, Fact::AddKeyReaches, Fact::HasName];
+const CLIP_PATTERN_COUNT: UiPlaceFacts = &[
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::CanAdd,
+    Fact::AddKeyReaches,
+    Fact::HasName,
+];
 
 /// The places of a sound's page, an instrument's or a mixer's, with all that one engine or another adds to them, so that
 /// the room is the same on all of them, whichever engine is chosen: a tab of a part of a sound that starts again, a
@@ -101,6 +122,8 @@ const WORDS_SETTING: UiPlaceFacts = &[
 /// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, a cell of the Kit, and one of its
 /// Velocity lane; each cell with both keys that edit one, whose room is wide enough for one of them alone.
 const ROLL_CELL: UiPlaceFacts = &[
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
     Fact::OnSteps,
     Fact::OnRoll,
     Fact::OnNote,
@@ -111,8 +134,11 @@ const ROLL_CELL: UiPlaceFacts = &[
     Fact::CanToggleCell,
     Fact::CanOpenCell,
 ];
-const BOX_BUTTON: UiPlaceFacts = &[Fact::HasSections, Fact::OnSection];
+const BOX_BUTTON: UiPlaceFacts =
+    &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasSections, Fact::OnSection];
 const KIT_CELL: UiPlaceFacts = &[
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
     Fact::OnSteps,
     Fact::OnKit,
     Fact::CanRemoveStep,
@@ -123,6 +149,8 @@ const KIT_CELL: UiPlaceFacts = &[
     Fact::CanOpenCell,
 ];
 const KIT_VELOCITY: UiPlaceFacts = &[
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
     Fact::OnSteps,
     Fact::OnKit,
     Fact::CanRemoveStep,
@@ -136,7 +164,7 @@ const KIT_VELOCITY: UiPlaceFacts = &[
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 38] = [
+const OF_PLACES: [Fact; 40] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -175,6 +203,8 @@ const OF_PLACES: [Fact; 38] = [
     Fact::HasName,
     Fact::OnMovableRow,
     Fact::CarryingRow,
+    Fact::OnPattern,
+    Fact::ManipulateKeyReaches,
 ];
 
 impl UiWindow {
@@ -184,10 +214,14 @@ impl UiWindow {
         if !self.is_legend_shown() {
             return Vec::new();
         }
-        let page = self.page_context();
+        let on_first_tab = self.visit_on_first_tab();
+        let of_notes = note_facts(self.roll_on(&on_first_tab).as_ref());
+        let page = of_notes
+            .into_iter()
+            .fold(self.page_context(), |context, (fact, is_true)| context.with(fact, is_true));
         let mut legends: Vec<Vec<UiLegendKey>> = Vec::new();
         for facts in self.page_places() {
-            let context = place_context(page, &facts);
+            let context = place_context(page.clone(), &facts);
             let legend = legend_of(&CommandDispatcher::new(context, KeyScope::Page));
             if !legends.iter().any(|other| has_keys_of(other, &legend)) {
                 legends.retain(|other| !has_keys_of(&legend, other));
@@ -195,6 +229,13 @@ impl UiWindow {
             }
         }
         legends
+    }
+
+    /// The page shown as it is on its first tab, the one that a pattern's notes are on.
+    fn visit_on_first_tab(&self) -> PageVisit {
+        let mut visit = self.session.navigation.trail().top().clone();
+        visit.show_tab(None);
+        visit
     }
 
     /// The facts the places of the page shown can have, a kind of place each.
@@ -214,10 +255,15 @@ impl UiWindow {
             PageAddress::Track { half: TrackHalf::Track, .. } | PageAddress::Scene { .. } => {
                 vec![NAMED_SETTING, LIST_ROW]
             }
-            PageAddress::Clip { .. } => vec![LISTED_SETTING],
+            PageAddress::Clip { .. } => {
+                let patterns = self.visit_on_first_tab().clip_patterns(self.session.document.scope());
+                let has_order = patterns.is_some_and(|names| names.len() > 1);
+                let moved = has_order.then_some(CLIP_PATTERN);
+                let others = [CLIP_PATTERN_COUNT, NOTES_TAB, NAMED_SETTING];
+                moved.into_iter().chain(others).chain(self.drawing_places()).collect()
+            }
             PageAddress::Item { mode: SidebarMode::Patterns, .. } => {
-                let drawings = self.tab_names().into_iter().flat_map(drawing_places);
-                [NAMED_SETTING].into_iter().chain(drawings.copied()).collect()
+                iter::once(PATTERN_SETTING).chain(self.drawing_places()).collect()
             }
             PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![CLICKED_SETTING],
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
@@ -230,11 +276,13 @@ impl UiWindow {
         places.into_iter().chain(tab).map(<[Fact]>::to_vec).collect()
     }
 
-    /// The names of the tabs of the page shown.
-    fn tab_names(&self) -> Vec<TabName> {
-        let (_, page) = self.laid_out_page();
-        let UiPageDescription::Details(details) = &*page else { return Vec::new() };
-        details.tabs.labels.iter().filter_map(|label| label.name).collect()
+    /// The places of the drawing of the patterns that the page on the glass shows: a kit's grid or a piano roll.
+    fn drawing_places(&self) -> Vec<UiPlaceFacts> {
+        if self.shows_note_patterns() {
+            vec![ROLL_CELL, BOX_BUTTON]
+        } else {
+            vec![KIT_CELL, KIT_VELOCITY]
+        }
     }
 
     /// The facts a step of a setting edited as a row can have; none where the setting is locked.
@@ -263,16 +311,7 @@ fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
     let edits = [Fact::CanAdjust, Fact::CanClear, Fact::HasName];
     context
         .with(Fact::HasValues, edits.iter().any(|fact| place.contains(fact)))
-        .with(Fact::UnderTabs, ![TAB, SOUND_TAB].contains(&place))
-}
-
-/// The places of a pattern's drawing on a tab; none on a tab of its settings.
-fn drawing_places(tab: TabName) -> &'static [UiPlaceFacts] {
-    match tab {
-        tabs::ROLL => &[ROLL_CELL, BOX_BUTTON],
-        tabs::KIT => &[KIT_CELL, KIT_VELOCITY],
-        _ => &[],
-    }
+        .with(Fact::UnderTabs, ![TAB, NOTES_TAB, SOUND_TAB].contains(&place))
 }
 
 /// Whether a legend has every key of another.

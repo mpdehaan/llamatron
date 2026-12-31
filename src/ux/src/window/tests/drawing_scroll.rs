@@ -4,7 +4,6 @@
 //! Where a pattern's drawing is scrolled to, which stays as it is while the page is open.
 
 use llamatron_document::testing::fixtures::wizard_song;
-use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 
@@ -24,7 +23,7 @@ fn a_patterns_drawing_stays_scrolled_where_it_was_when_the_pattern_is_renamed_fr
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     window.perform(UiUserInput::Room(NARROW));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let mut reader = UiDescriptionReader::of(window);
     reader.press(Key::End);
     reader.press(Key::Left);

@@ -10,12 +10,12 @@ use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, LEAST_SIZE, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LEAST_SIZE, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
 };
 use crate::edits::value_of;
 use crate::lists::{choose_mode, close_list, PATTERNS};
 use crate::main_paths::DELETE;
-use crate::pattern_in_use::{shown, UiPatternOnPage, CHORDS_FIELD, ROLL_TAB};
+use crate::pattern_in_use::{shown, UiPatternOnPage, CHORDS_FIELD};
 use crate::roll::drag;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -44,7 +44,7 @@ const OCTAVES_LINED: usize = 2;
 const ONE_ROW: f64 = 1.5;
 const MOST_ROWS: usize = 10;
 
-/// The pattern of a track's first clip opened from Arrange, on its Roll.
+/// A track's first clip opened from Arrange, on its pattern's Roll.
 fn open_pattern_of(tour: &mut UiTour, track: &str) {
     let arrange = crate::test_arrange();
     let at = arrange.tracks().position(|header| header.name == track);
@@ -54,8 +54,7 @@ fn open_pattern_of(tour: &mut UiTour, track: &str) {
     };
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip.target, SINGLE_CLICK);
-    tour.press(&[ENTER, JUMP]);
-    tour.click(ROLL_TAB);
+    tour.press(&[ENTER]);
 }
 
 /// The Roll of a tune used with what is behind its notes at the pictures' size of the window and at its least.

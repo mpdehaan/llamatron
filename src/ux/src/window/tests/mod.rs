@@ -119,7 +119,7 @@ use llamatron_strings::text::window::{
 };
 
 use self::adding::add_song;
-use self::context_bar::{on_clip, on_clips_pattern, on_track};
+use self::context_bar::{on_clip, on_track};
 use super::*;
 use crate::lights::UiLightState;
 use crate::testing::constants::{
@@ -561,13 +561,11 @@ fn the_keys_list_closes_every_way_from_every_area() {
     }
 }
 
-/// A click on Play while the song plays stops it, as Space does; on a pattern's page, where Play listens to the pattern,
-/// a click on it while it listens stops it, as L does (2713 A).
+/// A click on Play while the song plays stops it, as Space does; on a clip's page, where Play listens to the clip, a
+/// click on it while it listens stops it, as L does (2713 A).
 #[test]
 fn a_click_on_an_active_play_or_listen_button_stops_it() {
-    for (heard, mut reader) in
-        [("the song", UiDescriptionReader::new()), ("a pattern", on_clips_pattern())]
-    {
+    for (heard, mut reader) in [("the song", UiDescriptionReader::new()), ("a clip", on_clip())] {
         reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
         assert!(is_playing(&reader), "Play plays {heard}");
         reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
@@ -1200,12 +1198,11 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
     }
 }
 
-/// The light report says that something moves from the moment Listen is pressed, before the pattern's first step
-/// sounds, so that the page's lights go on asking from the first frame; nothing moves before Listen, and nothing once
-/// Stop stops it.
+/// The light report says that something moves from the moment Listen is pressed, before the clip's first step sounds, so
+/// that the page's lights go on asking from the first frame; nothing moves before Listen, and nothing once Stop stops it.
 #[test]
 fn the_light_report_says_listen_plays_from_the_moment_it_is_pressed() {
-    let mut reader = on_clips_pattern();
+    let mut reader = on_clip();
     assert!(!reader.lights().is_moving, "nothing plays");
     reader.press(LISTEN_KEY);
     assert!(reader.lights().is_moving, "Listen plays at once");

@@ -37,7 +37,7 @@ const FIRST_STEP: usize = 0;
 /// plays there run on a test's clock that stands still until the test moves it on, so that every run shows the same.
 fn every_drawing() -> Vec<(TabName, UiDescriptionReader, TestClock)> {
     let mut roll = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut roll, tabs::ROLL);
+    down_into_drawing(&mut roll);
     [(tabs::ROLL, roll), (tabs::KIT, kit().into_window())]
         .into_iter()
         .map(|(tab, mut window)| {

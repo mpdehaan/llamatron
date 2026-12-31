@@ -14,9 +14,9 @@ use ts_rs::TS;
 
 use crate::actions::{hint, hint_with_keys, title};
 
-/// One button: the command it gives, its icon where it has one, the face a pattern editor's mark shows in place of its
-/// icon, its title, what it says under the pointer, whether it
-/// is enabled, active or disabled, and whether it begins a group set apart from the buttons before it.
+/// One button: the command it gives, its icon where it has one, the face that a button of a global setting shows in place
+/// of its icon and its title, its title, what it says under the pointer, whether it is enabled, active or disabled, and
+/// whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBarButton {
@@ -61,7 +61,7 @@ pub fn enabled_buttons(bar: Bar) -> Vec<UiBarButton> {
 }
 
 /// The buttons that a bar's commands have, in its order, the first of each group after the first beginning a group.
-fn grouped_buttons(
+pub(crate) fn grouped_buttons(
     bar: Bar,
     button_of: impl Fn(Command) -> Option<UiBarButton>,
 ) -> Vec<UiBarButton> {

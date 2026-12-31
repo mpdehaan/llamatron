@@ -5,7 +5,6 @@
 //! step.
 
 use llamatron_document::testing::fixtures::wizard_song;
-use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::ActionTitle;
@@ -45,7 +44,7 @@ fn cursor_step(window: &UiWindow) -> Option<usize> {
 #[test]
 fn home_in_the_piano_roll_puts_the_cursor_on_the_first_step() {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let mut reader = UiDescriptionReader::of(window);
     for key in ALONG_STEPS {
         reader.press(key);

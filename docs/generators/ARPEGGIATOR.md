@@ -5,9 +5,9 @@ lasts.
 
 ## Applying the Generator
 
-Turn on the Arp tab of a clip or a track.
+Turn on Arp on a clip or a track.
 See [Generators](../GENERATORS.md#using-a-generator). Drum kit tracks and
-their clips have no Arp tab.
+their clips have no Arp.
 
 Open `examples/learning/11_sailor_arpeggiator.yml` to hear one chord in every
 order and octave setting.

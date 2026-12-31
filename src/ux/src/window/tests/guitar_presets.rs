@@ -395,6 +395,8 @@ fn each_scene_of_the_guitars_set_shows_its_preset_by_name() {
         if expected.is_empty() {
             assert_eq!(reader.value(MSG_BAR_LABEL), MSG_OWN_BAR);
         }
+        // The window of the tab closes, then the clip's page.
+        reader.press(Key::Escape);
         reader.press(Key::Escape);
     }
 }

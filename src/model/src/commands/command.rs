@@ -5,10 +5,11 @@
 //! button shows, where it has one, the part of the program it belongs to and where it can be used.
 
 use llamatron_core::editing::icon::Icon;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::files::MSG_NEW_FOLDER_BUTTON;
 use llamatron_strings::text::labels::{
-    self, ExportLabel, PageName, MSG_FADES_TAB, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
+    self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
@@ -34,7 +35,7 @@ use crate::commands::action::TargetKind::{
 };
 use crate::commands::action::{CommandAction, EditRequest, PlaybackRequest};
 use crate::commands::availability::AvailabilityRule::{
-    Decided, EnabledWhen, NotYet, OfferedWhen, OnWhileOpen, ShownWhen,
+    Decided, EnabledWhen, NotYet, OfferedWhen, OnWhileOpen, OpensWindow, ShownWhen,
 };
 use crate::commands::availability::CommandScope::{
     Arrange, Everywhere, InstrumentPage, Items, Lists, MovedRows, Pattern, Sections, SidebarList,
@@ -46,7 +47,9 @@ use crate::commands::availability::{
 use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, PowerOff, SmallerType,
 };
-use crate::constants::tabs::{ABOUT, FADES, HELP_KEYS};
+use crate::constants::tabs::{
+    ABOUT, ACCOMPANIMENT, ARP, CHORDS, DETAILS, FADES, HELP_KEYS, PHRASING, TIMING,
+};
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT};
@@ -109,6 +112,12 @@ pub enum Command {
     SongSettings,
     KeyswitchMap,
     Fades,
+    Chords,
+    Arp,
+    Style,
+    Phrasing,
+    Timing,
+    Details,
     OpenPlugin,
     MeasureLatency,
     NewDevice,
@@ -278,8 +287,16 @@ const fn mode(
     everywhere(text, Some(mode.icon()), action).when(OnWhileOpen(mode)).turning_on_and_off()
 }
 
-/// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
-/// it does is the window's until the pattern page's commands are declared here (C2).
+/// Opens or closes the window of a tab, titled as the tab, with its icon.
+const fn tab_window(tab: TabName, action: &'static CommandAction) -> CommandDefinition {
+    everywhere(tab.label_pattern(), tab.icon(), action)
+        .when(OpensWindow(tab))
+        .in_dialog_when(Fact::SettingsWindowOpen)
+        .turning_on_and_off()
+}
+
+/// A command of the piano roll alone, its keys reaching it there alone; what it does is the window's until the pattern
+/// page's commands are declared here (C2).
 const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
     CommandDefinition::new(text, icon, Pattern, &NotBuilt)
         .when(EnabledWhen(Fact::OnRoll))
@@ -300,7 +317,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 109] = [
+static DEFINITIONS: [(Command, CommandDefinition); 115] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -713,13 +730,13 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         .in_dialog_when(Fact::KeyswitchMapOpen)
         .turning_on_and_off(),
     ),
-    (
-        Command::Fades,
-        everywhere(MSG_FADES_TAB, Some(Icon::Volume), &Navigate(Window(FADES)))
-            .when(ShownWhen(Fact::HasFades))
-            .in_dialog_when(Fact::SettingsWindowOpen)
-            .turning_on_and_off(),
-    ),
+    (Command::Fades, tab_window(FADES, &Navigate(Window(FADES)))),
+    (Command::Chords, tab_window(CHORDS, &Navigate(Window(CHORDS)))),
+    (Command::Arp, tab_window(ARP, &Navigate(Window(ARP)))),
+    (Command::Style, tab_window(ACCOMPANIMENT, &Navigate(Window(ACCOMPANIMENT)))),
+    (Command::Phrasing, tab_window(PHRASING, &Navigate(Window(PHRASING)))),
+    (Command::Timing, tab_window(TIMING, &Navigate(Window(TIMING)))),
+    (Command::Details, tab_window(DETAILS, &Navigate(Window(DETAILS)))),
     (
         Command::OpenPlugin,
         CommandDefinition::new(
@@ -806,7 +823,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     ),
     (
         Command::Manipulate,
-        CommandDefinition::new(ActionTitle::MANIPULATE, Some(Icon::Shuffle), Pattern, &NotBuilt),
+        CommandDefinition::new(ActionTitle::MANIPULATE, Some(Icon::Shuffle), Pattern, &NotBuilt)
+            .keyed_when(Fact::ManipulateKeyReaches),
     ),
     (
         Command::LoadOver,
@@ -840,23 +858,21 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     ),
     (
         Command::MidiRecording,
-        CommandDefinition::new(
+        everywhere(
             labels::MSG_MIDI_RECORDING_LABEL,
             None,
-            Pattern,
             &Operation(&CYCLE_MIDI_RECORDING, Song),
         )
         .when(Decided(recording_mark)),
     ),
     (
         Command::AuditionNotes,
-        CommandDefinition::new(
+        everywhere(
             labels::MSG_AUDITION_NOTES_LABEL,
             None,
-            Pattern,
             &Operation(&TOGGLE_AUDITION_NOTES, Song),
         )
-        .when(ShownWhen(Fact::OnNotePattern))
+        .when(Decided(audition_mark))
         .turning_on_and_off(),
     ),
     (
@@ -1158,15 +1174,19 @@ fn delete(context: &CommandContext) -> Availability {
     }
 }
 
-/// The MIDI mark's availability: shown only on a system that has external MIDI, on a pattern's page that is not a kit's
-/// (3478), dim while Recording is off and acting all the same.
 fn recording_mark(context: &CommandContext) -> Availability {
-    if !HAS_EXTERNAL_MIDI || !context.has(Fact::OnNotePattern) {
-        Availability::Hidden
-    } else if context.has(Fact::RecordsKeys) {
-        Availability::Enabled
+    if HAS_EXTERNAL_MIDI && context.has(Fact::ShowsNotePatterns) {
+        Availability::active_if(context.has(Fact::RecordsKeys))
     } else {
-        Availability::Idle
+        Availability::Hidden
+    }
+}
+
+fn audition_mark(context: &CommandContext) -> Availability {
+    if context.has(Fact::ShowsNotePatterns) {
+        Availability::active_if(context.has(Fact::AuditionsNotes))
+    } else {
+        Availability::Hidden
     }
 }
 

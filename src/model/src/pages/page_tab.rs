@@ -124,14 +124,6 @@ pub struct PageTableRow {
     pub is_idle: bool,
 }
 
-/// A list of a tab, which scrolls in a box of its own: its heading, and a row an item, each by the words that name it,
-/// which a row that adds one follows.
-#[derive(Clone, Debug)]
-pub struct PageList {
-    pub heading: &'static str,
-    pub rows: Vec<String>,
-}
-
 /// Where a tile is among a page's tiles: its row and its first column, from 0, and how many rows and columns it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
@@ -211,7 +203,7 @@ pub struct TabSwitch {
 /// a filter's type, which its tile shows, the settings above the tabs, the name typed in a field above its rows, where
 /// it shows one, its lines of fields side by side above everything else, as over a pattern's drawing, its rows above
 /// its columns, its columns in rows, the rows that its first column can have as the object's settings change, which it
-/// has room for, where it names them, its table under them, its list in their place, its remarks under everything, the
+/// has room for, where it names them, its table under them, its remarks under everything, the
 /// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, its mark where it has
 /// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
 /// while it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the
@@ -231,7 +223,6 @@ pub struct PageTab {
     pub columns: Vec<PageColumn>,
     pub first_rows: Vec<PageRow>,
     pub table: Option<PageTable>,
-    pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
     pub switch: Option<TabSwitch>,
@@ -266,7 +257,6 @@ impl PageTab {
             columns: Vec::new(),
             first_rows: Vec::new(),
             table: None,
-            list: None,
             remarks: &[],
             foot_bar: None,
             switch: None,

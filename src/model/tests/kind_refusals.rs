@@ -6,9 +6,9 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::ClipRef;
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Target};
-use llamatron_model::commands::outcome::FocusAfter;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::setlist::Setlist;
@@ -28,6 +28,7 @@ use crate::operations::{apply, one_song_set, SONG};
 
 /// The first row of a clip's Patterns, counted from 0.
 const FIRST_ROW: usize = 0;
+const FIRST_SCENE: usize = 0;
 
 /// A track of a kind, with a clip on the song's first scene playing a pattern of the kind.
 struct KindTrack {
@@ -55,8 +56,9 @@ fn set_of_every_kind() -> Option<EveryKind> {
         let track = add_track(&mut set, kind)?;
         let cell = arranged(ArrangePlace::Cell { scene, track });
         let new_pattern = vec![Answer::Word(MSG_NEW_PATTERN_CHOICE)];
-        let made = apply(&mut set, &ADD_CLIP, cell, new_pattern).ok()?;
-        let Some(FocusAfter::Pattern(pattern)) = made.focus_after else { return None };
+        apply(&mut set, &ADD_CLIP, cell, new_pattern).ok()?;
+        let clip = ClipRef { scene: FIRST_SCENE, track };
+        let pattern = clip.pattern_names(set.song(SONG)?)?.pop()?;
         tracks.push(KindTrack { kind, track, pattern });
     }
     Some(EveryKind { set, scene, tracks })

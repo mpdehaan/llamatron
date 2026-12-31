@@ -16,18 +16,11 @@ mod shown;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
-use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::is_pattern_drawing;
-use llamatron_model::pages::page::Page;
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
@@ -93,8 +86,9 @@ fn signature(reader: &UiDescriptionReader) -> String {
         })
     });
     let fields: Vec<String> = fields.collect();
+    let has_patterns = page.pattern_row.is_some();
     let drawn =
-        (page.list().is_some(), page.grid.is_some(), page.table.is_some(), page.box_buttons.len());
+        (has_patterns, page.grid.is_some(), page.table.is_some(), page.box_buttons.len());
     format!("{:?} {:?} {fields:?} {drawn:?}", reader.tab_titles(), reader.chosen_tab())
 }
 
@@ -110,8 +104,7 @@ fn tab_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> V
 /// where looking at them edits it.
 fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> Vec<String> {
     let steps = reader.window().session.document.undo_step_count();
-    let mut faults = pattern_tab_faults(reader);
-    faults.extend(one_tab::faults(reader));
+    let mut faults = one_tab::faults(reader);
     let titles = reader.tab_titles();
     for title in titles.iter().map(Some).chain(titles.is_empty().then_some(None)) {
         if let Some(title) = title {
@@ -127,46 +120,6 @@ fn page_faults(reader: &mut UiDescriptionReader, met: &mut BTreeSet<String>) -> 
         faults.push("looking at the page edits the set".to_string());
     }
     faults
-}
-
-/// A pattern's page shows the tabs of its kind, opens on the first of them, and Tab shows each in turn, round to that
-/// one again: each tab the pattern is drawn on drawing it with the cursor in the drawing, as a click on the tab puts it
-/// too, and the tab of its settings, Details, showing its fields.
-fn pattern_tab_faults(reader: &mut UiDescriptionReader) -> Vec<String> {
-    let address = reader.window().page_address().clone();
-    let PageAddress::Item { mode: SidebarMode::Patterns, name } = address else {
-        return Vec::new();
-    };
-    let object = PageObject::Pattern(PatternRef { name });
-    let tabs = Page::of(&object).tabs(&object, reader.window().session.document.scope());
-    let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
-    let titles: Vec<String> = expected.iter().map(TabName::label).collect();
-    let first = titles.first().map(String::as_str);
-    if reader.tab_titles() != titles || reader.chosen_tab() != first {
-        let chosen = reader.chosen_tab();
-        return vec![format!("the tabs are {:?} on {chosen:?}", reader.tab_titles())];
-    }
-    let in_turn = expected.into_iter().cycle().skip(1).take(titles.len());
-    in_turn.filter_map(|name| next_tab_fault(reader, name)).collect()
-}
-
-/// What is wrong with a pattern's tab that Tab shows next, and then a click on it.
-fn next_tab_fault(reader: &mut UiDescriptionReader, name: TabName) -> Option<String> {
-    reader.press(Key::Tab);
-    let title = name.label();
-    let is_drawing = is_pattern_drawing(name);
-    let page = reader.details()?;
-    let is_drawn = page.grid.is_some();
-    let is_shown = if is_drawing { is_drawn } else { !page.groups.is_empty() };
-    if reader.chosen_tab() != Some(&title) || !is_shown {
-        return Some(format!("Tab shows {:?}, drawn {is_drawn}, not {title}", reader.chosen_tab()));
-    }
-    let on_key = reader.cursor();
-    reader.click(&title, UiClickCount::Single);
-    let is_astray =
-        |cursor: &Option<Focus>| is_drawing && matches!(cursor, None | Some(Focus::Tab(_)));
-    let astray = [on_key, reader.cursor()].into_iter().find(is_astray)?;
-    Some(format!("Tab to {title}, or a click on it, puts the cursor on {astray:?}"))
 }
 
 /// Walk every page of a kind on every set walked, failing with every fault met.

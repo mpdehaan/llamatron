@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The details look on the glass, its caption above the glass on a strip of its own: first the fields above the object's
 // tabs, where it has any, each in a box of its own, with the page's buttons at their right; then its tabs, on tiles with
-// their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part; a pattern editor's
-// marks at the tabs' right, each its picture and word, a click on it acting; then the tab box, as tall as what its tab
-// shows where the glass has the room and else scrolling up and down inside it, plain text arrows at its right where it
-// contains more (answer 1126), with what the chosen tab contains: a drawing over the rest, such as a dialog's remarks
-// above its fields or a chord's lists; its column groups top to bottom from the left, a group's list first among its
-// columns, such as a clip's patterns before its ORDER, with the marks of the drag under way, a table of fields such as
-// the Mod Matrix's, as tall as the longest of the tabs with the same buttons; two blank lines under them a drawing, as a
+// their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part; at the tabs' right
+// the page's buttons that open windows and turn things on; under the tabs a clip's row of patterns; then the tab box, as
+// tall as what its tab shows where the glass has the room and else scrolling up and down inside it, plain text arrows at
+// its right where it contains more (answer 1126), with what the chosen tab contains: a drawing over the rest, such as a
+// dialog's remarks above its fields or a chord's lists; its column groups top to bottom, a table of fields such as the
+// Mod Matrix's, as tall as the longest of the tabs with the same buttons; two blank lines under them a drawing, as a
 // scale's keyboard, or directly under a header of fields, as a pattern's piano roll, and over it the one line of the
 // moment playing; a blank line under the tab box, the buttons of the boxes that the drawing opens under its notes, and at
 // their right the page's own buttons, drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on
@@ -18,7 +17,7 @@
 // column is a grid whose tracks are its measures in character cells; the page measures nothing.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
-import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
+import { ABOVE_TABS, PAGE_BUTTONS, TABS_AND_BUTTONS } from '../classNames';
 import {
   type LineKind,
   type RowsMap as RowsMapShown,
@@ -33,15 +32,15 @@ import {
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { BoxButtons } from '../widgets/BoxButtons';
-import { ButtonBar } from '../widgets/ButtonBar';
+import { ButtonBar, PlacedButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
 import { cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
-import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
 import { PANEL_ROOM, PartPanel } from '../widgets/PartPanel';
+import { PatternRow } from '../widgets/PatternRow';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
 import { dragOf } from '../widgets/dragMarks';
 import { RowsMap } from '../widgets/RowsMap';
@@ -81,7 +80,6 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
         <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
-              {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
               {group.columns.map((column) => (
                 <ShownColumn
                   column={column}
@@ -189,20 +187,20 @@ function slotAt({ table, cursor }: UiDetailsDescription): number | null {
   return at < 0 ? null : at;
 }
 
-/** The page's tabs: its tiles, or a row of tabs with the page's marks at its right. */
+/** The page's tabs: its tiles, or a row of tabs with the page's buttons at its right; nothing on a page with neither. */
 function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' | 'pictures' | 'drag'>>) {
-  if (hasTiles(details.tabs)) {
+  const { tabs, tab_row_buttons: buttons, cursor } = details;
+  if (hasTiles(tabs)) {
     const chosen = chosenSettings(details);
-    return <PartTiles tabs={details.tabs} cursor={details.cursor} chosen={chosen} slot={slotAt(details)} {...shown} />;
+    return <PartTiles tabs={tabs} cursor={cursor} chosen={chosen} slot={slotAt(details)} {...shown} />;
+  }
+  if (tabs.labels.length === 0 && buttons.length === 0) {
+    return null;
   }
   return (
-    <div class="tabs-and-marks">
-      <GlassTabs tabs={details.tabs} cursor={details.cursor} />
-      {details.marks.length > 0 && (
-        <div class="page-marks">
-          <ButtonBar buttons={details.marks} />
-        </div>
-      )}
+    <div class={TABS_AND_BUTTONS}>
+      {tabs.labels.length > 0 && <GlassTabs tabs={tabs} cursor={cursor} />}
+      <PlacedButtonBar buttons={buttons} cursor={cursor} />
     </div>
   );
 }
@@ -260,7 +258,8 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
   return (
     <div class="details">
       <PageLines details={details}>
-        {details.tabs.labels.length > 0 && <PageTabs details={details} pictures={pictures} drag={drag} />}
+        <PageTabs details={details} pictures={pictures} drag={drag} />
+        {details.pattern_row && <PatternRow row={details.pattern_row} cursor={details.cursor} drag={drag} />}
         <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
           {tabBox}
         </UnderTabs>

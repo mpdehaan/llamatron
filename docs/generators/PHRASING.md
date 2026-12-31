@@ -6,7 +6,8 @@ is a breath. Pitches do not change, and no notes are left out.
 
 ## Applying the Generator
 
-Turn on the Phrasing tab of the clip that plays the tune.
+Turn on Phrasing on the clip that plays the tune. See
+[Generators](../GENERATORS.md#using-a-generator).
 
 Open `examples/learning/23_phrasing.yml` to hear each setting.
 

@@ -48,7 +48,7 @@ pub(in crate::window) fn run_in_window(cases: &[UiCase]) {
         for read in *reads {
             let found = match read {
                 Read::DialogOpen(expected) => Found::new(&reader.is_subwindow_open(), expected),
-                Read::Rows(expected) => Found::new(&reader.listed_rows(), expected),
+                Read::Rows(expected) => Found::new(&reader.clip_patterns(), expected),
                 _ => read.found(&reader.window().session),
             };
             assert!(found.is_expected, "{read:?} after {acts:?} from {start:?}: {}", found.shown);

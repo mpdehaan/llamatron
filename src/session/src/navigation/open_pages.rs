@@ -6,10 +6,10 @@
 use std::mem;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::addresses::effect_moves;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
+use llamatron_model::addresses::{effect_moves, ClipRef};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::page::Page;
@@ -50,7 +50,9 @@ pub struct VisitId(usize);
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
 /// on a setting's own editor the step its cursor is on, on a chord's page the cursor on its lists, the digits being typed
 /// into a field, or where along a gauge the pointer was as a drag of it began, where one is, the row of its list picked
-/// up, where one is, and what the page was opened from.
+/// up, where one is, on a clip's page the place of the pattern chosen among its patterns, on a setting's own editor
+/// opened from a window of settings the page in that window, which shows again as the editor closes, and what the page
+/// was opened from.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub id: VisitId,
@@ -63,6 +65,8 @@ pub struct PageVisit {
     pub typed: Option<TypedDigits>,
     pub drag_start: Option<f64>,
     pub carried_row: Option<CarriedRow>,
+    chosen_pattern: usize,
+    window_below: Option<Box<PageVisit>>,
     pub context: PageContext,
 }
 
@@ -80,6 +84,8 @@ impl PageVisit {
             typed: None,
             drag_start: None,
             carried_row: None,
+            chosen_pattern: 0,
+            window_below: None,
             context: PageContext::Nothing,
         }
     }
@@ -181,9 +187,46 @@ impl PageVisit {
         }
     }
 
-    /// Whether the tab the page shows has a list, as a clip's Settings has its patterns.
-    pub fn shows_list(&self, scope: ReadScope<'_>) -> bool {
-        self.shown_page_tab(scope).is_some_and(|tab| tab.list.is_some())
+    /// The names of the patterns in the row that the page of a clip shows, in the clip's order; none on any other page or
+    /// tab.
+    pub fn clip_patterns(&self, scope: ReadScope<'_>) -> Option<Vec<String>> {
+        let PageAddress::Clip { track, scene } = self.address else { return None };
+        if self.shown_tab(scope) != Some(tabs::PATTERNS) {
+            return None;
+        }
+        let song = scope.song();
+        ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song)
+    }
+
+    /// The place of the pattern chosen in the row that the page of a clip shows, from 0, the last where the row has become
+    /// shorter; none on any other page or tab.
+    pub fn chosen_pattern(&self, scope: ReadScope<'_>) -> Option<usize> {
+        self.chosen_place(&self.clip_patterns(scope)?)
+    }
+
+    fn chosen_place(&self, names: &[String]) -> Option<usize> {
+        Some(self.chosen_pattern.min(names.len().checked_sub(1)?))
+    }
+
+    /// Choose a pattern in the row that the page of a clip shows, by its place from 0. The view of its notes is as on a
+    /// page that opens, where it is another pattern than the one chosen.
+    pub fn choose_pattern(&mut self, place: usize) {
+        if place != self.chosen_pattern {
+            self.chosen_pattern = place;
+            self.pattern = PatternView::default();
+        }
+    }
+
+    /// The name of the pattern whose notes the page shows: a pattern's own page, or the one chosen on a clip's; none on any
+    /// other page or tab.
+    pub fn shown_pattern(&self, scope: ReadScope<'_>) -> Option<String> {
+        match self.clip_patterns(scope) {
+            Some(mut names) => {
+                let chosen = self.chosen_place(&names)?;
+                Some(names.swap_remove(chosen))
+            }
+            None => self.address.pattern_name().map(str::to_string),
+        }
     }
 
     /// Whether the page is the set's page showing a tab of a name, its first where it names none.
@@ -192,10 +235,14 @@ impl PageVisit {
     }
 
     /// The item the page shows, which its Rename and Delete act on: a track, from either of its pages, a scene, the current
-    /// song on the tab of the set's page that has its name, or an item of a sidebar mode's list by its name; none for
-    /// any other page.
+    /// song on the tab of the set's page that has its name, or an item of a sidebar mode's list by its name; for a tab in
+    /// a window, that of the page that it is a tab of; none for any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
-        match &self.address {
+        let shown: &PageAddress = match &self.address {
+            PageAddress::Window { over, .. } => over,
+            address => address,
+        };
+        match shown {
             PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
             PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG_INFO) => {
@@ -273,19 +320,22 @@ impl OpenPages {
         PageVisit { id: self.last_id, context, ..PageVisit::from_address(address) }
     }
 
-    /// The page on top, or, where it is a setting's own editor, the page the editor was opened from.
-    pub fn page_under_editor(&self) -> &PageVisit {
+    /// The page on top, or, where it is a setting's own editor or shows a part of another page in a window, the page that
+    /// it was opened from.
+    pub fn page_under_window(&self) -> &PageVisit {
         let on_glass = || self.over.iter().rfind(|visit| !visit.is_own_editor());
-        self.in_window.as_ref().or_else(on_glass).unwrap_or(&self.arrange)
+        let of_its_own =
+            self.in_window.as_ref().filter(|visit| visit.address.on_glass() == visit.address);
+        of_its_own.or_else(on_glass).unwrap_or(&self.arrange)
     }
 
-    /// Show a page of a context on the glass, the page in a window of settings closed: where it is open already, that
-    /// one as a person left it, so that no page is open twice, the editors opened from it closed; else a new one, on
-    /// its first tab.
+    /// Show a page of a context on the glass, the page in a window of settings closed, until a setting's own editor opened
+    /// from there closes: where it is open already, that one as a person left it, so that no page is open twice, the
+    /// editors opened from it closed; else a new one, on its first tab.
     pub(super) fn show(&mut self, address: PageAddress, context: PageContext) {
-        self.close_window();
+        let window = self.in_window.take();
         let is_wanted = |visit: &PageVisit| visit.address == address && visit.context == context;
-        let shown = match self.over.iter().position(is_wanted) {
+        let mut shown = match self.over.iter().position(is_wanted) {
             Some(at) => {
                 let shown = self.over.remove(at);
                 let editors = self.over[at..].iter().take_while(|visit| visit.is_own_editor());
@@ -294,6 +344,7 @@ impl OpenPages {
             }
             None => self.new_visit(address, context),
         };
+        shown.window_below = window.filter(|_| shown.is_own_editor()).map(Box::new);
         self.over.push(shown);
     }
 
@@ -332,10 +383,11 @@ impl OpenPages {
         self.close_from(ARRANGE_PLACE);
     }
 
-    /// Close the page on top, never Arrange.
+    /// Close the page on top, never Arrange; the window of settings that it was opened from then shows again.
     pub fn close(&mut self) {
         if !self.close_window() {
-            self.over.pop();
+            let closed = self.over.pop();
+            self.in_window = closed.and_then(|visit| visit.window_below).map(|window| *window);
         }
     }
 

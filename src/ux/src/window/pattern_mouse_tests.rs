@@ -17,7 +17,6 @@ use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_math::Rational;
-use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::{
     Accidental, ChordSymbol, DrawUse, GateModifier, PatternRowWords, DRAW_NOTE_ROWS,
 };
@@ -1088,7 +1087,7 @@ fn on_draws_box() -> UiWindow {
     let document = Document::new(read_set("pages/draw_uses.yml"), None);
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(PageAddress::pattern(TUNE)), "the tune's page opens");
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let visit = window.session.navigation.trail_mut().top_mut();
     visit.cursor = Some(Focus::BoxButton(RowSection::Draws));
     press(&mut window, &[SPACE_KEY]);

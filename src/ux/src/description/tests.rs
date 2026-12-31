@@ -58,6 +58,7 @@ use crate::description::list::{
     UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowButton, UiRowTint,
 };
 use crate::description::page::{UiPageCursor, UiPageDescription};
+use crate::description::pattern_row::{UiAddingButton, UiPatternRow, UiPlacedPattern};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::{
     UiDropdownAnchor, UiDropdownFoot, UiFileLine, UiFilesPart, UiSearchLine, UiShownFolder,
@@ -89,7 +90,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 144] = [
+const DECLARATIONS: [fn(&Config) -> String; 147] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -174,6 +175,9 @@ const DECLARATIONS: [fn(&Config) -> String; 144] = [
     UiTabLabel::decl,
     UiTileSettings::decl,
     UiPlacedButton::decl,
+    UiPatternRow::decl,
+    UiPlacedPattern::decl,
+    UiAddingButton::decl,
     TabTile::decl,
     TilePlace::decl,
     UiTabBoxMeasure::decl,

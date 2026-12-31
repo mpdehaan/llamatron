@@ -13,7 +13,7 @@ pattern's notes set its pitch.
 
 ## Words
 
-Type the lines into Words, on the Details tab of the
+Type the lines into Words, over the notes of the
 [pattern](../../PATTERNS.md#pattern-page), one line to each row. Each time
 the pattern plays, Speech says its next line, spread over the whole pattern.
 "lorem ipsum dolor sit amet" in a long pattern is likely said whole, and

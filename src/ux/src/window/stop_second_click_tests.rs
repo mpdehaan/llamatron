@@ -7,7 +7,6 @@
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::NotePlace;
 use llamatron_session::input::key::Key;
 
@@ -23,7 +22,7 @@ const FIRST_STEP: usize = 0;
 /// The window on a melodic pattern's Roll with a note on its first step, the cursor on a later step and a higher row.
 fn roll_with_a_note_on_its_first_step() -> UiDescriptionReader {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     press(&mut window, &[Key::Home]);
     if note_place(&window).note_under_cursor.is_none() {
         press(&mut window, &[Key::Space]);

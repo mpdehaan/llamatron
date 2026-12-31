@@ -98,11 +98,13 @@ impl UiWindow {
         self.steps_on_screen() != before
     }
 
-    /// The step the pattern of the page shown plays in its Listen; none where its Listen does not play. Read from the
-    /// page's address alone, once a frame, as the lights read it.
+    /// The step that Listen plays of the pattern whose notes are shown, in its own Listen or in its clip's.
     fn listened_step(&self) -> Option<usize> {
-        let name = self.page_address().pattern_name()?;
-        Some(self.session.playback.preview().playing_place(name)?.step)
+        let playback = &self.session.playback;
+        let visit = self.session.navigation.trail().top();
+        let name = visit.shown_pattern(self.session.document.scope())?;
+        let place = playback.is_listening().then(|| playback.playing_place(&name)).flatten()?;
+        Some(place.step)
     }
 
     /// The steps the drawing shown has on screen, from the first to before the last; none on a page with no drawing of

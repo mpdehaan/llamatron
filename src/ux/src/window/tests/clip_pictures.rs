@@ -265,7 +265,7 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     };
     // The tests' clip loops, and its page shows its Repeat only once its Loop is off.
     let flip_loop = |reader: &mut UiDescriptionReader| {
-        reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+        reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
         reader.click(MSG_LOOP_LABEL, UiClickCount::Single);
         reader.press(SPACE);
     };

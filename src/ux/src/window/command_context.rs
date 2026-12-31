@@ -11,11 +11,10 @@ use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::can_clear;
 use llamatron_model::objects::global::legend::LEGEND;
+use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::file_dialog::FileDialog;
@@ -81,12 +80,22 @@ pub(super) fn taken_facts(takes: impl Fn(Key) -> bool) -> Vec<(Fact, bool)> {
     ]
 }
 
+/// The facts of the notes of a piano roll: whether they have lengths, and chords.
+pub(super) fn note_facts(roll: Option<&Roll<'_>>) -> Vec<(Fact, bool)> {
+    vec![
+        (Fact::HasNoteLengths, roll.is_some_and(Roll::plays_lengths)),
+        (Fact::HasChords, roll.is_some_and(Roll::has_chords)),
+    ]
+}
+
 /// The facts for a region's buttons: as they are where the keys edit the region's items; elsewhere, where they edit
 /// another region's, their keys reaching no button that adds, copies or deletes one.
 fn region_context(context: CommandContext, edits_items: bool) -> CommandContext {
     let keys = [Fact::AddKeyReaches, Fact::CopyKeyReaches, Fact::DeleteKeyReaches];
-    keys.into_iter()
-        .fold(context, |context, key| context.with(key, edits_items && context.has(key)))
+    keys.into_iter().fold(context, |context, key| {
+        let is_reached = edits_items && context.has(key);
+        context.with(key, is_reached)
+    })
 }
 
 impl UiWindow {
@@ -144,7 +153,7 @@ impl UiWindow {
             let takes = |kind| self.offers_on(shown.row.clone(), kind);
             let list = shown.mode.list();
             let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
-            let context = shown.context.with(Fact::CanAdd, list.is_added_to);
+            let context = shown.context.clone().with(Fact::CanAdd, list.is_added_to);
             region_buttons(&[SIDEBAR_FOOT], (context, shown.keys_in), &edits)
         });
         Vec::clone(&buttons)
@@ -194,7 +203,7 @@ impl UiWindow {
     /// The facts that hold where the person is: those gathered for the last description, while no input has changed
     /// the window since, else gathered now.
     fn context(&self) -> CommandContext {
-        self.described_context.unwrap_or_else(|| self.command_context())
+        self.described_context.clone().unwrap_or_else(|| self.command_context())
     }
 
     /// Whether a dialog or a window of settings is open.
@@ -223,6 +232,7 @@ impl UiWindow {
                 (Fact::DialogOpen, self.is_dialog_open()),
                 (Fact::CarryingRow, self.session.is_carrying_row()),
                 (Fact::OnMovableRow, self.session.is_on_movable_row()),
+                (Fact::ManipulateKeyReaches, !self.has_key_that_moves_row()),
                 (Fact::CanGoBack, self.can_go_back()),
                 (Fact::LegendShown, self.session.document.global().get(&LEGEND)),
                 (Fact::HasJump, self.jump_target().is_some()),
@@ -260,7 +270,13 @@ impl UiWindow {
             .chain(self.sidebar_facts()),
         )
         .with_open_mode(self.session.navigation.open_mode())
+        .with_tab_windows(self.session.tab_windows())
         .with_file_asked_for(self.shown_file_dialog().map(|dialog| dialog.job().command))
+    }
+
+    /// Whether the key of Manipulate moves a row where the cursor is, or ends its move.
+    fn has_key_that_moves_row(&self) -> bool {
+        self.session.is_on_movable_row() || self.session.is_carrying_row()
     }
 
     /// The dialog that asks for a file, open or under a question asked over it.
@@ -342,7 +358,6 @@ impl UiWindow {
             (Fact::HasNextPart, self.session.has_next_part()),
             (Fact::KeyswitchSlotsOpen, self.is_on_keyswitch_slot()),
             (Fact::NotePickerOpen, dialog.is_some_and(OpenDialog::has_note_picker)),
-            (Fact::HasFades, self.session.tab_window(tabs::FADES).is_some()),
         ]
     }
 
@@ -387,9 +402,8 @@ impl UiWindow {
         let grid = self.cursor_grid();
         // A setting's own editor whose setting is locked, such as a factory groove's cells, offers none of its edits.
         let is_open = !self.is_own_editor_locked();
-        let roll = self.shown_roll();
-        vec![
-            (Fact::OnPattern, self.page_address().is_pattern()),
+        [
+            (Fact::OnPattern, self.shown_pattern().is_some()),
             (Fact::OnSteps, grid.is_some() || self.own_editor().is_some() && is_open),
             (Fact::OnRoll, grid == Some(CursorGrid::Roll)),
             (Fact::OnNote, grid == Some(CursorGrid::Roll) && self.is_on_note()),
@@ -397,11 +411,13 @@ impl UiWindow {
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
             (Fact::HasCellLength, is_open && self.has_cell_length()),
             (Fact::HasReadyMade, is_open && self.offers_ready_made()),
-            (Fact::OnNotePattern, self.is_on_note_pattern()),
+            (Fact::ShowsNotePatterns, self.shows_note_patterns()),
             (Fact::RecordsKeys, self.records_keys()),
-            (Fact::HasNoteLengths, roll.as_ref().is_some_and(Roll::plays_lengths)),
-            (Fact::HasChords, roll.as_ref().is_some_and(Roll::has_chords)),
+            (Fact::AuditionsNotes, self.session.document.global().get(&AUDITION_NOTES)),
         ]
+        .into_iter()
+        .chain(note_facts(self.shown_roll().as_ref()))
+        .collect()
     }
 
     /// The facts of the values that the keys edit, those of the dialog open or else of the page, and of its tabs.
@@ -462,7 +478,7 @@ impl UiWindow {
         // Space and ENTER on a field are the field's own, which the legend does not name.
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
         let has_fields = details.is_some_and(|details| details.fields().next().is_some());
-        let has_name = details.is_some_and(|details| details.field(&FieldId::Name).is_some());
+        let has_name = self.has_name_field() || self.pattern_to_rename().is_some();
         let on_page = [
             (Fact::ClearGivesDefault, self.clear_gives_default(field)),
             (Fact::HasOtherTabs, self.has_other_tabs()),
@@ -477,6 +493,11 @@ impl UiWindow {
             .filter(|(fact, _)| is_cells(fact))
             .chain(on_page)
             .collect()
+    }
+
+    pub(super) fn has_name_field(&self) -> bool {
+        let (_, page) = self.laid_out_page();
+        matches!(&*page, UiPageDescription::Details(details) if details.field(&FieldId::Name).is_some())
     }
 
     /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a chord's lists, a step of a setting's own
@@ -528,7 +549,7 @@ impl UiWindow {
     /// The grid of a pattern's drawing that the cursor is in, so that the drawing's commands take their keys there alone
     /// and never from the pattern's fields over it, where `[` and `]` step a field; none elsewhere.
     fn cursor_grid(&self) -> Option<CursorGrid> {
-        let shown = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab))?;
+        let shown = self.shown_pattern()?;
         let cursor = self.session.navigation.trail().top().cursor.as_ref();
         let is_in_drawing = cursor == Some(&Focus::GridCell);
         is_in_drawing.then(|| shown.page(&self.session.document).cursor_grid())

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The piano roll by keys on a melodic pattern's Roll tab, on the wizard's song: what each key does to the note under the
+//! The piano roll by keys on a melodic pattern's page, on the wizard's song: what each key does to the note under the
 //! cursor, as one undo step, a note made sharp heard once with Audition notes on, and which rows are on screen.
 
 use llamatron_core::data::Data;
@@ -15,7 +15,7 @@ use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{PageName, MSG_RATCHET_PATTERN_ROW_LABEL, MSG_TIMING_SECTION_NAME};
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ROLL_TAB};
+use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::melodic_pattern;
 use crate::testing::constants::{REDO_KEY, UNDO_KEY};
@@ -115,7 +115,7 @@ fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_not
     for auditions in [true, false] {
         let mut reader = roll_of(&[]);
         if !auditions {
-            reader.click_mark(Command::AuditionNotes);
+            reader.click_placed_button(Command::AuditionNotes);
         }
         reader.press(Key::Space);
         assert_eq!(reader.is_heard(), auditions, "the note put");
@@ -169,7 +169,7 @@ fn each_key_of_the_piano_roll_changes_the_note_under_the_cursor_as_one_undo_step
     }
 }
 
-/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Chord, and
+/// The roll has a short legend of the pattern page's own keys that act there, such as Split and Chord, and
 /// never the window's own keys, which are in the keys list (LOOP-1.2).
 #[test]
 fn the_roll_shows_a_short_legend_of_its_own_keys_and_none_of_the_windows() {
@@ -200,17 +200,14 @@ fn the_roll_fills_the_lines_the_glass_has() {
     }
 }
 
-/// The starting set's pattern, its Roll tab clicked, has the cursor in the roll on the pattern's first note, where Space
-/// takes the note away.
 #[test]
-fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
+fn a_pattern_opens_with_the_cursor_on_its_first_note() {
     let document = Document::new_set().expect("a new set");
     let track = document.song().shown_tracks().first().map(|track| track.id()).unwrap_or_default();
     let names = patterns_for_track(document.scope(), track);
     let name = names.into_iter().next().expect("the first track's pattern");
     let mut reader = UiDescriptionReader::of(window_on(document));
     reader.open_pattern(&name);
-    reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single);
     assert!(reader.is_cursor_in_drawing(), "the page's cursor is in the roll");
     let first_note =
         |reader: &UiDescriptionReader| drawn(reader).into_keys().map(|(step, _)| step + 1).next();
@@ -233,17 +230,9 @@ fn assert_centered(reader: &UiDescriptionReader) -> String {
     row
 }
 
-/// The Roll opens with its cursor's row in the middle of the rows shown: on the pattern's first note, and again after
-/// the roll was scrolled away from it and the Roll chosen anew.
 #[test]
-fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away() {
-    let mut reader = wizard_roll();
-    reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single);
-    let first = assert_centered(&reader);
-    reader.press(Key::PageDown);
-    assert_ne!(cursor_cell(&reader).0, first, "the cursor left the first note");
-    reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single);
-    assert_eq!(assert_centered(&reader), first, "the Roll chosen again centers the first note");
+fn the_roll_opens_centered_on_the_patterns_first_note() {
+    assert_centered(&wizard_roll());
 }
 
 /// The wizard's song's scale's root in the pattern's default octave.

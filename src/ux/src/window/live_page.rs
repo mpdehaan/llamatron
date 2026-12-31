@@ -5,9 +5,11 @@
 //! arrows move by where the fields are, Up from one with nothing above it going to the drawing over the fields that has a
 //! cursor or else to the tab shown, and from the tabs to the fields above them, where the page has any, and Down from one
 //! with nothing under it into the row edited under the fields; elsewhere Up and Down move along the page's places, and
-//! Left and Right along its tabs, showing each, as Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a
-//! click on a choice field open its picker where its choices are known; ENTER and a double click on a row of a clip's
-//! patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits type a number, a click with the
+//! Left and Right along its tabs, showing each, and on along the buttons at their right, as Next tab's Tab and Shift+Tab
+//! show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known. In the
+//! row of a clip's patterns Left and Right go along the names and their counts, ENTER or a click on a name chooses its
+//! pattern, a double click asks its new name, and Bksp takes it out of the clip.
+//! On a field, `[` and `]` step it, `Bksp` clears it, digits type a number, a click with the
 //! secondary button does what `Bksp` does, ENTER, Space or a click on it (the page's Toggle) flips a switch, ENTER and a
 //! double click on a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). The type of a part
 //! whose tile shows it, as a filter's, is a field too: a click on it shows the part's settings and opens its picker, the
@@ -26,12 +28,11 @@ use llamatron_session::navigation::page_address::PageAddress;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
 };
+use crate::description::pattern_row::UiPatternRow;
 use crate::window::field_arrows::{field_toward, upper_left_field};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
-use crate::window::page_moves::{
-    details_stops, opened_from_list, picked, removed_from_list, step_along, tab_shown, UiPageMove,
-};
+use crate::window::page_moves::{details_stops, picked, step_along, tab_shown, UiPageMove};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
@@ -66,18 +67,16 @@ pub fn perform_on_live(
         UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
         }
-        UiPageInput::Click(place @ (Focus::Row(_) | Focus::NewItem), clicks) => {
-            match opened_from_list(details, place) {
-                // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
-                UiPageMove::AddRow => UiPageMove::AddRow,
-                opening if *clicks == UiClickCount::Double => opening,
-                _ => UiPageMove::Cursor(place.clone()),
-            }
+        UiPageInput::Click(place @ Focus::Row(_), UiClickCount::Double) => {
+            UiPageMove::Act(place.clone(), Command::Rename)
         }
+        UiPageInput::Click(place @ (Focus::Row(_) | Focus::NewItem), _) => pressed_in_row(place),
         // The name of a group of settings leads to its first field and leaves it as it is.
         UiPageInput::Click(Focus::SettingsGroup(first), _) => {
             UiPageMove::Cursor(Focus::Field(first.clone()))
         }
+        // The cursor stays in the notes while a button over them is clicked, so that the keys go on writing there.
+        UiPageInput::Click(place, _) if is_button_over_page(details, place) => UiPageMove::Nothing,
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         // A click with the secondary button gives a field's value back, as Bksp does (2550 B); nowhere else.
         UiPageInput::SecondaryClick(Focus::Field(name)) => field_key(details, name, Key::Backspace),
@@ -185,34 +184,42 @@ fn press(
     current: Option<&Focus>,
     key: Key,
 ) -> UiPageMove {
-    let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
     match (key, current) {
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(id)))
             if places_above_tabs(details).contains(&Focus::Field(id.clone())) =>
         {
             from_above_tabs(details, id, key)
         }
-        (
-            Key::Up | Key::Down | Key::Left | Key::Right,
-            Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
-        ) => from_settings(details, place, key),
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(place))
+            if row_of_patterns(details).contains(place) =>
+        {
+            from_row_of_patterns(details, place, key)
+        }
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(place))
+            if tab_row_buttons(details).contains(place) =>
+        {
+            from_tab_row_button(details, place, key)
+        }
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(id))) => {
+            from_settings(details, id, key)
+        }
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Tab(name))) => {
             from_tab(details, visit, *name, key)
         }
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
-        (Key::Left | Key::Right, Some(Focus::Button(command))) => {
-            button_beside(details, *command, by)
+        (Key::Left | Key::Right, Some(place @ Focus::Button(_))) => {
+            let beside = place_beside(&foot_buttons(details), place, key);
+            beside.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
         }
         (Key::Left | Key::Right, Some(place @ Focus::BoxButton(_))) => {
-            box_button_beside(details, place, by)
+            let beside = place_beside(&box_buttons(details), place, key);
+            beside.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
         }
         (Key::Enter, Some(place @ Focus::Button(command))) => {
             UiPageMove::Act(place.clone(), *command)
         }
-        (Key::Enter, Some(place @ (Focus::Row(_) | Focus::NewItem))) => {
-            opened_from_list(details, place)
-        }
-        (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
+        (Key::Enter, Some(place @ (Focus::Row(_) | Focus::NewItem))) => pressed_in_row(place),
+        (Key::Backspace, Some(place @ Focus::Row(_))) => UiPageMove::RemovePattern(place.clone()),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         // On a part's tile the keys change the part's type.
         (_, Some(Focus::Tab(name))) => {
@@ -223,8 +230,71 @@ fn press(
     }
 }
 
-/// Where an arrow goes from a tab: along the tabs, showing the one beside it; down into the settings of the tab, or up to
-/// the fields above the tabs.
+/// What ENTER and a click do in the row of a clip's patterns: the button at its end adds a pattern, and a name chooses its
+/// pattern.
+fn pressed_in_row(place: &Focus) -> UiPageMove {
+    match place {
+        Focus::NewItem => UiPageMove::AddPattern,
+        _ => UiPageMove::ChoosePattern(place.clone()),
+    }
+}
+
+/// Every place of the row of a clip's patterns, from the left.
+fn row_of_patterns(details: &UiDetailsDescription) -> Vec<Focus> {
+    let row = details.pattern_row.as_ref().map(UiPatternRow::places).unwrap_or_default();
+    row.into_iter().map(|(_, place)| place).collect()
+}
+
+/// The buttons at the right of the tabs, from the left.
+fn tab_row_buttons(details: &UiDetailsDescription) -> Vec<Focus> {
+    details.tab_row_buttons.iter().map(|placed| placed.place().1).collect()
+}
+
+/// Whether a place is a button at the right of the tabs or in the row of a clip's patterns.
+fn is_button_over_page(details: &UiDetailsDescription, place: &Focus) -> bool {
+    matches!(place, Focus::Button(_))
+        && (tab_row_buttons(details).contains(place) || row_of_patterns(details).contains(place))
+}
+
+/// The place beside another in a row of places; none at either end.
+fn place_beside(row: &[Focus], place: &Focus, key: Key) -> Option<Focus> {
+    let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
+    let at = row.iter().position(|each| each == place)?;
+    row.get(at.checked_add_signed(by)?).cloned()
+}
+
+/// Where an arrow goes from the row of a clip's patterns: along it, up to the tab shown, or down to the first field over
+/// the notes.
+fn from_row_of_patterns(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
+    let reached = match key {
+        Key::Up => return tab_shown(details),
+        Key::Down => upper_left_field(details).map(Focus::Field),
+        _ => place_beside(&row_of_patterns(details), place, key),
+    };
+    reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+}
+
+/// Where an arrow goes from a button at the right of the tabs: along them, from the first back to the tab shown, or down
+/// to what is under the tabs.
+fn from_tab_row_button(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
+    match (place_beside(&tab_row_buttons(details), place, key), key) {
+        (_, Key::Up) => first_above_tabs(details),
+        (_, Key::Down) => first_under_tabs(details),
+        (None, Key::Left) => tab_shown(details),
+        (reached, _) => reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor),
+    }
+}
+
+/// The first place under the tabs that Up and Down move over.
+fn first_under_tabs(details: &UiDetailsDescription) -> UiPageMove {
+    let above = places_above_tabs(details);
+    let is_under = |place: &Focus| !matches!(place, Focus::Tab(_)) && !above.contains(place);
+    let first = details_stops(details).into_iter().find(is_under);
+    first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+}
+
+/// Where an arrow goes from a tab: along the tabs, showing the one beside it, and from the last on to the buttons at
+/// their right; down into what is under the tabs, or up to the fields above them.
 fn from_tab(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
@@ -234,17 +304,19 @@ fn from_tab(
     let shown = match key {
         Key::Left => beside(details, visit, name, BACK_ONE),
         Key::Right => beside(details, visit, name, ON_ONE),
-        Key::Down => return step_along(&details_stops(details), Some(&Focus::Tab(name)), key),
+        Key::Down => return first_under_tabs(details),
         _ => return first_above_tabs(details),
     };
-    shown.map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name)))
+    let first_button =
+        || tab_row_buttons(details).into_iter().next().filter(|_| key == Key::Right);
+    let reached = shown.map(Focus::Tab).or_else(first_button);
+    reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where an arrow goes from a field or a list's row under the tabs: to the field or row that way, else past the end of
-/// the settings.
-fn from_settings(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
-    match field_toward(details, place, key) {
-        Some(reached) => UiPageMove::Cursor(reached),
+/// Where an arrow goes from a field under the tabs: to the field that way, else past the end of the settings.
+fn from_settings(details: &UiDetailsDescription, id: &FieldId, key: Key) -> UiPageMove {
+    match field_toward(details, id, key) {
+        Some(reached) => UiPageMove::Cursor(Focus::Field(reached)),
         None if key == Key::Up => above_the_fields(details),
         None if key == Key::Down => row_under(details),
         None => UiPageMove::Nothing,
@@ -261,25 +333,15 @@ fn row_under(details: &UiDetailsDescription) -> UiPageMove {
     first_button.or(row).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// The button beside one at the foot of the tab's settings, by how many places on; nothing at either end.
-fn button_beside(details: &UiDetailsDescription, command: Command, by: isize) -> UiPageMove {
-    let buttons: Vec<Command> =
-        details.tab_buttons.iter().map(|placed| placed.button.action).collect();
-    let at = buttons.iter().position(|each| *each == command);
-    let reached = at.and_then(|at| buttons.get(at.checked_add_signed(by)?));
-    reached.map_or(UiPageMove::Nothing, |command| UiPageMove::Cursor(Focus::Button(*command)))
+/// The buttons at the foot of the tab's settings, from the left.
+fn foot_buttons(details: &UiDetailsDescription) -> Vec<Focus> {
+    details.tab_buttons.iter().map(|placed| placed.place().1).collect()
 }
 
-/// The button of a box beside another under the notes, by how many places on; nothing at either end.
-fn box_button_beside(details: &UiDetailsDescription, place: &Focus, by: isize) -> UiPageMove {
-    let buttons: Vec<Focus> = details
-        .box_buttons
-        .iter()
-        .filter_map(|button| button.section.map(Focus::BoxButton))
-        .collect();
-    let at = buttons.iter().position(|each| each == place);
-    let reached = at.and_then(|at| buttons.get(at.checked_add_signed(by)?));
-    reached.map_or(UiPageMove::Nothing, |place| UiPageMove::Cursor(place.clone()))
+/// The buttons of the boxes under the notes, from the left.
+fn box_buttons(details: &UiDetailsDescription) -> Vec<Focus> {
+    let sections = details.box_buttons.iter().filter_map(|button| button.section);
+    sections.map(Focus::BoxButton).collect()
 }
 
 /// The fields above the tabs, from the left.
@@ -295,15 +357,20 @@ fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
 }
 
 /// Where Up from a tab's topmost field goes: the drawing over the fields that has the cursor, such as a chord's lists;
-/// else the tab shown, or the fields above on a page that shows no tabs.
+/// the name of the pattern chosen in the row of a clip's patterns; the tab shown; or, on a page that shows no tabs, the
+/// fields above or the first button of the row that tabs are in.
 fn above_the_fields(details: &UiDetailsDescription) -> UiPageMove {
     if details.has_cursor_above_fields() {
         return UiPageMove::Cursor(Focus::GridCell);
     }
-    match tab_shown(details) {
-        UiPageMove::Nothing => first_above_tabs(details),
-        shown => shown,
+    let chosen = details.pattern_row.as_ref().and_then(UiPatternRow::chosen_place);
+    if let Some(chosen) = chosen {
+        return UiPageMove::Cursor(chosen);
     }
+    let above = [tab_shown(details), first_above_tabs(details)];
+    let first_button = || tab_row_buttons(details).into_iter().next().map(UiPageMove::Cursor);
+    let place = above.into_iter().find(|place| *place != UiPageMove::Nothing);
+    place.or_else(first_button).unwrap_or(UiPageMove::Nothing)
 }
 
 /// Where an arrow goes from a field above the tabs: along them, or down to the tab shown, or to the first field under
@@ -311,10 +378,7 @@ fn above_the_fields(details: &UiDetailsDescription) -> UiPageMove {
 fn from_above_tabs(details: &UiDetailsDescription, id: &FieldId, key: Key) -> UiPageMove {
     let reached = match key {
         Key::Left | Key::Right => {
-            let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
-            let line = places_above_tabs(details);
-            let at = line.iter().position(|place| *place == Focus::Field(id.clone()));
-            at.and_then(|at| line.get(at.checked_add_signed(by)?).cloned())
+            place_beside(&places_above_tabs(details), &Focus::Field(id.clone()), key)
         }
         Key::Down => match tab_shown(details) {
             UiPageMove::Cursor(tab) => Some(tab),
@@ -366,9 +430,9 @@ mod tests {
     use llamatron_model::commands::command::Command;
     use llamatron_model::objects::pattern::kit_lanes::LANES;
     use llamatron_session::input::key::Key;
-    use llamatron_strings::labels::MSG_STEPS_SHORT_LABEL;
-    use llamatron_strings::text::window::MSG_WINDOW_KIT_TAB;
+    use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_STEPS_SHORT_LABEL};
 
+    use crate::description::subwindow::UiSubwindowDescription;
     use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
@@ -398,22 +462,30 @@ mod tests {
         assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");
     }
 
-    /// On a kit's grid PgDn goes to its lanes, the Kit tab staying shown; on its fields over the grid it scrolls the
-    /// page and shows no other tab, the page's Tab showing its next tab (3660, 3678).
     #[test]
-    fn pgdn_on_a_kits_grid_goes_to_the_lanes_and_never_shows_another_tab() {
+    fn pgdn_on_a_kits_grid_goes_to_the_lanes_and_on_its_fields_scrolls() {
         let mut reader = kit();
         let step = cursor_cell(&reader).1;
         let command =
             |reader: &UiDescriptionReader| reader.window().dispatcher().command_for(Key::PageDown);
         reader.arrow_to(Key::PageDown, (LANES[0].label(), step));
-        assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "the Kit tab stays shown");
         assert_eq!(command(&reader), Some(Command::Section), "PgDn is the kit's own");
         reader.click(MSG_STEPS_SHORT_LABEL, UiClickCount::Single);
         assert_eq!(command(&reader), Some(Command::Scroll), "on the fields PgDn scrolls");
-        reader.press(Key::PageDown);
-        assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "no other tab");
-        reader.press(Key::Tab);
-        assert_ne!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "Tab's next tab");
+    }
+
+    #[test]
+    fn a_double_click_on_a_typed_field_opens_its_box_as_enter_does() {
+        let mut reader = UiDescriptionReader::new();
+        reader.click(TEST_SCENE, UiClickCount::Double);
+        reader.click(MSG_NAME_LABEL, UiClickCount::Double);
+        let is_box = |reader: &UiDescriptionReader| {
+            let open = reader.subwindow();
+            matches!(open, Some(UiSubwindowDescription::Open { text_box: Some(_), .. }))
+        };
+        assert!(is_box(&reader), "the double click opens the box");
+        reader.press(Key::Escape);
+        reader.press(Key::Enter);
+        assert!(is_box(&reader), "as ENTER does");
     }
 }

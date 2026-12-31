@@ -16,6 +16,9 @@ pub(crate) const PICTURE_END: &str = ".png";
 /// The names the Roll's and the Kit's pictures on every glass color start with.
 pub(crate) const ROLL_PICTURES: &str = "roll";
 pub(crate) const KIT_PICTURES: &str = "kit";
+/// A melodic pattern and a kit's pattern of the tests' set.
+pub(crate) const MELODIC_PATTERN: &str = "bounce";
+pub(crate) const KIT_PATTERN: &str = "busy beat";
 /// The end of a picture's name in the window's least size.
 pub(crate) const LEAST_SIZE: &str = " least size";
 /// What the box's boot does, by the page's names (`src/ux/tauri/web/src/shell/Boot.tsx`), which name its pictures

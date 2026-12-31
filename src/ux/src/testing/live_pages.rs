@@ -47,10 +47,11 @@ pub fn is_on_glass(address: &PageAddress) -> bool {
 
 /// The windows of settings that a page opens over itself.
 fn window_addresses(page: &PageAddress, document: &Document) -> Vec<PageAddress> {
-    let object = page.page_object(document.scope());
-    let names = object.map(|object| Page::of(&object).windows().to_vec()).unwrap_or_default();
-    let window = |tab| PageAddress::Window { over: Box::new(page.clone()), tab };
-    names.into_iter().map(window).collect()
+    let scope = document.scope();
+    let object = page.page_object(scope);
+    let windows = object.map(|object| Page::of(&object).tab_windows(&object, scope));
+    let address = |tab| PageAddress::Window { over: Box::new(page.clone()), tab };
+    windows.into_iter().flatten().map(|window| address(window.name)).collect()
 }
 
 /// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument

@@ -92,6 +92,9 @@
   --tab-cut-share: 0.3;
   --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
   --tab-group-gap: calc(14px * var(--glass-scale));
+  /* The height of a box in a line with tabs or patterns, and of the box of a value over a pattern's notes. */
+  --tabs-line-box-height: round(calc(var(--tab-line) * 0.8), 1px);
+  --value-box-height: calc(var(--grid-line) + 4px);
   --foot-button-size: 14px;
   --foot-button-line: 35px;
   /* A row of a box of settings, and its heading's type; and the gap between one row of boxes and the next. */

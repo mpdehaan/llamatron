@@ -22,22 +22,22 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::button_bar::UiBarButton;
+use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::drawing::UiDrawing;
-use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
+use crate::description::list::UiListHeading;
+use crate::description::pattern_row::UiPatternRow;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
-/// One object's page: the fields above its tabs, each in a box of its own; its tabs; the top line of the panel under
-/// them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks
-/// above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such
-/// as a clip's patterns; a drawing in character cells, and the buttons under it that open the boxes of a pattern's
-/// settings step by step; and the page's own buttons under its tab box, such as the song page's Save, with the one the
-/// keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at a pattern
-/// editor's upper right, each a button showing a setting of the set by its face; and the picture printed under the glass
-/// with the page's kind in words, where the page has one.
+/// One object's page: the fields above its tabs, each in a box of its own; its tabs, with the buttons at their right;
+/// the row of a clip's patterns; the top line of the panel under the tabs, where they are tiles; and what the chosen tab
+/// contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
+/// bottom; a drawing in character cells, and the buttons under it that open the boxes of a pattern's settings step by
+/// step; and the page's own buttons under its tab box, such as the song page's Save, with the one the keys' cursor is on
+/// while the keys are on them; the chosen tab's remarks at the page's foot; and the picture printed under the glass with
+/// the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -46,6 +46,10 @@ pub struct UiDetailsDescription {
     pub box_buttons: Vec<UiBoxButton>,
     pub above_tabs: Vec<UiColumnDescription>,
     pub tabs: UiTabRow,
+    pub tab_row_buttons: Vec<UiPlacedButton>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pattern_row: Option<UiPatternRow>,
     pub panel: Option<UiPartPanel>,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
@@ -59,7 +63,6 @@ pub struct UiDetailsDescription {
     pub button_cursor: Option<Command>,
     pub remarks: Vec<String>,
     pub table: Option<UiFieldTable>,
-    pub marks: Vec<UiBarButton>,
     pub artwork: Option<PageArtwork>,
 }
 
@@ -85,6 +88,8 @@ impl Default for UiDetailsDescription {
             box_buttons: Vec::new(),
             above_tabs: Vec::new(),
             tabs: UiTabRow::new(Vec::new()),
+            tab_row_buttons: Vec::new(),
+            pattern_row: None,
             panel: None,
             tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
@@ -95,17 +100,16 @@ impl Default for UiDetailsDescription {
             button_cursor: None,
             remarks: Vec::new(),
             table: None,
-            marks: Vec::new(),
             artwork: None,
         }
     }
 }
 
 impl UiDetailsDescription {
-    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; the types of the parts on
-    /// their tiles; the drawing over the rest, where it has the cursor; group by group, the rows of the group's list, then
-    /// its fields column by column; the buttons at the foot of the tab's settings; the table's fields; then the drawing
-    /// under them that has its own cursor, and last the buttons under it.
+    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs and the buttons at their
+    /// right; the row of a clip's patterns; the types of the parts on their tiles; the drawing over the rest, where it has
+    /// the cursor; group by group, the group's fields column by column; the buttons at the foot of the tab's settings;
+    /// the table's fields; then the drawing under them that has its own cursor, and last the buttons under it.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let grid_place = |grid: &UiDrawing| Some((grid.target?, Focus::GridCell));
         let mut places: Vec<_> =
@@ -113,15 +117,13 @@ impl UiDetailsDescription {
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
+        places.extend(self.tab_row_buttons.iter().map(UiPlacedButton::place));
+        places.extend(self.pattern_row.iter().flat_map(UiPatternRow::places));
         places.extend(self.type_fields().filter_map(UiFieldDescription::place));
         places.extend(self.opening.iter().filter_map(grid_place));
         places.extend(self.group_places());
         places.extend(self.groups.iter().flat_map(UiColumnGroupDescription::places));
-        places.extend(
-            self.tab_buttons
-                .iter()
-                .map(|placed| (placed.target, Focus::Button(placed.button.action))),
-        );
+        places.extend(self.tab_buttons.iter().map(UiPlacedButton::place));
         let cells = self.table.iter().flat_map(UiFieldTable::cells);
         places.extend(cells.filter_map(UiFieldDescription::place));
         places.extend(self.grid.iter().filter_map(grid_place));
@@ -181,10 +183,12 @@ impl UiDetailsDescription {
         Some(span.first_step as usize..span.last_step as usize)
     }
 
-    /// Every field of the page: those above the tabs, the types of the parts on their tiles, then the chosen tab's, group
-    /// by group, column by column and line by line, then the table's, row by row.
+    /// Every field of the page: those above the tabs, the counts of a clip's patterns, the types of the parts on their
+    /// tiles, then the chosen tab's, group by group, column by column and line by line, then the table's, row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        self.fields_above_tabs().chain(self.type_fields()).chain(self.tab_fields())
+        let counts = self.pattern_row.iter().flat_map(UiPatternRow::counts);
+        let above_settings = self.fields_above_tabs().chain(counts).chain(self.type_fields());
+        above_settings.chain(self.tab_fields())
     }
 
     /// Every field of the chosen tab: its columns', then its table's, row by row.
@@ -263,29 +267,32 @@ impl UiDetailsDescription {
         every_column.flat_map(|column| column.switch.iter_mut().chain(&mut column.fields))
     }
 
-    /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.
+    /// Every button that is a place of the page: at the right of the tabs, in the row of a clip's patterns, and at the
+    /// foot of a tab's settings, the chosen tab's and those the tiles show.
     pub fn placed_buttons(&self) -> impl Iterator<Item = &UiPlacedButton> {
         let settings = self.tabs.labels.iter().filter_map(|tab| tab.settings.as_ref());
-        self.tab_buttons.iter().chain(settings.flat_map(|shown| &shown.buttons))
+        let of_patterns = self.pattern_row.iter().flat_map(|row| &row.buttons);
+        let of_tabs = settings.flat_map(|shown| &shown.buttons);
+        self.tab_row_buttons.iter().chain(of_patterns).chain(&self.tab_buttons).chain(of_tabs)
     }
 
-    /// Each button at the foot of a tab's settings given its availability where the person is.
+    /// Each button that is a place of the page given its availability where the person is.
     pub fn mark_availability(&mut self, availability: impl Fn(Command) -> Availability) {
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
-        let tiles = settings.flat_map(|shown| &mut shown.buttons);
-        for placed in self.tab_buttons.iter_mut().chain(tiles) {
+        let of_tabs = settings.flat_map(|shown| &mut shown.buttons);
+        let of_patterns = self.pattern_row.iter_mut().flat_map(|row| &mut row.buttons);
+        let of_page = self.tab_row_buttons.iter_mut().chain(&mut self.tab_buttons);
+        for placed in of_page.chain(of_patterns).chain(of_tabs) {
             placed.button.availability = availability(placed.button.action);
         }
     }
 
-    /// The tab's list, standing first in its column group, such as a clip's patterns; none on a tab of no list.
-    pub fn list(&self) -> Option<&UiListDescription> {
-        self.groups.iter().find_map(|group| group.list.as_ref())
-    }
-
-    /// Whether the page's list ends in a row that adds an item to it now.
-    pub fn has_adding_row(&self) -> bool {
-        self.list().into_iter().flat_map(|list| &list.rows).any(UiListRow::adds_item)
+    /// Give each button at the right of the tabs that shows a global setting the face it has now.
+    pub fn show_faces(&mut self, faces: &[(Command, UiButtonFace)]) {
+        for placed in &mut self.tab_row_buttons {
+            let face = faces.iter().find(|(command, _)| *command == placed.button.action);
+            placed.button.face = face.map(|(_, face)| Box::new(face.clone()));
+        }
     }
 
     /// The field of an identity.
@@ -305,24 +312,18 @@ impl UiColumnDescription {
         self.switch.iter().chain(&self.fields)
     }
 
-    /// The line of the column a row of its fields is on: past the blank lines above, past the column's heading, past
-    /// the fields before it, each with every line it takes, and past the lines over the field.
+    /// The line of the column a row of its fields is on: past the column's heading, past the fields before it, each with
+    /// every line it takes, and past the lines over the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
         let above = self.fields.get(row).map_or(0, UiFieldDescription::lines_above);
-        self.blank_lines_above + before + u32::from(self.heading.is_some()) + above
+        before + u32::from(self.heading.is_some()) + above
     }
 
-    /// The field whose row is on a line of the column; none on a line of no field.
-    fn field_on(&self, line: u32) -> Option<&UiFieldDescription> {
-        let row = (0..self.fields.len()).find(|row| self.line_of(*row) == line)?;
-        self.fields.get(row)
-    }
-
-    /// The lines the column takes: its blank lines above, its heading, and its fields, each with the line under it.
+    /// The lines the column takes: its heading, and its fields, each with the line under it.
     pub fn lines(&self) -> u32 {
         let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
-        self.blank_lines_above + u32::from(self.heading.is_some()) + fields
+        u32::from(self.heading.is_some()) + fields
     }
 }
 
@@ -380,12 +381,18 @@ pub struct UiTileSettings {
     pub buttons: Vec<UiPlacedButton>,
 }
 
-/// A button at the foot of a tab's settings, a place of the page by its target, as a plugin's Open.
+/// A button that is a place of the page by its target, as a plugin's Open.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPlacedButton {
     pub target: UiTargetId,
     pub button: UiBarButton,
+}
+
+impl UiPlacedButton {
+    pub(crate) fn place(&self) -> (UiTargetId, Focus) {
+        (self.target, Focus::Button(self.button.action))
+    }
 }
 
 /// The top line of the panel under a page's tiles: the name of the part shown; what the part is, such as a filter's type;
@@ -421,12 +428,10 @@ pub struct UiTabBoxMeasure {
     pub has_remarks: bool,
 }
 
-/// Columns side by side, in the style of their group, the first of them a list where the group has one, such as a
-/// clip's patterns before its ORDER and PLAYING.
+/// Columns side by side, in the style of their group.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnGroupDescription {
-    pub list: Option<UiListDescription>,
     pub columns: Vec<UiColumnDescription>,
     pub style: UiGroupStyle,
 }
@@ -443,30 +448,23 @@ pub enum UiGroupStyle {
 impl UiColumnGroupDescription {
     /// Columns side by side, as a settings page's.
     pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-        UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
+        UiColumnGroupDescription { columns, style: UiGroupStyle::Columns }
     }
 
-    /// Every target of the group with the place it is: the rows of its list, then its fields column by column.
-    fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let mut places = self.list.as_ref().map(UiListDescription::places).unwrap_or_default();
+    /// Every target of the group with the place it is, column by column.
+    fn places(&self) -> impl Iterator<Item = (UiTargetId, Focus)> + '_ {
         let fields = self.columns.iter().flat_map(UiColumnDescription::every_field);
-        places.extend(fields.filter_map(UiFieldDescription::place));
-        places
+        fields.filter_map(UiFieldDescription::place)
     }
 
-    /// The lines of a header's fields, top to bottom: the field each column has on each line.
-    pub fn header_lines(&self) -> Vec<Vec<UiFieldDescription>> {
-        let tallest = self.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0);
-        let line = |line: u32| {
-            self.columns.iter().filter_map(|column| column.field_on(line).cloned()).collect()
-        };
-        (0..tallest).map(line).collect()
+    /// The fields of its columns, from the left.
+    pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.columns.iter().flat_map(|column| &column.fields)
     }
 }
 
 /// The box at the top of a tab and the columns over a pattern's drawing have no heading. The switch is in the heading,
-/// labeled with its text, and is on where the graph is not gray. The blank lines are at the top of the column, so that a
-/// field over a pattern's drawing is on its own line.
+/// labeled with its text, and is on where the graph is not gray.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -476,7 +474,6 @@ pub struct UiColumnDescription {
     pub switch: Option<UiFieldDescription>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
-    pub blank_lines_above: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub graph: Option<RampPicture>,
@@ -484,7 +481,7 @@ pub struct UiColumnDescription {
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source and the marks
-/// after it; in a header, its widest label, and the rest of its widest field, whose value starts right after its label.
+/// after it.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnMeasure {

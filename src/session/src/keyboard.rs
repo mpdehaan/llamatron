@@ -14,7 +14,6 @@ use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, listened_instrument, ListenInstrument,
 };
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::keyboard::{KeyMessage, KeyMotion, KeyboardInput};
 use llamatron_playback::realtime::keys::SoundingKey;
 
@@ -112,23 +111,22 @@ impl SetSession {
         }
     }
 
-    /// The instrument the keyboard's keys sound on the page shown: in a pattern's editor, the one its Listen plays
-    /// through, while the global Audition notes is on and the pattern is not a kit's; on a track's page, its Instrument
-    /// side included, and on a clip's, that track's instrument, always (3490 B, 3491 A); on Arrange with its cursor on a
-    /// track's header or a clip, that track's instrument, as on the track's page; in the window Global and on the set's
-    /// page, on every tab, the one a MIDI input is tried on (3640 A); on the page of its own a setting is edited on,
-    /// such as SID's Arpeggio, the one the page it was opened from sounds; in a window of a tab, the one the page under it
-    /// sounds; none anywhere else.
+    /// The instrument the keyboard's keys sound on the page shown: where the page shows a pattern's notes, the one that
+    /// the pattern is heard through, while the global Audition notes is on and the pattern is not a kit's; on a track's
+    /// page, its Instrument side included, and on a clip's other tabs, that track's instrument, always; on Arrange with
+    /// its cursor on a track's header or a clip, that track's instrument, as on the track's page; in the window Global and
+    /// on the set's page, on every tab, the one a MIDI input is tried on; on the page of its own a setting is edited on,
+    /// such as SID's Arpeggio, the one the page it was opened from sounds; in a window of a tab, the one the page under
+    /// it sounds; none anywhere else.
     pub fn keys_instrument(&self) -> Option<ListenInstrument> {
-        let visit = self.navigation.trail().page_under_editor();
+        let visit = self.navigation.trail().page_under_window();
         let scope = self.document.scope();
-        let track = match visit.address.on_glass() {
-            PageAddress::Item { mode: SidebarMode::Patterns, name } => {
-                let is_kit = scope.setlist().pattern_type(&name) == Some(TrackType::Kit);
-                let auditions = self.document.global().get(&AUDITION_NOTES);
-                return (auditions && !is_kit)
-                    .then(|| listened_instrument(scope, &name, visit.opened_track()));
-            }
+        if let Some(pattern) = visit.shown_pattern(scope) {
+            let is_kit = scope.setlist().pattern_type(&pattern) == Some(TrackType::Kit);
+            let is_heard = self.document.global().get(&AUDITION_NOTES) && !is_kit;
+            return is_heard.then(|| listened_instrument(scope, &pattern, visit.opened_track()));
+        }
+        let track = match visit.address {
             PageAddress::Track { track, .. } | PageAddress::Clip { track, .. } => track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
             PageAddress::SetFile | PageAddress::Global => return Some(ListenInstrument::Trial),

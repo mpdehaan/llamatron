@@ -15,7 +15,7 @@ use llamatron_strings::text::marks::{MSG_NONE_SHOWN, MSG_TRACK_IN_SCENE_SHOWN};
 use llamatron_strings::{fill, named};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
-use crate::window::targets::UiTargetId;
+use crate::looks::details::UiDetailsNumbers;
 
 /// The fields, from the left, each with its label.
 const FIELDS: [(RollSource, &str); 2] = [
@@ -23,14 +23,12 @@ const FIELDS: [(RollSource, &str); 2] = [
     (RollSource::CompareWith, MSG_COMPARE_WITH_LABEL),
 ];
 
-/// The fields over a pattern's roll, numbered on from a target.
 pub(super) fn source_fields(
     document: &Document,
     behind: &RollBehind,
-    last: UiTargetId,
+    numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
-    let targets = (last.0 + 1..).map(UiTargetId);
-    let field = |((source, label), target): ((RollSource, &str), UiTargetId)| {
+    let field = |(source, label): (RollSource, &str)| {
         let scope = document.scope();
         let chosen = behind.chosen(source);
         let choices = behind.choices(source);
@@ -44,10 +42,10 @@ pub(super) fn source_fields(
         };
         let control = UiFieldControl::Choice { choices: Some(picker) };
         let subject = UiFieldSubject::of(FieldId::RollSource(source));
-        UiFieldDescription::edited(target, label.to_string(), control, subject)
+        UiFieldDescription::edited(numbers.target(), label.to_string(), control, subject)
             .with_value(text(&chosen))
     };
-    FIELDS.into_iter().zip(targets).map(field).collect()
+    FIELDS.into_iter().map(field).collect()
 }
 
 /// A choice as its field and its list show it: a track with the scene its chords are read in, a pattern by its name.

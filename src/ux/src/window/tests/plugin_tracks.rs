@@ -156,12 +156,12 @@ pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
 
 /// Open's button at the foot of the plugin's settings, as it is now.
 pub(super) fn open_button(reader: &UiDescriptionReader) -> Option<Availability> {
-    reader.tab_button(Command::OpenPlugin).map(|button| button.availability)
+    reader.placed_button(Command::OpenPlugin).map(|button| button.availability)
 }
 
 /// Open clicked, at the foot of the plugin's settings.
 fn click_open(reader: &mut UiDescriptionReader) {
-    reader.click_tab_button(Command::OpenPlugin);
+    reader.click_placed_button(Command::OpenPlugin);
 }
 
 /// Choosing Plugin shows the Plugin field with "(none)" and Open that cannot be pressed yet (acceptance test 1).

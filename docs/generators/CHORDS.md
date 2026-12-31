@@ -13,11 +13,12 @@ voice them smoothly.
 | AutoChord | Turns single notes into chords |
 
 Drum voice patterns are not changed. Drum tracks, of one drum or a kit, and
-their clips have no Chords tab.
+their clips have no Chords.
 
 ## Applying the Generator
 
-Turn on the Chords tab of a clip or a track.
+Turn on Chords on a clip or a track. See
+[Generators](../GENERATORS.md#using-a-generator).
 
 | Demo | What it shows |
 | --- | --- |
@@ -46,7 +47,7 @@ Use this to write a song's chords once and have every part follow them.
    on Arrange. Write each chord on its step.
 2. Write each other part as it plays on chord I. Every note of the part
    moves with the chord track, so the part may contain several chords.
-3. Turn on the Chords tab of those clips in Follow Progression mode, and
+3. Turn on Chords on those clips in Follow Progression mode, and
    choose the chord track with Chords from.
 
 Each note moves to the chord that started most recently. If that chord is

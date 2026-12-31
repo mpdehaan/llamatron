@@ -6,12 +6,13 @@ change, and other clips that play it are not affected.
 
 ## Using a Generator
 
-Turn one on in the Chords, Arp, Style, Timing or Phrasing tab of a clip
-or a track. The Timing tab contains four, Rush, Drag, Shorten and Glide. One on
-a track plays on every clip of the track, and one on a clip replaces the
-track's of the same kind.
+On a track's page, turn one on in its Chords, Arp, Style, Timing or Phrasing tab.
+On a clip's page, click the button with that name at the right of the tabs, and
+turn it on in the window that opens. Timing contains four, Rush, Drag, Shorten
+and Glide. One on a track plays on every clip of the track, and one on a clip
+replaces the track's of the same kind.
 
-Generators run in the order of their tabs.
+Generators run in the order of the track's tabs.
 
 ## Generator List
 

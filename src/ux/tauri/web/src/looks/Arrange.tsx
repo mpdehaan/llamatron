@@ -28,7 +28,7 @@ import { memo } from 'preact/compat';
 import { CURSOR, SCENE_TIME } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
-import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
+import { ACROSS, DOWN, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
 import { BoxPlayHead, ClipPasses } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
@@ -352,8 +352,6 @@ const HEADERS_LINE = 1;
 const FIRST_SCENE_LINE = 2;
 const FIRST_TRACK_LINE = 2;
 const EVERY_LINE = '1 / -1';
-/** The class of a bar down a track's column. */
-const DOWN = 'down';
 
 /** The grid's lines round one row or one column, by its first line: both written, since a box placed on the grid out
  * of its flow takes the grid's edge for a line left out. */

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, the cells of the boxes under its notes
-//! that can have no value, and the lines between its steps by its time signature and its grouping.
+//! A pattern's page on the wizard's song: where it opens, the fields over its notes and in Details, the cells of the
+//! boxes under its notes that can have no value, and the lines between its steps by its time signature and its grouping.
 
 use std::collections::HashMap;
 
@@ -15,23 +15,24 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::{self, Pattern};
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::grouping::Grouping;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL, MSG_NAME_LABEL,
-    MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_STEPS_SHORT_LABEL, MSG_STEP_HEADING, MSG_STEP_ORDER_LABEL, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SHORT_LABEL,
 };
-use llamatron_strings::text::window::{MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB};
 
 use super::*;
-use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::roll::glass_of;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
 use crate::window::UiWindow;
+
+/// A name that the wizard's song has no pattern of.
+const NEW_NAME: &str = "renamed tune";
 
 /// The window on a song, the sidebar on its Patterns mode.
 fn on_patterns(document: Document) -> UiDescriptionReader {
@@ -52,61 +53,43 @@ fn on_pattern(name: &str) -> UiDescriptionReader {
     reader
 }
 
-/// Every pattern's page, of every kind the song has, opens on its drawing, Details after it: a melodic pattern's Roll,
-/// a kit's Kit.
 #[test]
-fn a_patterns_page_opens_on_its_drawing_with_details_after_it() {
-    let document = wizard_song();
-    let setlist = document.setlist();
-    for name in setlist.names_of(SetSectionWords::PATTERNS) {
-        let drawing = match setlist.pattern_type(&name) {
-            Some(TrackType::Kit) => MSG_WINDOW_KIT_TAB,
-            _ => MSG_WINDOW_ROLL_TAB,
-        };
-        let reader = on_pattern(&name);
-        assert_eq!(reader.tab_titles(), [drawing, MSG_DETAILS_TAB], "{name}'s tabs");
-        assert_eq!(reader.chosen_tab(), Some(drawing), "{name} opens on its drawing");
+fn a_patterns_page_opens_in_its_notes() {
+    for name in wizard_song().setlist().names_of(SetSectionWords::PATTERNS) {
+        assert!(on_pattern(&name).is_cursor_in_drawing(), "{name}");
     }
 }
 
-/// A pattern's Details show its name and its size first, then its settings.
 #[test]
-fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
-    let document = wizard_song();
-    let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
+fn details_shows_a_patterns_name_and_its_settings_and_changes_them() {
+    let name = wizard_song().setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
     reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    let pattern = document.setlist().pattern(&name).expect("the set's pattern");
-    let labels: Vec<String> =
-        reader.details().expect("a page").fields().map(|field| field.label.clone()).collect();
-    let first = [MSG_NAME_LABEL, ActionTitle::SIZE, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
-    assert_eq!(labels[..first.len()], first);
-    assert!(labels.iter().any(|label| label == MSG_ENTRY_SIZE_LABEL));
-    assert!(labels.iter().any(|label| label == MSG_STEP_ORDER_LABEL));
-    assert_eq!(reader.value(ActionTitle::SIZE), pattern.step_count().to_string());
-}
-
-/// A setting on Details changes the pattern as one undo step; Size's `[` adds a step; ENTER on Name renames it.
-#[test]
-fn details_fields_change_the_pattern_its_size_and_its_name() {
-    let document = wizard_song();
-    let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
-    let mut reader = on_pattern(&name);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    let steps = Rational::parse_whole::<usize>(reader.value(ActionTitle::SIZE)).ok();
-    reader.move_to(ActionTitle::SIZE);
-    reader.press(Key::Character(']'));
-    let grown = Rational::parse_whole::<usize>(reader.value(ActionTitle::SIZE)).ok();
-    assert_eq!(grown, steps.map(|steps| steps + 1));
-    reader.move_to(MSG_STEP_ORDER_LABEL);
-    let before = reader.value(MSG_STEP_ORDER_LABEL).to_string();
-    reader.press(Key::Character(']'));
-    assert_ne!(reader.value(MSG_STEP_ORDER_LABEL), before);
+    assert_eq!(reader.value(MSG_NAME_LABEL), name);
+    for label in [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_STEP_ORDER_LABEL] {
+        reader.move_to(label);
+        let before = reader.value(label).to_string();
+        reader.press(Key::Character(']'));
+        assert_ne!(reader.value(label), before, "] steps {label}");
+    }
     reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
-    let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
-    assert!(is_asked, "ENTER asks the new name");
-    reader.press(Key::Escape);
+    reader.type_in_box(NEW_NAME);
+    reader.press(Key::Enter);
+    assert_eq!(reader.value(MSG_NAME_LABEL), NEW_NAME);
+}
+
+#[test]
+fn steps_over_a_patterns_notes_adds_a_step() {
+    let name = wizard_song().setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
+    let mut reader = on_pattern(&name);
+    let steps = |reader: &UiDescriptionReader| {
+        Rational::parse_whole::<usize>(reader.value(MSG_STEPS_SHORT_LABEL)).ok()
+    };
+    let before = steps(&reader);
+    reader.move_to(MSG_STEPS_SHORT_LABEL);
+    reader.press(Key::Character(']'));
+    assert_eq!(steps(&reader), before.map(|steps| steps + 1));
 }
 
 /// In every box under a pattern's notes, a cell that can have no value there, such as a rest's glide, is filled as
@@ -233,24 +216,14 @@ const BAR_CASES: [(&str, Rational, usize); 3] =
 /// Steps of an eighth note.
 const EIGHTHS: Rational = Rational::from_lowest_terms(1, 8);
 
-/// The bar lines of a pattern's views it shows, each held to start every so many steps: how many of them stand after
-/// the first step.
+/// How many bar lines a pattern's drawing has after its first step, each checked to start every so many steps.
 fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: usize) -> usize {
     open_pattern(reader, name);
-    let mut later = 0;
-    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
-        if !reader.is_shown(tab) {
-            continue;
-        }
-        reader.click(tab, UiClickCount::Single);
-        let shown = step_numbers_and_bar_lines(reader);
-        assert!(!shown.is_empty(), "{name}'s {tab} shows its steps");
-        let wrong =
-            shown.iter().find(|(number, is_bar)| *is_bar != ((number - 1) % steps_a_bar == 0));
-        assert_eq!(wrong, None, "{name}'s {tab}: a step whose line is not as its bar says");
-        later += shown.iter().filter(|(number, is_bar)| *is_bar && *number > 1).count();
-    }
-    later
+    let shown = step_numbers_and_bar_lines(reader);
+    assert!(!shown.is_empty(), "{name} shows its steps");
+    let wrong = shown.iter().find(|(number, is_bar)| *is_bar != ((number - 1) % steps_a_bar == 0));
+    assert_eq!(wrong, None, "{name}: a step whose line is not as its bar says");
+    shown.iter().filter(|(number, is_bar)| *is_bar && *number > 1).count()
 }
 
 /// A time signature, the grouping a pattern chooses in it, and the steps whose lines at their left start the bar, a
@@ -310,25 +283,17 @@ impl UiMeterCase {
     }
 }
 
-/// The views of the open one-bar pattern that show it, each held to show the whole bar and draw its lines as a case
-/// gives them, the line at the right of its last step a bar's; how many views were held.
-fn views_held_to(reader: &mut UiDescriptionReader, case: &UiMeterCase) -> usize {
-    let mut held = 0;
-    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_KIT_TAB] {
-        if !reader.is_shown(tab) {
-            continue;
-        }
-        reader.click(tab, UiClickCount::Single);
-        let lines = step_lines(reader);
-        let numbers: Vec<Option<usize>> = (1..=case.bar_steps).map(Some).chain([None]).collect();
-        let shown: Vec<Option<usize>> = lines.iter().map(|(number, _)| *number).collect();
-        assert_eq!(shown, numbers, "{} {tab} shows the whole bar", case.signature);
-        let end = case.bar_steps + 1;
-        let wrong = lines.iter().find(|(number, role)| *role != case.role(number.unwrap_or(end)));
-        assert_eq!(wrong, None, "{} {tab}: a line not as its meter says", case.signature);
-        held += 1;
-    }
-    held
+/// Checks that the drawing of the open one-bar pattern shows the whole bar, its lines as a case gives them and the line at
+/// the right of its last step a bar's.
+#[track_caller]
+fn assert_lines_of(reader: &UiDescriptionReader, case: &UiMeterCase) {
+    let lines = step_lines(reader);
+    let numbers: Vec<Option<usize>> = (1..=case.bar_steps).map(Some).chain([None]).collect();
+    let shown: Vec<Option<usize>> = lines.iter().map(|(number, _)| *number).collect();
+    assert_eq!(shown, numbers, "{} shows the whole bar", case.signature);
+    let end = case.bar_steps + 1;
+    let wrong = lines.iter().find(|(number, role)| *role != case.role(number.unwrap_or(end)));
+    assert_eq!(wrong, None, "{}: a line not as its meter says", case.signature);
 }
 
 /// A glass wide enough for every view of a bar of 11/8 at 1/16 steps.
@@ -359,8 +324,7 @@ fn on_one_bar_patterns(
 fn every_view_of_a_pattern_draws_its_bars_groups_beats_and_steps_by_four_weights_of_line() {
     for case in &METER_CASES {
         let in_meter = |pattern: &mut Pattern| set_meter(pattern, case.signature, case.grouping);
-        let mut reader = on_one_bar_patterns(|_| {}, in_meter, case.bar_steps);
-        assert!(views_held_to(&mut reader, case) > 0, "{} shows no view of steps", case.signature);
+        assert_lines_of(&on_one_bar_patterns(|_| {}, in_meter, case.bar_steps), case);
     }
 }
 
@@ -374,25 +338,23 @@ const SONG_GROUPING_CASE: UiMeterCase = UiMeterCase {
     beats: &[3, 5, 9, 13],
 };
 
-/// Bksp on a pattern's Time signature and then on its Grouping copies the song's: its Details show 3+2+2 as its own, and
-/// its views draw its groups at steps 7 and 11.
+/// Bksp on a pattern's Time and then on its Grouping copies the song's 3+2+2.
 #[test]
 fn a_pattern_in_the_songs_time_signature_copies_the_songs_grouping() {
     let (signature, grouping) = SONG_METER;
     let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
     let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
-    for label in [MSG_TIME_SIGNATURE_LABEL, MSG_GROUPING_LABEL] {
+    for label in [MSG_TIME_SHORT_LABEL, MSG_GROUPING_LABEL] {
         reader.move_to(label);
         reader.press(Key::Backspace);
     }
     let field = reader.field(MSG_GROUPING_LABEL);
     assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, None));
-    assert!(views_held_to(&mut reader, &SONG_GROUPING_CASE) > 0);
+    assert_lines_of(&reader, &SONG_GROUPING_CASE);
 }
 
-/// A pattern in a time signature of its own other than the song's leaves the song's grouping: at 5/8 its Details show
-/// 5/8's usual 3+2, from nowhere above, and its views a group at step 7; Grouping's `]` chooses 2+3, a group at step 5.
+/// A pattern in a time signature of its own other than the song's leaves the song's grouping: at 5/8 it has 5/8's usual
+/// 3+2, from nowhere above, and Grouping's `]` chooses 2+3.
 #[test]
 fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usual_one() {
     let (signature, grouping) = SONG_METER;
@@ -404,20 +366,17 @@ fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usua
         let field = reader.field(MSG_GROUPING_LABEL);
         (field.value_text.clone(), field.source_text.clone())
     };
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader), ("3+2".to_string(), None));
-    assert!(views_held_to(&mut reader, &usual) > 0);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+    assert_lines_of(&reader, &usual);
     reader.move_to(MSG_GROUPING_LABEL);
     reader.press(Key::Character(']'));
     assert_eq!(shown(&reader), ("2+3".to_string(), None));
-    assert!(views_held_to(&mut reader, &FIVE_EIGHT_TWO_THREE) > 0);
+    assert_lines_of(&reader, &FIVE_EIGHT_TWO_THREE);
 }
 
-/// A field of choices on the open pattern's Details given a value as a person gives it: a click on Details's tab, a
-/// click on the field opening its picker, and a click on the value's row choosing it.
-fn choose_on_details(reader: &mut UiDescriptionReader, label: &str, value: &str) {
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
+/// A field of choices over the open pattern's notes given a value as a person gives it: a click on the field opening its
+/// picker, and a click on the value's row choosing it.
+fn choose_value(reader: &mut UiDescriptionReader, label: &str, value: &str) {
     reader.click(label, UiClickCount::Single);
     reader.click_subwindow_row(value);
     assert_eq!(reader.value(label), value);
@@ -434,17 +393,16 @@ const SEVEN_EIGHT_TWO_THREE_TWO: UiMeterCase = UiMeterCase {
     ..*SEVEN_EIGHT
 };
 
-/// The user's steps: a pattern's Time signature chosen as 7/8 on its Details, its views drawing 7/8's usual 2+2+3;
-/// then its Grouping chosen as 2+3+2 on its Details, its views drawing groups at steps 5 and 11.
+/// 7/8 is drawn in its usual 2+2+3 until a grouping is chosen.
 #[test]
-fn every_view_of_a_pattern_follows_its_grouping_chosen_after_its_time_signature() {
+fn a_patterns_lines_follow_its_grouping_chosen_after_its_time_signature() {
     let seven = SEVEN_EIGHT;
     let mut reader = on_one_bar_patterns(|_| {}, |_| {}, seven.bar_steps);
-    choose_on_details(&mut reader, MSG_TIME_SIGNATURE_LABEL, seven.signature);
-    assert!(views_held_to(&mut reader, seven) > 0);
+    choose_value(&mut reader, MSG_TIME_SHORT_LABEL, seven.signature);
+    assert_lines_of(&reader, seven);
     let grouping = SEVEN_EIGHT_TWO_THREE_TWO.grouping.expect("a grouping");
-    choose_on_details(&mut reader, MSG_GROUPING_LABEL, grouping);
-    assert!(views_held_to(&mut reader, &SEVEN_EIGHT_TWO_THREE_TWO) > 0);
+    choose_value(&mut reader, MSG_GROUPING_LABEL, grouping);
+    assert_lines_of(&reader, &SEVEN_EIGHT_TWO_THREE_TWO);
 }
 
 /// 5/8 at 1/16 steps in its usual 3+2, and counted 2+3.

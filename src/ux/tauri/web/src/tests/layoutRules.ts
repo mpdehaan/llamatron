@@ -24,11 +24,13 @@ import {
   SONG_BUTTON,
   STATUS,
   SUBWINDOW,
+  TABS_AND_BUTTONS,
   TEMPO_BUTTON,
   TOP_BAR,
 } from '../classNames';
 import { RoleValues, UiLightStateValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
+import { BOX_BUTTONS } from '../widgets/BoxButtons';
 import { LEGEND_LINE, LEGEND_ROOM } from '../shell/Legend';
 import { SETTINGS_WINDOW, UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
@@ -47,6 +49,7 @@ import {
   ENDS_ANYWHERE,
   FIELD,
   OVERFLOWS,
+  PATTERN_ROW,
   RUN_AREA,
   SCROLL_AREA,
   SCROLL_FRAME,
@@ -868,19 +871,13 @@ export function chosenTab(glass: Element | null | undefined): string | null {
   return chosen ? titleOf(chosen) : null;
 }
 
-/** The tab of a pattern's page that draws the piano roll, which has a pitch for every line the glass has. */
-const ROLL_TAB = 'Roll';
-
-/** Rule 19: a pattern's piano roll fills its tab box: its last line of text ends within one line of the box's bottom
- * inside its padding, a taller glass drawing more pitches (the user, 2026-12-14). */
+/** Rule 19: a pattern's piano roll, which alone has buttons of boxes under it, fills its tab box: its last line of text
+ * ends within one line of the box's bottom inside its padding, a taller glass drawing more pitches. */
 function drawingFillsItsBox(glass: HTMLElement): string[] {
-  const chosen = chosenTab(glass);
   const drawing = glass.querySelector<HTMLElement>(`.tab-box.drawing > .${CHARACTER_GRID}`);
-  if (chosen !== ROLL_TAB) {
-    return [];
-  }
   const box = drawing?.parentElement;
-  if (!drawing || !box || drawing.textContent.trim() === '') {
+  const isRoll = glass.querySelector(`.${BOX_BUTTONS}`) !== null;
+  if (!isRoll || !drawing || !box || drawing.textContent.trim() === '') {
     return [];
   }
   lookedAt(RULE.RollFillsItsBox, [drawing]);
@@ -1067,9 +1064,9 @@ function tabRowsShowTheirEnds(): string[] {
   });
 }
 
-/** The rows of whole items on the page, of tabs and of columns, whose ends show chevrons. */
+/** The rows of whole items on the page, whose ends show chevrons. */
 function rowsOfWholeItems(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(`.${TAB_ROW}, .${COLUMN_ROW}`)];
+  return [...document.querySelectorAll<HTMLElement>(`.${TAB_ROW}, .${COLUMN_ROW}, .${PATTERN_ROW}`)];
 }
 
 /** The chevrons a row of whole items shows, and the items it shows. */
@@ -1679,7 +1676,7 @@ function isJoinedToNext(tab: HTMLElement): boolean {
 function tabsDrawnAsTabs(): string[] {
   const rows = all(document.body, `.${TAB_ROW}`).filter((row) => row.getClientRects().length > 0);
   return rows.flatMap((row) => {
-    const lined = row.closest<HTMLElement>('.tabs-and-marks') ?? row;
+    const lined = row.closest<HTMLElement>(`.${TABS_AND_BUTTONS}`) ?? row;
     const line = getComputedStyle(lined, '::after');
     const isLined = isOneEdge([parseFloat(line.width), lined.clientWidth]) && parseFloat(line.height) > 0;
     const shown = lookedAt(RULE.TabsDrawnAsTabs, all(row, '.tab')).filter((tab) => tab.getClientRects().length > 0);

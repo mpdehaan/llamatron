@@ -162,7 +162,7 @@ the keys of the page shown and shows About.
 - `Home` moves the cursor to the first thing where the keys are, such as
   Arrange's upper-left corner, a page's first tab, the upper-left field of a
   page with none, the sidebar's first row or a pattern's first step.
-- `J` jumps from a clip to its pattern.
+- `J` jumps from a clip on Arrange to the notes it plays.
 - `F1` lists the keys of the page shown, except the arrows and the letters and
   digits you type into a value. `F3` shows About. The list has four columns.
   GLOBAL, the keys that work on every page, fills the first two, and THIS
@@ -216,8 +216,6 @@ flowchart TD
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's header" --> TrackPage
     TrackPage -- "the instrument on the line over the page" --> InstrumentPage
-    ArrangePage -- "J on a clip" --> PatternPage
-    ClipPage -- "J, a pattern of its list" --> PatternPage
     ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
     ArrangePage -- "Ctrl+L, a row of the sidebar" --> ScalePage
     ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
@@ -279,8 +277,7 @@ number. Press `ESC` to go back to Arrange.
 ### 2. Melody
 
 On Arrange, put the cursor on `scene-1`'s clip in the `main1` column,
-`pattern-1`, and press `J` to open the pattern. Click the Roll tab, or press
-`Tab` until it shows. The roll shows 16 steps, each a sixteenth note, and the
+`pattern-1`, and press `ENTER` to open it. The roll shows 16 steps, each a sixteenth note, and the
 starter pattern's C on every beat. Each row is a note of the scale. `E3   3`
 is the E in octave 3, which is the scale's third degree.
 
@@ -299,8 +296,8 @@ to go back to Arrange.
 
 Put the cursor on `scene-1`'s empty cell in the `drum1` column and press
 `ENTER`. Choose `(new pattern)` with `ENTER`. A clip of a new blank kit
-pattern goes in the cell, and the pattern opens.
-Click the Kit tab. Each row is a voice of the kit, named at its left. Press
+pattern goes in the cell, and the clip opens.
+Each row is a voice of the kit, named at its left. Press
 `Space` on steps 1, 5, 9 and 13 of the kick's row, or click them, to put a hit
 on each. Press `ESC` to go back to Arrange.
 
@@ -322,7 +319,7 @@ the line over the page ([Instruments](INSTRUMENTS.md)).
 Each cell can hold a clip, which plays a pattern.
 
 1. Double click `scene-1`'s clip on `lead`, or press `ENTER` on it, to open
-   the clip's page. On the Settings tab, set Repeat to 4 with `]`, so the
+   the clip's page. Click its Settings tab and set Repeat to 4 with `]`, so the
    melody plays four times. Press `ESC`.
 2. Open the clip on `drums` the same way, put the cursor on Loop and press
    `Space` to turn it on, so the kick plays for the whole scene. Press `ESC`.

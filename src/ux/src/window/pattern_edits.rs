@@ -9,23 +9,17 @@ use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{SIZE, STEPS_RANGE};
-use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::window::field_edit::UiFieldInput;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The pattern the page shown edits, the cursor on its step; none on any other page.
-    pub(crate) fn whole_pattern(&self) -> Option<WholePattern> {
+    fn whole_pattern(&self) -> Option<WholePattern> {
         let visit = self.session.navigation.trail().top();
-        let PageAddress::Item { mode: SidebarMode::Patterns, name } = &visit.address else {
-            return None;
-        };
-        WholePattern::new(self.session.document.scope(), name, visit.pattern.step())
+        let scope = self.session.document.scope();
+        WholePattern::new(scope, &visit.shown_pattern(scope)?, visit.pattern.step())
     }
 
-    /// An operation of the whole pattern run by the session on the pattern shown.
     pub(crate) fn run_on_pattern(&mut self, operation: &'static Operation) {
         let Some(target) = self.whole_pattern() else { return };
         self.run_operation(operation, Request::new(Target::Pattern(target)));

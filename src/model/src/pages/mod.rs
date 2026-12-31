@@ -19,7 +19,6 @@ pub mod page_tab;
 pub mod part_tiles;
 pub mod pattern_cursor;
 pub mod pattern_rows;
-pub mod pattern_scale;
 pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
@@ -34,13 +33,16 @@ use llamatron_strings::labels::PageName;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::GeneratorOwner;
+use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::global::GlobalSettings;
 use crate::objects::pattern::chord_settings::{BASS, BASS_OCTAVE, OMIT};
-use crate::objects::pattern::{Pattern, PatternContext, GROUPING, STEP_ORDER, TIME_SIGNATURE};
+use crate::objects::pattern::playing_clips::PlayingClips;
+use crate::objects::pattern::{
+    Pattern, PatternContext, GROUPING, STEP_ORDER, TIME_SIGNATURE, WORDS,
+};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::Scene;
@@ -50,10 +52,9 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::TrackType;
 use crate::pages::artwork::{Artwork, PageArtwork};
-use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
+use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabSource};
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
-use crate::pages::pattern_scale::shown_pattern_scale;
 use crate::pages::sound_tabs::part_tabs;
 
 /// A track's Track page: its name above its own tabs, then the generators built into it, in four groups of tabs.
@@ -90,17 +91,26 @@ pub static SCENE_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
-/// A clip's: its own tabs with its name at the top of the first, its Settings, whose first column is the patterns it
-/// plays, then the generators built into it; its Fades in a window.
 pub static CLIP_PAGE: Page = Page::new(
     Some(&page_kind::CLIP),
     PageHead::Nothing,
     PageTabs::new(&[
+        TabSource::Drawings(TabDrawings {
+            names: |_, _| &[tabs::PATTERNS],
+            lines: |_, _| Vec::new(),
+        }),
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
-        TabSource::List(CLIP_PATTERNS),
         TabSource::Generators,
     ])
-    .with_windows(&[tabs::FADES]),
+    .with_windows(&[
+        tabs::FADES,
+        tabs::CHORDS,
+        tabs::ARP,
+        tabs::ACCOMPANIMENT,
+        tabs::PHRASING,
+        tabs::TIMING,
+    ])
+    .with_tab_row_buttons(&CLIP_TAB_ROW),
     Some(PageArtwork::new(Artwork::Paperclip, PageName::CLIP)),
 );
 
@@ -120,15 +130,15 @@ pub static DRAW_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Cards, PageName::DRAW)),
 );
 
-/// A pattern's, which its row of the sidebar's Patterns opens on the first: the tabs it is drawn on, then its name above
-/// its Details.
 pub static PATTERN_PAGE: Page = Page::new(
     Some(&page_kind::PATTERN),
     PageHead::Name,
     PageTabs::new(&[
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
         TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
-    ]),
+    ])
+    .with_windows(&[tabs::DETAILS])
+    .with_tab_row_buttons(&PATTERN_TAB_ROW),
     Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
 
@@ -190,11 +200,7 @@ pub static TAB_WINDOW: Page = Page::new(
 /// The current song's picture, which its tabs have on any page.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
-/// The first column of a clip's Settings tab: the patterns it plays, in its list's order.
-const CLIP_PATTERNS: TabList =
-    TabList { name: tabs::SETTINGS, heading: labels::MSG_PATTERNS_LABEL, rows: clip_patterns };
-
-/// The tab a pattern is drawn on, before its Details: the grid of its voices for a kit's, the piano roll for a melodic
+/// The tab a pattern is drawn on: the grid of its voices for a kit's, the piano roll for a melodic
 /// one and a drum voice's; none for another object.
 fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabName] {
     match pattern_kind(object, scope) {
@@ -204,33 +210,24 @@ fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabN
     }
 }
 
-/// The tabs of a pattern's page it is drawn on, rather than its settings.
-pub const PATTERN_DRAWINGS: [TabName; 2] = [tabs::KIT, tabs::ROLL];
-
-/// Whether a tab of a pattern's page is one the pattern is drawn on, rather than one of its settings.
-pub fn is_pattern_drawing(tab: TabName) -> bool {
-    PATTERN_DRAWINGS.contains(&tab)
-}
-
-/// The lines of fields over a pattern's drawing: Grouping and Step order over Time and Scale, Scale left out on a drum
-/// voice's or a kit's pattern; none for another object. A front end puts the pattern's count of steps first.
+/// The lines of fields over a pattern's drawing, the words that it says on a line of their own; none for another object.
+/// A front end puts the pattern's count of steps first.
 fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
-    let (PageObject::Pattern(pattern), Some(kind)) = (object, pattern_kind(object, scope)) else {
-        return Vec::new();
-    };
+    let PageObject::Pattern(pattern) = object else { return Vec::new() };
     let rows = pattern.shared();
     let field = |setting: SettingId, label: Option<&'static str>| PageField {
         label,
         row: PageRow::Setting { rows: rows.clone(), setting },
     };
-    let top = vec![field(GROUPING.id(), None), field(STEP_ORDER.id(), None)];
-    let mut bottom = vec![field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL))];
-    if !kind.is_drum() {
-        let text = shown_pattern_scale(scope, &pattern.name);
-        let row = PageRow::Fixed { label: labels::MSG_SCALE_LABEL, text };
-        bottom.push(PageField { label: None, row });
+    let mut lines = vec![vec![
+        field(STEP_ORDER.id(), None),
+        field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL)),
+        field(GROUPING.id(), None),
+    ]];
+    if PlayingClips::of(scope.setlist(), &pattern.name).say_words() {
+        lines.push(vec![field(WORDS.id(), None)]);
     }
-    vec![top, bottom]
+    lines
 }
 
 fn chord_tab(object: &PageObject, _scope: ReadScope<'_>) -> &'static [TabName] {
@@ -251,10 +248,4 @@ fn chord_fields(object: &PageObject, _scope: ReadScope<'_>) -> Vec<Vec<PageField
 fn pattern_kind(object: &PageObject, scope: ReadScope<'_>) -> Option<TrackType> {
     let PageObject::Pattern(pattern) = object else { return None };
     scope.setlist().pattern_type(&pattern.name)
-}
-
-/// The patterns a clip plays, in its list's order; none for another object.
-fn clip_patterns(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
-    let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return Vec::new() };
-    clip.pattern_names(scope.song()).unwrap_or_default()
 }

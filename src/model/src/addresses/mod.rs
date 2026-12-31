@@ -6,6 +6,7 @@
 
 pub mod addressed;
 pub mod chord_ref;
+pub mod clip_pattern_ref;
 pub mod effect_moves;
 pub mod generator_address;
 pub mod listed_item;

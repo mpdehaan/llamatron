@@ -41,7 +41,7 @@ pub enum PageAddress {
 }
 
 impl PageAddress {
-    /// The page of a pattern, as the sidebar's Patterns mode and a clip's list of patterns open it.
+    /// The page of a pattern, as the sidebar's Patterns mode opens it.
     pub fn pattern(name: &str) -> PageAddress {
         PageAddress::Item { mode: SidebarMode::Patterns, name: name.to_string() }
     }
@@ -96,31 +96,13 @@ impl PageAddress {
         self.page_object(scope).is_some_and(|object| object.exists(scope))
     }
 
-    /// The page J opens from the page with its cursor on a place: from a clip's cell on Arrange,
-    /// its one pattern, or the clip's page where it plays several; from a clip's page, the pattern under the cursor in its
-    /// list of patterns, else its first. None from any other place.
+    /// The page J opens from the page with its cursor on a place: the clip's from its cell on Arrange, none from any
+    /// other place.
     pub fn jump_target(&self, song: &Song, cursor: Option<&Focus>) -> Option<PageAddress> {
-        let patterns =
-            |track, scene| ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song);
-        match (self, cursor) {
-            (PageAddress::Arrange, Some(&Focus::Clip { track, scene })) => {
-                match patterns(track, scene)?.as_slice() {
-                    [only] => Some(PageAddress::pattern(only)),
-                    _ => Some(PageAddress::Clip { track, scene }),
-                }
-            }
-            (&PageAddress::Clip { track, scene }, _) => {
-                let patterns = patterns(track, scene)?;
-                let under = match cursor {
-                    Some(Focus::Row(row)) if patterns.iter().any(|each| each == row.name()) => {
-                        Some(row.name())
-                    }
-                    _ => patterns.first().map(String::as_str),
-                };
-                under.map(PageAddress::pattern)
-            }
-            _ => None,
-        }
+        let (PageAddress::Arrange, Some(&Focus::Clip { track, scene })) = (self, cursor) else {
+            return None;
+        };
+        song.clip_scene(scene, track).map(|_| PageAddress::Clip { track, scene })
     }
 
     /// Whether the page has something of its own to listen to, so that Play listens to it, as Listen does:

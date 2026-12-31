@@ -23,7 +23,7 @@ import {
   type UiTileSettings,
 } from '../generated/descriptions';
 import { withUnchangedParts } from '../unchangedParts';
-import { ButtonBar } from './ButtonBar';
+import { PlacedButtonBar } from './ButtonBar';
 import { dragMarks, dragOf } from './dragMarks';
 import { cursorIn, ShownColumn, targetsOf } from './FieldColumn';
 import { PickerMark } from './FieldRow';
@@ -120,8 +120,6 @@ function TileSettings({
   cursor: UiTargetId | null;
   isChosen: boolean;
 }) {
-  const targets = Object.fromEntries(settings.buttons.map(({ target, button }) => [button.action, target]));
-  const ringed = settings.buttons.find(({ target }) => target === cursor)?.button.action ?? null;
   return (
     <div class={isChosen ? TILE_SETTINGS : `${TILE_SETTINGS} seen-only`}>
       <div class="tile-columns">
@@ -129,9 +127,7 @@ function TileSettings({
           <ShownColumn column={column} cursor={cursorIn(column, cursor)} isBoxed={false} drag={null} />
         ))}
       </div>
-      {settings.buttons.length > 0 && (
-        <ButtonBar buttons={settings.buttons.map(({ button }) => button)} cursor={ringed} targets={targets} />
-      )}
+      <PlacedButtonBar buttons={settings.buttons} cursor={cursor} />
     </div>
   );
 }

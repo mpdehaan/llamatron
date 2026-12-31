@@ -12,8 +12,7 @@ use llamatron_strings::text::window::{
 use llamatron_strings::{fill, named};
 
 use super::context_bar::{
-    on_clip, on_clips_instrument, on_clips_pattern, on_scene, on_sidebars_pattern,
-    on_sidebars_scale, on_track,
+    on_clip, on_clips_instrument, on_scene, on_sidebars_pattern, on_sidebars_scale, on_track,
 };
 use super::*;
 use crate::testing::constants::TEST_TRACK;
@@ -79,9 +78,9 @@ fn space_on_the_mixers_page_starts_nothing_and_plays_hint_names_it_only_where_it
 }
 
 /// Play plays what the page shows, lit while it plays, the clock saying what under the time where that is not the song: a
-/// clip on its page and on its instrument's and its pattern's; the preview on a track's two pages opened from its
-/// header, on a pattern of the sidebar and on a scale; and the song on Arrange, a scene and a mixer. Stop stops each,
-/// Play dark and the clock at the length of the song again.
+/// clip on its page and on its instrument's; the preview on a track's two pages opened from its header, on a pattern of
+/// the sidebar and on a scale; and the song on Arrange, a scene and a mixer. Stop stops each, Play dark and the clock at
+/// the length of the song again.
 #[test]
 fn play_plays_what_the_page_shows_and_the_clock_says_what() {
     let song = "";
@@ -89,7 +88,6 @@ fn play_plays_what_the_page_shows_and_the_clock_says_what() {
         ("Arrange", UiDescriptionReader::new, song),
         ("a clip", on_clip, MSG_WINDOW_CLIP_PLAYS),
         ("a clip's instrument", on_clips_instrument, MSG_WINDOW_CLIP_PLAYS),
-        ("a clip's pattern", on_clips_pattern, MSG_WINDOW_CLIP_PLAYS),
         ("a track", on_track, MSG_WINDOW_PREVIEW_PLAYS),
         ("a track's instrument", on_tracks_instrument, MSG_WINDOW_PREVIEW_PLAYS),
         ("a pattern of the sidebar", on_sidebars_pattern, MSG_WINDOW_PREVIEW_PLAYS),

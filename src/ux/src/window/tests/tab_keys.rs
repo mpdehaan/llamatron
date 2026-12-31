@@ -14,8 +14,8 @@ use crate::window::input::UiClickCount;
 /// The key that opens the set's page.
 const SETTINGS_KEY: Key = Key::Control('f');
 
-/// A pattern's page, opened from its clip.
-fn on_pattern() -> UiDescriptionReader {
+/// A clip's page, the cursor in the notes of its first pattern.
+fn on_notes() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
     reader.press(JUMP_KEY);
@@ -29,7 +29,7 @@ fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut scene = UiDescriptionReader::new();
     scene.click(TEST_SCENE, UiClickCount::Double);
     let mut clip = UiDescriptionReader::new();
-    clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    clip.open_clip_settings(TEST_TRACK, TEST_SCENE);
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
     vec![("a track's", track), ("a scene's", scene), ("a clip's", clip), ("the set's", set)]
@@ -80,9 +80,7 @@ fn check_row(
 /// Tab shows the next tab, and Shift+Tab the one before, on every page with tabs.
 #[test]
 fn tab_and_shift_tab_show_the_tabs_of_every_page_with_tabs() {
-    let mut pages = pages_of_fields();
-    pages.push(("a pattern's", on_pattern()));
-    for (name, mut reader) in pages {
+    for (name, mut reader) in pages_of_fields() {
         let row = |reader: &UiDescriptionReader| {
             (reader.tab_titles(), reader.chosen_tab().map(str::to_string))
         };
@@ -95,7 +93,7 @@ fn tab_and_shift_tab_show_the_tabs_of_every_page_with_tabs() {
 fn tab_and_shift_tab_show_the_tabs_of_every_dialog_with_tabs() {
     let mut help = UiDescriptionReader::new();
     help.press(Key::F1);
-    let mut manipulations = on_pattern();
+    let mut manipulations = on_notes();
     manipulations.press(MANIPULATE_KEY);
     for (name, reader) in [("Help", &mut help), ("the Manipulate picker", &mut manipulations)] {
         check_row((name, reader), dialog_tabs);

@@ -205,13 +205,11 @@ pub const MSG_CONTINUOUS_STEP_RECORDING: &str = "Step recording (continuous)";
 pub const MSG_CHORDS_ENABLED_LABEL: &str = "Chords enabled";
 pub const MSG_CURSOR_RECORDING: &str = "Cursor";
 pub const MSG_NOT_CONNECTED: &str = "(not connected)";
-/// The word the pattern editor's MIDI mark shows after its picture for each way of Recording.
 pub const MSG_RECORDING_OFF_MARK: &str = "OFF";
 pub const MSG_STEP_RECORDING_MARK: &str = "STEP";
 pub const MSG_CONTINUOUS_STEP_RECORDING_MARK: &str = "STEP+";
 pub const MSG_CURSOR_RECORDING_MARK: &str = "CURSOR";
-/// The headphones mark shows its picture alone, no word after it.
-pub const MSG_AUDITION_MARK: &str = "";
+pub const MSG_AUDITION_MARK: &str = "Audition";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";
 pub const MSG_CC_LABEL: &str = "CC {number}";
@@ -223,7 +221,6 @@ pub const MSG_DRAW_SLOTS_LABEL: &str = "Slots";
 pub const MSG_DRAW_STRIP_SLOT_ROW: &str = "slot";
 pub const MSG_DRAW_STRIP_VALUE_ROW: &str = "value";
 pub const MSG_SECTION_LABEL: &str = "{mark} {name}";
-pub const MSG_SEVERAL_SCALES: &str = "varies by scene";
 /// The short labels of a pattern's fields over its drawing, where the room is a line's.
 pub const MSG_STEPS_SHORT_LABEL: &str = "Steps";
 pub const MSG_COMPARE_WITH_LABEL: &str = "Compare with";

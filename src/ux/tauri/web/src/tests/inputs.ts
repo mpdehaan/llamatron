@@ -18,6 +18,7 @@ import {
   SCROLL_FRAME,
   SCROLL_MARK,
   TAB_FRAME,
+  WHOLE_PAGE,
   holdsMoreAcross,
   holdsMoreDown,
 } from '../widgets/scrolling';
@@ -396,9 +397,10 @@ export async function scrollGrid(): Promise<object> {
 }
 
 /** The places whose area that scrolls a test clicks the scroll mark of, and where each is found. */
-export type UiScrolledPlace = 'TabBox' | 'Dialog' | 'Arrange';
+export type UiScrolledPlace = 'WholePage' | 'TabBox' | 'Dialog' | 'Arrange';
 
 export const SCROLLED_PLACES: Record<UiScrolledPlace, string> = {
+  WholePage: `.glass .${WHOLE_PAGE}`,
   TabBox: `.glass .${TAB_FRAME}`,
   Dialog: `.${SUBWINDOW} .dialog-frame`,
   Arrange: '.glass .arrange-frame',

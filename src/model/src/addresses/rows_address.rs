@@ -7,6 +7,7 @@
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::chord_ref::ChordRef;
+use crate::addresses::clip_pattern_ref::ClipPatternRef;
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::pending_rows::PendingPart;
 use crate::addresses::sound_addresses::{SoundOwner, SoundRef, VoicePartRef};
@@ -15,11 +16,7 @@ use crate::addresses::{
     ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
 };
 
-/// Whose rows: the global settings', the set's, a scale's, a pattern's, a draw's, a groove's, an instrument's, its
-/// preset's, its MIDI device's, the current song's, a track's, a scene's, a clip's, a mixer's, a generator's, an
-/// instrument's built-in sound's, an item of a sound's list (by the list's word in the file and the item's number from
-/// 1), a part of a sound's voice, a chord's on a step of a pattern, or a part of the object a person fills in before it
-/// changes the set.
+/// An item of a sound's list is by the list's word in the file and the item's number from 1.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowsAddress {
     Global(GlobalRef),
@@ -35,6 +32,7 @@ pub enum RowsAddress {
     Track(TrackRef),
     Scene(SceneRef),
     Clip(ClipRef),
+    ClipPattern(ClipPatternRef),
     Mixer(MixerPlace),
     Generator(GeneratorAddress),
     Sound(SoundRef),

@@ -11,7 +11,6 @@ use std::sync::mpsc::Sender;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::operation::Target;
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::global::midi_input::{MidiRecording, MIDI_RECORDING};
 use llamatron_model::objects::pattern::notes::played_scale;
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, WRITE_PLAYED_KEYS};
@@ -47,9 +46,7 @@ impl UiWindow {
 
     /// The piano roll scrolled only as far as shows the row a key plays, the cursor staying; nothing on another drawing.
     fn show_played_key(&mut self, key: i64) {
-        let Some(shown) = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL) else {
-            return;
-        };
+        let Some(shown) = self.shown_pattern().filter(|shown| !shown.is_kit) else { return };
         let document = &self.session.document;
         let Some(pitch) = shown.page(document).roll().key_pitch(key) else { return };
         let drawing = shown.drawing(document, self.pattern_scroll());
@@ -60,9 +57,7 @@ impl UiWindow {
     /// Keys played together written where the piano roll's cursor is, the cursor then moved as a recording mode says;
     /// nothing on another page or on another tab.
     fn write_played_keys(&mut self, played: &[i64], recording: MidiRecording) {
-        let Some(shown) = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL) else {
-            return;
-        };
+        let Some(shown) = self.shown_pattern().filter(|shown| !shown.is_kit) else { return };
         let document = &self.session.document;
         let step = shown.page(document).cursor_step();
         let setlist = document.setlist();

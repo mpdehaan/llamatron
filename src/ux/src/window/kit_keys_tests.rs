@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away, each one
+//! A kit pattern's grid by keys, on a new set: a hit put, its velocity stepped and taken away, each one
 //! undo step; H plays the drum; and the lanes under the drums, which show the hits of one drum.
 
 use llamatron_core::editing::described::HasSettings as _;

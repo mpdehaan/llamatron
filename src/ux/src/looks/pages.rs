@@ -6,13 +6,14 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
+use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::PageTab;
-use llamatron_session::carried_row::CarriedRow;
 use llamatron_session::chord_page::FlyoutRow;
 use llamatron_session::navigation::open_pages::PageVisit;
 
+use crate::description::button_bar::{grouped_buttons, UiBarButton};
 use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::bespoke_page;
 use crate::looks::chord::describe_chord;
@@ -31,35 +32,26 @@ pub struct UiShownVisit {
 }
 
 /// The page a visit shows as the open set shows it, of the one object its address names: the drawing of a sidebar's row
-/// where it has one, such as a draw's settings over its slots; else a setting's own editor where that is the page's
-/// body; else the page on the tab it names, else the one it opens on, a row of its list picked up drawn where the keys
-/// took it; none on Arrange, the stress table, and a page of something the set does not have.
+/// or of a clip's pattern where it has one, such as a draw's settings over its slots; else a setting's own editor where
+/// that is the page's body; else the page on the tab it names, else the one it opens on; none on Arrange, the stress
+/// table, and a page of something the set does not have.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
-    let object = visit.address.page_object(document.scope())?;
-    let bespoke = bespoke_page(&visit.address);
+    let scope = document.scope();
+    let object = visit.address.page_object(scope)?;
+    let bespoke = bespoke_page(visit, scope);
     if let (None, Some(edited)) = (&bespoke, visit.address.edited_setting()) {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let mut page = object_page(&object, document)?;
-    if let Some(carried) = visit.carried_row {
-        place_carried_row(&mut page.tabs, carried);
-    }
-    let tab = visit.shown_tab(document.scope());
+    let page = object_page(&object, document)?;
+    let tab = visit.shown_tab(scope);
     match (bespoke, &object) {
-        (Some((bespoke, name)), _) => (bespoke.describe)(document, name, &page, shown),
+        (Some((bespoke, name)), _) => (bespoke.describe)(document, &name, &page, shown),
         (None, PageObject::Chord(chord)) => describe_chord(document, chord, (&page, shown)),
         (None, _) => describe_sourced_page(&page, tab, document),
-    }
-}
-
-/// A row picked up put where it is carried, among a clip's patterns.
-fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow) {
-    for list in tabs.iter_mut().filter_map(|tab| tab.list.as_mut()) {
-        carried.move_in(&mut list.rows);
     }
 }
 
@@ -68,5 +60,22 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     let scope = document.scope();
     let is_there = object.exists(scope);
     let page = Page::of(object);
-    is_there.then(|| UiSourcedPage { tabs: page.tabs(object, scope), bars: page.bars() })
+    is_there.then(|| UiSourcedPage {
+        tabs: page.tabs(object, scope),
+        tab_row_buttons: tab_row_buttons(object, document),
+        bars: page.bars(),
+    })
+}
+
+/// The buttons at the right of the row of an object's tabs that the object has, enabled until the window gives each its
+/// availability where the person is.
+fn tab_row_buttons(object: &PageObject, document: &Document) -> Vec<UiBarButton> {
+    let page = Page::of(object);
+    let Some(bar) = page.tab_row_buttons() else { return Vec::new() };
+    let scope = document.scope();
+    let facts = [(Fact::ShowsNotePatterns, object.shows_note_patterns(scope))];
+    let context = CommandContext::of(facts).with_tab_windows(page.tab_windows(object, scope));
+    let is_offered = |id: &Command| id.availability(&context) != Availability::Hidden;
+    let button = |id| Some(id).filter(is_offered).map(|id| UiBarButton::of(id, Availability::Enabled));
+    grouped_buttons(*bar, button)
 }

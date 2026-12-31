@@ -427,7 +427,7 @@ fn tab_leaves_the_sets_description_keeping_the_lines_and_moves_to_the_next_field
     assert_eq!(page_cursor(&window), Some(Focus::Field(next)), "the cursor on the next field");
 }
 
-/// The Details tab of the first pattern of the wizard's song, clicked on its page, and the pattern's name.
+/// The Details of the first pattern of the wizard's song, opened from its page, and the pattern's name.
 fn on_patterns_details() -> (UiDescriptionReader, String) {
     let (mut window, _) = on_track_page();
     let names = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);

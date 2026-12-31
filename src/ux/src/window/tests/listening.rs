@@ -22,7 +22,6 @@ use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 
@@ -121,15 +120,13 @@ impl UiPlayedPattern {
         assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "the row opens");
     }
 
-    /// The pattern's page opened from a track's clip's page, by ENTER on the pattern's row of its list of patterns.
+    /// A track's clip's page opened, whose tab Patterns shows the pattern, the first that the clip plays.
     fn open_from_clip(&mut self, track: TrackId) {
         let window = &mut self.window;
         window.show_arrange();
         assert!(window.open(PageAddress::Clip { track, scene: self.scene }), "the clip opens");
-        let top = window.session.navigation.trail_mut().top_mut();
-        top.cursor = Some(Focus::Row(ListRowId::new(&self.pattern)));
-        window.perform(key(Key::Enter));
-        assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "ENTER opens it");
+        let shown = window.shown_pattern().map(|shown| shown.name);
+        assert_eq!(shown.as_ref(), Some(&self.pattern));
     }
 
     /// Whether Listen on the pattern's page plays, Stop ending it.
@@ -150,7 +147,7 @@ impl UiPlayedPattern {
     fn is_put_note_heard(&mut self) -> bool {
         self.click_page();
         let window = &mut self.window;
-        down_into_drawing(window, tabs::ROLL);
+        down_into_drawing(window);
         let shown = window.shown_pattern().expect("the pattern's page");
         if shown.page(&window.session.document).note_place().note_under_cursor.is_some() {
             window.perform(key(ERASE_KEY));
@@ -177,7 +174,7 @@ impl UiPlayedPattern {
     fn is_keyswitch_offered(&mut self) -> bool {
         self.click_page();
         let window = &mut self.window;
-        down_into_drawing(window, tabs::ROLL);
+        down_into_drawing(window);
         let button = Focus::BoxButton(RowSection::Keyswitch);
         window.session.navigation.trail_mut().top_mut().cursor = Some(button);
         window.perform(key(Key::Enter));
@@ -189,7 +186,7 @@ impl UiPlayedPattern {
     fn is_voice_heard(&mut self) -> bool {
         self.click_page();
         let window = &mut self.window;
-        down_into_drawing(window, tabs::KIT);
+        down_into_drawing(window);
         window.perform(key(HEAR_VOICE_KEY));
         let is_heard = window.is_playing();
         window.perform(choose(Command::Stop));

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The main paths a person takes through the window, each done as a person does it and checked by what then shows,
 //! walked by four tests side by side (tour.rs). Their paths come from what the window offers: Arrange's first track,
-//! scene and clip opened by a double-click, by ENTER and by J in turn, a clip's pattern by J from the clip's page, a
-//! step of it edited by keys in a box under its notes and undone; the first row of every sidebar mode, each opened one
+//! scene and clip opened by a double-click, by ENTER and by J in turn, a step of a clip's pattern edited by keys in a
+//! box under its notes and undone; the first row of every sidebar mode, each opened one
 //! of those ways; a track's number field stepped, cleared, typed and left at its end; every button of the top bar but
 //! those that sound or ask the system for a file; the power button, the box switched off and woken by a click on a cell
 //! and by a key, the window then as before; the keys from a scene's header to the top bar's last button, and at every
@@ -47,12 +47,14 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, NOTHING, PICTURES_WINDOW,
-    REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
+    DOUBLE_CLICK, DOWN, JUMP, KIT_PATTERN, KIT_PICTURES, LEFT, MELODIC_PATTERN, NEXT_GLASS,
+    NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO,
+    UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::{choose_mode, close_list, cursor_after, UiCursorWords};
+use crate::pattern_in_use::open_from_sidebar;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiTopBarShown;
 use crate::{least_window, status, UiDoorStep, UiPageBox};
@@ -80,11 +82,11 @@ fn help_sizes() -> Vec<(u32, u32)> {
     vec![least_window(), PICTURES_WINDOW]
 }
 
-/// The tabs of a pattern's page that draw the piano roll and show its settings.
-const ROLL_TAB: &str = "Roll";
-const DETAILS_TAB: &str = "Details";
-/// The tab of a kit pattern's page that draws its voices' hits.
-const KIT_TAB: &str = "Kit";
+/// What a pattern's notes are drawn on, a melodic one's and a kit's, as the pictures of them are named.
+const ROLL: &str = "Roll";
+const KIT: &str = "Kit";
+/// The button that opens the settings of a pattern in a window.
+const DETAILS_BUTTON: &str = "Details";
 /// The layout rules a pattern's drawings are held to at every size, by the start of their problems: no text cut, a
 /// scroll box ending on a whole line, the roll filling the glass, the text standing on the drawing's lines, and every
 /// key of the legend shown whole.
@@ -320,7 +322,6 @@ pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
     a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(&mut walk);
     a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(&mut walk);
     arranges_first_track_scene_and_clip_open_by_each_way_in(&mut walk);
-    a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     every_sidebar_modes_first_row_opens(&mut walk);
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
@@ -494,27 +495,6 @@ fn a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(walk: &mut UiMain
     walk.leave();
 }
 
-/// A clip's page opened by ENTER, then J there opens a pattern over it, which ESC leaves for the clip.
-fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
-    let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
-        return;
-    };
-    walk.tour.click_place(clip.target, SINGLE_CLICK);
-    walk.tour.press(&[ENTER]);
-    let on_clip = walk.caption();
-    walk.tour.press(&[JUMP]);
-    let pattern = walk.caption();
-    walk.tour.expect(
-        pattern != on_clip && !pattern.is_empty(),
-        format!("J on {on_clip} opens {pattern:?}"),
-    );
-    walk.kinds.insert(kind_of(&pattern));
-    walk.tour.press(&[ESC]);
-    let back = walk.caption();
-    walk.tour.expect(back == on_clip, format!("ESC from {pattern} shows {back:?}, not {on_clip}"));
-    walk.leave();
-}
-
 /// A clip's pattern's steps edited in the box Velocity under its Roll: Up from the box's button puts the cursor on the
 /// box's lowest row, Accent, and Up again on Velocity, where [ steps the cursor's step's value, and undo puts it back;
 /// F1 opens the keys list over it.
@@ -523,7 +503,7 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
         return;
     };
     walk.tour.click_place(clip.target, SINGLE_CLICK);
-    walk.tour.press(&[ENTER, JUMP]);
+    walk.tour.press(&[ENTER]);
     walk.tour.click(RowSection::Velocity.label());
     walk.tour.press(&[UP, UP]);
     let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
@@ -570,11 +550,6 @@ struct UiRowCellClicked {
     error: Option<String>,
 }
 
-/// The Patterns list opened, and its patterns' names, in the tests' set.
-fn open_patterns(tour: &mut UiTour) -> Vec<String> {
-    open_mode(tour, UiDescriptionReader::new(), SidebarMode::Patterns)
-}
-
 /// The list of a mode of the sidebar opened, and its items' names, as a window on the same set describes them.
 pub(crate) fn open_mode(
     tour: &mut UiTour,
@@ -591,19 +566,13 @@ pub(crate) fn open_mode(
 /// status cuts a text (rules 16 and 38), and every text is on the drawing's lines with the cursor's outline around its
 /// cell's value (rule 30); the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
-    let patterns = open_patterns(walk.tour);
-    for tab in [ROLL_TAB, KIT_TAB] {
-        let has_tab = patterns.iter().any(|pattern| {
-            walk.tour.click_row(pattern);
-            walk.tour.stop().tabs.iter().any(|shown| shown == tab)
-        });
-        walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
-        walk.tour.click(tab);
+    for (drawing, pattern) in [(ROLL, MELODIC_PATTERN), (KIT, KIT_PATTERN)] {
+        open_from_sidebar(walk.tour, pattern);
         let least = least_window();
         let _: String = walk.tour.ask(&UiDoorStep::Size { width: least.0, height: least.1 });
         walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
         for percent in TYPE_SIZES {
-            hold_a_patterns_drawing(walk, tab, least, percent);
+            hold_a_patterns_drawing(walk, drawing, least, percent);
             walk.tour.press(&[LARGER_TYPE]);
         }
         let starting = TYPE_SIZE.default_value();
@@ -612,7 +581,7 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
         walk.tour.press(&vec![SMALLER_TYPE; larger]);
         for (width, height) in LARGER_PATTERN_WINDOWS {
             let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-            hold_a_patterns_drawing(walk, tab, (width, height), starting);
+            hold_a_patterns_drawing(walk, drawing, (width, height), starting);
         }
         let _: String = walk
             .tour
@@ -621,10 +590,11 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
     walk.leave();
 }
 
-/// Checks a pattern's tab, as the window shows it at a size and a type size, against the rules of a pattern's drawings.
+/// Checks a pattern's drawing, as the window shows it at a size and a type size, against the rules of a pattern's
+/// drawings.
 fn hold_a_patterns_drawing(
     walk: &mut UiMainPaths<'_>,
-    tab: &str,
+    drawing: &str,
     (width, height): (u32, u32),
     percent: i64,
 ) {
@@ -634,9 +604,9 @@ fn hold_a_patterns_drawing(
         .iter()
         .filter(|each| PATTERN_RULES.iter().any(|rule| each.starts_with(rule)))
         .collect();
-    let at = format!("a pattern's {tab} at {width} by {height}, type {percent}%: {broken:?}");
+    let at = format!("a pattern's {drawing} at {width} by {height}, type {percent}%: {broken:?}");
     walk.tour.expect(broken.is_empty(), at);
-    walk.tour.name_look(&format!("a pattern's {tab} {width} wide type {percent}"));
+    walk.tour.name_look(&format!("a pattern's {drawing} {width} wide type {percent}"));
 }
 
 /// The time signatures chosen on a pattern's Details, each with the grouping chosen for it (UX-77's examples, and 9/8
@@ -646,42 +616,34 @@ const SHOWN_METERS: [(&str, Option<&str>); 4] =
 /// A field of choices on a pattern's Details given a value as a person gives it: a click on the field opens its
 /// picker, and a click on the value's row chooses it.
 fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
-    tour.click(DETAILS_TAB);
+    tour.click(DETAILS_BUTTON);
     tour.click(label);
     tour.click(value);
     let field: UiFieldShown = tour.ask(&UiDoorStep::Field { label: label.to_string() });
     let is_shown = field.value.as_deref() == Some(value);
     tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
+    tour.press(&[ESC]);
 }
 
-/// A melodic pattern's Roll, as the sidebar opens it, a stop in each meter other than the songs' set on its Details,
-/// under the tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
+/// A melodic pattern's Roll, as the sidebar opens it, a stop with its Details open, and one in each meter other than the
+/// songs' set there, for a person to see the lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_is_shown_in_each_meter(tour: &mut UiTour) {
-    let patterns = open_patterns(tour);
-    let has_roll = patterns.iter().any(|pattern| {
-        tour.click_row(pattern);
-        tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
-    });
-    tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
+    open_from_sidebar(tour, MELODIC_PATTERN);
+    tour.click(DETAILS_BUTTON);
+    tour.stop_named("a pattern's Details");
+    tour.press(&[ESC]);
     for (meter, grouping) in SHOWN_METERS {
         set_details_field(tour, TIME_SIGNATURE.label(), meter);
         if let Some(grouping) = grouping {
             set_details_field(tour, GROUPING.label(), grouping);
         }
-        tour.click(ROLL_TAB);
-        tour.stop_named(&format!("pattern {ROLL_TAB} in {meter}"));
+        tour.stop_named(&format!("pattern {ROLL} in {meter}"));
     }
 }
 
 /// A kit pattern's Kit, as the sidebar opens it, shown while the pattern is listened to, on every glass color.
 fn a_kits_drawing_shows_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
-    let patterns = open_patterns(walk.tour);
-    let has_kit = patterns.iter().any(|pattern| {
-        walk.tour.click_row(pattern);
-        walk.tour.stop().tabs.iter().any(|shown| shown == KIT_TAB)
-    });
-    walk.tour.expect(has_kit, format!("the tests' set has no pattern with a {KIT_TAB} tab"));
-    walk.tour.click(KIT_TAB);
+    open_from_sidebar(walk.tour, KIT_PATTERN);
     walk.tour.listen_on_every_glass(KIT_PICTURES);
     walk.leave();
 }
@@ -732,14 +694,8 @@ fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
     expect_parts_unmoved_by_the_type(walk.tour, "the Engine's picker");
     walk.tour.press(&[ESC]);
     walk.leave();
-    let patterns = open_patterns(walk.tour);
-    let has_roll = patterns.iter().any(|pattern| {
-        walk.tour.click_row(pattern);
-        walk.tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
-    });
-    walk.tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
-    walk.tour.click(ROLL_TAB);
-    expect_parts_unmoved_by_the_type(walk.tour, &format!("a pattern's {ROLL_TAB}"));
+    open_from_sidebar(walk.tour, MELODIC_PATTERN);
+    expect_parts_unmoved_by_the_type(walk.tour, "a pattern's Roll");
     walk.leave();
 }
 
@@ -1040,8 +996,8 @@ fn the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(
 /// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,
 /// Right from the last going to the glass and Left from the glass's edge coming back.
 fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
-    let patterns = open_patterns(walk.tour);
-    walk.tour.click_row(patterns.first().map_or("", String::as_str));
+    choose_mode(walk.tour, SidebarMode::Patterns.title());
+    walk.tour.click_row(MELODIC_PATTERN);
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered = walk.tour.door_window(|window| window.foot_buttons());
@@ -1114,10 +1070,9 @@ fn a_click_on_the_questions_quit_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[UNDO]);
 }
 
-/// The top bar's `+` starts a new set, whose starting pattern is clicked in the sidebar, the keys moved into the glass
-/// and its Roll chosen: the cursor is in the roll, on the pattern's first note, never on the tab's word, so that Space
-/// takes that note away, undone after (the user, 2026-12-14, where the cursor was on the word "Roll" and the keys seemed
-/// to do nothing). What is walked after it is walked in that new set.
+/// The top bar's `+` starts a new set, whose starting pattern is clicked in the sidebar and the keys moved into the
+/// glass: the cursor is in the roll, on the pattern's first note, so that Space takes that note away, undone after.
+/// What is walked after it is walked in that new set.
 fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -1127,7 +1082,6 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);
     walk.tour.click_row(patterns.first().map_or("", String::as_str));
     walk.tour.press(&[RIGHT]);
-    walk.tour.click(ROLL_TAB);
     let before = walk.tour.stop().shown.text;
     walk.tour.press(&[SPACE]);
     let edited = walk.tour.stop().shown.text;

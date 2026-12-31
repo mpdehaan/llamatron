@@ -116,7 +116,7 @@ impl<'a> PatternContext<'a> {
     }
 }
 
-/// A pattern's settings in the file's order; its page's Details tab shows those a person changes on the pattern.
+/// A pattern's settings in the file's order; its Details show those a person changes on the pattern.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
     let entries = vec![
         ObjectSetting::of(&TRACK_TYPE).locked(type_lock),

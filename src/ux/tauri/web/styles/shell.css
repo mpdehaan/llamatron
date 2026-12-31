@@ -306,62 +306,72 @@ body {
   margin-block: var(--glass-line);
 }
 
-/* A pattern editor's marks are at the right end of its row of tabs, past the margin the tabs' chevron is in, the
-   tabs taking the room left (MIDI-1.2). */
-.tabs-and-marks {
+/* A row of items with buttons at the right end of its line, past the margin that the row's chevron is in, the items
+   taking the room left. */
+:is(.tabs-and-buttons, .pattern-line) {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.tabs-and-marks > .tab-row {
+:is(.tabs-and-buttons > .tab-row, .pattern-line > .pattern-row) {
   flex: 1;
   min-width: 0;
 }
 
-.tabs-and-marks > .tab-row:not(:last-child) {
+:is(.tabs-and-buttons > .tab-row, .pattern-line > .pattern-row):not(:last-child) {
   margin-right: var(--chevron-margin);
 }
 
-.page-marks {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  padding-left: var(--glass-cell);
+:is(.tabs-and-buttons, .pattern-line) > .button-bar {
+  --bar-group-gap: var(--tab-group-gap);
+  flex: none;
+  gap: calc(var(--gap) / 2);
 }
 
-/* Each mark is its picture with its word after it, on the glass in its ink and type with no box, in the unlit ink
-   while what it shows is off, lit faintly under the pointer; a click on it acts. */
-.page-marks .bar-button {
-  padding: 0 calc(var(--tab-padding) / 2);
-  border: none;
-  background: none;
+:is(.tabs-and-buttons, .pattern-line) .bar-button {
+  height: var(--tabs-line-box-height);
+  padding: 0 calc(var(--tab-padding) * 0.7);
+  gap: calc(var(--tab-gap) * 0.7);
 }
 
-.page-marks .bar-button > .icon,
-.page-marks .button-word {
-  display: none;
+.tabs-and-buttons {
+  container: tabs-and-buttons / inline-size;
+  font-size: var(--tab-size);
+  min-height: var(--tab-line);
 }
 
-.page-marks .button-face {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--glass-cell) / 2);
+/* In the smallest window, narrower buttons, so that both tabs and every button's word show. */
+@container tabs-and-buttons (width < 70em) {
+  .tabs-and-buttons .bar-button {
+    padding: 0 calc(var(--tab-padding) * 0.45);
+  }
 }
 
-/* A face's text, as the MIDI mark's word, takes the room of the widest text it can show, so that its button's width does
-   not change. */
-.button-face .face-text {
+/* Where the line is too narrow for the tabs and every button's word, a button is its icon alone, but for the two that
+   show a global setting. */
+@container tabs-and-buttons (width < 60em) {
+  .tabs-and-buttons .button-word:not(.of-setting) {
+    display: none;
+  }
+}
+
+/* In the largest type of the smallest window, room for one whole tab beside the buttons. */
+@container tabs-and-buttons (width < 36em) {
+  .tabs-and-buttons .bar-button {
+    padding: 0 calc(var(--tab-padding) * 0.25);
+  }
+
+  .tabs-and-buttons > .button-bar {
+    --bar-group-gap: calc(var(--gap) / 2);
+
+    gap: calc(var(--gap) / 4);
+  }
+}
+
+/* It takes the room of the widest text that the button can show, so that the button's width does not change. */
+.button-word.of-setting {
   min-width: calc(var(--face-cells) * 1ch);
-}
-
-.page-marks .button-face .icon {
-  width: auto;
-  height: calc(var(--tab-size) * 1.4);
-}
-
-.page-marks .bar-button:hover {
-  background: var(--glass-unlit);
-  color: var(--glass-ink);
 }
 
 /* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog has one size whichever of

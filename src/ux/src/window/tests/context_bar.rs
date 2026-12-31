@@ -38,7 +38,7 @@ const OF_CLIP: [(&str, &str); 4] = [
 ];
 
 /// The most presses of Up from any place of a page to the line over it.
-const MOST_UPS: usize = 40;
+const MOST_UPS: usize = 150;
 
 /// A page opened a way: the way, the words of the line's places over it, and the kind of the one lit.
 struct UiLineCase {
@@ -58,14 +58,6 @@ fn open_row(reader: &mut UiDescriptionReader, mode: &str, row: &str) {
 pub(super) fn on_clip() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    reader
-}
-
-/// The page of the tests' clip's first pattern, opened from the clip's.
-pub(super) fn on_clips_pattern() -> UiDescriptionReader {
-    let mut reader = on_clip();
-    reader.move_to(CLIP);
-    reader.press(Key::Enter);
     reader
 }
 
@@ -111,9 +103,7 @@ fn on_set_page() -> UiDescriptionReader {
     reader
 }
 
-/// The places of a clip's pattern, of a track and of a pattern of the sidebar.
-const OF_CLIPS_PATTERN: [(&str, &str); 5] =
-    [OF_CLIP[0], OF_CLIP[1], OF_CLIP[2], OF_CLIP[3], (PageName::PATTERN, CLIP)];
+/// The places of a track and of a pattern of the sidebar.
 const OF_TRACK: [(&str, &str); 2] =
     [(PageName::TRACK, TEST_TRACK), (PageName::INSTRUMENT, INSTRUMENT)];
 const OF_PATTERN: [(&str, &str); 3] = [
@@ -132,12 +122,6 @@ fn line_cases() -> Vec<UiLineCase> {
             open: on_clips_instrument,
             places: &OF_CLIP,
             shown: Some(PageName::INSTRUMENT),
-        },
-        UiLineCase {
-            name: "a clip's pattern",
-            open: on_clips_pattern,
-            places: &OF_CLIPS_PATTERN,
-            shown: Some(PageName::PATTERN),
         },
         UiLineCase {
             name: "a track",
@@ -232,8 +216,8 @@ fn esc_from_a_row_of_the_sidebar_shows_the_page_left_for_the_sidebar() {
     assert_eq!(reader.context(), OF_CLIP);
 }
 
-/// The row of the page shown is lit in the sidebar only where the page was opened from there: a clip's own pattern leaves
-/// its row as it was.
+/// The row of the page shown is lit in the sidebar only where the page was opened from there: a clip that plays the
+/// pattern leaves the pattern's row as it was.
 #[test]
 fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
     let open_row = |reader: &UiDescriptionReader| -> Option<String> {
@@ -242,7 +226,7 @@ fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
         Some(row.name().to_string())
     };
     assert_eq!(open_row(&on_sidebars_pattern()).as_deref(), Some(PATTERN));
-    let mut reader = on_clips_pattern();
+    let mut reader = on_clip();
     reader.click_mode(PageName::PATTERNS);
     assert_eq!(open_row(&reader), None);
 }

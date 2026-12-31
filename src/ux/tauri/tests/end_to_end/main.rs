@@ -187,6 +187,13 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
     titles.map(|tab| tab.title.clone()).collect()
 }
 
+/// The words of the buttons under the notes of the pattern a reader's page shows.
+#[cfg(test)]
+fn box_button_labels(reader: &UiDescriptionReader) -> Vec<String> {
+    let buttons = reader.details().into_iter().flat_map(|page| &page.box_buttons);
+    buttons.map(|button| button.label.clone()).collect()
+}
+
 /// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument page then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
@@ -212,9 +219,7 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
 pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
-    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
-    let played: Vec<String> = rows.map(|row| row.name().to_string()).collect();
+    let played = reader.clip_patterns();
     reader.click_mode(patterns);
     let listed = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let first = listed.iter().find(|row| played.first().is_some_and(|name| name == row.name()));
@@ -236,7 +241,7 @@ pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();
     let mut is_named = false;
-    for row in rows.iter().filter(|row| !row.is_new_item) {
+    for row in &rows {
         match &row.group {
             Some(ListGroupKind::Named(name)) => {
                 groups.push((name.clone(), Vec::new()));
@@ -381,10 +386,12 @@ pub struct UiSubwindowShown {
     pub cut: Vec<String>,
 }
 
-/// A place whose area scrolls beside its scroll mark: a page's tab box, a dialog's text, Arrange's grid.
+/// A place whose area scrolls beside its scroll mark: a page's tab box or, where the page has a line above its tabs, the
+/// whole page; a dialog's text; Arrange's grid.
 #[cfg(test)]
 #[derive(Serialize, Debug, Clone, Copy)]
 pub enum UiScrolledPlace {
+    WholePage,
     TabBox,
     Dialog,
     Arrange,

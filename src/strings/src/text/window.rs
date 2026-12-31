@@ -34,8 +34,7 @@ pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// The patterns in no group, wherever they are named: their heading in the sidebar's list (in capitals there), and the
 /// first row of Group's dialog, which takes a pattern out of its group (3393 A).
 pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
-/// The last row of every list of a page that adds to it: ENTER on it adds as Add does.
-pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
+pub const MSG_WINDOW_ADD_PATTERN: &str = "+ Pattern";
 /// The window of the songs: the headings of its columns that no setting has the label of, the button at the end of a
 /// song's row, which deletes the song, and the button under the songs, which adds one.
 pub const MSG_SONG_SCENES_HEADING: &str = "Scenes";
@@ -155,7 +154,7 @@ impl ActionTitle {
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The tab of a pattern's page before its Details: a kit's grid, or the piano roll.
+/// The names of a pattern's drawing, a kit's grid or the piano roll, which its page of one tab does not show.
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
 /// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.

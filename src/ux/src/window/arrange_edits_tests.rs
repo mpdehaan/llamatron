@@ -4,7 +4,6 @@
 //! Arrange's edits by keys on the wizard's song, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::testing::fixtures;
 use llamatron_model::objects::ids::TrackId;
@@ -399,7 +398,8 @@ fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_on
     put(&mut window, place);
     press_keys(&mut window, &BLANK_PATTERN_KEYS);
     assert!(has_clip(&window, empty, track));
-    assert!(window.page_address().is_pattern(), "the new pattern's page opens");
+    let is_clip = matches!(window.page_address(), PageAddress::Clip { .. });
+    assert!(is_clip, "the new clip's page opens");
     window.show_arrange();
     undo_to(&mut window, &before);
     let place = cell(&window, empty, track);
@@ -409,20 +409,8 @@ fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_on
     assert_eq!(picker_rows(reader.window()), rows, "a click where the cursor is asks it too");
 }
 
-/// The names of the tabs of the page shown, in order, and the one chosen; none on a page of no tabs.
-fn shown_tabs(window: &mut UiWindow) -> (Vec<Option<TabName>>, Option<TabName>) {
-    let Some(UiPageDescription::Details(page)) = window.description().page else {
-        return (Vec::new(), None);
-    };
-    let chosen = page.chosen_tab().and_then(|tab| tab.name);
-    (page.tabs.labels.into_iter().map(|label| label.name).collect(), chosen)
-}
-
-/// A new blank pattern put in an empty cell of a track of every kind, on a new set given a drum voice track by the drums' `+` and an empty
-/// scene by the scenes' `+`, opens the new pattern's page on its kind's first tab, whichever tab the last pattern's
-/// page showed: a kit's on its Kit, never on the Details the drum voice's page was left on.
 #[test]
-fn a_blank_pattern_in_an_empty_cell_of_every_kind_of_track_opens_on_its_first_tab() {
+fn a_blank_pattern_in_an_empty_cell_of_every_kind_of_track_opens_with_the_cursor_in_its_notes() {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
     put(&mut window, Focus::AddTrack { is_drums: true, scene: None });
     press_keys(&mut window, &[Key::Enter, Key::Enter]);
@@ -437,16 +425,10 @@ fn a_blank_pattern_in_an_empty_cell_of_every_kind_of_track_opens_on_its_first_ta
         let place = cell(&window, new_scene, track);
         put(&mut window, place);
         press_keys(&mut window, &BLANK_PATTERN_KEYS);
-        assert!(
-            window.page_address().is_pattern(),
-            "the new {} pattern's page opens",
-            kind.label()
-        );
-        let (names, chosen) = shown_tabs(&mut window);
-        assert_eq!(chosen, names[0], "the new {} pattern opens on its first tab", kind.label());
-        let to_last = vec![Key::Tab; names.len() - 1];
-        press_keys(&mut window, &to_last);
-        assert_eq!(shown_tabs(&mut window).1, names[names.len() - 1], "Tab shows its last tab");
+        let clip = PageAddress::Clip { track, scene: song(&window).scenes()[new_scene].id() };
+        assert_eq!(*window.page_address(), clip, "the {} clip's page opens", kind.label());
+        let cursor = window.session.navigation.trail().top().cursor.clone();
+        assert_eq!(cursor, Some(Focus::GridCell), "{}", kind.label());
         window.show_arrange();
     }
 }

@@ -23,7 +23,6 @@ use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels::{ManipulationLabel, ManipulationTabLabel};
-use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::*;
 use crate::testing::constants::{
@@ -73,15 +72,12 @@ pub(super) fn on_pattern(name: &str) -> UiWindow {
     window
 }
 
-/// The most of the pattern's fields a walk down from its tab passes before its drawing.
+/// The most of the pattern's fields that a walk down from Steps passes before its drawing.
 const MOST_FIELDS_DOWN: usize = 8;
 
-/// The pattern's page shown on a tab that draws it, the cursor put in the drawing by Down from the tab, through the
-/// pattern's fields over the drawing, the drawing's own cursor where it was.
-pub(super) fn down_into_drawing(window: &mut UiWindow, tab: TabName) {
-    let visit = window.session.navigation.trail_mut().top_mut();
-    visit.show_tab(Some(tab));
-    visit.cursor = Some(Focus::Tab(tab));
+/// The cursor put in the pattern's drawing by Down from Steps, the first of the fields over it.
+pub(super) fn down_into_drawing(window: &mut UiWindow) {
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(FieldId::Size));
     for _ in 0..MOST_FIELDS_DOWN {
         if window.session.navigation.trail().top().cursor == Some(Focus::GridCell) {
             return;
@@ -302,7 +298,6 @@ fn manipulates_clear_all_clicked_on_the_roll_takes_away_every_note_and_leaves_th
     };
     let before = pattern(&reader);
     assert!(!note_steps(&before).is_empty(), "the pattern has notes");
-    assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_ROLL_TAB), "the page opens on its Roll");
     reader.press(MANIPULATE_KEY);
     reader.click_subwindow_tab(ManipulationTabLabel::CLEAR);
     reader.click_subwindow_row(ManipulationLabel::CLEAR_ALL);

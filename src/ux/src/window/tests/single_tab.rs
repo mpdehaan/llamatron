@@ -37,11 +37,11 @@ fn a_scales_page_has_no_row_of_tabs_and_starts_on_its_name() {
     assert_eq!(region, KeyRegion::ContextBar, "Up from the page's top");
 }
 
-/// A clip's page has its row of tabs, one of them for every kind of generator a clip has of its own.
+/// A clip's page has its row of tabs, and its legend the key for the next one while the cursor is on a tab.
 #[test]
 fn a_clips_page_has_its_row_of_tabs() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
     assert!(reader.tab_titles().len() > 1, "{:?}", reader.tab_titles());
     assert!(has_next_tab_in_legend(&reader));
 }

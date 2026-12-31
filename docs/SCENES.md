@@ -55,8 +55,8 @@ ignore velocity.
 
 ## Fades
 
-Fades is a tab of the page of a scene. On the page of a clip, the button Fades
-opens it as a window. It has a box for each thing that can fade in and out, with
+Fades is a tab of the page of a scene. On the page of a clip, the button Fades at
+the right of the tabs opens it as a window. It has a box for each thing that can fade in and out, with
 a graph of it at the right:
 
 | Box | What fades |

@@ -20,6 +20,7 @@ import {
   SIDEBAR_LIST,
   STATUS,
   SUBWINDOW,
+  TABS_AND_BUTTONS,
   TOGGLE,
   TOP_BAR,
   WINDOW_GLASS,
@@ -65,8 +66,11 @@ const BOX_BUTTON = `.${BOX_BUTTONS} > [data-target]`;
 const SWITCHED_HEADING = `.${COLUMN_HEADING}[data-target]`;
 
 /** The words a thing on the page is pointed at by: a tab's title, a field's label, the heading of a box with a switch, a
- * table's cell, a name, the button of a box under the notes or the heading of a box that takes a press. */
-const WORDS = `.tab-title, .label, ${SWITCHED_HEADING} > :first-child, .cell, .name, ${BOX_BUTTON}, [data-press-target]`;
+ * table's cell, a name, a button, a pattern in a clip's row or the heading of a box that takes a press. */
+const WORDS = [
+  '.tab-title, .label, .cell, .name, .button-word, .pattern-name, .add-pattern, [data-press-target]',
+  `${SWITCHED_HEADING} > :first-child, ${BOX_BUTTON}`,
+].join(', ');
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';
@@ -334,7 +338,7 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
 
 /** The titles of the page's own tabs drawn without an icon; the names of a part's tabs in its panel have none. */
 function tabsWithoutIcon(): string[] {
-  const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs-and-marks .tab') ?? [];
+  const tabs = shownGlass()?.querySelectorAll<HTMLElement>(`.${TABS_AND_BUTTONS} .tab`) ?? [];
   return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent);
 }
 

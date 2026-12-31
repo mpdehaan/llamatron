@@ -16,9 +16,10 @@ export const DRAG_FROM = 'drag-from';
 /** The class of the box a drag would be dropped on. */
 export const DRAG_ONTO = 'drag-onto';
 
-/** The class of a move's or an insertion's bar; and of a bar across a row. */
+/** The class of a move's or an insertion's bar; of one across a row; and of one down between two things of a row. */
 export const LANDING_BAR = 'landing-bar';
 export const ACROSS = 'across';
+export const DOWN = 'down';
 
 /** How a drag would land beside the box of a target, before it or after it, where its bar stands on the box's edge;
  * none where it would land elsewhere or onto the box. */

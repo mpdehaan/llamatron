@@ -8,6 +8,7 @@ mod adding;
 pub mod arrange_clipboard;
 pub mod arrange_edits;
 pub mod chord_keys;
+mod clip_patterns;
 pub mod command_context;
 mod command_host;
 pub mod constants;
@@ -30,7 +31,6 @@ pub mod live_page;
 mod midi_marks;
 mod opening;
 pub mod own_editor_keys;
-pub mod page_lists;
 pub mod page_moves;
 mod page_window;
 mod part_pictures;
@@ -56,6 +56,8 @@ mod amount_steps_tests;
 mod arpeggio_editor_tests;
 #[cfg(test)]
 mod arrange_edits_tests;
+#[cfg(test)]
+mod clip_patterns_tests;
 #[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
@@ -84,8 +86,6 @@ mod number_rows_tests;
 mod offsets_editor_tests;
 #[cfg(test)]
 mod own_editor_tests;
-#[cfg(test)]
-mod page_lists_tests;
 #[cfg(test)]
 mod pattern_edits_tests;
 #[cfg(test)]
@@ -146,7 +146,7 @@ use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HOME};
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
-use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
+use crate::description::button_bar::{action_button, bar_buttons, UiBarButton, UiButtonFace};
 use crate::description::context_bar::UiContextBarDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
@@ -532,7 +532,7 @@ impl UiWindow {
     }
 
     /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is
-    /// on, and its marks; Arrange's corner's button.
+    /// on, and the faces of its buttons that show a global setting; Arrange's corner's button.
     fn page_additions(&self) -> UiPageAdditions {
         match self.describe_page().as_ref() {
             UiPageDescription::Details(details) => UiPageAdditions::Details {
@@ -540,7 +540,7 @@ impl UiWindow {
                 button_cursor: (self.session.navigation.region() == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten(),
-                marks: self.mark_buttons(),
+                faces: self.mark_faces(),
                 loading: self.loading_plugins(details),
                 foot_buttons: self.foot_availability(details),
                 field_buttons: self.field_buttons(details),
@@ -578,8 +578,8 @@ impl UiWindow {
         details.fields_above_tabs().chain(on_tabs).filter_map(availability).collect()
     }
 
-    /// The availability of each button at the foot of a tab's settings where the person is, one the command's table
-    /// hides shown dim, since its place on the page does not change.
+    /// The availability of each button that is a place of the page where the person is, one the command's table hides
+    /// shown dim, since its place on the page does not change.
     fn foot_availability(&self, details: &UiDetailsDescription) -> Vec<(Command, Availability)> {
         let shown = |command: Command| match self.availability(command) {
             Availability::Hidden => Availability::Disabled,
@@ -736,7 +736,8 @@ impl UiWindow {
     /// the pattern shown.
     /// The lights, and where the play head stands across the page's drawing as last described.
     pub fn lights(&self) -> UiLightReport {
-        let pattern = self.page_address().pattern_name();
+        let shown = self.session.navigation.trail().top();
+        let pattern = shown.shown_pattern(self.session.document.scope());
         let page = self.describe_page();
         let drawing = match page.as_ref() {
             UiPageDescription::Details(details) => details.grid.as_ref().map(|grid| &grid.drawing),
@@ -744,7 +745,7 @@ impl UiWindow {
         };
         let span = drawing.and_then(|drawing| drawing.play_head);
         let overview = drawing.and_then(|drawing| drawing.overview_play_head);
-        let played = UiPatternPlayHead { pattern, span, overview };
+        let played = UiPatternPlayHead { pattern: pattern.as_deref(), span, overview };
         UiLightReport::of(&self.session, &self.arrangement(), played)
     }
 
@@ -1420,9 +1421,9 @@ impl UiWindow {
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),
-            UiPageMove::AddRow => self.add_on_page(),
-            UiPageMove::OpenRow(place) => self.open_listed(&place),
-            UiPageMove::RemoveRow(place) => self.remove_listed(&place),
+            UiPageMove::AddPattern => self.add_clip_pattern(),
+            UiPageMove::ChoosePattern(place) => self.choose_clip_pattern(place),
+            UiPageMove::RemovePattern(place) => self.remove_clip_pattern(&place),
         }
         is_done
     }
@@ -1505,14 +1506,15 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// its marks, its fields and tiles whose plugin is loading, with its name, and the availability of each button at the
-/// foot of a tab's settings and of each among its fields; Arrange's corner's button and its play buttons' hint.
+/// the faces of its buttons that show a global setting, its fields and tiles whose plugin is loading, with its name, and
+/// the availability of each button that is a place of the page and of each among its fields; Arrange's corner's button
+/// and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
-        marks: Vec<UiBarButton>,
+        faces: Vec<(Command, UiButtonFace)>,
         loading: Vec<(UiTargetId, String)>,
         foot_buttons: Vec<(Command, Availability)>,
         field_buttons: Vec<(UiTargetId, Availability)>,
@@ -1533,7 +1535,7 @@ impl UiPageAdditions {
                 UiPageAdditions::Details {
                     buttons,
                     button_cursor,
-                    marks,
+                    faces,
                     loading,
                     foot_buttons,
                     field_buttons,
@@ -1541,7 +1543,7 @@ impl UiPageAdditions {
             ) => {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
-                details.marks = marks.clone();
+                details.show_faces(faces);
                 details.show_loading(loading);
                 let availability = |command| {
                     let found = foot_buttons.iter().find(|(each, _)| *each == command);

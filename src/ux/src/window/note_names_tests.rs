@@ -21,11 +21,9 @@ use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_DEFAULTS_TAB};
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
-use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 use llamatron_strings::{messages, named};
 
 use super::tests::roll_and_sound::TALL_ROOM;
@@ -90,12 +88,11 @@ fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     reader
 }
 
-/// A pattern's page opened from the sidebar on a tab that draws it, the cursor put in the drawing by Down.
-fn go_to_drawing(reader: &mut UiDescriptionReader, pattern: &str, tab: &str) {
+/// A pattern's page opened from the sidebar, the cursor in its drawing.
+fn go_to_drawing(reader: &mut UiDescriptionReader, pattern: &str) {
     reader.click_mode(PageName::PATTERNS);
     reader.click(pattern, UiClickCount::Double);
-    reader.click(tab, UiClickCount::Single);
-    press_down_until(reader, |reader| reader.cursor() == Some(Focus::GridCell));
+    assert!(reader.is_cursor_in_drawing());
 }
 
 /// Down pressed until the page is as asked.
@@ -149,7 +146,7 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
     let mut reader = on_set_defaults(read_set(DRUM_VOICES));
     let kick_octave = KICK_OCTAVE.to_string();
     assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), kick_octave);
-    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
+    go_to_drawing(&mut reader, HIT_BEAT);
     let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
     assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
     assert!(cursor_line(&reader).starts_with(&[KICK_NAME]), "its row is {KICK_NAME}");
@@ -191,7 +188,7 @@ fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
     }
     let mut reader = on_set_defaults(set);
     reader.send(UiUserInput::Room(TALL_ROOM));
-    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
+    go_to_drawing(&mut reader, TUNE);
     reader
 }
 
@@ -269,7 +266,7 @@ fn the_dialog_that_a_drums_note_cannot_play_names_it_as_the_roll_does() {
     beat.set_value(PatternRowWords::DEGREE, 0, Some(letter)).expect("a letter of a drum's step");
     put_in_highest_octave(&mut set, HIT_BEAT);
     let mut reader = on_set_defaults(set);
-    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
+    go_to_drawing(&mut reader, HIT_BEAT);
     assert_play_refused(&mut reader, B_REFUSED);
 }
 
@@ -284,6 +281,6 @@ fn the_dialog_that_a_scales_root_cannot_play_names_it_as_the_roll_does() {
     }
     put_in_highest_octave(&mut set, TUNE);
     let mut reader = on_set_defaults(set);
-    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
+    go_to_drawing(&mut reader, TUNE);
     assert_play_refused(&mut reader, B_REFUSED);
 }

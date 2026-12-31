@@ -11,8 +11,6 @@ pub const MSG_COPY_NUMBER_OPEN: &str = " (";
 pub const MSG_COPY_NUMBER_CLOSE: &str = ")";
 pub const MSG_NUMBERED_NAME: &str = "{base}-{number}";
 pub const MSG_SPLIT_BASE: &str = "{name}-split";
-pub const MSG_DEFAULT_SCALE_NAME: &str = "{root}_{kind}";
-pub const MSG_LEGACY_SCALE_NAME: &str = "{root} {kind}";
 pub const MSG_NEW_SCENE_NAME: &str = "scene-{number}";
 /// The name of a track or another thing where one more of its kind shares it, by its place among those sharing it.
 pub const MSG_DISPLAY_NAME: &str = "{name} ({number})";

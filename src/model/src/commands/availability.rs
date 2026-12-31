@@ -4,13 +4,16 @@
 //! Whether a command can be used where the person is: the facts of where the person is that a command's availability
 //! reads, the part of the program whose commands a command is one of, and the rule each command declares.
 
+use llamatron_core::editing::tab_name::TabName;
+
 use crate::commands::command::Command;
+use crate::pages::page::TabWindow;
 use crate::pages::sidebar_modes::SidebarMode;
 
-/// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
-/// it can, shown dim as a greyed one is because what it turns on is off, such as the MIDI mark while Recording is; it
-/// cannot until what it acts on has loaded, a turning mark shown in place of its word, such as Open while a plugin
-/// loads; it is shown greyed; or it is no part of what is shown, and its button is not shown.
+/// Whether a command can be used: it can; it is on already, shown lit, such as Play while playing; it can, shown dim as a
+/// greyed one is because it only says why it is refused, such as Delete; it cannot until what it acts on has loaded, a
+/// turning mark shown in place of its word, such as Open while a plugin loads; it is shown greyed; or it is no part of
+/// what is shown, and its button is not shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum Availability {
@@ -24,8 +27,7 @@ pub enum Availability {
 
 impl Availability {
     /// Whether a command of this availability acts when its key, its button or its menu item is pressed: where it is
-    /// enabled; where it is on, pressing it again turning it off (2568 A, 2713 A); and where it is idle, shown dim but
-    /// acting all the same.
+    /// enabled; where it is on, pressing it again turning it off; and where it is idle, shown dim but acting all the same.
     pub fn can_act(self) -> bool {
         matches!(self, Availability::Enabled | Availability::Active | Availability::Idle)
     }
@@ -33,9 +35,8 @@ impl Availability {
 
 /// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
 /// dialog open over the page or a row picked up on it, and which; what the page shown is, and whether it is in a window
-/// of settings; whether the page on the glass has a window of fades; what its cursor is on; what the sidebar shows; what
-/// plays; and whether what is shown takes an undo and a redo. The facts of tabs and of values are those of the dialog
-/// while one is open, else those of the page.
+/// of settings; what its cursor is on; what the sidebar shows; what plays; and whether what is shown takes an undo and a
+/// redo. The facts of tabs and of values are those of the dialog while one is open, else those of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
     CanUndo,
@@ -56,7 +57,6 @@ pub enum Fact {
     HasNextPart,
     KeyswitchSlotsOpen,
     NotePickerOpen,
-    HasFades,
     CanGoBack,
     LegendShown,
     HasJump,
@@ -116,8 +116,11 @@ pub enum Fact {
     InPatternsMode,
     OffersRename,
     OnGroupHeading,
-    OnNotePattern,
+    ManipulateKeyReaches,
+    /// The page on the glass is a pattern's that is not a kit's, or a clip's of such patterns.
+    ShowsNotePatterns,
     RecordsKeys,
+    AuditionsNotes,
     HasNoteLengths,
     HasChords,
     HasValues,
@@ -136,11 +139,11 @@ pub enum Fact {
     CanMakeFolder,
 }
 
-/// The facts that are true where the person is, which mode's list the sidebar has open, and which command the dialog
-/// open asks a file for, which a front end gathers once for every command it asks of.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// A front end gathers it once for every command that it asks about.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CommandContext {
     facts: u128,
+    tab_windows: Vec<TabWindow>,
     open_mode: Option<SidebarMode>,
     asking_file: Option<Command>,
 }
@@ -152,7 +155,16 @@ impl CommandContext {
             .into_iter()
             .filter(|(_, is_true)| *is_true)
             .fold(0, |bits, (fact, _)| bits | fact.bit());
-        CommandContext { facts, open_mode: None, asking_file: None }
+        CommandContext { facts, ..CommandContext::default() }
+    }
+
+    /// The same facts, with the windows of tabs that the page on the glass offers.
+    pub fn with_tab_windows(self, tab_windows: Vec<TabWindow>) -> CommandContext {
+        CommandContext { tab_windows, ..self }
+    }
+
+    fn tab_window(&self, name: TabName) -> Option<&TabWindow> {
+        self.tab_windows.iter().find(|window| window.name == name)
     }
 
     /// The same facts, with the dialog open that a command asks a file by, or none.
@@ -255,6 +267,7 @@ impl CommandScope {
 /// A command's rule of availability where its scope is shown: enabled; enabled where a fact holds and hidden where it
 /// does not; enabled where a fact holds and disabled where it does not; hidden where the first of two facts does not
 /// hold, else enabled or disabled as the second does; on while the list of a mode of the sidebar is open, else enabled;
+/// hidden where the page on the glass has no window of the tab, on while what the tab is of is on, else enabled;
 /// disabled until it is built; or decided by its own function.
 #[derive(Clone, Copy)]
 pub enum AvailabilityRule {
@@ -263,6 +276,7 @@ pub enum AvailabilityRule {
     EnabledWhen(Fact),
     OfferedWhen { shown: Fact, enabled: Fact },
     OnWhileOpen(SidebarMode),
+    OpensWindow(TabName),
     NotYet,
     Decided(fn(&CommandContext) -> Availability),
 }
@@ -283,6 +297,9 @@ impl AvailabilityRule {
             AvailabilityRule::OnWhileOpen(mode) => {
                 Availability::active_if(context.open_mode == Some(mode))
             }
+            AvailabilityRule::OpensWindow(tab) => context
+                .tab_window(tab)
+                .map_or(Availability::Hidden, |window| Availability::active_if(window.is_on)),
             AvailabilityRule::NotYet => Availability::Disabled,
             AvailabilityRule::Decided(decide) => decide(context),
         }

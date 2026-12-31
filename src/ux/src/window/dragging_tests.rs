@@ -49,7 +49,7 @@ const DROPS: &[(CaseStart, Place, Place)] = &[
     (ClipPatterns, Row(BASS), Row(SOLO)),
     (Arrange, Place::Group(DRUM_GROUP), Item(Patterns, SOLO)),
 ];
-/// How many patterns main1's first clip has after its first, and all of them once its first is moved down one row.
+/// How many patterns main1's first clip has after its first, and all of them once its first is moved one place on.
 const MORE_PATTERNS: usize = 2;
 const MOVED: &[&str] = &[BASS, TUNE, LEAD];
 
@@ -125,7 +125,7 @@ fn copy_and_paste_act_on_the_clip_a_click_chose() {
 fn m_and_the_arrows_move_a_clips_pattern_and_enter_drops_it() {
     run_in_window(&[(
         ClipPatterns,
-        &[Press(MOVE_KEY), Press(Key::Down), Press(Key::Enter)],
+        &[Press(MOVE_KEY), Press(Key::Right), Press(Key::Enter)],
         &[Rows(MOVED), Clip(1, 1, MOVED), CursorOn(Row(TUNE))],
     )]);
 }
@@ -137,16 +137,16 @@ fn a_picked_up_pattern_takes_no_key_or_button_but_its_own_and_carry_drop_and_a_c
     assert_eq!(titles, [ActionTitle::BACK, LegendWord::DROP, LegendWord::CARRY]);
     reader.click_legend(LegendWord::CARRY);
     let set = reader.window().session.document.setlist().clone();
-    let others = [Key::Space, Key::Backspace, Key::Tab, Key::Left, Key::Home, ADD_KEY, UNDO_KEY];
+    let others = [Key::Space, Key::Backspace, Key::Tab, Key::Up, Key::Home, ADD_KEY, UNDO_KEY];
     for key in others.into_iter().chain([JUMP_KEY]) {
         reader.press(key);
-        assert!(!reader.is_subwindow_open() && reader.listed_rows() == MOVED, "{key:?}");
+        assert!(!reader.is_subwindow_open() && reader.clip_patterns() == MOVED, "{key:?}");
     }
     for region in [KeyRegion::PageButtons, KeyRegion::Foot] {
         let buttons: Vec<_> = reader.buttons(region).iter().map(|button| button.action).collect();
         for button in buttons {
             reader.click_button(region, button);
-            assert!(!reader.is_subwindow_open() && reader.listed_rows() == MOVED, "{button:?}");
+            assert!(!reader.is_subwindow_open() && reader.clip_patterns() == MOVED, "{button:?}");
         }
     }
     assert_eq!(*reader.window().session.document.setlist(), set, "the set stays as it was");

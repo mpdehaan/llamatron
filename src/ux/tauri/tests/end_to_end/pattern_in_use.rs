@@ -11,7 +11,9 @@ use llamatron_math::Rational;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use serde::Deserialize;
 
-use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK};
+use crate::constants::{
+    ARRANGE_KEY, ENTER, ESCAPE, KIT_PATTERN, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
+};
 use crate::details::UiFieldBoxes;
 use crate::lists::{choose_mode, PATTERNS};
 use crate::tour::UiTour;
@@ -22,9 +24,6 @@ const SCENE_IN_SCALE: usize = 2;
 const PAGE_DOWN: &str = "PageDown";
 const PAGE_UP: &str = "PageUp";
 const STEP_UP: &str = "]";
-/// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
-/// it steps each through.
-const FIELD_COLUMNS: [(&str, &str); 2] = [("Steps", TIME_FIELD), (GROUPING_FIELD, "Scale")];
 const TIME_FIELD: &str = "Time";
 const GROUPING_FIELD: &str = "Grouping";
 pub(crate) const CHORDS_FIELD: &str = "Chords from";
@@ -34,14 +33,10 @@ const STEPPED_VALUES: usize = 4;
 pub(crate) const STEP_HEADING: &str = "Step ";
 /// What is between a row's name and what is after it.
 const NAME_GAP: &str = "  ";
-/// A kit's pattern of the tests' set, the tab that draws its voices, and the first of the lanes under them.
-const KIT_PATTERN: &str = "busy beat";
-const KIT_TAB: &str = "Kit";
+/// The first of the lanes under a kit's voices.
 const FIRST_LANE: &str = "Velocity";
 /// The word after the number of bars on the whole pattern drawn small over the Roll.
 const OVERVIEW_BARS: &str = " bars ";
-/// The tab of a pattern's page that draws the piano roll.
-pub(crate) const ROLL_TAB: &str = "Roll";
 /// More presses than a pattern's Roll has octaves.
 const MOST_PRESSES: usize = 20;
 /// The rows a person's one turn of the wheel scrolls in the test, no more than a kit has out of view at the least size,
@@ -162,14 +157,19 @@ fn octaves_above(note: &str, by: i64) -> String {
     format!("{name}{}", octave + by)
 }
 
-/// The page of the pattern of the first clip of a scene, whose Roll has the same rows in each octave, opened from
-/// Arrange, on its Roll.
+/// The first clip of a scene, whose pattern's Roll has the same rows in each octave, opened from Arrange.
 fn open_first_pattern(tour: &mut UiTour, arrange: &UiArrangeDescription) {
     let clip = arrange.scenes[SCENE_IN_SCALE].cells.iter().find(|cell| cell.clip.is_some());
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip.expect("the tests' set has a clip").target, SINGLE_CLICK);
-    tour.press(&[ENTER, JUMP]);
-    tour.click(ROLL_TAB);
+    tour.press(&[ENTER]);
+}
+
+/// A pattern of the sidebar's list shown, the keys on its notes.
+pub(crate) fn open_from_sidebar(tour: &mut UiTour, pattern: &str) {
+    choose_mode(tour, PATTERNS);
+    tour.click_row(pattern);
+    tour.press(&[RIGHT]);
 }
 
 /// A pattern's page used at the pictures' size of the window and at its least.
@@ -183,7 +183,7 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     page_keys_move_the_roll_by_an_octave(tour, size);
     the_wheel_scrolls_the_rows(tour, &format!("roll scrolled by the wheel{size}"));
     the_map_scrolls_the_rows(tour, &format!("roll scrolled by its map{size}"));
-    the_fields_over_the_drawing_are_in_columns(tour, size);
+    a_value_stepped_moves_no_field_over_the_drawing(tour, size);
     a_kits_voices_scroll_as_the_rolls_rows_do(tour, size);
 }
 
@@ -191,9 +191,7 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
 /// has the room; at the least size it has not, and the wheel and the map scroll them. PgDn goes to the first lane, and
 /// PgUp back to the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
-    choose_mode(tour, PATTERNS);
-    tour.click_row(KIT_PATTERN);
-    tour.click(KIT_TAB);
+    open_from_sidebar(tour, KIT_PATTERN);
     let opened = shown(tour);
     let is_beside = opened.is_map_beside_rows();
     tour.expect(is_beside, format!("the Kit's map is not beside its voices: {opened:?}"));
@@ -221,15 +219,8 @@ fn field_starts(tour: &mut UiTour) -> BTreeMap<String, f64> {
     shown.map(|(label, place)| (label, place.left)).collect()
 }
 
-/// Each field of the lower line starts where the one over it starts; and a value stepped, however long it is, moves no
-/// field.
-fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
-    let opened = field_starts(tour);
-    for (upper, lower) in FIELD_COLUMNS {
-        let (above, below) = (opened.get(upper), opened.get(lower));
-        let is_lined_up = above == below;
-        tour.expect(is_lined_up, format!("{upper} starts at {above:?}, {lower} at {below:?}"));
-    }
+/// A value stepped, however long it is, moves no field.
+fn a_value_stepped_moves_no_field_over_the_drawing(tour: &mut UiTour, size: &str) {
     the_rolls_own_fields_are_side_by_side(tour);
     for label in [TIME_FIELD, GROUPING_FIELD] {
         tour.click(label);

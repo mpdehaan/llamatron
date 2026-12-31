@@ -89,10 +89,9 @@ fn on_track() -> UiDescriptionReader {
     reader
 }
 
-/// The page of the clip of the tests' track in its first scene.
-fn on_clip() -> UiDescriptionReader {
+fn on_clip_settings() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
     reader
 }
 
@@ -335,7 +334,7 @@ const SWITCH: UiUsedControl = UiUsedControl {
 };
 
 const TEXT: UiUsedControl = UiUsedControl {
-    open: on_clip,
+    open: on_clip_settings,
     label: MSG_NAME_LABEL,
     first: UiControlValue::Text(PATTERN),
     ways: &[

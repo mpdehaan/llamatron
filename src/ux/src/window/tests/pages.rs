@@ -7,26 +7,25 @@
 use std::path::Path;
 
 use llamatron_math::Rational;
+use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_OVER_RAMP_PART, MSG_REPEAT_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL,
-    MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
-    MSG_TRACK_SETTINGS_TAB,
+    MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL,
+    MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL,
+    MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
-use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named, shown};
 
 use crate::description::details::UiFieldControl;
@@ -208,8 +207,8 @@ fn esc_from_a_page_a_double_click_opened_comes_back_to_arrange_on_the_clip_click
 }
 
 /// What is wrong with the page a reader shows of a thing, by the names of it that the page must show: it opens none, it
-/// does not show a name, or its cursor is not on its tab or its first field, or in the drawing of a pattern's page that
-/// opens on a tab it is drawn on.
+/// does not show a name, or its cursor is not in the notes of the pattern that it shows, else on its tab or its first
+/// field.
 fn page_problems(reader: &UiDescriptionReader, names: &[&str]) -> Vec<String> {
     let shown = reader.details_text();
     let missing = names.iter().filter(|name| !shown.contains(**name));
@@ -219,11 +218,11 @@ fn page_problems(reader: &UiDescriptionReader, names: &[&str]) -> Vec<String> {
         problems.push(format!("{names:?} opens no page"));
         return problems;
     };
-    let tab = details.chosen_tab();
-    if tab.and_then(|tab| tab.name).is_some_and(is_pattern_drawing) {
+    if reader.window().shown_pattern().is_some() {
         problems.extend((!reader.is_cursor_in_drawing()).then(|| format!("{names:?}: no cursor")));
         return problems;
     }
+    let tab = details.chosen_tab();
     let columns = details.groups.first().map(|group| &group.columns);
     let field = columns.and_then(|columns| columns.first()?.fields.first());
     let first = tab.map(|tab| &tab.title).or(field.map(|field| &field.label));
@@ -451,112 +450,39 @@ fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     assert_eq!(counts.last(), Some(&LONGEST_BARS), "{counts:?}");
 }
 
-/// A clip's page opens on its Settings, which list its patterns as their first column under its Name: Down from the
-/// tab reaches the Name and then the first pattern, Down and Up go along the list, Right reaches Repeat, from
-/// where Up reaches the Name and Left the first pattern, Up from which reaches the Name; ENTER opens the pattern, and ESC
-/// from the pattern comes back to the clip on that pattern's row.
+/// J, as a double click does, opens a clip in the notes of its first pattern, and ESC goes back to it on Arrange.
 #[test]
-fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
+fn j_on_a_clip_opens_the_notes_of_its_first_pattern_and_escape_goes_back_to_the_clip() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single);
+    let clip = reader.cursor();
+    reader.press(JUMP_KEY);
+    assert_eq!(reader.shown_place(), Some((PageName::CLIP, CLIP)));
+    assert_eq!(reader.chosen_tab(), Some(MSG_PATTERNS_LABEL));
+    assert_eq!(reader.chosen_clip_pattern(), Some(0));
+    assert!(reader.is_cursor_in_drawing());
+    reader.press(Key::Escape);
+    assert!(reader.is_on_arrange());
+    assert_eq!(reader.cursor(), clip);
+}
+
+/// Up from the notes goes over the fields to the row of patterns and then to the tabs, from where Right goes on past
+/// the tab Settings to the buttons, and Left back.
+#[test]
+fn the_arrows_reach_every_row_over_a_clips_notes() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    let settings = "Settings";
-    assert_eq!(reader.tab_titles().first().map(String::as_str), Some(settings));
-    assert_eq!(reader.chosen_tab(), Some(settings));
-    assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
-    reader.arrow_to(Key::Down, MSG_NAME_LABEL);
-    reader.arrow_to(Key::Down, CLIP);
-    reader.arrow_to(Key::Down, MSG_WINDOW_ADD_ROW);
+    reader.move_to(MSG_STEPS_SHORT_LABEL);
     reader.arrow_to(Key::Up, CLIP);
-    reader.arrow_to(Key::Right, MSG_REPEAT_LABEL);
-    reader.arrow_to(Key::Up, MSG_NAME_LABEL);
+    reader.arrow_to(Key::Up, reader.tab_place(MSG_PATTERNS_LABEL));
+    reader.arrow_to(Key::Right, reader.tab_place(MSG_SETTINGS_TAB));
+    reader.arrow_to(Key::Right, Focus::Button(Command::Fades));
+    reader.arrow_to(Key::Right, Focus::Button(Command::Chords));
+    reader.arrow_to(Key::Left, Focus::Button(Command::Fades));
+    reader.arrow_to(Key::Left, reader.tab_place(MSG_SETTINGS_TAB));
+    reader.arrow_to(Key::Left, reader.tab_place(MSG_PATTERNS_LABEL));
     reader.arrow_to(Key::Down, CLIP);
-    reader.arrow_to(Key::Right, MSG_REPEAT_LABEL);
-    reader.arrow_to(Key::Left, CLIP);
-    reader.arrow_to(Key::Up, MSG_NAME_LABEL);
-    reader.move_to(CLIP);
-    reader.press(Key::Enter);
-    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, CLIP)));
-    reader.press(Key::Escape);
-    assert_eq!(reader.chosen_tab(), Some(settings), "ESC comes back to the clip's Settings");
-    assert_eq!(reader.cursor_name().as_deref(), Some(CLIP), "on the pattern's row");
-}
-
-/// The kind and the name of the page shown, as the line over the page says them; none on Arrange.
-fn page_shown(reader: &UiDescriptionReader) -> Option<(String, String)> {
-    reader.shown_place().map(|(kind, name)| (kind.to_string(), name.to_string()))
-}
-
-/// The page J opens from a clip on Arrange; ESC from it must go back to Arrange with its cursor on the clip.
-fn jump_from_clip(
-    reader: &mut UiDescriptionReader,
-    track: &str,
-    scene: &str,
-) -> Option<(String, String)> {
-    reader.click_cell(track, scene, UiClickCount::Single);
-    reader.press(JUMP_KEY);
-    let opened = page_shown(reader);
-    reader.press(Key::Escape);
-    assert!(reader.is_on_arrange(), "{track} in {scene}");
-    assert_eq!(reader.cursor(), Some(reader.cell(track, scene)), "ESC from {opened:?}");
-    opened
-}
-
-/// J on each clip of Arrange playing one pattern opens that pattern; ESC goes back to Arrange with its cursor on the
-/// clip.
-#[test]
-fn j_on_a_clip_of_one_pattern_opens_the_pattern_and_escape_comes_back_on_the_clip() {
-    let mut reader = UiDescriptionReader::new();
-    let mut clips = 0;
-    for (track, scene) in clips_of(&reader) {
-        reader.click_cell(&track, &scene, UiClickCount::Double);
-        let patterns = reader.listed_rows();
-        reader.press(Key::Escape);
-        let [only] = patterns.as_slice() else {
-            continue;
-        };
-        clips += 1;
-        let pattern = Some((PageName::PATTERN.to_string(), only.clone()));
-        let opened = jump_from_clip(&mut reader, &track, &scene);
-        assert_eq!(opened, pattern, "J on {track} in {scene}");
-    }
-    assert!(clips > 0, "the tests' set has no clip of one pattern");
-}
-
-/// J on a clip given a second pattern on its page opens the clip's own page; ESC goes back to Arrange with its cursor on
-/// the clip.
-#[test]
-fn j_on_a_clip_of_several_patterns_opens_the_clip_and_escape_comes_back_on_the_clip() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    let clip = page_shown(&reader);
-    assert_eq!(clip.as_ref().map(|(kind, _)| kind.as_str()), Some(PageName::CLIP));
-    reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single);
-    reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
-    let added = reader.subwindow_rows().into_iter().next().expect("the track's kind has patterns");
-    reader.click_subwindow_row(&added);
-    assert!(reader.listed_rows().len() > 1, "{added} is added to the clip");
-    reader.press(Key::Escape);
-    assert_eq!(jump_from_clip(&mut reader, TEST_TRACK, TEST_SCENE), clip);
-}
-
-/// From a clip's page, its first pattern's row opened by ENTER: ESC comes back to the clip with its cursor on the
-/// pattern's row, where J opens the pattern again.
-#[test]
-fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    let clip = page_shown(&reader);
-    let pattern = reader.listed_rows().first().cloned().expect("the clip plays a pattern");
-    reader.move_to(&pattern);
-    let on_row = reader.cursor();
-    reader.press(Key::Enter);
-    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, pattern.as_str())));
-    reader.press(Key::Escape);
-    assert_eq!(page_shown(&reader), clip);
-    assert_eq!(reader.cursor(), on_row, "ESC from the pattern comes back on its row");
-    reader.press(JUMP_KEY);
-    let opened = reader.shown_place();
-    assert_eq!(opened, Some((PageName::PATTERN, pattern.as_str())), "J on its row");
+    reader.arrow_to(Key::Down, MSG_STEPS_SHORT_LABEL);
 }
 
 /// J on every row of every sidebar mode opens the row's page; ESC goes back to Arrange.
@@ -663,6 +589,7 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
         (field.value_text.clone(), field.source_text.clone())
     };
     let alone = |name: &str| (name.to_string(), None);
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
     let type_name = |reader: &mut UiDescriptionReader, name: &str| {
@@ -677,11 +604,11 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
     reader.press(Key::Backspace);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
 
-    reader.move_to(pattern);
-    reader.press(Key::Enter);
+    reader.click(MSG_PATTERNS_LABEL, UiClickCount::Single);
     reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     type_name(&mut reader, renamed);
     reader.press(Key::Escape);
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(renamed));
 }
 
@@ -702,6 +629,7 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
         })
     };
     let own = shown(&reader);
+    reader.press(Key::Escape);
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
     reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
     choose_in(&mut reader, MSG_STEP_SIZE_LABEL, step_size);
@@ -709,6 +637,7 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     choose_in(&mut reader, MSG_TIME_SIGNATURE_LABEL, signature);
     reader.press(Key::Escape);
+    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     assert_eq!(shown(&reader), own);
     for label in labels {
         reader.move_to(label);

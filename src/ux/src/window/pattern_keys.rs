@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by keys, on its Roll and Kit tabs. Down from the lowest of the pattern's fields over the drawing
+//! A pattern's drawing by keys, a roll and a kit. Down from the lowest of the pattern's fields over the drawing
 //! puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Down from its
 //! lowest row to the buttons of the boxes under the notes, Left from its first step on to the sidebar; Left and Right
 //! where following the play head left the cursor off screen as `play_head` says), Home and End go to the first and last
@@ -20,7 +20,6 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::box_lines::ClipSetting;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_model::pages::undo_grouping::UndoGrouping;
@@ -35,7 +34,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::description::details::UiFieldSubject;
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{lay_out_drawing, shown_pattern, UiShownPattern};
+use crate::looks::bespoke::pattern::{lay_out_drawing, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
 use crate::window::UiWindow;
 
@@ -90,17 +89,12 @@ impl UiWindow {
         self.drawing_laid_from = Some((revision, self.shown_visit()));
     }
 
-    /// The cursor put into a pattern's drawing as the page opens on its Roll or Kit tab or the tab is clicked, so that the
-    /// keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto its
-    /// scale's root in the default octave on the first step, the roll scrolled to where it opens; on the Kit onto the
-    /// first step. Nothing on a tab of the pattern's settings or another page.
+    /// The cursor put into the drawing of the pattern shown, so that the keys act there: on the piano roll onto the
+    /// pattern's first note, else onto its scale's root in the default octave on the first step, the roll scrolled to
+    /// where it opens; on a kit onto the first step. Nothing on a page or a tab that draws no pattern.
     pub(crate) fn land_in_drawing(&mut self) {
-        let document = &self.session.document;
-        let shown = shown_pattern(document, self.session.navigation.trail().top());
-        let Some(shown) = shown.filter(|shown| is_pattern_drawing(shown.tab)) else {
-            return;
-        };
-        let view = shown.page(document).landed();
+        let Some(shown) = self.shown_pattern() else { return };
+        let view = shown.page(&self.session.document).landed();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(Focus::GridCell);
@@ -109,15 +103,11 @@ impl UiWindow {
     }
 
     /// The cursor put on the first step of the pattern's drawing shown, wherever on the page it was, the keys going to
-    /// the page, as a double click on Stop puts it (3549 A): on the Roll on the note there, the roll scrolled to center
-    /// its row, where the first step has one. Nothing on a tab of the pattern's settings or another page (7301).
+    /// the page: on the piano roll on the note there, the roll scrolled to center its row, where the first step has one.
+    /// Nothing on a page or a tab that draws no pattern.
     pub(crate) fn go_to_first_step(&mut self) {
-        let document = &self.session.document;
-        let shown = shown_pattern(document, self.session.navigation.trail().top());
-        let Some(shown) = shown.filter(|shown| is_pattern_drawing(shown.tab)) else {
-            return;
-        };
-        let page = shown.page(document);
+        let Some(shown) = self.shown_pattern() else { return };
+        let page = shown.page(&self.session.document);
         let view = page.first_step();
         let is_centered = page.first_step_pitch().is_some();
         let visit = self.session.navigation.trail_mut().top_mut();
@@ -136,9 +126,6 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else {
             return false;
         };
-        if !is_pattern_drawing(shown.tab) {
-            return false;
-        }
         match self.session.navigation.trail().top().cursor.clone() {
             Some(Focus::Field(field)) if key == Key::Down && self.is_lowest(&field) => {
                 self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::GridCell);
@@ -162,7 +149,8 @@ impl UiWindow {
     /// Whether a field of the page has no field under it, so that Down from it goes into the drawing.
     fn is_lowest(&self, field: &FieldId) -> bool {
         let UiPageDescription::Details(details) = &*self.describe_page() else { return false };
-        field_toward(details, &Focus::Field(field.clone()), Key::Down).is_none()
+        let is_over_drawing = details.column_fields().any(|each| each.id() == Some(field));
+        is_over_drawing && field_toward(details, field, Key::Down).is_none()
     }
 
     /// The lowest field over the drawing, the leftmost of them, where Up from the drawing's top goes; none on a page
@@ -179,12 +167,12 @@ impl UiWindow {
         details.box_buttons.iter().find_map(|button| button.section).map(Focus::BoxButton)
     }
 
-    /// Move the drawing's cursor; Up from its top puts the cursor on the lowest field over it, else on the tab shown,
-    /// Down from its lowest row on the first button under it, and Left from its first step goes on to the sidebar.
+    /// Move the drawing's cursor; Up from its top puts the cursor on the lowest field over it, Down from its lowest row
+    /// on the first button under it, and Left from its first step goes on to the sidebar.
     fn move_on_pattern(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
         self.session.navigation.trail_mut().top_mut().typed = None;
         let Some(moved) = shown.page(&self.session.document).moved(way) else {
-            return self.leave_drawing(shown, way);
+            return self.leave_drawing(way);
         };
         let climbed = moved.pitch().zip(shown.view.pitch()).map(|(to, from)| to - from);
         self.session.navigation.trail_mut().top_mut().pattern = moved;
@@ -195,9 +183,9 @@ impl UiWindow {
     }
 
     /// Move the cursor past the edge of the drawing that a move is toward; false where the move goes on to the sidebar.
-    fn leave_drawing(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
+    fn leave_drawing(&mut self, way: GridMove) -> bool {
         let reached = match way {
-            GridMove::Up => Some(self.lowest_field().map_or(Focus::Tab(shown.tab), Focus::Field)),
+            GridMove::Up => self.lowest_field().map(Focus::Field),
             GridMove::Down => self.first_box_button(),
             _ => None,
         };
@@ -300,7 +288,7 @@ impl UiWindow {
     /// Whether Remove step acts: on a setting's own editor, where its row has more than its fewest steps; on a
     /// pattern's drawing, where the pattern has more than one step.
     pub(crate) fn can_remove_step(&self) -> bool {
-        let shown = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab));
+        let shown = self.shown_pattern();
         self.can_remove_own_step()
             || shown.is_some_and(|shown| shown.page(&self.session.document).can_remove_step())
     }

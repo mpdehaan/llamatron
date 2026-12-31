@@ -9,7 +9,6 @@ use std::sync::Arc;
 
 use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::objects::naming::name_order;
@@ -149,6 +148,7 @@ impl RollChoices {
 pub(crate) struct RollBehindFrom {
     revision: u64,
     visit: VisitId,
+    pattern: String,
     choices: RollChoices,
     seed: i64,
 }
@@ -158,18 +158,18 @@ impl SetSession {
     /// the set, the choices or the play differ from what it was last worked out from.
     pub fn refresh_roll_behind(&mut self) {
         let visit = self.navigation.trail().top();
-        let is_on_roll = visit.tab.is_none_or(|tab| tab == tabs::ROLL);
-        let Some(name) = visit.address.pattern_name().filter(|_| is_on_roll) else { return };
+        let Some(name) = visit.shown_pattern(self.document.scope()) else { return };
         let from = RollBehindFrom {
             revision: self.document.revision(),
             visit: visit.id,
+            pattern: name.clone(),
             choices: self.navigation.roll_choices().clone(),
             seed: self.playback.chords_seed(),
         };
         if self.roll_behind_from.as_ref() == Some(&from) {
             return;
         }
-        let Some(behind) = self.roll_behind(name, visit.context.clip()) else { return };
+        let Some(behind) = self.roll_behind(&name, visit.context.clip()) else { return };
         self.navigation.trail_mut().top_mut().pattern.put_behind(Arc::new(behind));
         self.roll_behind_from = Some(from);
     }
@@ -205,7 +205,7 @@ impl SetSession {
     /// Choose what one of the fields over the piano roll of the page on top is from; nothing on another page.
     pub fn choose_roll_source(&mut self, source: RollSource, choice: RollSourceChoice) {
         let visit = self.navigation.trail().top();
-        let Some(name) = visit.address.pattern_name().map(str::to_string) else { return };
+        let Some(name) = visit.shown_pattern(self.document.scope()) else { return };
         let clip = visit.pattern.behind().clip;
         let choices = self.navigation.roll_choices_mut();
         match (source, choice) {
@@ -242,7 +242,7 @@ impl SetSession {
     /// The choices of a field over the piano roll of the page on top; none on another page.
     pub(crate) fn roll_source_choices(&self, source: RollSource) -> Vec<RollSourceChoice> {
         let visit = self.navigation.trail().top();
-        if visit.address.pattern_name().is_none() {
+        if visit.shown_pattern(self.document.scope()).is_none() {
             return Vec::new();
         }
         visit.pattern.behind().choices(source)

@@ -36,8 +36,13 @@ impl TabName {
     }
 
     /// The icon drawn before its label, where it has one.
-    pub fn icon(&self) -> Option<Icon> {
+    pub const fn icon(&self) -> Option<Icon> {
         self.icon
+    }
+
+    /// The label with the placeholder of its number, where it has one, not filled in.
+    pub const fn label_pattern(&self) -> &'static str {
+        self.label
     }
 
     /// The tab of this name at a place among the tabs of the name.

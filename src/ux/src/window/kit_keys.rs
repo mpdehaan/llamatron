@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit's grid's commands, on a kit pattern's Kit tab (what a key does on a
-//! cell is the session's): a lane's number asked in a box and typed into its hit, and H plays the cursor's voice. Each
-//! change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
+//! A kit's grid's commands (what a key does on a cell is the session's): a lane's number asked in a box and typed into its
+//! hit, and H plays the cursor's voice. Each change is the model's operation, one step of the set's history; a refusal is
+//! shown as every refusal is.
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};

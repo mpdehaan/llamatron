@@ -361,10 +361,12 @@ impl UiTour {
         opened
     }
 
-    /// Whether the page is the first of its kind (its caption's kind, and its tabs' titles) that the tour walks.
+    /// Whether the page is the first of its kind (its caption's kind, its tabs' titles, and the buttons under a pattern's
+    /// notes) that the tour walks.
     fn is_first_of_kind(&mut self, opened: &UiStopReport) -> bool {
-        let kind = [&[kind_of(&opened.covering.caption)], &opened.tabs[..]].concat().join(KEY_JOIN);
-        self.kinds.insert(kind)
+        let boxes: Vec<String> = self.ask(&UiDoorStep::BoxButtons);
+        let words = [&[kind_of(&opened.covering.caption)], &opened.tabs[..], &boxes[..]].concat();
+        self.kinds.insert(words.join(KEY_JOIN))
     }
 
     /// The page walked whole: each box under a pattern's notes opened, then each tab shown.
@@ -385,12 +387,25 @@ impl UiTour {
         }
     }
 
+    /// The button of a box under the notes clicked by its words, which a button beside the tabs may have too.
+    fn click_box_button(&mut self, words: &str) {
+        let label = words.to_string();
+        let target = self.door_window(move |window| {
+            let buttons = details(window).map(|page| page.box_buttons).unwrap_or_default();
+            buttons.iter().find(|button| button.label == label).map(|button| button.target)
+        });
+        match target {
+            Some(target) => self.click_place(target, SINGLE_CLICK),
+            None => self.fault(format!("no box under the notes is named {words}")),
+        }
+    }
+
     /// Each box that a button under the notes of the pattern shown opens, opened by a click, named at a stop, and closed by
     /// ENTER.
     fn open_and_close_each_box(&mut self) {
         let buttons: Vec<String> = self.ask(&UiDoorStep::BoxButtons);
         for button in &buttons {
-            self.click(button);
+            self.click_box_button(button);
             self.stop();
             self.name_look(&format!("a pattern's box {button}"));
             self.press(&[ENTER]);
@@ -598,7 +613,7 @@ fn a_tour_of_the_engines_that_show_their_settings_in_their_block_keeps_every_rul
 fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
-    details::a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(&mut tour);
+    details::a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_first(&mut tour);
     tour.finish();
 }
 
@@ -669,7 +684,7 @@ fn a_tour_of_the_tabs_of_an_instrument_finds_their_buttons_in_place() {
 }
 
 #[test]
-fn a_tour_of_a_patterns_tabs_finds_each_as_a_card_before_the_next() {
+fn a_tour_of_a_clips_tabs_finds_each_as_a_card_before_the_next() {
     let mut tour = UiTour::start();
     joined_tabs::each_tab_continues_into_the_corner_cut_from_the_next(&mut tour);
     tour.finish();
@@ -699,9 +714,9 @@ fn no_chevron_covers_a_page_of_any_kind_in_the_largest_type_and_the_least_window
 }
 
 #[test]
-fn a_box_scrolled_to_its_last_row_stays_there_as_the_cursor_goes_on_to_the_buttons() {
+fn a_page_scrolled_to_its_last_row_stays_there_as_the_cursor_moves_in_view() {
     let mut tour = UiTour::start();
-    tour.at_least_size(details::a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it);
+    tour.at_least_size(details::a_scrolled_page_stays_where_it_is_as_the_cursor_moves_in_view);
     tour.finish();
 }
 

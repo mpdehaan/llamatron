@@ -37,12 +37,12 @@ These settings apply to every set and are saved at once in
 
 ## Marks in the Pattern Editor
 
-Two marks stand at the upper right of the pattern editor. The MIDI port mark
-shows Recording as `OFF`, `STEP`, `STEP+` or `CURSOR`, dim while it is off. A
-click on it steps Recording to its next way, after Cursor back to Off. The
-headphones show Audition notes, slashed while it is off. A click on them
-turns it on or off. A kit pattern shows neither mark, and the keys write
-nothing into it.
+Two marks are at the upper right of a pattern's page and of a clip's page. The
+MIDI port mark shows Recording as `OFF`, `STEP`, `STEP+` or `CURSOR`, lit while it
+is not off. A click on it steps Recording to its next way, after Cursor back to
+Off. The headphones, marked Audition, show Audition notes, lit while it is on and
+slashed while it is off. A click on them turns it on or off. A kit pattern shows
+neither mark, and the keys write nothing into it.
 
 ## Step Recording
 
@@ -90,11 +90,11 @@ silent. With Audition notes off, the pattern editor writes notes silently.
 
 ## Trying Instruments
 
-On a track's page, a clip's page and an instrument page, the keys always play
+On a track's page, a clip's Settings tab and an instrument page, the keys always play
 that track's instrument, every key held sounding as long as it is held, at
 Audition velocity, and write nothing. They play it too on a page of its own
 opened from one of these to edit a setting, such as the steps of SID's
-Arpeggio or an arpeggiator's Offsets. These pages show no marks. On Arrange the keys
+Arpeggio or an arpeggiator's Offsets. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. The keys play the track's own instrument, whatever its Engine,
 a plugin included, while the song is stopped and while it plays; a key on a

@@ -23,13 +23,13 @@ const ARRANGE_COMMANDS: [Command; 5] = [
     Command::InsertScene,
 ];
 
-/// What a new one is made of: the set's songs, from their window; the sidebar's list of the mode shown; the list the
-/// page's tab shows; or what Arrange's cursor is on, by the command that adds there.
+/// What a new one is made of: the set's songs, from their window; the sidebar's list of the mode shown; the patterns
+/// of the clip whose page is shown; or what Arrange's cursor is on, by the command that adds there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UiAdding {
     Song,
     SidebarItem,
-    PageItem,
+    ClipPattern,
     Arranged(Command),
 }
 
@@ -42,7 +42,7 @@ impl UiWindow {
             KeyScope::Page if *self.page_address() == PageAddress::Arrange => {
                 self.adding_on_arrange().map(UiAdding::Arranged)
             }
-            KeyScope::Page => self.can_add_to_page_list().then_some(UiAdding::PageItem),
+            KeyScope::Page => self.has_clip_patterns().then_some(UiAdding::ClipPattern),
             KeyScope::SidebarList | KeyScope::Filter | KeyScope::Bar => {
                 let is_added_to = is_in_sidebar && self.shown_mode().list().is_added_to;
                 is_added_to.then_some(UiAdding::SidebarItem)
@@ -62,7 +62,7 @@ impl UiWindow {
         match self.adding(self.key_scope()) {
             Some(UiAdding::Song) => self.run_operation(&NEW_SONG, Request::new(Target::Song)),
             Some(UiAdding::SidebarItem) => self.add_to_list(),
-            Some(UiAdding::PageItem) => self.add_on_page(),
+            Some(UiAdding::ClipPattern) => self.add_clip_pattern(),
             Some(UiAdding::Arranged(command)) => perform(self, command, None),
             None => {}
         }

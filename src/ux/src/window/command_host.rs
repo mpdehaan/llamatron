@@ -14,7 +14,6 @@ use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::dispatcher::{BACK_ONE, ON_ONE};
 use llamatron_session::commands::host::CommandHost;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::ARRANGE_PLACE;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
@@ -127,7 +126,7 @@ impl CommandHost for UiWindow {
 
     /// An edit of what the cursor is on: Copy copies a list's row where it offers it, else what Arrange's cursor is
     /// on; Delete deletes what Arrange's cursor is on where the keys are on the page, else the list's row or the item
-    /// the page shows; Rename types what its Name field names. Undo and Redo are the session's own, which never reach
+    /// the page shows; Rename asks the new name of what the page names. Undo and Redo are the session's own, which never reach
     /// the window.
     fn edit_under_cursor(&mut self, edit: EditRequest) {
         match edit {
@@ -148,7 +147,7 @@ impl CommandHost for UiWindow {
             EditRequest::Add => self.add_here(),
             EditRequest::PickUpRow => self.session.pick_up_row(),
             EditRequest::DropRow => self.drop_row(),
-            EditRequest::Rename => self.edit_field(FieldId::Name, UiFieldInput::Prompt),
+            EditRequest::Rename => self.ask_new_name(),
         }
     }
 

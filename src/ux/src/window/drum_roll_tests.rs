@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The piano roll on a drum voice's pattern (3895 A), by keys as a person uses it: the pattern's tabs are a melodic
-//! pattern's, its rows every half step named by its letter, it offers a note's length only where the
-//! drum's engine plays it, a note on a drum whose hit rings out on its own drawn one step long; it opens on the octave
-//! the drum is played in, C1 its lowest row, the rows outside that octave shaded and taking notes as the others do.
+//! The piano roll on a drum voice's pattern, by keys as a person uses it: its rows are every half step named by its
+//! letter, it offers a note's length only where the drum's engine plays it, a note on a drum whose hit rings out on its
+//! own drawn one step long; it opens on the octave the drum is played in, C1 its lowest row, the rows outside that
+//! octave shaded and taking notes as the others do.
 
 use std::collections::BTreeSet;
 
@@ -15,7 +15,6 @@ use llamatron_drawing::drawn::{Role, DOTS_DOWN};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::roll_keys_tests::cursor_cell;
 use crate::testing::roll::glass_of;
@@ -44,13 +43,6 @@ pub(super) fn roll(name: &str) -> UiDescriptionReader {
     reader.open_pattern(name);
     assert!(reader.is_cursor_in_drawing(), "{name} opens with the cursor on its Roll");
     reader
-}
-
-#[test]
-fn a_drum_voice_pattern_has_the_tabs_of_a_melodic_pattern_its_roll_first() {
-    let drum = roll(HIT_BEAT).tab_titles();
-    assert_eq!(drum, roll(TUNE).tab_titles(), "a drum voice's tabs are a melodic pattern's");
-    assert_eq!(drum.first().map(String::as_str), Some(MSG_WINDOW_ROLL_TAB));
 }
 
 /// The notes of the rows on screen, from the highest.

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's steps edited by keys on its Roll and Kit tabs, on the wizard's song: the cursor put in the drawing and
+//! A pattern's steps edited by keys on its drawing, on the wizard's song: the cursor put in the drawing and
 //! moved, every row of a box under the notes taking its kind's key as the session's own edit in one undo step, a number
 //! typed digit by digit and asked in a box, a step put in and taken out, the play head on the step playing, and C
 //! opening the window of a chord.
@@ -28,7 +28,6 @@ use llamatron_model::pages::row_sections::RowSection;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::pattern_page::CursorGrid;
 use llamatron_strings::labels::{
     PageName, MSG_GROUPING_LABEL, MSG_STEPS_SHORT_LABEL, MSG_TIME_SHORT_LABEL,
@@ -39,7 +38,6 @@ use super::pattern_edits_tests::{
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
-use crate::description::details::{UiColumnGroupDescription, UiGroupStyle};
 use crate::description::drawing::UiDrawing;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
@@ -73,7 +71,7 @@ const ANSWERED: i64 = 64;
 fn on_box_button(section: RowSection) -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::BoxButton(section));
     press(&mut window, &[SPACE_KEY]);
     (window, name)
@@ -132,19 +130,11 @@ fn whole_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<i64
     pattern.row(row)?.get(step)?.as_i64()
 }
 
-/// Down from the Roll's tab reaches the pattern's fields over the notes, Steps first; Down from their lower row puts
-/// the cursor in the notes, where Right moves it along the steps.
 #[test]
-fn down_from_the_roll_tab_reaches_the_fields_then_the_notes() {
+fn down_from_the_fields_over_the_notes_goes_into_them_where_right_moves_along_the_steps() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let roll = tabs::ROLL;
-    window.session.navigation.trail_mut().top_mut().show_tab(Some(roll));
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(roll));
-    press(&mut window, &[DOWN_KEY]);
-    let cursor = window.session.navigation.trail().top().cursor.clone();
-    assert_eq!(cursor, Some(Focus::Field(FieldId::Size)), "Down from the tab reaches Steps");
-    down_into_drawing(&mut window, roll);
+    down_into_drawing(&mut window);
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.live_page().expect("the pattern's page");
     let drawn = page.grid.as_ref().expect("the notes' drawing");
@@ -158,12 +148,10 @@ fn down_from_the_roll_tab_reaches_the_fields_then_the_notes() {
 /// The most presses of Up a walk from a drawing's cursor to the fields over it takes: more than the MIDI notes.
 const MOST_UPS: usize = 150;
 
-/// The labels of the header's fields over the drawing shown, line by line.
+/// The labels of the fields over the drawing shown, line by line.
 fn field_labels(window: &UiWindow) -> Vec<String> {
     let page = window.live_page().expect("the pattern's page");
-    let headers = page.groups.iter().filter(|group| group.style == UiGroupStyle::Header);
-    let lines = headers.flat_map(UiColumnGroupDescription::header_lines);
-    lines.flatten().map(|field| field.label).collect()
+    page.column_fields().map(|field| field.label.clone()).collect()
 }
 
 fn click_field(reader: &mut UiDescriptionReader, label: &str) {
@@ -182,7 +170,7 @@ fn close_picker(reader: &mut UiDescriptionReader) {
 fn on_every_drawing() -> Vec<(&'static str, UiWindow)> {
     let on_roll = |name: &str| {
         let mut window = on_pattern(name);
-        down_into_drawing(&mut window, tabs::ROLL);
+        down_into_drawing(&mut window);
         window
     };
     vec![
@@ -234,7 +222,7 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
 /// goes back into the drawing.
 #[test]
 fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
-    let lowest = [MSG_CHORDS_FROM_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIME_SHORT_LABEL];
+    let lowest = [MSG_CHORDS_FROM_LABEL, MSG_CHORDS_FROM_LABEL, MSG_STEPS_SHORT_LABEL];
     for ((drawing, window), lowest) in on_every_drawing().into_iter().zip(lowest) {
         let mut reader = UiDescriptionReader::of(window);
         for _ in 0..MOST_UPS {
@@ -429,7 +417,7 @@ fn a_click_on_a_button_under_the_notes_opens_or_closes_its_box() {
 #[test]
 fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let has_note = |window: &UiWindow| {
         let shown = window.shown_pattern().expect("a pattern's page");
         shown.page(&window.session.document).note_place().note_under_cursor.is_some()
@@ -489,7 +477,7 @@ const READINGS_SIDE_BY_SIDE: usize = 2;
 fn the_play_head_follows_a_jumping_step_order_step_by_step() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let clock = TestClock::default();
     window.session.playback.use_test_clock(&clock);
     window.session.playback.seed_plays(TEST_SEED);
@@ -630,7 +618,7 @@ fn in_a_patterns_notes_the_control_keys_choose_modes_and_arrange() {
     window.session.navigation.trail_mut().top_mut().cursor = on_clip;
     let page = PageAddress::pattern(&name);
     assert!(window.open(page.clone()));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     for (pressed, mode) in MODE_KEYS.iter().zip(SidebarMode::ALL) {
         press(&mut window, &[*pressed]);
         assert_eq!(window.shown_mode(), mode, "{pressed:?}");
@@ -645,7 +633,7 @@ fn in_a_patterns_notes_the_control_keys_choose_modes_and_arrange() {
 #[test]
 fn c_opens_the_chord_under_the_cursor_and_puts_a_note_on_an_empty_cell() {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let mut reader = UiDescriptionReader::of(window);
     reader.press(Key::Backspace);
     let has_note = |reader: &UiDescriptionReader| {

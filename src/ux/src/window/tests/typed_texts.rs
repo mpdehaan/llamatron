@@ -89,7 +89,7 @@ pub(super) fn answer_box(reader: &mut UiDescriptionReader, typed: &str, shown: &
     reader.type_in_box(typed);
     assert_eq!(reader.box_text(), Some(shown), "the box shows {typed:?}");
     reader.press(Key::Enter);
-    assert!(!reader.is_subwindow_open(), "{typed:?} is taken: {:?}", reader.status());
+    assert_eq!(reader.box_text(), None, "{typed:?} is taken: {:?}", reader.status());
 }
 
 /// The set saved in a file, replacing one that is there, and opened again, which contains the same.
@@ -299,12 +299,13 @@ fn a_patterns_words_are_saved_as_typed() {
     let mut reader = UiDescriptionReader::new();
     reader.click_mode("Patterns");
     reader.click(PATTERN, UiClickCount::Double);
-    reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
     for (typed, text) in typed_texts(VISIBLE_LINES, LONGEST_LINES) {
+        reader.click(MSG_DETAILS_TAB, UiClickCount::Single);
         reader.move_to(MSG_WORDS_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &text);
         assert_eq!(reader.value(MSG_WORDS_LABEL), text.as_str());
+        reader.press(Key::Escape);
         let opened = saved_and_opened(&mut reader, WORDS_SET);
         let setlist = opened.window().session.document.setlist();
         let words = setlist.pattern(PATTERN).map(|pattern| pattern.get(&WORDS));

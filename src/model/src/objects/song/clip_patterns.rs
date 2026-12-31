@@ -306,27 +306,28 @@ fn add_clip(
             Ok(Outcome::default())
         }
         Some(_) => {
-            let name = put_blank_clip(scope, index, track)?;
-            Ok(Outcome::at(FocusAfter::Pattern(name)))
+            put_blank_clip(scope, index, track)?;
+            let opened = cell(&request.target)
+                .map(|(scene, track)| FocusAfter::ClipPage { scene, track });
+            Ok(opened.map_or_else(Outcome::default, Outcome::at))
         }
         None => Ok(Outcome::default()),
     }
 }
 
 /// Puts a clip of a new blank pattern in a cell, by its scene's place: the pattern named from the track and grouped by
-/// it, as long as a bar of the song, of the track's kind; the pattern's name.
+/// it, as long as a bar of the song, of the track's kind.
 fn put_blank_clip(
     scope: &mut EditScope<'_>,
     index: usize,
     track: TrackId,
-) -> Result<String, Refused> {
-    let Some(read) = scope.read_scope() else { return Ok(String::new()) };
+) -> Result<(), Refused> {
+    let Some(read) = scope.read_scope() else { return Ok(()) };
     let group = read.song().track_own_name(track);
     let kind = read.song().track_type(track);
     let name = read.setlist().new_name(SetSectionWords::PATTERNS, &group);
     add_new_pattern(scope, &name, Some(&group), kind)?;
-    put_new_clip(scope, index, track, &name)?;
-    Ok(name)
+    put_new_clip(scope, index, track, &name)
 }
 
 /// First whether the pattern is an existing one or new; then the existing ones of the track's kind to choose from, or

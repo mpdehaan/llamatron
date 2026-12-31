@@ -44,7 +44,6 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
     '--label-cells': label,
     '--value-cells': value,
     ...gaugeTextCells(gaugeText),
-    '--blank-lines': column.blank_lines_above,
   };
   const rowDrag = isOfSlots(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;

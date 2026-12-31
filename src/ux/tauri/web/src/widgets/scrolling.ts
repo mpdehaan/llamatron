@@ -110,6 +110,7 @@ export function scrollFront(way: UiScroll): void {
 
 /** The class of a row of columns, whose columns move in blocks. */
 export const COLUMN_ROW = 'column-row';
+export const PATTERN_ROW = 'pattern-row';
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
 export const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, a scroll mark's beside it included, in pixels. */

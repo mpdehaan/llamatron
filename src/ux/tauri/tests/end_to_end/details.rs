@@ -14,18 +14,14 @@ use std::collections::BTreeMap;
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::labels::{
-    MSG_DETAILS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
-    MSG_STEP_ORDER_LABEL,
+    MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
-use llamatron_ux::testing::live_pages::every_page_address;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
@@ -34,14 +30,11 @@ use crate::constants::{
     SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
 };
 use crate::dialog_tabs::problems_of_rule;
-use crate::every_page::open;
 use crate::lists::{cursor_after, UiSidebarShown};
-use crate::tour::{kind_of, UiTour};
+use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
 
-/// The kind of a pattern's page, as the line over it says it.
-const PATTERN_KIND: &str = "Pattern";
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
@@ -59,6 +52,9 @@ const ARROWS_IN_VIEW_RULE: &str = "56:";
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
+/// A part of an instrument, whose settings are under the tiles, and the last of them.
+const PART_UNDER_THE_TILES: &str = "Filter";
+const LAST_SETTING: &str = "Bass comp";
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Timing";
 const GAUGE: &str = "Rush amount";
@@ -234,36 +230,31 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     }
 }
 
-/// On the Details of the first pattern at the least size and the largest type: the box scrolled to its last row by the
-/// cursor stays scrolled there as the cursor goes on to the page's buttons.
-pub(crate) fn a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it(tour: &mut UiTour) {
-    let is_pattern =
-        |page: &PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Patterns, .. });
-    let pattern = every_page_address().into_iter().find(is_pattern);
-    open(tour, &pattern.expect("the tests' set has a pattern"));
+/// On an instrument's page at the least size and the largest type: the page scrolled by the cursor to the last row under
+/// the tiles stays scrolled there as the cursor goes to the row over it and back.
+pub(crate) fn a_scrolled_page_stays_where_it_is_as_the_cursor_moves_in_view(tour: &mut UiTour) {
+    tour.open_track_page(TEST_TRACK, TrackHalf::Instrument);
     tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-    tour.click(MSG_DETAILS_TAB);
-    // The click opens the row's picker, which ESC closes.
-    tour.click(MSG_STEP_ORDER_LABEL);
-    tour.press(&[ESCAPE]);
-    let with_cursor = tab_box_scrolled(tour);
-    tour.press(&[UP, DOWN, DOWN]);
-    let without = tab_box_scrolled(tour);
-    tour.expect(with_cursor > 0.0, "the last row of Details is in view without scrolling");
+    tour.click(PART_UNDER_THE_TILES);
+    tour.click(LAST_SETTING);
+    let on_the_last = page_scrolled(tour);
+    tour.press(&[UP, DOWN]);
+    let back = page_scrolled(tour);
+    tour.expect(on_the_last > 0.0, "the last setting is in view without scrolling");
     tour.expect(
-        (with_cursor - without).abs() < f64::EPSILON,
-        format!("the box is scrolled {with_cursor}, and {without} once the cursor left it"),
+        (on_the_last - back).abs() < f64::EPSILON,
+        format!("the page is scrolled {on_the_last}, and {back} once the cursor moved in view"),
     );
     tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
 }
 
-/// How far down the tab box, which goes past the glass, is scrolled; asking drags its scroll mark's block, which scrolls
-/// it elsewhere.
-fn tab_box_scrolled(tour: &mut UiTour) -> f64 {
-    let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
+/// How far down the page, which goes past the glass, is scrolled; asking drags its scroll mark's block, which scrolls it
+/// elsewhere.
+fn page_scrolled(tour: &mut UiTour) -> f64 {
+    let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::WholePage, across: false };
     let scrolled: UiMarkScroll = tour.ask(&down);
     let is_dragged = scrolled.overflows && scrolled.is_right();
-    tour.expect(is_dragged, format!("the scroll mark of a box past the glass: {scrolled:?}"));
+    tour.expect(is_dragged, format!("the scroll mark of a page past the glass: {scrolled:?}"));
     scrolled.stood_at
 }
 
@@ -571,19 +562,19 @@ fn a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour: &mut UiTour, ta
     tour.press(&[SMALLER_TYPE]);
 }
 
-/// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row, its
-/// drawing's first line, or, for a part that has no settings, what the part is.
+/// The first words a tab shows of its own: the first name in its row of patterns, its first field's label, its table's
+/// first heading, its drawing's first line, or, for a part that has no settings, what the part is.
 fn first_words(page: &UiDetailsDescription) -> Option<String> {
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let first_row = columns.flat_map(|column| &column.fields).next();
     let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
-    let first_listed = page.list().into_iter().flat_map(|list| &list.rows).next();
+    let first_pattern = page.pattern_row.iter().flat_map(|row| &row.patterns).next();
     let first_line =
         page.grid.iter().flat_map(|grid| &grid.drawing.lines).find(|line| !line.trim().is_empty());
     let words = [
+        first_pattern.map(|pattern| pattern.name.clone()),
         first_row.map(|field| field.label.clone()),
         first_heading.map(|heading| heading.title.clone()),
-        first_listed.map(|row| row.name().to_string()),
         first_line.map(|line| line.trim().to_string()),
         page.panel.as_ref().map(|panel| format!("{}{}", panel.title, panel.detail)),
     ];
@@ -625,8 +616,7 @@ fn walk_page_named(tour: &mut UiTour, name: &str) {
 }
 
 /// The first clip on a track of each kind, by the icon Arrange shows for its track's kind, reached by the arrows from
-/// its scene's name, opens its own page naming its track and scene; the first clip's first pattern then opens over it,
-/// its crumbs the clip's.
+/// its scene's name, opens its own page naming its track and scene.
 pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(
     tour: &mut UiTour,
 ) {
@@ -652,9 +642,6 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
                 is_named,
                 format!("the clip of {} in {} opens {opened:?}", track.name, scene.header.name),
             );
-            if kinds.is_empty() {
-                a_clips_pattern_opens_over_it(tour);
-            }
             kinds.push(kind);
             tour.press(&vec![LEFT; column]);
         }
@@ -662,20 +649,8 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
     }
 }
 
-/// From Arrange's cursor on a clip: the clip opened on its Settings, Down reaching its Name and then its first pattern,
-/// which ENTER opens over it, its crumbs the clip's; then Back to Arrange.
-fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
-    tour.press(&["Enter", DOWN, DOWN, "Enter"]);
-    let opened = tour.stop_named("a clip's pattern").covering;
-    tour.expect(
-        kind_of(&opened.caption) == PATTERN_KIND,
-        format!("the clip's pattern opens {opened:?}"),
-    );
-    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
-}
-
 /// The tests' clip opened by a double click on Arrange.
-fn open_tests_clip(tour: &mut UiTour) {
+pub(crate) fn open_tests_clip(tour: &mut UiTour) {
     let arrange = crate::test_arrange();
     let scene = arrange.scenes.iter().position(|row| row.header.name == TEST_SCENE);
     let track = arrange.tracks().find(|each| each.name == TEST_TRACK).map(|each| each.id);
@@ -688,10 +663,10 @@ fn open_tests_clip(tour: &mut UiTour) {
     tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
 }
 
-/// The tests' clip opened from Arrange on its Settings, which list its patterns, the sidebar on its Patterns mode: a pattern of the clip's
-/// kind it does not play, dragged from the sidebar over the clip's first pattern and not let go, is drawn landing
-/// before that row; ESC puts it back, then Back to Arrange.
-pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(
+/// The tests' clip opened from Arrange, the sidebar on its Patterns mode: a pattern of the clip's kind it does not play,
+/// dragged from the sidebar over the first of the clip's patterns and not let go, is drawn landing before it; ESC puts
+/// it back, then Back to Arrange.
+pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_first(
     tour: &mut UiTour,
 ) {
     let (played, another) = crate::clip_patterns_and_another(lists::PATTERNS);

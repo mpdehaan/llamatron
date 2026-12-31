@@ -14,6 +14,7 @@ use llamatron_model::addresses::effect_moves::{self, MOVE_EFFECT_BLOCK};
 use llamatron_model::addresses::listed_item::{ListedItem, MOVE};
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
+use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
@@ -21,7 +22,7 @@ use llamatron_model::commands::outcome::{FocusAfter, Outcome};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::setlist::pattern_groups::{joining_answer, PUT_IN_GROUP};
 use llamatron_model::objects::song::clip_patterns::{
     DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
@@ -153,7 +154,7 @@ impl SetSession {
     pub fn start_drag(&mut self, carried: Carried) {
         let can_carry = match &carried {
             &Carried::Clip { track, scene } => self.has_clip(track, scene),
-            Carried::Row(_) => self.shown_clip_list().is_some(),
+            Carried::Row(_) => self.listed_patterns().is_some(),
             Carried::EffectBlock { owner, number } => {
                 effect_moves::is_movable(self.document.scope(), owner, *number)
             }
@@ -342,24 +343,29 @@ impl SetSession {
     /// The patterns of the clip whose list the page on top shows, in their order, with the clip's cell; none on any other
     /// page or tab.
     pub(crate) fn listed_patterns(&self) -> Option<(ArrangePlace, Vec<String>)> {
-        let cell = self.shown_clip_list()?;
-        let ArrangePlace::Cell { scene, track } = cell else { return None };
-        let song = self.document.song();
-        let names = ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song)?;
-        Some((cell, names))
+        let visit = self.page();
+        let names = visit.clip_patterns(self.document.scope())?;
+        let ClipId { scene, track } = visit.cursor_clip()?;
+        Some((ArrangePlace::Cell { scene, track }, names))
     }
 
-    /// Where a thing carried over a row of a clip's Patterns would land, the row that adds one standing for the place
-    /// after the last: a pattern of the sidebar's list put in at the row's place, before it; a row of the list moved
-    /// to the row's place, after it where it moves down, else before it. None off a clip's Patterns, over a row the
-    /// list no longer shows, and for anything else carried.
+    /// Where a thing dragged over a pattern of a clip's, its name or its count, would land, the button that adds one
+    /// being the place after the last: a pattern of the sidebar's list put in at the pattern's place, before it; a
+    /// pattern of the clip's moved to that place, after it where it moves to the right, else before it. None over any
+    /// other place, and for anything else dragged.
     fn clip_list_landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
         let (cell, names) = self.listed_patterns()?;
+        let shown = || names.iter().map(String::as_str);
         let at = match &over {
-            Focus::Row(row) => Some(row.index(names.iter().map(String::as_str))?),
+            Focus::Row(row) => Some(row.index(shown())?),
+            Focus::Field(FieldId::Setting { rows: RowsAddress::ClipPattern(entry), .. }) => {
+                Some(entry.index)
+            }
             Focus::NewItem => None,
             _ => return None,
         };
+        let row = at.and_then(|at| ListRowId::from_index(shown(), at));
+        let over = row.map_or(over, Focus::Row);
         let is_playing = self.playback.transport().is_playing();
         let list = Box::new(Target::Arranged { place: cell, is_playing });
         let (edit, kind) = clip_list_edit(carried, list, &names, at)?;
@@ -377,13 +383,6 @@ impl SetSession {
             drop: DropAction::Choose(source, choice),
             can_land: true,
         })
-    }
-
-    /// The cell of the clip whose list of patterns the page on top shows; none on any other page or tab.
-    fn shown_clip_list(&self) -> Option<ArrangePlace> {
-        let visit = self.navigation.trail().top();
-        let PageAddress::Clip { track, scene } = visit.address else { return None };
-        visit.shows_list(self.document.scope()).then_some(ArrangePlace::Cell { scene, track })
     }
 
     /// A scene or a track landing on another of its kind, taking its place: before it or after it, as the move puts it.

@@ -5,7 +5,6 @@
 //! that acts on the cursor's step, Insert step, and one on the whole pattern, Manipulate.
 
 use llamatron_document::testing::fixtures::wizard_song;
-use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -22,7 +21,7 @@ const TO_A_STEP: [Key; 1] = [Key::Right];
 fn on_a_step() -> (UiDescriptionReader, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     let mut reader = UiDescriptionReader::of(window);
     for key in TO_A_STEP {
         reader.press(key);

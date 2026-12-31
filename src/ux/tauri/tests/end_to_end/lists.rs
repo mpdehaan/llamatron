@@ -129,8 +129,8 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_ro
     close_list(tour);
 }
 
-/// The first row of each kind of page a mode's rows open: a melodic pattern's and a kit pattern's, which show other
-/// tabs. Each by the words the list shows.
+/// The first row of each kind of page a mode's rows open: a melodic pattern's and a kit pattern's, which have other
+/// buttons under their notes. Each by the words the list shows.
 fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     let mut reader = UiDescriptionReader::new();
     reader.click_mode(mode);
@@ -139,7 +139,7 @@ fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     rows.retain(|row| {
         reader.click(row, UiClickCount::Single);
         let kind = reader.shown_place().map(|(kind, _)| kind.to_string());
-        kinds.insert((kind, crate::tab_titles(&reader)))
+        kinds.insert((kind, crate::tab_titles(&reader), crate::box_button_labels(&reader)))
     });
     rows
 }

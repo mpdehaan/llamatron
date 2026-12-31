@@ -211,7 +211,7 @@ fn fold(window: &mut UiWindow, group: &ListGroupKind) {
     let Some(at) = list.rows.iter().position(|row| row.group.as_ref() == Some(group)) else {
         return;
     };
-    let is_open = list.rows.get(at + 1).is_some_and(|row| row.group.is_none() && !row.is_new_item);
+    let is_open = list.rows.get(at + 1).is_some_and(|row| row.group.is_none());
     if let Some(mark) = list.rows[at].mark.as_ref().filter(|_| is_open) {
         click_on(window, mark.target, UiClickCount::Single);
     }
@@ -294,7 +294,7 @@ fn scene(reader: &UiDescriptionReader, name: &str) -> Focus {
     reader.scene_header(name)
 }
 
-/// The page of a cell's clip, whose first tab lists its patterns.
+/// The page of a cell's clip, whose first tab shows its row of patterns.
 fn clip_page(reader: &UiDescriptionReader, track: &str, scene: &str) -> PageAddress {
     match cell(reader, track, scene) {
         Focus::Clip { track, scene } => PageAddress::Clip { track, scene },
@@ -302,11 +302,11 @@ fn clip_page(reader: &UiDescriptionReader, track: &str, scene: &str) -> PageAddr
     }
 }
 
-/// The patterns the clip's page shown lists, in order.
+/// The names in the row of patterns of the clip's page shown, in order.
 fn played(window: &UiWindow) -> Vec<String> {
-    let list = details(window).and_then(|page| page.list().cloned());
-    let rows = list.map(|list| list.rows).unwrap_or_default();
-    rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+    let row = details(window).and_then(|page| page.pattern_row);
+    let patterns = row.map(|row| row.patterns).unwrap_or_default();
+    patterns.into_iter().map(|pattern| pattern.name).collect()
 }
 
 /// The patterns of its track's kind that the clip whose page is shown does not play, by name.
@@ -465,8 +465,8 @@ fn add_named_item_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, s
     cases.sidebar = PageName::PATTERNS;
 }
 
-/// The drags on a clip's list of patterns: a pattern of the sidebar put in first, between two and last, and a row moved
-/// down, up and last.
+/// The drags on a clip's row of patterns: a pattern of the sidebar put in first, between two and last, and one of the
+/// clip's moved to the right, to the left and last.
 fn add_clip_cases(cases: &mut UiDragCases, window: &mut UiWindow, clip: &PageAddress, kind: &str) {
     cases.page = clip.clone();
     open_page(window, clip);
@@ -481,9 +481,9 @@ fn add_clip_cases(cases: &mut UiDragCases, window: &mut UiWindow, clip: &PageAdd
         cases.item_lands(&of_kind(name, kind), &another, &onto);
     }
     for (name, from, onto) in [
-        ("a pattern down a clip's list", first, row(second)),
-        ("a pattern to the end of a clip's list", first, Focus::NewItem),
-        ("a pattern up a clip's list", last, row(first)),
+        ("a pattern to the right in a clip's row", first, row(second)),
+        ("a pattern to the end of a clip's row", first, Focus::NewItem),
+        ("a pattern to the left in a clip's row", last, row(first)),
     ] {
         cases.lands(&of_kind(name, kind), &row(from), &onto);
     }

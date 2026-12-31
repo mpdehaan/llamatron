@@ -8,14 +8,14 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, CANCEL_FIRST_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, INSTRUMENT_BUTTONS, ITEM_BUTTONS,
-    LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS, PLUGIN_BUTTONS,
-    PROGRESS_BUTTONS, SIDEBAR_FOOT, TAB_WINDOW_BUTTONS, TOP_BAR_ORDER, WRITE_FILE_BUTTONS,
+    Bar, CANCEL_FIRST_BUTTONS, CLIP_PATTERN_BUTTONS, CLIP_TAB_ROW, CONFIRM_BUTTONS, DIALOG_BUTTONS,
+    INSTRUMENT_BUTTONS, ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS,
+    NOTICE_BUTTONS, PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
+    WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
 use llamatron_model::objects::global::glass_color::GlassColor;
-use llamatron_model::objects::global::midi_marks::PATTERN_MARKS;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
@@ -31,9 +31,8 @@ use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
-    MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KIT_TAB, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
-    MSG_WINDOW_ROLL_TAB,
+    MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
+    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -42,8 +41,8 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{
-    ADD_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK, MOVE_KEY, NEW_SONG,
-    TEST_SCENE, TEST_TRACK,
+    ADD_KEY, COPY_KEY, GROOVES_MODE_KEY, KIT_TRACK, MATRIX_TRACK, MOVE_KEY, NEW_SONG, TEST_SCENE,
+    TEST_TRACK,
 };
 use crate::testing::live_pages::window_on_each_kind_of_page;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -84,30 +83,33 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         ITEM_BUTTONS,
         MIDI_DEVICE_BUTTONS,
         LATENCY_BUTTONS,
-        TAB_WINDOW_BUTTONS,
+        CLIP_TAB_ROW,
+        CLIP_PATTERN_BUTTONS,
+        PATTERN_TAB_ROW,
     ];
     TOP_BAR_ORDER.into_iter().chain(others)
 }
 
-/// Every action a bar, the menu tree, the Export dialog or the pattern editor's marks list, as many times as they list
-/// it.
+/// Every action a bar, the menu tree or the Export dialog lists, as many times as they list it.
 fn listed() -> Vec<Command> {
     let menus = MENU_BAR.iter().flat_map(Menu::commands);
     let exports = ExportKind::ALL.map(ExportKind::command);
-    let marks = PATTERN_MARKS.iter().map(|mark| mark.command);
-    let bars = all_bars().flat_map(Bar::commands);
-    bars.chain(menus).chain(exports).chain(marks).collect()
+    all_bars().flat_map(Bar::commands).chain(menus).chain(exports).collect()
 }
 
-/// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
-/// keys list is both the top bar's Keys button and the Help menu's item, 1269); the Copy and Delete under an item's
-/// page repeat the sidebar's foot's on purpose, each acting on its own region's item (3439); Cancel is under an
-/// export's progress as in a dialog that asks; and the dialogs about files have the answers of a dialog that asks to
-/// confirm, each in its own order.
+/// A bar that repeats another's buttons is left out of the count: the Copy and Delete under an item's page act on that
+/// item and the sidebar's on the sidebar's; the dialogs about files have the answers of a dialog that asks to confirm,
+/// each in its own order; and a pattern's page has buttons that a clip's has too.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats = [ITEM_BUTTONS, PROGRESS_BUTTONS, CANCEL_FIRST_BUTTONS, WRITE_FILE_BUTTONS];
+    let repeats = [
+        ITEM_BUTTONS,
+        PROGRESS_BUTTONS,
+        CANCEL_FIRST_BUTTONS,
+        WRITE_FILE_BUTTONS,
+        PATTERN_TAB_ROW,
+    ];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();
@@ -400,8 +402,7 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
 fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let opened = |track: &str| {
         let mut reader = UiDescriptionReader::new();
-        reader.click_cell(track, TEST_SCENE, UiClickCount::Single);
-        reader.press(JUMP_KEY);
+        reader.click_cell(track, TEST_SCENE, UiClickCount::Double);
         reader
     };
     let mut field = on_arranges(TEST_SCENE);
@@ -412,24 +413,23 @@ fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     groove.press(ADD_KEY);
     vec![
         ("a scene's Groove", field, false),
-        ("a pattern's Roll", opened(TEST_TRACK), true),
-        ("a kit's voices", opened(KIT_TRACK), true),
+        (MELODIC_PAGE, opened(TEST_TRACK), true),
+        (KIT_PAGE, opened(KIT_TRACK), true),
         ("a groove's cells", groove, false),
     ]
 }
 
-/// What PgUp and PgDn do in each drawing of a pattern, by its tab, and the titles F1's keys list has for them.
+const MELODIC_PAGE: &str = "a pattern's Roll";
+const KIT_PAGE: &str = "a kit's voices";
 const PAGING_KEYS: &str = "PgUp/PgDn";
+/// What PgUp and PgDn do in each drawing of a pattern.
 const PAGED_DRAWINGS: [(&str, &str); 2] =
-    [(MSG_WINDOW_ROLL_TAB, ActionTitle::OCTAVE), (MSG_WINDOW_KIT_TAB, ActionTitle::SECTION)];
+    [(MELODIC_PAGE, ActionTitle::OCTAVE), (KIT_PAGE, ActionTitle::SECTION)];
 
-/// F1's keys list says what PgUp and PgDn do where the cursor is: Octave on a pattern's Roll, Section on a kit's voices,
-/// and Scroll on a page they scroll.
 #[test]
 fn the_keys_list_says_what_pgup_and_pgdn_do_in_each_drawing() {
     for (page, mut reader, _) in pages_of_values() {
-        let tab = reader.chosen_tab().map(str::to_string);
-        let drawing = PAGED_DRAWINGS.iter().find(|(name, _)| tab.as_deref() == Some(name));
+        let drawing = PAGED_DRAWINGS.iter().find(|(name, _)| *name == page);
         let expected = drawing.map_or(ActionTitle::SCROLL, |(_, title)| title);
         let list = opened_keys_list(&mut reader);
         for title in [ActionTitle::SCROLL, ActionTitle::OCTAVE, ActionTitle::SECTION] {

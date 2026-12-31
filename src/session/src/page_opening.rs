@@ -4,8 +4,10 @@
 //! Opening a page over the others: what opens it, which decides where the keys go and what goes on playing, and the page
 //! shown.
 
+use std::iter;
+
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page::{Page, TabWindow};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::navigation::page_address::PageAddress;
@@ -106,11 +108,30 @@ impl SetSession {
         self.window_title(&self.navigation.trail().in_window()?.address)
     }
 
-    /// The window of a tab of what the page on the glass shows, by the tab's name; none where that page has no such
-    /// window.
+    /// The window of a tab of what the page on the glass shows, by the tab's name; none where it offers no such window.
     pub fn tab_window(&self, tab: TabName) -> Option<PageAddress> {
-        let over = Box::new(self.navigation.trail().on_glass().address.clone());
-        let window = PageAddress::Window { over, tab };
-        window.is_live(self.document.scope()).then_some(window)
+        let window_over = |over| PageAddress::Window { over: Box::new(over), tab };
+        let mut windows = self.addresses_on_glass().into_iter().map(window_over);
+        windows.find(|window| window.is_live(self.document.scope()))
+    }
+
+    /// Every window of a tab that the page on the glass offers.
+    pub fn tab_windows(&self) -> Vec<TabWindow> {
+        let scope = self.document.scope();
+        let windows_of = |address: &PageAddress| {
+            let object = address.page_object(scope)?;
+            Some(Page::of(&object).tab_windows(&object, scope))
+        };
+        self.addresses_on_glass().iter().filter_map(windows_of).flatten().collect()
+    }
+
+    /// The address of the page on the glass, and on a clip's page that of the pattern whose notes it shows, whose windows
+    /// the page offers too.
+    fn addresses_on_glass(&self) -> Vec<PageAddress> {
+        let on_glass = self.navigation.trail().on_glass();
+        let chosen = on_glass.shown_pattern(self.document.scope());
+        let chosen = chosen.map(|name| PageAddress::pattern(&name));
+        let of_pattern = chosen.filter(|pattern| *pattern != on_glass.address);
+        iter::once(on_glass.address.clone()).chain(of_pattern).collect()
     }
 }

@@ -81,8 +81,8 @@ impl UiWindow {
 
     /// The cursor put where an operation's outcome puts it: on a step of the pattern shown, a header, a cell or the
     /// song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
-    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, or a row of the page's
-    /// list. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it, so
+    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's or a new clip's page, or a
+    /// pattern of the clip whose page is shown, which is chosen. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it, so
     /// that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
@@ -106,7 +106,11 @@ impl UiWindow {
                 self.open_with_keys(PageAddress::pattern(&name));
                 return;
             }
-            FocusAfter::PageRow(row) => Focus::Row(row),
+            FocusAfter::ClipPage { scene, track } => {
+                self.open_with_keys(PageAddress::Clip { track, scene });
+                return;
+            }
+            FocusAfter::PageRow(row) => return self.choose_clip_pattern(Focus::Row(row)),
         };
         if self.page_targets().target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);

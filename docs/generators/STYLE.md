@@ -9,8 +9,8 @@ walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
-Open the Style tab of a clip or a track, and turn on the switch in the heading
-of a box there. In guitar mode, Style: Chords and Style: Strokes each have a
+Open [Style](../GENERATORS.md#using-a-generator) on a clip or a track, and turn on
+the switch in the heading of a box there. In guitar mode, Style: Chords and Style: Strokes each have a
 switch, and choosing one of the [Presets](#presets) turns them on. Everything
 is off by default. Write the chords in the clip. A Style that is on in a clip
 plays in place of the track's.

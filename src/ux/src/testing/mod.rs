@@ -45,7 +45,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::labels::MSG_ENABLED_LABEL;
-use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
+use llamatron_strings::text::window::MSG_WINDOW_ADD_PATTERN;
 
 use crate::description::boot::UiBootDescription;
 use crate::description::button_bar::UiBarButton;
@@ -59,6 +59,7 @@ use crate::description::legend::UiLegendDescription;
 use crate::description::list::{UiListDescription, UiListRow};
 use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
 use crate::description::page::UiPageDescription;
+use crate::description::pattern_row::UiPlacedPattern;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
@@ -341,7 +342,15 @@ impl UiDescriptionReader {
     /// Click a thing by its name, on the page first, then in the sidebar's list.
     #[track_caller]
     pub fn click(&mut self, name: &str, clicks: UiClickCount) {
-        self.click_target(self.named_target(name), clicks);
+        let target = self.named_target(name);
+        let placed = self.details().into_iter().flat_map(UiDetailsDescription::placed_buttons);
+        let pressed = placed.filter(|placed| placed.target == target);
+        let action = pressed.map(|placed| placed.button.action).next();
+        self.click_target(target, clicks);
+        // The page sends a button's action after the click on its place.
+        if let Some(action) = action {
+            self.send(UiUserInput::Action(UiChosenAction { action }));
+        }
     }
 
     /// Click the mark of a group's heading in the sidebar's list, by the heading as it shows.
@@ -518,11 +527,23 @@ impl UiDescriptionReader {
         self.buttons(region).into_iter().find(|button| button.action == command)
     }
 
-    /// The button of a command at the foot of the chosen tab's settings, as a plugin's Open; none where the tab has no
-    /// such button.
-    pub fn tab_button(&self, command: Command) -> Option<&UiBarButton> {
-        let placed = self.details().into_iter().flat_map(|page| &page.tab_buttons);
-        placed.map(|placed| &placed.button).find(|button| button.action == command)
+    /// Every button that is a place of the page: at the right of the tabs, after a clip's patterns, and at the foot of a
+    /// tab's settings.
+    fn placed_buttons(&self) -> impl Iterator<Item = &UiBarButton> {
+        let placed = self.details().into_iter().flat_map(UiDetailsDescription::placed_buttons);
+        placed.map(|placed| &placed.button)
+    }
+
+    /// The button of a command that is a place of the page; none where the page has no such button.
+    pub fn placed_button(&self, command: Command) -> Option<&UiBarButton> {
+        self.placed_buttons().find(|button| button.action == command)
+    }
+
+    /// The titles of the buttons at the right of the tabs that are shown lit, from the left.
+    pub fn lit_buttons(&self) -> Vec<String> {
+        let placed = self.details().into_iter().flat_map(|page| &page.tab_row_buttons);
+        let lit = placed.filter(|placed| placed.button.availability == Availability::Active);
+        lit.map(|placed| placed.button.title.clone()).collect()
     }
 
     /// The place of a command's button among the fields; none where the page shows no such button.
@@ -543,10 +564,10 @@ impl UiDescriptionReader {
         self.send(UiUserInput::Action(UiChosenAction { action: command }));
     }
 
-    /// Click the button of a command at the foot of the chosen tab's settings as the page sends it, its place first and
-    /// then its action.
+    /// Click the button of a command that is a place of the page as the page sends it, its place first and then its
+    /// action.
     #[track_caller]
-    pub fn click_tab_button(&mut self, command: Command) {
+    pub fn click_placed_button(&mut self, command: Command) {
         self.click_place(&Focus::Button(command), UiClickCount::Single);
         self.send(UiUserInput::Action(UiChosenAction { action: command }));
     }
@@ -562,30 +583,11 @@ impl UiDescriptionReader {
         self.send(UiUserInput::Legend(click));
     }
 
-    /// The marks at the upper right of the page, each by its face's picture and word, in order; none where the page
-    /// shows none.
+    /// The buttons at the right of the tabs that show a global setting, each by its picture and its word, in order; none
+    /// where the page shows none.
     pub fn marks(&self) -> Vec<(Icon, String)> {
-        let marks = self.details().into_iter().flat_map(|details| &details.marks);
-        let faces = marks.filter_map(|mark| mark.face.as_deref());
+        let faces = self.placed_buttons().filter_map(|button| button.face.as_deref());
         faces.map(|face| (face.icon, face.text.clone())).collect()
-    }
-
-    /// Whether the page shows a mark of a command dim, as what it shows is off.
-    pub fn is_mark_dim(&self, command: Command) -> bool {
-        let marks = self.details().into_iter().flat_map(|details| &details.marks);
-        let mut marks = marks.filter(|mark| mark.action == command);
-        marks.any(|mark| mark.availability == Availability::Idle)
-    }
-
-    /// Click a mark at the upper right of the page by its command.
-    #[track_caller]
-    pub fn click_mark(&mut self, command: Command) {
-        let marks = || self.details().into_iter().flat_map(|details| &details.marks);
-        let titles = || marks().map(|mark| mark.title.clone()).collect();
-        let mark = marks().find(|mark| mark.action == command);
-        let title = crate::actions::title(command);
-        let action = expect_shown(mark, "mark of the page", title, titles).action;
-        self.click_button(KeyRegion::Page, action);
     }
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
@@ -764,11 +766,24 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The rows of the page's list by name, the one that adds a row left out.
-    pub fn listed_rows(&self) -> Vec<String> {
-        let rows = self.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
-        let rows = rows.into_iter().flatten().filter(|row| !row.is_new_item);
-        rows.map(|row| row_words(row).to_string()).collect()
+    fn placed_patterns(&self) -> impl Iterator<Item = &UiPlacedPattern> {
+        let rows = self.details().into_iter().flat_map(|details| &details.pattern_row);
+        rows.flat_map(|row| &row.patterns)
+    }
+
+    /// The names of a clip's patterns, in the order of their row; none where the page shows no such row.
+    pub fn clip_patterns(&self) -> Vec<String> {
+        self.placed_patterns().map(|pattern| pattern.name.clone()).collect()
+    }
+
+    /// How many times each of a clip's patterns plays, as their row shows it.
+    pub fn clip_pattern_counts(&self) -> Vec<String> {
+        self.placed_patterns().map(|pattern| pattern.count.value_text.clone()).collect()
+    }
+
+    /// The place in the row of a clip's patterns of the one whose notes are shown, from 0.
+    pub fn chosen_clip_pattern(&self) -> Option<usize> {
+        self.placed_patterns().position(|pattern| pattern.is_chosen)
     }
 
     /// The commands of the buttons under the details page shown, in order; none where it has none.
@@ -776,7 +791,7 @@ impl UiDescriptionReader {
         self.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
     }
 
-    /// Every word the details page shows, a line each: the places on the line over it, its tabs' titles, its list's rows,
+    /// Every word the details page shows, a line each: the places on the line over it, its tabs' titles, a clip's patterns,
     /// its fields' labels and values, its drawing's lines, its boxes' buttons, and its remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
@@ -785,8 +800,7 @@ impl UiDescriptionReader {
         let places = self.context().into_iter().map(|(kind, name)| format!("{kind} {name}"));
         let mut lines: Vec<String> = places.collect();
         lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
-        let rows = details.list().into_iter().flat_map(|list| &list.rows);
-        lines.extend(rows.map(|row| row_words(row).to_string()));
+        lines.extend(self.clip_patterns());
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
         lines.extend(details.grid.iter().flat_map(|grid| grid.drawing.lines.iter().cloned()));
         lines.extend(details.box_buttons.iter().map(|button| button.label.clone()));
@@ -1183,9 +1197,13 @@ impl UiDescriptionReader {
         expect_shown(has_moved.then_some(()), "row the arrows reach", name, || self.place_names());
     }
 
-    /// Down from the page's top until on a named row, else from each place that Down passes, Right a column at a time and
-    /// down each column met; whether it got there.
+    /// From the page's top, first to the left end of a row of fields, Down until on a named row, else from each place that
+    /// Down passes, Right a column at a time and down each column met; whether it got there.
     fn move_across(&mut self, name: &str) -> bool {
+        let is_on_field = matches!(self.cursor(), Some(Focus::Field(_)));
+        if is_on_field && self.move_along(name, Key::Left) {
+            return true;
+        }
         let mut line = Vec::new();
         while line.len() < MOST_ROWS && line.last() != Some(&self.cursor()) {
             if self.is_cursor_on(name) {
@@ -1231,9 +1249,10 @@ impl UiDescriptionReader {
             if self.is_cursor_on(name) {
                 return true;
             }
-            let before = self.cursor();
+            let before = self.page().cloned();
             self.step(key);
-            if self.cursor() == before {
+            // In a pattern's notes the cursor is on the drawing from step to step, which alone shows that it moved.
+            if self.page() == before.as_ref() {
                 break;
             }
         }
@@ -1294,7 +1313,7 @@ impl UiDescriptionReader {
             Focus::Tab(name) => return self.tab_title(*name),
             Focus::BoxButton(section) => return section.label().to_string(),
             Focus::Row(row) => self.listed_words(row),
-            Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
+            Focus::NewItem => Some(MSG_WINDOW_ADD_PATTERN),
             Focus::Group(group) => return self.group_title(group),
             Focus::Button(command) => Some(crate::actions::title(*command)),
             Focus::Field(id) => {
@@ -1314,12 +1333,16 @@ impl UiDescriptionReader {
         shown.unwrap_or_default().to_string()
     }
 
-    /// The words that a row of the page's list, or else of the sidebar's, shows of its item. They are not always the
-    /// item's name: the groove that plays straight is named none and shown as no groove.
+    /// The words that a clip's row of patterns, a row of the page's list, or else one of the sidebar's, shows of its item.
+    /// They are not always the item's name: the groove that plays straight is named none and shown as no groove.
     fn listed_words(&self, item: &ListRowId) -> Option<&str> {
+        let in_row = self.placed_patterns().find(|pattern| pattern.row.as_ref() == Some(item));
+        if let Some(pattern) = in_row {
+            return Some(&pattern.name);
+        }
         let of_page = match self.page() {
             Some(UiPageDescription::List(list)) => Some(list),
-            _ => self.details().and_then(UiDetailsDescription::list),
+            _ => None,
         };
         let mut lists = of_page.into_iter().chain(self.sidebar().map(|sidebar| &sidebar.list));
         let row = lists.find_map(|list| {
@@ -1352,8 +1375,7 @@ impl UiDescriptionReader {
         let regions =
             [KeyRegion::TopBar, KeyRegion::ContextBar, KeyRegion::Foot, KeyRegion::PageButtons];
         let bars = regions.into_iter().flat_map(|region| self.buttons(region));
-        let under_tab = self.details().into_iter().flat_map(|page| &page.tab_buttons);
-        let buttons = bars.chain(under_tab.map(|placed| &placed.button));
+        let buttons = bars.chain(self.placed_buttons());
         let mut words = self.place_names();
         words.extend(buttons.map(|button| button.title.clone()));
         words.extend(self.legend_entries().into_iter().map(|(_, title)| title.to_string()));

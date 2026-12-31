@@ -30,15 +30,15 @@ use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use self::constants::{BASS, BASS_PATTERNS, CHORDS_PATTERN, CHORUS, PAIR, TUNES, VERSE};
 use super::exporting::{empty_folder, export_into, files_in};
 use super::test_document;
-use crate::testing::constants::{JUMP_KEY, TEST_TRACK};
+use crate::testing::constants::TEST_TRACK;
 use crate::testing::roll::UiPatternGridShown;
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiGlassRoom};
+use crate::window::pattern_edits_tests::down_into_drawing;
 use crate::window::tests::roll_and_sound::TALL_ROOM;
 use crate::window::tests::ARRANGE_KEY;
 
@@ -63,11 +63,10 @@ fn on_clips_roll(document: Document, track: &str, scene: &str) -> UiDescriptionR
     reader
 }
 
-/// From Arrange, the Roll of the pattern a clip plays opened from the clip, the cursor in the drawing.
+/// From Arrange, the page of a clip opened, the cursor in the notes of its first pattern.
 fn open_clips_roll(reader: &mut UiDescriptionReader, track: &str, scene: &str) {
-    reader.click_cell(track, scene, UiClickCount::Single);
-    reader.press(JUMP_KEY);
-    assert!(reader.is_cursor_in_drawing(), "the pattern opens on its Roll");
+    reader.click_cell(track, scene, UiClickCount::Double);
+    assert!(reader.is_cursor_in_drawing());
 }
 
 /// The reader on the tune of a scene of a set, every step and three octaves on screen, the track of chords chosen in
@@ -76,7 +75,7 @@ fn on_tune_over_chords(document: Document, scene: &str) -> UiDescriptionReader {
     let mut reader = on_clips_roll(document, TUNES, scene);
     reader.resize_glass(WIDE_ROOM);
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({scene})"));
-    reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single);
+    reader.change_window(down_into_drawing);
     reader
 }
 

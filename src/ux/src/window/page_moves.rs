@@ -36,12 +36,12 @@ pub enum UiPageMove {
     Edit(FieldId, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
     Act(Focus, Command),
-    /// The cursor goes to the row that adds to the page's list, which adds there, as a clip's patterns' does.
-    AddRow,
-    /// The cursor goes to a row of the page's list, which opens what it lists, as a clip's pattern.
-    OpenRow(Focus),
-    /// The cursor stays on a row of the page's list, which is taken out of it.
-    RemoveRow(Focus),
+    /// The cursor goes to the button at the end of the row of a clip's patterns, which adds one there.
+    AddPattern,
+    /// The cursor goes to the name of a pattern in the row of a clip's patterns, which is chosen.
+    ChoosePattern(Focus),
+    /// The pattern of a name in the row of a clip's patterns is taken out of it.
+    RemovePattern(Focus),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
@@ -156,9 +156,10 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
     }
 }
 
-/// A details page's places Up and Down move over: the tab shown, then its list's rows or its fields; never the name of a
-/// group of settings or the type of a part on its tile, which only a click is on, nor the buttons of the boxes under a
-/// pattern's notes, which are in one row.
+/// A details page's places Up and Down move over: the tab shown, the pattern chosen in the row of a clip's patterns, then
+/// the tab's fields; never the name of a group of settings or the type of a part on its tile, which only a click is on,
+/// nor any other place of a row that Left and Right go along: the buttons at the right of the tabs, the row of a clip's
+/// patterns, and the buttons of the boxes under a pattern's notes.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let chosen: Vec<Focus> = details
         .tabs
@@ -167,7 +168,15 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
         .filter(|label| label.is_chosen)
         .filter_map(|label| Some(Focus::Tab(label.name?)))
         .collect();
+    let mut in_rows: Vec<Focus> =
+        details.tab_row_buttons.iter().map(|placed| placed.place().1).collect();
+    if let Some(row) = &details.pattern_row {
+        let chosen = row.chosen_place();
+        let places = row.places().into_iter().map(|(_, place)| place);
+        in_rows.extend(places.filter(|place| Some(place) != chosen.as_ref()));
+    }
     let is_stop = |place: &Focus| match place {
+        _ if in_rows.contains(place) => false,
         Focus::Tab(_) => chosen.contains(place),
         Focus::SettingsGroup(_) | Focus::BoxButton(_) => false,
         Focus::Field(id) => details.tab_of_type(id).is_none(),
@@ -191,26 +200,4 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
     };
     let choices = Box::new(choices.clone());
     Some(UiPageMove::Pick(details.cursor_place_of(name), name.clone(), choices))
-}
-
-/// What a row of a page's list does when pressed: the row that adds one adds there, and any other row opens what it
-/// lists; nothing for any other place.
-pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
-    match place {
-        Focus::NewItem if details.has_adding_row() => UiPageMove::AddRow,
-        Focus::Row(_) if details.places().into_iter().any(|(_, listed)| listed == *place) => {
-            UiPageMove::OpenRow(place.clone())
-        }
-        _ => UiPageMove::Nothing,
-    }
-}
-
-/// `Bksp` on a row of the page's list that names an item: the item taken out of the list; nothing on the row that adds
-/// one.
-pub fn removed_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
-    let is_listed = details.places().into_iter().any(|(_, listed)| listed == *place);
-    match place {
-        Focus::Row(_) if is_listed => UiPageMove::RemoveRow(place.clone()),
-        _ => UiPageMove::Nothing,
-    }
 }

@@ -26,8 +26,7 @@ is fixed.
   (the song's square on Arrange; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
   leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
   the line over the page); in a pattern's drawing or a page of steps of its own, the first step
-- `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
-  the pattern under the cursor in its list, else its first
+- `J` Jump: from a clip on Arrange to its page, in the notes of its first pattern
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode); while the page shows a row's page, the item last opened from the list chosen shows in its place, else the
@@ -120,8 +119,8 @@ is fixed.
 
 The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
 Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
-writing nothing), a track's, a scene's and a clip's tabs, an instrument's
-tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
+writing nothing), a track's and a scene's tabs, a clip's Settings, an instrument's
+tabs, a scale's, a draw's and a mixer's page, and the windows that a clip's and a pattern's page open.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
@@ -135,13 +134,17 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the
   generator on or off, and one on the switch in the heading of a box turns the box on or off. The cursor goes from a
   switch past the fields that it turns off, which are gray, and no key and no click changes them
-- A clip's patterns, the first column of its Settings tab: Left and Right move between the list and the settings ·
-  `ENTER` or `J` opens the pattern · `Ctrl+N` or `ENTER` on `+ Add` adds an existing pattern of
-  the track's kind or a new one · `Bksp` takes it out (never the last) · `M` move pattern, where the clip plays
-  another: Up and Down carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
-  `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · `L` Listen ·
-  Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
-  onto another takes its place, onto `+ Add` goes last
+- A clip's tab Patterns: the row of its patterns, then the settings and the notes of the pattern chosen in it, with the
+  keys of Pattern Page. In the row, Left and Right go along each name, its count, and `+ Pattern` · on a name: `ENTER`
+  shows its notes, `N` Rename, `Bksp` takes it out (never the last), `M` move pattern, where the clip plays
+  another: Left and Right carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
+  `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · on a count: `[`, `]` and
+  digits, as on any number · `Ctrl+N`, or `ENTER` on `+ Pattern`, adds an existing pattern of the track's kind or a new
+  one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a pattern
+  dragged from the sidebar onto a name goes in at its place, onto `+ Pattern` last; a name dragged onto another takes
+  its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
+- The buttons at the right of a clip's tabs, reached by Right from the last tab, and Details at the right of the row of
+  patterns: `Space`, `ENTER` or a click opens the window of its settings, or steps Recording or turns Audition on or off
 - An instrument's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
   Down enters; `ENTER` on a tile, or a click on the type at its right, opens the list of its types, `[` and `]` step the
   type, and `Bksp` puts back the one it starts with; where a part has tabs of its own, they are on the top line of its
@@ -182,11 +185,11 @@ Slots and a click on a slot go.
 
 ## Pattern Page
 
-Tabs: Roll (melodic and drum voice) or Kit (drum kit), then Details. `Tab` and `Shift+Tab` Next tab, as on
-every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Grouping, Step order over
-Time, Scale; on the Roll also Chords from and Compare with after Scale, or under it in a narrow window), each edited as on Details, and Down
-from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab, and
-from there to the line over the page; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
+The page has no tabs: buttons (Details, then Recording and Audition, which a kit does not have), the pattern's fields
+(Steps, Step order, Time, Grouping; on the Roll also Chords from and Compare with, on a line of their own in a narrow
+window; Words on a line of its own where a Speech instrument plays it), then the drawing, a Roll (melodic and drum voice)
+or a Kit (drum kit). A clip's tab Patterns has the same fields and drawing. Up and Down go from one line to the next, from
+the uppermost to the line over the page; `N` Rename, outside the Roll's and the Kit's own keys; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
 goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
 then Copy and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
 time. `Home`, `End` the first and last step; `PgUp`, `PgDn`

@@ -546,10 +546,3 @@ pub fn shown_pattern_name(setlist: &Setlist, name: &str) -> String {
         None => name.to_string(),
     }
 }
-
-pub fn shown_scale_name(name: &str) -> String {
-    if name == previews::PREVIEW_SCALE_KEY {
-        return llamatron_strings::names::MSG_PREVIEW_SCALE_NAME.to_string();
-    }
-    name.to_string()
-}

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by the mouse, on its Roll and Kit tabs: the window finds the cell under the pointer and the
+//! A pattern's drawing by the mouse, a roll and a kit: the window finds the cell under the pointer and the
 //! session says what a press there does (its grids in session/pattern_page/grids.rs); a note or a hit pressed and
 //! dragged by its body moves to the step and row under the pointer; on the roll a note dragged by its right edge (its
 //! last cell's last column or the divider after it) ends on the step under the pointer, or on a part of its first step,
@@ -13,7 +13,6 @@ use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::objects::pattern::notes::NoteEnd;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::grid::PointerPress;
@@ -84,13 +83,11 @@ pub(crate) fn pointer_press(press: &UiPointerPress) -> PointerPress {
 }
 
 impl UiWindow {
-    /// A click on a cell of the pattern's drawing on its Roll or Kit tab: the window finds the cell under the pointer,
+    /// A click on a cell of the pattern's drawing: the window finds the cell under the pointer,
     /// the session puts the cursor there and says what the click does, and the window does it; a single press on a note
     /// then begins a drag of it. False for a click anywhere else.
     pub(crate) fn click_on_pattern(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab)) else {
-            return false;
-        };
+        let Some(shown) = self.shown_pattern() else { return false };
         let Some(cell) = press.cell.filter(|_| self.is_drawing(press.target)) else { return false };
         if self.press_on_overview(&shown, press, cell) {
             return true;

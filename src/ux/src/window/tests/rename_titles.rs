@@ -23,7 +23,7 @@ fn open_name_box(reader: &mut UiDescriptionReader) -> Option<String> {
 #[test]
 fn the_box_that_renames_a_clip_is_titled_with_the_name_it_is_shown_by() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
     assert_eq!(open_name_box(&mut reader).as_deref(), Some("Rename clip (stabs)"));
     reader.type_in_box(HOOK);
     reader.press(Key::Enter);

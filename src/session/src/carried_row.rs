@@ -65,7 +65,7 @@ impl SetSession {
         self.navigation.trail_mut().top_mut().carried_row = Some(CarriedRow { from, to: from });
     }
 
-    /// Carry the row picked up a place up or down, the cursor on it, stopping at either end of the list.
+    /// Carry the row picked up a place left or right, the cursor on it, stopping at either end of the list.
     pub fn carry_row(&mut self, by: isize) {
         let carried = self.navigation.trail().top().carried_row;
         let (Some(carried), Some(mut rows)) = (carried, self.movable_rows()) else {

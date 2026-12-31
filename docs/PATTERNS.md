@@ -14,7 +14,7 @@ only moves the cursor to the heading. While
 the search box has text, every group shows the patterns that match it, folded
 groups included. Clearing the search folds those groups again.
 
-![A pattern's Details tab, with the patterns of the group bass
+![A pattern's Details, with the patterns of the group bass
 listed](screenshots/pattern_details.png)
 
 | Key on a pattern | What it does |
@@ -55,17 +55,27 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 ## Pattern Page
 
 The line over the page names the pattern. A pattern opened from the sidebar that
-only one track plays has that track and its instrument there too. One opened from
-a clip has the clip, its scene, its track and its instrument. The
-first tabs show the pattern's steps, by its [kind](#pattern-kinds), and the
-page opens on the first of them. The last tab, Details, contains the pattern's
-settings. `Tab` shows the next tab, `Shift+Tab` the one before, and a click on
-a tab shows it.
+only one track plays has that track and its instrument there too. The page shows
+the pattern's steps on a roll or a kit, by its [kind](#pattern-kinds), with the
+settings changed most in a line over them. The Patterns tab of a
+[clip's page](CLIPS.md#clip-page) shows a pattern the same way.
 
-| Setting on Details | What it does |
+| Setting over the notes | What it does |
 | --- | --- |
-| Name | Renames the pattern, with `ENTER` |
-| Size | The number of steps, from 1 to 4096 |
+| Steps | The number of steps, from 1 to 4096 |
+| Step order | The order the steps play in. See [Play Directions](#play-directions). |
+| Time | The pattern's time signature. |
+| Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. |
+| [Chords from](#chords-under-the-notes), [Compare with](#comparing-two-patterns) | On a roll alone, always side by side. A narrow window shows them on a line of their own. |
+| Words | On a line of its own, where a [Speech](synths/oscillators/SPEECH.md#words) instrument plays the pattern. |
+
+The button Details, at the right over the fields, opens a window of the pattern's
+settings. Each change applies at once, and `ESC`, its X or a click outside closes
+it.
+
+| Setting in Details | What it does |
+| --- | --- |
+| Name | Renames the pattern, with `ENTER`. `N` does the same on the page. |
 | Step size | How long a step is. |
 | Time signature | The pattern's time signature. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. |
@@ -78,16 +88,8 @@ A new pattern copies its Step size and Entry size from the
 from the song it is made in. A later change there does not change the pattern.
 `Bksp` on one of these four fields copies the value again.
 
-Over the Roll and the Kit are the pattern's fields in two rows: Steps, Grouping
-and Step order over Time and Scale. They are the same settings
-Details shows and edit the same way. `ENTER` or a click on Steps sets how many
-steps the pattern has. Scale shows the scale the pattern
-plays in, and is left out on a drum voice's or a kit's pattern. Down from the
-lower row goes into the drawing, and Up from the drawing's top comes back, then
-goes to the tabs and to the line over the page. The Roll has two more
-fields after Scale, [Chords from](#chords-under-the-notes) and
-[Compare with](#comparing-two-patterns). A narrow window shows these two on a
-row of their own.
+`ENTER` or a click on Steps sets how many steps the pattern has. Down from the
+fields goes into the drawing, and Up from the drawing's top comes back.
 
 The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`. The view follows the cursor.
@@ -122,8 +124,8 @@ lists the keys that act where the cursor is, as it does on every page.
 
 | Key | What it does |
 | --- | --- |
-| `Tab`, `Shift+Tab` | Show the next tab, or the one before |
 | `M` | [Manipulates](#manipulate) the pattern |
+| `N` | Renames the pattern |
 | `O` | Loads another pattern of the same kind over this one |
 | `L` | [Listens](#listen) to the pattern, or stops |
 | `Home`, `End` | Go to the first or last step |
@@ -134,17 +136,17 @@ lists the keys that act where the cursor is, as it does on every page.
 A pattern is one of three kinds, and plays only on tracks of its kind. The
 kind cannot be changed.
 
-| Kind | What it plays | Its tabs |
+| Kind | What it plays | Its page shows |
 | --- | --- | --- |
-| Melodic | Notes and chords of a scale | [Roll](#piano-roll), Details |
-| Drum voice | One drum, whose notes tune it | [Roll](#piano-roll), Details |
-| Drum kit | All the drums of a kit | [Kit](#kit-grid), Details |
+| Melodic | Notes and chords of a scale | A [piano roll](#piano-roll) |
+| Drum voice | One drum, whose notes tune it | A [piano roll](#piano-roll) |
+| Drum kit | All the drums of a kit | A [kit](#kit-grid) |
 
 A pattern made from a clip is of its track's kind.
 
 ## Piano Roll
 
-The Roll tab shows a melodic or a drum voice pattern on a piano roll. Each
+A melodic or a drum voice pattern is shown on a piano roll. Each
 column is a step, and each row is a note of the scale, or on a drum voice
 pattern every note ([Drum Voice Patterns](#drum-voice-patterns)). `E3   3` is the E in octave 3, the
 scale's third degree. The rows have the names the scale gives its notes, such
@@ -227,7 +229,7 @@ The choice lasts while the set is open and is not saved in it.
 | `X` | Splits the note at the cursor |
 | `Bksp` | Erases the note |
 
-Entry size on Details chooses how long new notes are.
+Entry size in [Details](#pattern-page) chooses how long new notes are.
 
 | Mouse | What it does |
 | --- | --- |
@@ -365,17 +367,17 @@ other row a double click does what `ENTER` does. A right click clears the value,
 as `Bksp` does. One `Ctrl+Z` takes back every step of `[` and `]` you took on a
 cell since the cursor came to it.
 
-In the box Advanced of a pattern opened from a clip, the line Grab track is one
+In the box Advanced on a clip's page, the line Grab track is one
 choice for the whole clip. `Space`, `ENTER` or a click opens the list of tracks,
 `[` and `]` step through it, and `Bksp` chooses none.
 
 ## Kit Grid
 
-The Kit tab shows a drum kit pattern as a grid of drum hits. Each row is a
+A drum kit pattern is shown as a grid of drum hits. Each row is a
 drum, and each column is a step. Several drums can hit on one step. Under the
 drums are the [lanes](#kit-lanes) of one of them, always shown.
 
-![The Kit tab of a drum kit pattern](screenshots/pattern_kit.png)
+![The page of a drum kit pattern](screenshots/pattern_kit.png)
 
 The rows are the voices of the track's
 [MechaDrum kit](synths/oscillators/MECHADRUM.md#mechadrum-kit), with Cowbell
@@ -436,8 +438,7 @@ song's Default velocity where the step has no hit.
 ## Listen
 
 `L` plays the pattern over and over until `L` is pressed again. Play at the top
-does the same on a pattern opened from the sidebar, and on one opened from a clip
-it plays the clip. Stop stops either. The pattern goes on playing
+does the same. On a clip's page both play the clip. Stop stops either. The pattern goes on playing
 through edits, and each edit is heard on the next repeat. Choosing another
 pattern in the sidebar while it plays shows that pattern and plays it in
 place of the first, from its first step. A double click on Stop puts the
@@ -693,11 +694,11 @@ time a step plays. The box Draws is there once a draw has numbers in it. See
 | --- | --- |
 | Probability | The chance that the step plays, from 0 to 100. The default is 100. See [Glide and Probability](#glide-and-probability). |
 | Grab | Plays the note another track played most recently, in place of the step's own. It also works on an empty step. |
-| Grab track | The track to grab from, for the whole clip. It is there for a pattern opened from a clip. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
+| Grab track | The track to grab from, for the whole clip. It is there on a clip's page alone. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
 
 ## Play Directions
 
-Set Step order on the pattern's Details tab, or over its drawing.
+Set Step order over the pattern's notes, or in its Details.
 
 | Step order | How the steps play |
 | --- | --- |

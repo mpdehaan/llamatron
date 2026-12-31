@@ -35,7 +35,6 @@ use serde_json::Value;
 use crate::constants::{ADD, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO};
 use crate::every_page::open;
 use crate::keyboard::open_track_on;
-use crate::pattern_in_use::ROLL_TAB;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
 
@@ -462,7 +461,11 @@ fn cell_switched_by_a_press(tour: &mut UiTour, row: &str) -> Option<(u32, u32)> 
     let is_pattern =
         |page: &&PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Patterns, .. });
     for address in every_page_address().iter().filter(is_pattern) {
-        if !open(tour, address).tabs.iter().any(|tab| tab == ROLL_TAB) {
+        open(tour, address);
+        let has_boxes = |window: &UiWindow| {
+            details(window).is_some_and(|page| !page.box_buttons.is_empty())
+        };
+        if !tour.door_window(move |window| has_boxes(window)) {
             continue;
         }
         tour.click(RowSection::Velocity.label());

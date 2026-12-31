@@ -103,7 +103,7 @@ static KEY_TABLE: [(Command, &[Key]); 87] = [
     (Command::EditCell, &[Key::Space, Key::Enter]),
     (Command::Rename, &[Key::Character('n')]),
     (Command::MoveRow, &[Key::Character('m')]),
-    (Command::CarryRow, &[Key::Up, Key::Down]),
+    (Command::CarryRow, &[Key::Left, Key::Right]),
     (Command::DropRow, &[Key::Enter]),
     (Command::OpenOrCloseSection, &[Key::Space, Key::Enter]),
     (Command::Add, &[Key::Control('n')]),

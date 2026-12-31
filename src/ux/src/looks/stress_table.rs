@@ -26,7 +26,6 @@ pub fn describe_stress_table(revision: u64) -> UiListDescription {
         target: UiTargetId(UiTargetRange::StressTable.first() + row),
         cells: (0..STRESS_COLUMNS).map(|column| cell(row, column, count)).collect(),
         light: None,
-        is_new_item: false,
         item_name: None,
         icon: None,
         group: None,
@@ -38,7 +37,6 @@ pub fn describe_stress_table(revision: u64) -> UiListDescription {
     UiListDescription {
         headings: headings.collect(),
         rows: rows.collect(),
-        shown_rows: None,
         cursor: None,
         chosen: None,
     }

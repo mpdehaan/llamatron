@@ -34,6 +34,7 @@ import {
   UiUserInputKinds,
 } from './generated/descriptions';
 import { followPointer, startAtPointer } from './shell/DragBlock';
+import { scrollAtPointer, stopScrolling } from './shell/dragScroll';
 import { SETTINGS_WINDOW, SHADE } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
 import { dragRowsMap, scrollRowsByWheel } from './widgets/RowsMap';
@@ -386,6 +387,7 @@ function onPointerMove(event: PointerEvent): void {
     return;
   }
   followPointer(event);
+  scrollAtPointer(event);
   Object.assign(drag, { latest: event, isLatestSent: false });
   askFrame();
 }
@@ -393,6 +395,7 @@ function onPointerMove(event: PointerEvent): void {
 /** A press let go: sent whether it moved or not, so that Rust tells a click let go where it began, such as a slow
  * second click, from a drag dropped. */
 function onPointerEnd(event: PointerEvent): void {
+  stopScrolling();
   if (drag) {
     send(dragStep(drag, event.type === 'pointercancel' ? UiDragPhaseValues.Cancel : UiDragPhaseValues.End, event));
   }

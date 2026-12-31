@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_session::dragging::LandingKind;
-use llamatron_strings::labels::MSG_COMPARE_WITH_LABEL;
+use llamatron_strings::labels::{PageName, MSG_COMPARE_WITH_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::constants::{BORROWED_SCALE, CHOICES, COMPARED_EXPORT_FOLDER, SPARE_LETTERS};
@@ -191,8 +191,16 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
     reader.press(Key::Backspace);
     assert_eq!(behind(&reader), shared, "the pattern compared stays as it is");
 
-    let heard_alone = on_clips_roll(set_with_spare(), TUNES, VERSE).listened_notes();
-    assert_eq!(on_tune_compared().listened_notes(), heard_alone);
+    let listened = |compared: Option<&str>| {
+        let mut reader = UiDescriptionReader::of(window_on(set_with_spare()));
+        reader.click_mode(PageName::PATTERNS);
+        reader.click(VERSE_TUNE, UiClickCount::Single);
+        if let Some(name) = compared {
+            choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, name);
+        }
+        reader.listened_notes()
+    };
+    assert_eq!(listened(Some(SPARE)), listened(None));
 
     let mut reader = on_tune_compared();
     reader.move_to(MSG_COMPARE_WITH_LABEL);

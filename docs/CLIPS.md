@@ -3,41 +3,64 @@
 A clip plays one or more patterns on a track, in a scene. Use the clip page to
 change how they play there without changing the patterns.
 
-![The Settings tab of a clip's page](screenshots/clip_settings.png)
+![The Patterns tab of a clip's page](screenshots/clip_patterns.png)
 
-## Clip Settings
+## Clip Page
 
-On Arrange, double click a clip, or press `ENTER` on it. The line over the page
-shows the clip with its scene, its track and its instrument. Click one to show
-its page, and click the clip to come back. The page opens on its Settings tab.
+On Arrange, double click a clip, or press `ENTER` or `J` on it. The line over the
+page shows the clip with its scene, its track and its instrument. Click one to
+show its page, and click the clip to come back. The page has two tabs, Patterns
+and Settings, and opens on Patterns, in the notes of the clip's first pattern.
 
-**Settings tab**
+At the right of the tabs are buttons. Fades, Chords, Arp, Style, Phrasing and
+Timing each open a window of settings of the clip, which `ESC`, its X or a click
+outside closes. The button of a generator is lit while the generator is on, and
+Style or Timing while any of its parts is on. The last two are the
+[marks](MIDI_INPUT.md#marks-in-the-pattern-editor) of Recording and Audition. A
+drum voice's clip has no Chords, Style or Phrasing, and a kit's has Fades and
+Timing alone. In a narrow window the buttons are pictures without words.
 
-Under the clip's Name, the PATTERNS list stands first, with the ORDER and
-PLAYING settings beside it. Down from Name goes to the first pattern, and Up
-from there back to Name. Up and Down move along the list. Left and Right move
-between the list and the settings.
-
-| Key | What it does |
+| Window | What it is for |
 | --- | --- |
-| `Ctrl+N`, or `ENTER` on `+ Add` | Adds an existing pattern of the track's kind, or a new blank one by the name typed |
-| `ENTER` or `J` | Opens the pattern. `ESC` comes back to the clip on the pattern's row. |
-| `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
-| `M` | Picks up the pattern, to move it. `Up` and `Down` carry it along the list, `ENTER` drops it there and `ESC` puts it back. |
-| `L` | Listens to the clip, over and over, until `L` is pressed again |
+| Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
+| Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
+
+## The Clip's Patterns
+
+The Patterns tab shows the clip's patterns in a row, in the order they play. Each
+is a box with its name, joined to a box with its [count](#pattern-lists), such as
+`riff` and `x3`. The lighter one is the pattern whose notes are under the row.
+Those are edited as on the pattern's own page. See
+[Pattern Page](PATTERNS.md#pattern-page). Where the row is longer than the page,
+a black arrow at its end shows the next pattern with each click.
+
+Up from the notes goes to the fields over them, to the row and to the tabs. Left
+and Right go along the names and the counts to `+ Pattern`.
+
+| Where | Key | What it does |
+| --- | --- | --- |
+| A name | `ENTER` | Shows the pattern's notes |
+| A name | `N` | Renames the pattern, in every clip that plays it |
+| A name | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
+| A name | `M` | Picks up the pattern, to move it. `Left` and `Right` carry it along the row, `ENTER` drops it there and `ESC` puts it back. |
+| A count | `[`, `]` or a number | Sets how many times the pattern plays in a row, from 1 to 99 |
+| `+ Pattern` | `ENTER` | Adds an existing pattern of the track's kind, or a new blank one by the name typed. `Ctrl+N` does the same anywhere on the tab. |
+| Any | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
 | Where | Mouse | What it does |
 | --- | --- | --- |
-| A pattern in the sidebar | Drag onto a row | Puts the pattern in the clip's list at that row's place |
-| A pattern in the sidebar | Drag onto `+ Add` | Puts the pattern last in the clip's list |
-| A row of the list | Drag onto another row | Moves the pattern to that row's place |
-| A row of the list | Drag onto `+ Add` | Moves the pattern last |
+| A name | Click | Shows the pattern's notes |
+| A name | Double click | Renames the pattern |
+| A pattern in the sidebar | Drag onto a name | Puts the pattern in the clip at that place |
+| A pattern in the sidebar | Drag onto `+ Pattern` | Puts the pattern last |
+| A name | Drag onto another name | Moves the pattern to that place |
+| A name | Drag onto `+ Pattern` | Moves the pattern last |
 
-While a pattern is dragged, a heavy bar between two rows shows where it would
-go. A pattern of another kind than the track's cannot go in. `ESC` puts the
-pattern back.
+While a pattern is dragged, a heavy bar between two patterns shows where it would
+go. Over the arrow at an end of a long row it scrolls the row. A pattern of
+another kind than the track's cannot go in. `ESC` puts the pattern back.
 
-A pattern picked up with `M` shows where it stands at each press, and the clip
+A pattern picked up with `M` shows its new place at each press, and the clip
 plays as before until it is dropped. No other key works until then, but
 `Ctrl+T`, `F1` and the keys that change the type size. A click drops it too,
 except on a button. A click on a key in the legend does what that key does.
@@ -49,7 +72,11 @@ a message over the page says why: its Engine is Off, its MIDI device is not
 chosen or not connected, or it plays through FluidSynth and that is not
 installed.
 
-| Setting | What it does |
+## Clip Settings
+
+![The Settings tab of a clip's page](screenshots/clip_settings.png)
+
+| Setting on the Settings tab | What it does |
 | --- | --- |
 | Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
@@ -59,19 +86,6 @@ installed.
 | Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
 | Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
 | Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
-
-**Other tabs**
-
-| Tab | What it is for |
-| --- | --- |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Style and Timing have a switch in the heading of each of their boxes in place of these. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Style or Phrasing tab, and a kit's no Arp. See [Generators](GENERATORS.md). |
-
-Where some tabs do not fit, a black arrow at the right end of the row shows the
-next one with each click, and one at the left end the one before.
-
-The button Fades, under the settings, opens the window
-[Fades](SCENES.md#fades), which fades the clip in and out, on top of its scene's
-fades.
 
 ## Pattern Lists
 
@@ -99,12 +113,11 @@ ignored.
 A clip can play another track's notes with its own rhythm, such as a pad that
 follows the bass.
 
-1. Open the pattern from the clip, and open the box
-   [Advanced](PATTERNS.md#advanced) under its notes.
+1. Open the clip, and click [Advanced](PATTERNS.md#advanced) under its notes.
 2. In the row Grab, press `Space` or click on each step that should grab. A step
    with no note can grab too.
 3. Choose the track to grab from with Grab track, right under that row or on the
-   clip page.
+   Settings tab.
 
 Each grab step plays the note that the other track started most recently. A
 step keeps its own note if the other track has not played yet. Grabs use the

@@ -4,14 +4,12 @@
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row lit and outlined with its mark, the chosen row lit with its dot, each row's light,
-// each row's picture or button at the table's right edge, the table then as wide as its room, and the row that adds an
-// item; a group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's
-// group of rows, a line no cursor is on. A list of a page's own is in a box under its title, the box's heading, as a box
-// of settings does, and scrolls in it where it shows a fixed number of rows. A column whose heading says so has a line
-// at its left, as a settings page's column has, and starts a column of the table's own, further from the one before it
-// (3105): such columns are side by side as a column group's are, each shown whole or hidden whole, a chevron at each end
-// with more past it (3920). A row a drag touches takes its marks, and the heavy bar of a drag landing before it or after
-// it is along that edge of the row.
+// each row's picture or button at the table's right edge, the table then as wide as its room; a group's heading, its rows
+// under it, its mark a target of its own; the heading over the first of a picker's group of rows, a line no cursor is on.
+// A column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
+// table's own, further from the one before it (3105): such columns are side by side as a column group's are, each shown
+// whole or hidden whole, a chevron at each end with more past it (3920). A row a drag touches takes its marks, and the
+// heavy bar of a drag landing before it or after it is along that edge of the row.
 import type {
   UiDragDescription,
   UiListDescription,
@@ -28,7 +26,6 @@ import { columnWidth } from './columnWidth';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { Light } from './Light';
 import { MarkedText } from './MarkedText';
-import { ScrollBox } from './ScrollBox';
 
 /** A cell's class. */
 const CELL_CLASS = 'cell';
@@ -86,7 +83,6 @@ function Row({
   const marks = [
     row.target === cursor && CURSOR,
     row.target === chosen && 'chosen',
-    row.is_new_item && 'new-item',
     row.group !== null && 'group-heading',
     row.tint !== undefined && 'unavailable',
     ...dragMarks(row.target, drag),
@@ -177,16 +173,13 @@ function hasButtons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.button !== undefined);
 }
 
-/** The list, its cursor, the drag under way and whether it is in a box, as a table is drawn from them. */
 type UiTableProps = {
   list: UiListDescription;
   cursor: UiTargetId | null;
   drag?: UiDragDescription | null;
-  isBoxed?: boolean;
 };
 
-/** A part's heading row and rows, the heading row where the columns have titles and stand in no box. */
-function PartRows({ list, cursor, drag = null, isBoxed = false, part }: UiTableProps & { part: UiTablePart }) {
+function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: UiTablePart }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const headings = list.headings.slice(part.start, part.end);
   const rows = list.rows.map((row) => (
@@ -197,7 +190,7 @@ function PartRows({ list, cursor, drag = null, isBoxed = false, part }: UiTableP
   ));
   return (
     <>
-      {hasHeadings && !isBoxed && (
+      {hasHeadings && (
         <div class="table-row heading">
           {part.isFirst && <span class="cursor-mark" />}
           {headings.map((heading) => (
@@ -210,8 +203,7 @@ function PartRows({ list, cursor, drag = null, isBoxed = false, part }: UiTableP
   );
 }
 
-export function GlassTable({ list, cursor, drag = null, isBoxed = false }: UiTableProps) {
-  const hasHeadings = list.headings.some((heading) => heading.title !== '');
+export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
   const every = parts(list.headings);
   const whole: UiTablePart = { start: 0, end: list.headings.length, isFirst: true, isLast: true };
   const isInParts = every.length > 1;
@@ -224,37 +216,16 @@ export function GlassTable({ list, cursor, drag = null, isBoxed = false }: UiTab
     <ColumnRow style={UiGroupStyleValues.Columns} shown={list}>
       {every.map((part) => (
         <div class="table-part" style={{ '--table-columns': partColumns(list, part).join(' ') }}>
-          <PartRows list={list} cursor={cursor} drag={drag} isBoxed={isBoxed} part={part} />
+          <PartRows list={list} cursor={cursor} drag={drag} part={part} />
         </div>
       ))}
     </ColumnRow>
   ) : (
-    <PartRows list={list} cursor={cursor} drag={drag} isBoxed={isBoxed} part={whole} />
+    <PartRows list={list} cursor={cursor} drag={drag} part={whole} />
   );
-  const rows =
-    list.shown_rows === null ? (
-      body
-    ) : (
-      <ScrollBox rows={list.shown_rows} cursor={cursor}>
-        {body}
-      </ScrollBox>
-    );
   return (
     <div class={classes} style={style}>
-      {isBoxed ? (
-        <div class="box">
-          {hasHeadings && (
-            <div class="column-heading">
-              {list.headings.map((heading) => (
-                <span>{heading.title}</span>
-              ))}
-            </div>
-          )}
-          <div class="boxed-rows">{rows}</div>
-        </div>
-      ) : (
-        rows
-      )}
+      {body}
     </div>
   );
 }

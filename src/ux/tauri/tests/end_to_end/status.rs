@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, LARGER_TYPE, PICTURES_WINDOW, REDO, RENAME,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LARGER_TYPE, PICTURES_WINDOW, REDO, RENAME,
     SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::UiGlassType;
@@ -89,11 +89,11 @@ fn on_arrange(tour: &mut UiTour) {
     }
 }
 
-/// A pattern opened from a clip's page, the line naming the clip and what belongs to it.
+/// A clip's page, on its patterns, the line naming the clip and what belongs to it.
 fn open_clips_pattern(tour: &mut UiTour, clip: UiTargetId) {
     tour.press(&[ARRANGE_KEY]);
     tour.click_place(clip, SINGLE_CLICK);
-    tour.press(&[ENTER, JUMP]);
+    tour.press(&[ENTER]);
 }
 
 /// Silence on a clip's pattern at the least size: nothing of the page moves as the message comes.

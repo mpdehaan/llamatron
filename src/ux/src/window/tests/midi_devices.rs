@@ -107,11 +107,11 @@ pub(super) fn type_in(reader: &mut UiDescriptionReader, label: &str, value: impl
 
 /// A button at the block's foot pressed.
 pub(super) fn press_button(reader: &mut UiDescriptionReader, command: Command) {
-    reader.click_tab_button(command);
+    reader.click_placed_button(command);
 }
 
 fn can_press(reader: &UiDescriptionReader, command: Command) -> bool {
-    let button = reader.tab_button(command).expect("the button is at the block's foot");
+    let button = reader.placed_button(command).expect("the button is at the block's foot");
     button.availability == Availability::Enabled
 }
 

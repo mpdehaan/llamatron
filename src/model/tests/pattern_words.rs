@@ -53,7 +53,7 @@ fn two_patterns() -> Option<Setlist> {
     Some(set)
 }
 
-/// An edit of a pattern's Words, as its Details tab makes it.
+/// An edit of a pattern's Words, as its Details make it.
 fn edit_words(set: &mut Setlist, pattern: &str, edit: FieldEdit<'_>) -> Result<(), Refused> {
     let rows = PatternRef { name: pattern.to_string() };
     let mut global = GlobalSettings::new();

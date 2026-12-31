@@ -18,6 +18,7 @@ use llamatron_document::Document;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::clip;
 use llamatron_model::objects::generators::{arp, timing};
@@ -111,7 +112,7 @@ fn on_recording_roll(recording: MidiRecording) -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     window.session.playback.use_test_clock(&TestClock::default());
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     set_global(&mut window, &MIDI_RECORDING, recording);
     (window, name)
 }
@@ -303,17 +304,16 @@ fn written_through(window: &UiWindow, name: &str, key: u8, opened: Option<ClipId
     operated(window, &WRITE_PLAYED_KEYS, Target::Played(played))
 }
 
-/// A pattern's editor opened from a clip, by J on its cell on Arrange, writes a key in that clip's scale, not the
-/// first clip's (3482 A).
 #[test]
-fn a_key_is_written_in_the_scale_of_the_clip_the_editor_was_opened_from() {
+fn a_key_is_written_in_the_scale_of_the_clip_whose_page_shows_the_pattern() {
     let (mut window, name, later) = played_in_two_scales();
     window.show_arrange();
     window.session.navigation.trail_mut().top_mut().cursor =
         Some(Focus::Clip { track: later.track, scene: later.scene });
     window.jump();
-    assert_eq!(*window.page_address(), PageAddress::pattern(&name), "J opens the pattern");
-    down_into_drawing(&mut window, tabs::ROLL);
+    let clip = PageAddress::Clip { track: later.track, scene: later.scene };
+    assert_eq!(*window.page_address(), clip, "J opens the clip");
+    down_into_drawing(&mut window);
     let expected = written_through(&window, &name, C, Some(later));
     assert_ne!(expected, written_through(&window, &name, C, None), "the two scales differ");
     play(&mut window, &[C]);
@@ -418,7 +418,7 @@ fn track_with_clip(window: &UiWindow) -> (TrackId, SceneId) {
     found.expect("the song has a clip on a track that is not muted")
 }
 
-/// On a track's page and on a clip's page a key always sounds the track's instrument, Audition notes off and
+/// On a track's page and on the settings of a clip a key always sounds the track's instrument, Audition notes off and
 /// Recording off, writing nothing; on Arrange with its cursor on the song's corner it sounds nothing (3490 B, 3491 A).
 #[test]
 fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
@@ -431,6 +431,7 @@ fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange
     {
         window.show_arrange();
         assert!(window.open(page.clone()), "{page:?} opens");
+        window.session.navigation.trail_mut().top_mut().show_tab(Some(tabs::SETTINGS));
         window.take_key(pressed(G));
         assert_eq!(sounding(&window), [struck(G)], "{page:?}");
         window.take_key(released(G));
@@ -877,7 +878,7 @@ fn a_key_recorded_into_a_drum_voice_pattern_is_written_in_the_drums_own_octave()
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(PageAddress::pattern(HIT_BEAT)));
     window.session.navigation.trail_mut().top_mut().pattern.go_to_step(EMPTY_HIT_STEP);
-    down_into_drawing(&mut window, tabs::ROLL);
+    down_into_drawing(&mut window);
     set_global(&mut window, &MIDI_RECORDING, MidiRecording::Cursor);
     let step = cursor_step(&window);
     assert_eq!(step, EMPTY_HIT_STEP, "the cursor stands on the step with no note");

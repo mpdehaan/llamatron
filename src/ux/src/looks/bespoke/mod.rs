@@ -5,13 +5,16 @@
 //! open set by the crate that draws its picture, a module each, registered by one line: a scale's keyboard, a draw's
 //! slots and a pattern's views.
 
+mod clip_patterns;
 mod draw;
 pub mod pattern;
 mod roll_sources;
 mod scale;
 
 use llamatron_document::Document;
+use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiDetailsDescription;
@@ -30,12 +33,18 @@ pub struct UiBespokePage {
 /// Every bespoke page, a line each.
 static BESPOKE_PAGES: [UiBespokePage; 3] = [scale::PAGE, draw::PAGE, pattern::PAGE];
 
-/// The bespoke page an address of a sidebar's row opens, with the row's name; none for an address no such page draws.
-pub fn bespoke_page(address: &PageAddress) -> Option<(&'static UiBespokePage, &str)> {
-    let PageAddress::Item { mode, name } = address else {
-        return None;
+/// The bespoke page a visit shows, with the name of the row, or of the pattern chosen on a clip's page, that it draws;
+/// none for a visit no such page draws.
+pub fn bespoke_page(
+    visit: &PageVisit,
+    scope: ReadScope<'_>,
+) -> Option<(&'static UiBespokePage, String)> {
+    let (mode, name) = match (visit.shown_pattern(scope), &visit.address) {
+        (Some(pattern), _) => (SidebarMode::Patterns, pattern),
+        (None, PageAddress::Item { mode, name }) => (*mode, name.clone()),
+        _ => return None,
     };
-    let page = BESPOKE_PAGES.iter().find(|page| page.mode == *mode)?;
+    let page = BESPOKE_PAGES.iter().find(|page| page.mode == mode)?;
     Some((page, name))
 }
 

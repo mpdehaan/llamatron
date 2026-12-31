@@ -54,7 +54,11 @@ pub const PHRASING: TabName =
     TabName::new("phrasing", phrasing::MSG_TAB_LABEL).with_icon(Icon::Paragraph);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
-/// The tab of a pattern's page that draws it, before its own Details: a kit's, and any other pattern's.
+/// The patterns that a clip plays, with one of them drawn under them.
+pub const PATTERNS: TabName =
+    TabName::new("patterns", labels::MSG_PATTERNS_LABEL).with_icon(Icon::Table);
+
+/// The tab of a pattern's page that draws it: a kit's, and any other pattern's.
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 

@@ -27,12 +27,12 @@
 }
 
 /* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
-   the groups of tabs, past a pattern editor's marks too. */
-:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row) {
+   the groups of tabs, past the buttons at their right too. */
+:is(.tabs-and-buttons, .subwindow > .tab-row, .panel-head > .tab-row) {
   position: relative;
 }
 
-:is(.tabs-and-marks, .subwindow > .tab-row, .panel-head > .tab-row)::after {
+:is(.tabs-and-buttons, .subwindow > .tab-row, .panel-head > .tab-row)::after {
   content: '';
   position: absolute;
   right: 0;
@@ -1452,16 +1452,73 @@
   margin-bottom: 0;
 }
 
-/* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
-   a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
-   each column as wide as its measure and the mark of a field whose picker opens on it, with no rule or other mark, and
-   a blank line only over a field whose line is longer than the one over it. */
+/* The row of a clip's patterns, as high as the buttons at the right end of its line. */
+.pattern-line {
+  margin-top: calc(var(--box-gap-down) / 2);
+}
+
+.pattern-line + .tab-frame > .tab-box {
+  margin-top: calc(var(--box-gap-down) / 2);
+}
+
+.pattern-row {
+  position: relative;
+}
+
+/* It cuts off what is past it, but for the bar of a pattern dragged to its start or its end. */
+.patterns {
+  --pattern-gap: var(--table-gap);
+  display: flex;
+  gap: var(--pattern-gap);
+  margin-inline: calc(-1 * var(--pattern-gap));
+  padding-inline: var(--pattern-gap);
+  overflow: hidden;
+}
+
+.placed-pattern {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+:is(.pattern-name, .pattern-count, .add-pattern) {
+  display: flex;
+  align-items: center;
+  height: var(--tabs-line-box-height);
+  padding: 0 var(--glass-cell);
+  box-sizing: border-box;
+  border: var(--box-outline);
+  background: var(--button-fill);
+  white-space: pre;
+  cursor: pointer;
+}
+
+.pattern-count {
+  border-left: none;
+}
+
+.add-pattern {
+  position: relative;
+  flex: none;
+  border-style: dashed;
+  font-family: var(--font-labels);
+  font-size: var(--tab-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+}
+
+:is(.pattern-name, .pattern-count, .add-pattern):hover {
+  background: var(--hover-fill);
+}
+
+/* The fields over a pattern's drawing, in the drawing's type: each column as wide as its measure and the mark of a field
+   whose picker opens on it. */
 .column-row.header {
   display: flow-root;
   padding-left: var(--header-indent);
   font-family: var(--font-grid);
   font-size: var(--grid-size);
-  line-height: var(--grid-line);
+  line-height: var(--value-box-height);
 }
 
 /* The fields that a narrow window shows on a line of their own are directly under the header's other lines. */
@@ -1489,7 +1546,6 @@
     (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-word-spacing) + 3 * var(--value-gap) +
       var(--picker-mark-size)
   );
-  margin-top: calc(var(--blank-lines) * var(--grid-line));
 }
 
 .column-row.header .field {
@@ -1505,6 +1561,15 @@
 
 .column-row.header .field > .label {
   flex: none;
+}
+
+/* The box of a value whose list opens on it, which takes no room of its own: it is in the gaps beside the value, and
+   inside its line, clear of the box on the line under it. */
+.column-row.header .field > .value:has(.picker-mark) {
+  margin: 0 calc(var(--value-gap) / -3);
+  padding: 0 calc(var(--value-gap) / 3);
+  outline: var(--box-outline);
+  outline-offset: -2px;
 }
 
 .column-row.header .field .marks {
@@ -2205,18 +2270,6 @@
   background: var(--box-fill);
 }
 
-/* The rows of a list in a box under its title, the first level with the first of a box of settings beside it; where
-   they scroll, the box's one outline goes round title and rows. */
-.boxed-rows {
-  padding-block: calc((var(--setting-line) - var(--glass-line)) / 2);
-}
-
-.boxed-rows > .scroll-box {
-  width: auto;
-  border: 0;
-  background: none;
-}
-
 .scroll-area {
   overflow: auto;
   scrollbar-width: none;
@@ -2865,7 +2918,9 @@
 :is(.llama, .context-cell).shown,
 .name-box:focus,
 .legend-square.lit,
-.bar-button.lit:not(.page-marks *),
+.pattern-name.chosen,
+:is(.pattern-name, .pattern-count, .add-pattern).cursor,
+.bar-button.lit,
 .bar-button.cursor:not(.top-bar *) {
   background-color: var(--lit-fill);
 }
@@ -2878,6 +2933,7 @@
 .field-cell.cursor,
 .character-grid .role-Cursor,
 .name-box:focus,
+:is(.pattern-name, .pattern-count, .add-pattern).cursor,
 .bar-button.cursor:not(.top-bar *) {
   box-shadow: var(--cursor-line);
 }
@@ -2890,6 +2946,7 @@
 .table-row.drag-from,
 .sidebar-list .table-row.drag-from,
 .box .field.drag-from,
+.pattern-name.drag-from,
 .box.drag-from {
   outline: var(--heavy-line) dashed var(--drag-from-line);
   outline-offset: calc(-1 * var(--heavy-line));
@@ -2948,7 +3005,7 @@
 }
 
 .arrange-grid > .landing-bar,
-:is(.table-row, .field) > .landing-bar {
+:is(.table-row, .field, .placed-pattern, .add-pattern) > .landing-bar {
   position: absolute;
   z-index: 4;
   padding: 0;

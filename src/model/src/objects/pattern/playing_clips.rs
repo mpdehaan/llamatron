@@ -11,7 +11,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use crate::addresses::scope::ReadScope;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{ClipId, TrackId};
-use crate::objects::instrument::previews;
+use crate::objects::instrument::listened_instrument::instrument_key;
+use crate::objects::instrument::{previews, Instrument};
 use crate::objects::pattern::notes::{
     scale_half_steps, scales_of_preview, DEGREE_LIMIT_WITHOUT_A_SCALE,
 };
@@ -157,6 +158,18 @@ impl<'a> PlayingClips<'a> {
         let playing = self.tracks_in(scope);
         let first = *playing.first()?;
         playing.iter().all(|track| *track == first).then_some(first)
+    }
+
+    /// Whether an instrument that says words plays the pattern.
+    pub fn say_words(&self) -> bool {
+        let says_words =
+            |key: &str| self.setlist.instrument(key).is_some_and(Instrument::says_words);
+        if let Some(previewed) = previews::preview_instrument(self.pattern) {
+            return says_words(previewed);
+        }
+        let of_track =
+            |placed: &PlacedClip<'_>| instrument_key(self.setlist, placed.song_name, placed.track);
+        self.clips.iter().filter_map(of_track).any(|key| says_words(&key))
     }
 }
 

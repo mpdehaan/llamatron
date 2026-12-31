@@ -291,15 +291,12 @@ impl SetSession {
         }
     }
 
-    /// The pattern whose page is shown, heard through the instrument of the track whose clip opened its page, where one
-    /// did, as the text UI heard it: what its Listen, a note put on its roll and a kit voice's hit play through; none on
-    /// any other page.
+    /// The pattern whose notes are shown, heard through the instrument of the track of the clip or of the page it was
+    /// opened from; none where the page shows no pattern's notes.
     pub fn pattern_to_hear(&self) -> Option<PatternToHear> {
         let visit = self.navigation.trail().on_glass();
-        let PageAddress::Item { mode: SidebarMode::Patterns, name } = &visit.address else {
-            return None;
-        };
-        Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track() })
+        let pattern = visit.shown_pattern(self.document.scope())?;
+        Some(PatternToHear { pattern, opened_track: visit.opened_track() })
     }
 
     /// A note an edit just wrote on the pattern shown, heard once by the step it starts on (1008 A, 1546 A, MIDI-1.7,

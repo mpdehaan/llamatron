@@ -24,8 +24,9 @@ use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::objects::song::draw_settings::slot_values_setting;
+use crate::objects::track_type::TrackType;
 use crate::pages::own_editors::EditedSetting;
-use crate::pages::page::Page;
+use crate::pages::page::{Page, TabWindow};
 
 /// The object a page shows: a track or a clip; a scene; the instrument of a track, by the track; a scale, a pattern or a
 /// groove, by its name in the set; a draw; one of the current song's mixers; the set; the global settings; the chord on a
@@ -79,11 +80,12 @@ impl PageObject {
     }
 
     /// Whether the set has it, as its page needs it to; a tab in a window, where the set has the object and the object's
-    /// page has such a window.
+    /// page offers such a window.
     pub fn exists(&self, scope: ReadScope<'_>) -> bool {
         match self {
             PageObject::Window { of, name } => {
-                Page::of(of).windows().contains(name) && of.exists(scope)
+                let offers_it = |window: &TabWindow| window.name == *name;
+                of.exists(scope) && Page::of(of).tab_windows(of, scope).iter().any(offers_it)
             }
             PageObject::Holder(holder) => holder.exists(scope.song()),
             PageObject::Scene(scene) => scene.scene_in(scope.song()).is_some(),
@@ -148,6 +150,18 @@ impl PageObject {
             | PageObject::Chord(_)
             | PageObject::Window { .. } => None,
         }
+    }
+
+    /// Whether its page is a pattern's that is not a kit's, or a clip's of such patterns.
+    pub fn shows_note_patterns(&self, scope: ReadScope<'_>) -> bool {
+        let kind = match self {
+            PageObject::Pattern(pattern) => scope.setlist().pattern_type(&pattern.name),
+            PageObject::Holder(GeneratorOwner::Clip(clip)) => {
+                Some(scope.song().track_type(clip.track))
+            }
+            _ => None,
+        };
+        kind.is_some_and(|kind| kind != TrackType::Kit)
     }
 
     /// The name it is shown by: a track's, also for its instrument, or a scene's as Arrange shows it, a pattern's or a
