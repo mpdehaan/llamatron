@@ -29,6 +29,7 @@ use llamatron_strings::{messages, named};
 use super::tests::roll_and_sound::TALL_ROOM;
 use super::tests::{choose, ARRANGE_KEY};
 use super::UiWindow;
+use crate::testing::constants::LISTEN_KEY;
 use crate::testing::{self, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiUserInput};
 
@@ -39,8 +40,6 @@ const HIT_BEAT: &str = "hit beat";
 const MOST_ROWS_DOWN: usize = 60;
 /// The highest letter, whose note in the highest octave is above every MIDI note.
 const B_LETTER: &str = "B";
-/// The key of the pattern's Listen.
-const LISTEN_KEY: Key = Key::Character('l');
 
 /// The name of the kick's note, how the line under the Roll starts where the first step plays it, and its octave.
 const KICK_NAME: &str = "C1";

@@ -38,10 +38,11 @@ use llamatron_test_plugins::{
 
 use super::effect_slots::{choose_effect, is_mix};
 use super::plugin_tracks::{
-    find_test_plugins, loudest_bands_for, open_plugin_picker, pick, wait_for_load,
+    find_test_plugins, loudest_bands_for, open_plugin_picker, pick, play_song_on_instrument,
+    wait_for_load,
 };
 use crate::description::details::{UiFieldControl, UiFieldDescription};
-use crate::testing::constants::TEST_TRACK;
+use crate::testing::constants::{LISTEN_KEY, TEST_TRACK};
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -411,7 +412,7 @@ fn listen_on_a_track_through_a_plugin_effect_plays_its_notes_in_the_songs_engine
     let mut reader = on_plugin_effect_of_plugins_found();
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
+    reader.press(LISTEN_KEY);
     let began = std::time::Instant::now();
     while !has_note(reader.window().session.playback.transport().sent_events()) {
         assert!(began.elapsed() < STATE_DEADLINE, "Listen's notes reach the song's engine");
@@ -420,21 +421,21 @@ fn listen_on_a_track_through_a_plugin_effect_plays_its_notes_in_the_songs_engine
     }
     let listened = reader.window().session.playback.preview().sent_events();
     assert!(!has_note(listened), "Listen's own engine sounds none of them");
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
 }
 
 /// A track of the built-in synth with the test effect loaded in FX 2 is heard on the Output picture of its Instrument
-/// page with Listen, and as the song plays.
+/// page with Play at the top, which listens there, and as the song plays.
 #[test]
 fn a_built_in_track_through_a_loaded_plugin_effect_is_heard_on_listen_and_as_the_song_plays() {
     find_test_plugins();
     let mut reader = on_plugin_effect_in(EMPTY_SLOT);
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
-    reader.send(choose(Command::Play));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
+    play_song_on_instrument(&mut reader);
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the song is heard");
 }
 

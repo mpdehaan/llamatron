@@ -43,7 +43,7 @@ use llamatron_test_plugins::{
 
 use super::plugin_effects::open_availability;
 use crate::lights::UiLightState;
-use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, LISTEN_KEY, TEST_TRACK};
 use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{pressed, released};
@@ -389,10 +389,10 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
     for listen in 0..listens {
         click_open(&mut reader);
         wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
-        reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
+        reader.press(LISTEN_KEY);
         let bands = loudest_bands_for(&mut reader, LISTENED);
         assert!(bands.len() > 1, "Listen {listen} plays its notes, not one: {bands:?}");
-        reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
+        reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
         assert!(falls_silent_within(&mut reader, LISTENED), "Listen {listen} ends at Stop");
     }
 }
@@ -432,6 +432,12 @@ fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
     is_in_song && is_heard
 }
 
+/// The song played from Arrange, then the Instrument page of the tests' track shown, whose own Play listens.
+pub(super) fn play_song_on_instrument(reader: &mut UiDescriptionReader) {
+    reader.play_song();
+    reader.open_instrument(TEST_TRACK);
+}
+
 /// The key on Arrange that turns a track's Mute on and off.
 const MUTE_KEY: Key = Key::Character('m');
 
@@ -468,10 +474,10 @@ fn a_midi_key_on_a_plugin_track_is_heard_through_its_one_plugin() {
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
     assert!(is_key_heard_through_plugin(&mut reader), "while the song does not play");
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::LISTEN);
+    reader.press(LISTEN_KEY);
     assert!(is_key_heard_through_plugin(&mut reader), "while Listen plays the plugin");
-    reader.click_titled(KeyRegion::PageButtons, ActionTitle::STOP);
-    reader.send(choose(Command::Play));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
+    play_song_on_instrument(&mut reader);
     assert!(is_key_heard_through_plugin(&mut reader), "while the song plays");
 }
 

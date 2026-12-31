@@ -81,6 +81,7 @@ pub const GROOVES_MODE_KEY: Key = Key::Control('r');
 /// The keys that jump from a clip to its pattern and that ask how to manipulate it.
 pub const JUMP_KEY: Key = Key::Character('j');
 pub const MANIPULATE_KEY: Key = Key::Character('m');
+pub const LISTEN_KEY: Key = Key::Character('l');
 /// The key that picks up a row of a clip's patterns.
 pub const MOVE_KEY: Key = Key::Character('m');
 /// The names Arrange's tests rename a track and a scene to.

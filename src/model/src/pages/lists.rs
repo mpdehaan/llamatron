@@ -13,7 +13,8 @@ use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use crate::objects::groove::choice::{groove_label, groove_place};
+use crate::objects::choices::set_section::SetSection;
+use crate::objects::groove::choice::groove_place;
 use crate::objects::naming::ListPlace;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Setlist;
@@ -72,12 +73,11 @@ pub fn row_ids<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<ListRowId> {
 }
 
 /// A list of the set's: the section its items are of, none for a list no list edit changes; its rows as the set has
-/// them; how a row's name shows; where a row is among the others; and whether a person adds to it, its list ending in
-/// the row that adds an item and its rows in their places.
+/// them; where a row is among the others; and whether a person adds to it, its list ending in the row that adds an item
+/// and its rows in their places.
 pub struct ItemList {
     pub section: Option<&'static str>,
     pub rows: ListRows,
-    pub label: fn(&str) -> &str,
     pub place: fn(&str) -> ListPlace,
     pub is_added_to: bool,
 }
@@ -110,6 +110,11 @@ pub enum ListGroupKind {
 }
 
 impl ItemList {
+    /// The name that a person reads for a row, as its section shows it.
+    pub fn label<'a>(&self, name: &'a str) -> &'a str {
+        self.section.map_or(name, |section| SetSection::item_label(section, name))
+    }
+
     /// Whether the list offers an edit of a kind, as its section does; a list no list edit changes never does.
     pub fn offers(&self, kind: ListActionKind) -> bool {
         self.section.is_some_and(|section| Setlist::offers(section, kind))
@@ -120,7 +125,6 @@ impl ItemList {
 pub static SCALES: ItemList = ItemList {
     section: Some(SetSectionWords::SCALES),
     rows: ListRows::Every(scale_rows),
-    label: name_as_it_is,
     place: ListPlace::from_name,
     is_added_to: true,
 };
@@ -129,7 +133,6 @@ pub static SCALES: ItemList = ItemList {
 pub static PATTERNS: ItemList = ItemList {
     section: Some(SetSectionWords::PATTERNS),
     rows: ListRows::Grouped { groups: pattern_groups, rows: pattern_rows },
-    label: name_as_it_is,
     place: ListPlace::from_name,
     is_added_to: true,
 };
@@ -138,7 +141,6 @@ pub static PATTERNS: ItemList = ItemList {
 pub static GROOVES: ItemList = ItemList {
     section: Some(SetSectionWords::GROOVES),
     rows: ListRows::Every(groove_rows),
-    label: groove_label,
     place: groove_place,
     is_added_to: true,
 };
@@ -147,7 +149,6 @@ pub static GROOVES: ItemList = ItemList {
 pub static MIXERS: ItemList = ItemList {
     section: None,
     rows: ListRows::Every(mixer_rows),
-    label: name_as_it_is,
     place: ListPlace::from_name,
     is_added_to: false,
 };
@@ -156,7 +157,6 @@ pub static MIXERS: ItemList = ItemList {
 pub static DRAWS: ItemList = ItemList {
     section: None,
     rows: ListRows::Every(draw_rows),
-    label: name_as_it_is,
     place: ListPlace::from_name,
     is_added_to: false,
 };
@@ -165,11 +165,6 @@ pub static DRAWS: ItemList = ItemList {
 pub fn songs_by_name(setlist: &Setlist) -> Vec<String> {
     let songs: Vec<String> = setlist.song_names().into_iter().map(str::to_string).collect();
     sorted_names(&songs)
-}
-
-/// A row's name as it is.
-fn name_as_it_is(name: &str) -> &str {
-    name
 }
 
 fn named_row(name: String) -> ListedRow {

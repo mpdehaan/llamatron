@@ -8,6 +8,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::groove::choice::groove_label;
 use crate::objects::naming::CopyMark;
 
 /// A section of a set that holds named items: its songs, patterns, tracks, scales, grooves or draws.
@@ -71,5 +72,13 @@ impl SetSection {
     /// How a copy of an item of the section a word names is named; by the number a name ends in for a section that is none of these.
     pub fn copy_mark_of(section: &str) -> CopyMark {
         SetSection::from_word(section).map_or_else(CopyMark::default, SetSection::copy_mark)
+    }
+
+    /// The name that a person reads for an item of the section that a word names.
+    pub fn item_label<'a>(section: &str, name: &'a str) -> &'a str {
+        match SetSection::from_word(section) {
+            Some(SetSection::Grooves) => groove_label(name),
+            _ => name,
+        }
     }
 }

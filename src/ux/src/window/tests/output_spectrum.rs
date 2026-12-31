@@ -7,14 +7,11 @@
 
 use std::time::{Duration, Instant};
 
-use llamatron_session::input::key::Key;
-
 use crate::lights::UiOutputReading;
-use crate::testing::constants::{KIT_TRACK, TEST_TRACK};
+use crate::testing::constants::{KIT_TRACK, LISTEN_KEY, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::tests::ARRANGE_KEY;
 
-const LISTEN_KEY: Key = Key::Character('l');
 /// The longest a test waits for the output to change, and how long between two frames.
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const FRAME: Duration = Duration::from_millis(16);

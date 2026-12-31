@@ -40,7 +40,7 @@ use llamatron_strings::text::marks::MSG_REGISTER_SUBTRACTS;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::testing::constants::{BORROWED_SCALES, REDO_KEY, UNDO_KEY};
+use crate::testing::constants::{BORROWED_SCALES, LISTEN_KEY, REDO_KEY, UNDO_KEY};
 use crate::testing::listened::UiSentNote;
 use crate::testing::roll::{glass_of, UiShownNote};
 use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
@@ -53,7 +53,6 @@ use crate::window::roll_keys_tests::{cursor_cell, roll_of, roll_on_clock, roll_w
 use crate::window::tests::roll_and_sound::{drawn, heard, TALL_ROOM};
 
 const SPACE_KEY: Key = Key::Space;
-const LISTEN_KEY: Key = Key::Character('l');
 const CHORD_KEY: Key = Key::Character('c');
 const SPLIT_KEY: Key = Key::Character('x');
 const LONGER_KEY: Key = Key::Character(']');

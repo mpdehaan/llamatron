@@ -23,6 +23,14 @@ impl Setlist {
         built_in.chain(own).collect()
     }
 
+    /// The names that a new name of an item of a section may not be: each item's own, and the one that a person reads
+    /// for it where that is another.
+    pub fn names_in_use(&self, section: &str) -> Vec<String> {
+        let names = self.names_of(section);
+        let labels = names.iter().map(|name| SetSection::item_label(section, name).to_string());
+        labels.chain(names.iter().cloned()).collect()
+    }
+
     /// A new item's name for a section, counted up from a word, unlike any name the section's list shows.
     pub fn new_name(&self, section: &str, word: &str) -> String {
         new_name(word, &self.names_of(section))

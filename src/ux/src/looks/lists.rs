@@ -74,7 +74,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
     let mode_rows = shown_rows(document, state);
     let filter = state.filter.to_lowercase();
     let item_list = mode.list();
-    let is_shown = |row: &&ListedRow| (item_list.label)(&row.name).to_lowercase().contains(&filter);
+    let is_shown = |row: &&ListedRow| item_list.label(&row.name).to_lowercase().contains(&filter);
     let lines = sidebar_lines(&mode_rows, mode_rows.rows.iter().filter(is_shown).collect(), state);
     let labels: Vec<Vec<String>> = lines
         .iter()
@@ -82,7 +82,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
             UiSidebarLine::Heading(heading, section) => {
                 vec![shown::section_heading(&heading.title, *section)]
             }
-            UiSidebarLine::Item(row) => vec![(item_list.label)(&row.name).to_string()],
+            UiSidebarLine::Item(row) => vec![item_list.label(&row.name).to_string()],
         })
         .collect();
     let mut list = UiListDescription::of_rows(labels, UiTargetRange::SidebarRows.first());

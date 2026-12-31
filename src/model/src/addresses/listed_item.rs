@@ -102,7 +102,7 @@ impl ListedItem {
     pub fn rename(&self, scope: &mut EditScope<'_>, new: &str) -> Result<(), Refused> {
         match self {
             ListedItem::Named { section, name } => {
-                let mut taken = scope.setlist.names_of(section);
+                let mut taken = scope.setlist.names_in_use(section);
                 taken.retain(|each| each != name);
                 check_name(new, &taken)?;
                 let request = ListActionRequest::Rename { name, new };

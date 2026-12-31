@@ -40,6 +40,7 @@ use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
 use crate::description::drawing::UiDrawing;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::testing::constants::LISTEN_KEY;
 use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
@@ -50,7 +51,6 @@ use crate::window::kit_keys_tests::{kit, set_default_velocity, QUIETER};
 const INSERT_STEP_KEY: Key = Key::Character('i');
 const REMOVE_STEP_KEY: Key = Key::Character('d');
 const CHORD_KEY: Key = Key::Character('c');
-const LISTEN_KEY: Key = Key::Character('l');
 const DOWN_KEY: Key = Key::Down;
 const UP_KEY: Key = Key::Up;
 const RIGHT_KEY: Key = Key::Right;
