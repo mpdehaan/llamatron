@@ -225,6 +225,7 @@ pub const MSG_COMPARE_WITH_LABEL: &str = "Compare with";
 pub const MSG_TIME_SHORT_LABEL: &str = "Time";
 pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_NO_NOTES_IN_SCENE: &str = "No notes in the scene";
+pub const MSG_SCENE_NOTES_CAPTION: &str = "Orchestration View: Read Only";
 pub const MSG_STEP_HEADING: &str = " Step";
 pub const MSG_BAR_HEADING: &str = " Bar";
 pub const MSG_CC_ROW_LABEL: &str = "{label} ({number})";

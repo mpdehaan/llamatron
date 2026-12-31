@@ -1069,6 +1069,15 @@
   margin-top: 0;
 }
 
+.drawing-caption {
+  height: var(--glass-line);
+  line-height: var(--glass-line);
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+}
+
 /* A drawing as the terminal draws it, one fixed cell a character. */
 .character-grid {
   margin: 0;

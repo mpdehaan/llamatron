@@ -261,16 +261,19 @@ export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetI
   const centeredOn = (line: number) => centered.filter((cell) => cell.line === line);
   const kind = `${SCROLL_AREA} ${CHARACTER_GRID} ${linesClass(line_kind)}${isCursorIn ? ` ${CURSOR}` : ''}`;
   return (
-    <pre class={kind} data-target={shown.target ?? undefined}>
-      {lines.map((text, line) => (
-        <>
-          {line > 0 && '\n'}
-          <Line text={text} runs={runsOn(line)} centered={centeredOn(line)} />
-        </>
-      ))}
-      {/* A last line left blank still takes its line, which a box of preformatted text would drop. */}
-      {lines.length > 1 && lines[lines.length - 1] === '' && '\n'}
-      {(primitives.length > 0 || play_head !== null) && <Shapes drawing={shown.drawing} isCursorIn={isCursorIn} />}
-    </pre>
+    <>
+      {shown.caption !== undefined && <div class="drawing-caption">{shown.caption}</div>}
+      <pre class={kind} data-target={shown.target ?? undefined}>
+        {lines.map((text, line) => (
+          <>
+            {line > 0 && '\n'}
+            <Line text={text} runs={runsOn(line)} centered={centeredOn(line)} />
+          </>
+        ))}
+        {/* A last line left blank still takes its line, which a box of preformatted text would drop. */}
+        {lines.length > 1 && lines[lines.length - 1] === '' && '\n'}
+        {(primitives.length > 0 || play_head !== null) && <Shapes drawing={shown.drawing} isCursorIn={isCursorIn} />}
+      </pre>
+    </>
   );
 }

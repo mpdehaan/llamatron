@@ -20,23 +20,28 @@ pub enum UiDrawingHeight {
     OwnLines,
 }
 
-/// A drawing, how tall the page draws it, and the target that stands for it where the page's cursor can be in it, such
-/// as a pattern's steps.
+/// A drawing with the caption on the line above it. The target is that of the drawing where the page's cursor can be in
+/// it, such as a pattern's steps.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDrawing {
     pub target: Option<UiTargetId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub caption: Option<String>,
     pub height: UiDrawingHeight,
     pub drawing: Drawing,
 }
 
 impl UiDrawing {
-    /// A drawing as tall as its own lines.
     pub fn new(target: Option<UiTargetId>, drawing: Drawing) -> UiDrawing {
-        UiDrawing { target, height: UiDrawingHeight::OwnLines, drawing }
+        UiDrawing { target, caption: None, height: UiDrawingHeight::OwnLines, drawing }
     }
 
-    /// Drawn lines as the glass shows them, with no target.
+    pub fn with_caption(self, caption: &str) -> UiDrawing {
+        UiDrawing { caption: Some(caption.to_string()), ..self }
+    }
+
     pub fn from_lines(lines: &[Text]) -> UiDrawing {
         UiDrawing::new(None, Drawing::from_lines(lines))
     }

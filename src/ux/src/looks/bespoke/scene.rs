@@ -18,7 +18,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page_kind;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_strings::labels::MSG_NO_NOTES_IN_SCENE;
+use llamatron_strings::labels::{MSG_NO_NOTES_IN_SCENE, MSG_SCENE_NOTES_CAPTION};
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
@@ -42,7 +42,8 @@ fn describe(
         Ok(sounds) if !sounds.tracks.is_empty() => {
             let room = drawing_room(shown.room);
             let size = Size { width: room.width, height: room.text_lines };
-            described.grid = Some(UiDrawing::new(None, sounds.drawing(size)));
+            let drawing = UiDrawing::new(None, sounds.drawing(size));
+            described.grid = Some(drawing.with_caption(MSG_SCENE_NOTES_CAPTION));
             return Some(described);
         }
         Ok(_) => MSG_NO_NOTES_IN_SCENE.to_string(),
