@@ -11,13 +11,13 @@ use std::path::{Path, PathBuf};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::map_on_threads;
-use llamatron_ux::window::constants::{MOVING_PICTURE_END, PART_PICTURE_ENTRY};
 use resvg::tiny_skia::Pixmap;
 use serde_json::Value;
 
 use crate::constants::records::{
     DESCRIPTION_END, NOTHING, ROUNDED_BY, SHOWN_LENGTH, UNNAMED, WORKTREE, WORKTREES,
 };
+use crate::record_names::{MOVING_PICTURE_END, PART_PICTURE_ENTRY};
 use crate::records::{file_names, pictures};
 use crate::text::{
     MSG_PICTURE_OF_ANOTHER_SIZE, MSG_PICTURE_ONLY_AFTER, MSG_PICTURE_ONLY_BEFORE,

@@ -20,10 +20,10 @@ use serde::Serialize;
 
 use crate::description::window::UiWindowDescription;
 use crate::lights::UiLightReport;
+use crate::testing::constants::record_names::{PART_PICTURE_ENTRY, RECORD_VARIABLE};
 use crate::testing::constants::{
     DESCRIPTION_ENTRY, LIGHTS_ENTRY, PICTURE_NAMES_ENTRY, RECORD_EXTENSION, REQUESTS_ENTRY, UNNAMED,
 };
-use crate::window::constants::{PART_PICTURE_ENTRY, RECORD_VARIABLE};
 use crate::window::engine_request::UiEngineRequest;
 
 /// What one window wrote to the record: the system's items of its last description, and the names of the pictures.

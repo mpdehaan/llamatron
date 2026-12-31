@@ -11,7 +11,6 @@ use std::process::{Command, ExitCode};
 use std::{env, fs};
 
 use llamatron_checks::command_line::MISUSED;
-use llamatron_ux::window::constants::PICTURES_VARIABLE;
 
 use crate::constants::records::{
     DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, PICTURES_OF_ASKED_WALKS,
@@ -19,6 +18,7 @@ use crate::constants::records::{
 };
 use crate::program_output::run_shown;
 use crate::record_comparison::{compare_descriptions, compare_pictures};
+use crate::record_names::PICTURES_VARIABLE;
 use crate::recorded_passes::forget_passes;
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};

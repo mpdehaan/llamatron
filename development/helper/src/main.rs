@@ -21,6 +21,14 @@ mod pictures;
 mod players;
 mod program_output;
 mod record_comparison;
+// The file of the window's tests itself, in place of their crate: with the crate, every change of the window would run
+// the comparisons of the exports again, which this program makes and which never open the window.
+#[expect(
+    unreachable_pub,
+    reason = "the window's crate offers these names to its program's tests"
+)]
+#[path = "../../../src/ux/src/testing/constants/record_names.rs"]
+mod record_names;
 mod recorded_passes;
 mod records;
 mod renders;

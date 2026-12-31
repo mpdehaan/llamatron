@@ -17,10 +17,10 @@ use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, template};
 use llamatron_synthesis::dsp::threads::cores_to_use;
-use llamatron_ux::window::constants::RECORD_VARIABLE;
 
 use crate::constants::test_plan::{DATE, TEST_THREADS, TIMED_STEP, TIMED_TEST};
 use crate::program_output::output_of;
+use crate::record_names::RECORD_VARIABLE;
 use crate::recorded_passes::{delete_old_files, RunningTest};
 use crate::records::file_names;
 use crate::text::{

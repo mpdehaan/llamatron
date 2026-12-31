@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::{env, fs, thread};
 
-use llamatron_ux::window::constants::{MOVING_PICTURE_END, PICTURES_VARIABLE};
+use llamatron_ux::testing::constants::record_names::{MOVING_PICTURE_END, PICTURES_VARIABLE};
 
 use crate::constants::PICTURE_END;
 

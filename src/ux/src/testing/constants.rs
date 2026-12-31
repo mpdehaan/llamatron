@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the tests find things by on the tests' set.
 
+pub mod record_names;
+
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::MSG_KIND_LABEL;
 use llamatron_strings::text::synths::{
