@@ -299,7 +299,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 }
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
-/// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
+/// commands share a key, the one listed first.
 static DEFINITIONS: [(Command, CommandDefinition); 109] = [
     (
         Command::About,
@@ -512,8 +512,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         )
         .when(ShownWhen(Fact::SaysWords)),
     ),
-    // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does. The switch a tab shows is
-    // flipped by a click on it alone.
+    // On a switch, Space flips it as ENTER does. The switch that a tab shows is flipped by a click on it alone.
     (
         Command::Toggle,
         everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
@@ -526,7 +525,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 109] = [
         Command::Play,
         everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play))
             .when(Decided(play))
-            .keyed_when(Fact::FromScene)
+            .keyed_when(Fact::PlayKeyReaches)
             .in_dialog_when(Fact::SettingsWindowOpen)
             .turning_on_and_off(),
     ),
@@ -1092,7 +1091,8 @@ impl Command {
 }
 
 /// Play's availability: active while what it stops plays, else enabled, on every page. Its keys reach it only from a
-/// scene, on Arrange or a scene's page, so that Space starts and stops nothing anywhere else.
+/// scene, on Arrange or a scene's page with the cursor on no switch, so that Space starts and stops nothing anywhere
+/// else.
 fn play(context: &CommandContext) -> Availability {
     Availability::active_if(context.has(Fact::Playing))
 }

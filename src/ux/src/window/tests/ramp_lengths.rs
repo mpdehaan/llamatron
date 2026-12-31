@@ -55,8 +55,9 @@ fn over_field(reader: &UiDescriptionReader) -> &UiFieldDescription {
     over.expect("the box Velocity has an Over")
 }
 
-/// Put the cursor on the Over of the velocity's ramp in, where the page's Fades are shown.
+/// Turns the velocity's fades on and puts the cursor on the Over of its ramp in, where the page's Fades are shown.
 fn go_to_over(reader: &mut UiDescriptionReader) {
+    reader.turn_on(MSG_VELOCITY_PERCENT_LABEL);
     let over = Focus::Field(over_field(reader).id().expect("the Over is a setting").clone());
     reader.click_place(&over, UiClickCount::Single);
 }

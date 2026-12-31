@@ -107,8 +107,9 @@ fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
 fn a_value_of_no_kind_opens_with_its_default() {
     let setlist = opened("ramp_of_no_length.yml");
     let scene = &song_of(&setlist).scenes()[0];
-    assert_eq!(scene.own(&scene::TEMPO_IN.over), None);
-    assert_eq!(scene.own(&scene::TEMPO_IN.level), Some(Rational::whole(RAMPED_TEMPO)));
+    let ramp_in = &scene::TEMPO_FADE.ramp_in;
+    assert_eq!(scene.own(&ramp_in.over), None);
+    assert_eq!(scene.own(&ramp_in.level), Some(Rational::whole(RAMPED_TEMPO)));
     assert!(Setlist::from_data(&setlist.to_data()).is_ok());
 }
 
@@ -265,9 +266,9 @@ fn ramp_lengths(setlist: &Setlist) -> Vec<Option<Rational>> {
     let scene = &song.scenes()[0];
     let clip = scene.clip_slot(track_id(song, test_names::LEAD)).expect("the clip opens");
     vec![
-        scene.own(&scene::TEMPO_IN.over),
-        scene.own(&scene::VELOCITY_IN.over),
-        clip.own(&scene::VELOCITY_OUT.over),
+        scene.own(&scene::TEMPO_FADE.ramp_in.over),
+        scene.own(&scene::VELOCITY_FADE.ramp_in.over),
+        clip.own(&scene::VELOCITY_FADE.ramp_out.over),
     ]
 }
 
@@ -295,7 +296,7 @@ fn a_ramps_length_in_part_of_a_bar_saved_opens_as_the_same_length() {
     let scene = set.song_mut(test_names::SONG).and_then(|song| song.scene_mut(0));
     scene
         .expect("the scene")
-        .set(&scene::TEMPO_IN.over, Some(three_eighths))
+        .set(&scene::TEMPO_FADE.ramp_in.over, Some(three_eighths))
         .expect("a length is taken");
     let saved = Document::new(set.clone(), None).file_text();
     let again = Setlist::read_text(&saved).unwrap_or_else(|problem| panic!("{}", problem.message));

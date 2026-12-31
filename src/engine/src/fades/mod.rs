@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::ramp::RampSettings;
+use llamatron_model::objects::choices::ramp::{RampPair, RampSettings};
 use llamatron_synthesis::dsp::{decibel_gain, fade_decibels};
 
 use crate::units::UNCHANGED_PERCENT;
@@ -129,17 +129,16 @@ pub(crate) struct FadePair {
 }
 
 impl FadePair {
-    /// An object's fade in and fade out through their declarations, their lengths in whole notes at a bar's length.
+    /// An object's fade in and fade out through their declaration, their lengths in whole notes at a bar's length;
+    /// neither while their switch is off.
     pub(crate) fn of<O: HasSettings>(
         object: &O,
-        fade_in: &RampSettings<WholeKind>,
-        fade_out: &RampSettings<WholeKind>,
+        declared: &RampPair<WholeKind>,
         bar: Rational,
     ) -> FadePair {
-        FadePair {
-            fade_in: FadeParts::of(object, fade_in, bar),
-            fade_out: FadeParts::of(object, fade_out, bar),
-        }
+        let [fade_in, fade_out] =
+            declared.switched_on(object).map(|ramp| FadeParts::of(object, ramp?, bar));
+        FadePair { fade_in, fade_out }
     }
 
     /// The pair placed across a play: the fade in from the play's start, its end level lasting no further; the fade

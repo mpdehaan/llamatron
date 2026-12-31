@@ -133,14 +133,14 @@ songs:
       - { id: 7, name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
 
     scenes:
-      - { id: 1, name: the snare alone, velocity: 40, velocity_in_start: 88, velocity_in_over: 8 }
-      - { id: 2, name: the flute, velocity: 46, velocity_in_start: 87, velocity_in_over: 8 }
-      - { id: 3, name: louder, velocity: 52, velocity_in_start: 88, velocity_in_over: 8 }
-      - { id: 4, name: the bass, velocity: 59, velocity_in_start: 88, velocity_in_over: 8 }
-      - { id: 5, name: the clarinet, velocity: 67, velocity_in_start: 88, velocity_in_over: 8 }
-      - { id: 6, name: strings, velocity: 76, velocity_in_start: 88, velocity_in_over: 8 }
-      - { id: 7, name: brass, velocity: 87, velocity_in_start: 87, velocity_in_over: 8 }
-      - { id: 8, name: everyone, velocity: 100, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 1, name: the snare alone, velocity: 40, velocity_fade: true, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 2, name: the flute, velocity: 46, velocity_fade: true, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 3, name: louder, velocity: 52, velocity_fade: true, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 4, name: the bass, velocity: 59, velocity_fade: true, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 5, name: the clarinet, velocity: 67, velocity_fade: true, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 6, name: strings, velocity: 76, velocity_fade: true, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 7, name: brass, velocity: 87, velocity_fade: true, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 8, name: everyone, velocity: 100, velocity_fade: true, velocity_in_start: 87, velocity_in_over: 8 }
       - { id: 9, name: the final chords }
 
     clips:

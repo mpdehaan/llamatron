@@ -138,7 +138,8 @@ fn with_faded_clip(mut set: Setlist, name: &str) -> Setlist {
     let song = set.song_mut(SONG).expect("the song");
     let track: TrackId = track_id(song, name);
     let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");
-    for fade in [&clip::FADE_IN, &clip::FADE_OUT] {
+    clip.set(&clip::VOLUME_FADE.switch, Some(true)).expect("the fade's switch");
+    for fade in [&clip::VOLUME_FADE.ramp_in, &clip::VOLUME_FADE.ramp_out] {
         clip.set(&fade.level, Some(SILENT)).expect("the fade's level");
         clip.set(&fade.over, Some(Rational::whole(1))).expect("the fade's length");
     }

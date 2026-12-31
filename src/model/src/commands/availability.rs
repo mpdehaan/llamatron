@@ -72,7 +72,7 @@ pub enum Fact {
     Listens,
     Listening,
     Playing,
-    FromScene,
+    PlayKeyReaches,
     OnArrange,
     OnSceneOrClip,
     OnTrackHeading,

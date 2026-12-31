@@ -38,7 +38,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::naming::rename_prompt;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene;
-pub use crate::objects::scene::{FADE_IN, FADE_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT};
+pub use crate::objects::scene::{VELOCITY, VELOCITY_FADE, VOLUME_FADE};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_type::TrackType;
@@ -190,10 +190,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),
         ];
-        entries.extend(VELOCITY_IN.entries());
-        entries.extend(VELOCITY_OUT.entries());
-        entries.extend(FADE_IN.entries());
-        entries.extend(FADE_OUT.entries());
+        entries.extend(VELOCITY_FADE.entries());
+        entries.extend(VOLUME_FADE.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
         let order = vec![
             PATTERN_ORDER.id(),

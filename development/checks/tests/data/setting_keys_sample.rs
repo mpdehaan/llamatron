@@ -8,7 +8,7 @@ pub static LEVEL: Setting<WholeKind> =
 pub static DEPTH: Setting<WholeKind> = Setting::new(DEPTH_WORD, DEPTH_LABEL, WholeKind::between(0, 10));
 pub static FORGOTTEN: Setting<FlagKind> = // flagged
     Setting::new(FORGOTTEN_WORD, FORGOTTEN_LABEL, FlagKind);
-pub static FADE_IN: RampSettings<WholeKind> = RampSettings::of(FADE_IN_WORDS, PERCENT);
+pub static FADE: RampPair<WholeKind> = RampPair::of(FADE_WORDS, PERCENT);
 pub static TRIGGER_IN_AMP: Setting<FlagKind> =
     Setting::new(TRIGGER_WORD, TRIGGER_LABEL, FlagKind);
 pub static STYLE: Setting<ListedWordKind> = // flagged
@@ -20,7 +20,7 @@ pub static TONE: Setting<WholeKind> = Setting::new(TONE_WORD, TONE_LABEL, WholeK
 pub static PARTS: [&Setting<WholeKind>; 2] = [&LEVEL, &DEPTH];
 
 /// The ramps, by their place.
-const RAMPS: [&RampSettings<WholeKind>; 1] = [&FADE_IN];
+const RAMPS: [&RampSettings<WholeKind>; 1] = [&FADE.ramp_in];
 
 impl GatePosition for InAmp {
     const TRIGGER: &'static Setting<FlagKind> = &TRIGGER_IN_AMP;

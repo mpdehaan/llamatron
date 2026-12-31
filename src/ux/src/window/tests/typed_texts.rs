@@ -20,6 +20,7 @@ use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
     MSG_SONG_SETTINGS_TAB, MSG_TEMPO_LABEL, MSG_WORDS_LABEL,
 };
+use llamatron_strings::synths::MSG_VOLUME_LABEL;
 
 use super::adding::ask_new_song;
 use super::choose;
@@ -223,6 +224,7 @@ fn a_text_that_is_no_length_is_refused_and_the_length_stays() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
     reader.click(MSG_FADES_TAB, UiClickCount::Single);
+    reader.turn_on(MSG_VOLUME_LABEL);
     assert_refuses(&mut reader, MSG_OVER_RAMP_PART, is_taken_number);
 }
 
@@ -232,6 +234,7 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
     reader.click(MSG_FADES_TAB, UiClickCount::Single);
+    reader.turn_on(MSG_VOLUME_LABEL);
     let (three, many) = (3, 21);
     let near_a_third = format!("0.{}", three.to_string().repeat(many));
     let near_a_half = format!("{}/{}", i64::MAX / 2 + 1, i64::MAX);

@@ -526,9 +526,10 @@ mod tests {
         let track = main_track(&document);
         let scene = SceneRef { index: SCENE };
         let edited = document.change_whole_set(|edited, _| {
-            let end = scene::TEMPO_OUT.level.id();
-            scene.edit(edited, end, FieldEdit::Type(&RAMP_END.to_string()))?;
-            scene.edit(edited, scene::TEMPO_OUT.over.id(), FieldEdit::Type(&RAMP_BARS.to_string()))
+            let ramp_out = &scene::TEMPO_FADE.ramp_out;
+            scene.edit(edited, scene::TEMPO_FADE.switch.id(), FieldEdit::Flip)?;
+            scene.edit(edited, ramp_out.level.id(), FieldEdit::Type(&RAMP_END.to_string()))?;
+            scene.edit(edited, ramp_out.over.id(), FieldEdit::Type(&RAMP_BARS.to_string()))
         });
         edited.expect("the scene takes the ramp");
         let score = score_of(&document);

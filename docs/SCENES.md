@@ -67,6 +67,10 @@ a graph of it at the right:
 
 ![The tab Fades of a scene](screenshots/scene_fades.png)
 
+Each fade is off by default. Turn one on with the switch in the heading of its
+box. A fade that is off changes nothing: its settings are gray, and are as you
+left them when you turn it on again.
+
 Each box has the same settings. In starts away from 100% and always reaches
 100%. Out leaves from 100%. Between them the scene plays as its other settings
 say.

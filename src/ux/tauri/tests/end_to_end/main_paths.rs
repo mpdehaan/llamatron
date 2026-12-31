@@ -22,6 +22,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::generators::timing;
 use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
@@ -29,7 +30,9 @@ use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_strings::text::labels::{MSG_FADES_TAB, MSG_KIND_LABEL};
+use llamatron_strings::text::labels::{
+    MSG_FADES_TAB, MSG_KIND_LABEL, MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_PERCENT_LABEL,
+};
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
@@ -49,7 +52,7 @@ use crate::constants::{
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
-use crate::lists::{choose_mode, cursor_after, UiCursorWords};
+use crate::lists::{choose_mode, close_list, cursor_after, UiCursorWords};
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiTopBarShown;
 use crate::{least_window, status, UiDoorStep, UiPageBox};
@@ -922,7 +925,23 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
 /// The boxes of the first track's page follow every layout rule at the window's least size and at the pictures'.
 fn a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     walk.tour.open_track_page(&first_track(), TrackHalf::Track);
+    walk.tour.click(timing::MSG_TAB_LABEL);
+    show_one_switch_on(walk, timing::MSG_RUSH_HEADING, "Timing with Rush on least size");
+    walk.tour.click(MSG_TRACK_SETTINGS_TAB);
     stop_at_both_sizes(walk, "a track's page");
+}
+
+/// A switch of the tab shown clicked, its box on beside the others that are off, in the window's least size with the
+/// sidebar closed, and undone.
+fn show_one_switch_on(walk: &mut UiMainPaths<'_>, switch: &str, look: &str) {
+    let open_list = sidebar_heading(walk);
+    close_list(walk.tour);
+    walk.tour.at_least_size(|tour| {
+        let _: Value = tour.ask(&UiDoorStep::ClickToggle { label: switch.to_string() });
+        tour.name_look(look);
+        tour.press(&[UNDO]);
+    });
+    choose_mode(walk.tour, &open_list);
 }
 
 /// The tab Fades of the first scene's page follows every layout rule at the window's least size and at the pictures'.
@@ -930,6 +949,7 @@ fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else { return };
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     walk.tour.click(MSG_FADES_TAB);
+    show_one_switch_on(walk, MSG_VELOCITY_PERCENT_LABEL, "Fades with Velocity on least size");
     stop_at_both_sizes(walk, "a scene's Fades");
 }
 

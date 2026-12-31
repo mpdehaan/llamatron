@@ -100,11 +100,11 @@ songs:
       - { id: 1, name: floor }
       - { id: 2, name: ticks }
       - { id: 3, name: pulse }
-      - { id: 4, name: drift, repeat: 3, tempo_out_end: 102, tempo_out_over: 24 }
-      - { id: 5, name: turn, tempo: 102, tempo_out_end: 102, tempo_out_over: 24 }
-      - { id: 6, name: lift, scale: F Dorian, tempo: 103, tempo_out_end: 101, tempo_out_over: 8 }
-      - { id: 7, name: tumble, tempo: 104, tempo_out_end: 101, tempo_out_over: 8 }
-      - { id: 8, name: strip, tempo: 105, tempo_out_end: 76, tempo_out_over: 2 }
+      - { id: 4, name: drift, repeat: 3, tempo_fade: true, tempo_out_end: 102, tempo_out_over: 24 }
+      - { id: 5, name: turn, tempo: 102, tempo_fade: true, tempo_out_end: 102, tempo_out_over: 24 }
+      - { id: 6, name: lift, scale: F Dorian, tempo: 103, tempo_fade: true, tempo_out_end: 101, tempo_out_over: 8 }
+      - { id: 7, name: tumble, tempo: 104, tempo_fade: true, tempo_out_end: 101, tempo_out_over: 8 }
+      - { id: 8, name: strip, tempo: 105, tempo_fade: true, tempo_out_end: 76, tempo_out_over: 2 }
 
     clips:
       - [1, 1, { patterns: [kick], repeat: 32 }]

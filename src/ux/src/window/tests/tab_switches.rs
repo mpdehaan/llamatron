@@ -41,17 +41,20 @@ fn are_fields_off(reader: &UiDescriptionReader, switch: &str) -> Option<bool> {
     (off == 0 || off == fields.len()).then_some(off > 0)
 }
 
-/// Each switch over some fields, in the heading of a box, at the top of a generator's tab and of a modulator: off, it
-/// turns its own fields off, which show their values and which no cursor goes to, and on, it turns them on; the tab of a
-/// generator is on where any of its switches is.
+/// Each switch over some fields, in the heading of a generator's box and of a scene's fade, at the top of a generator's
+/// tab and of a modulator: off, it turns its own fields off, which show their values and which no cursor goes to, and on,
+/// it turns them on; a tab is on where any of its switches is.
 #[test]
 fn a_switch_turns_the_fields_it_covers_on_and_off() {
     let every_tab = |reader: UiDescriptionReader| (reader.tab_titles(), reader);
     let mut on_instrument = UiDescriptionReader::new();
     on_instrument.open_instrument(TEST_TRACK);
     let modulator = (vec![MODULATOR.to_string()], on_instrument);
+    let mut on_scene = UiDescriptionReader::new();
+    on_scene.click(TEST_SCENE, UiClickCount::Double);
+    let pages = holders().into_iter().chain([on_scene]);
     let mut seen = 0;
-    for (tabs, mut reader) in holders().into_iter().map(every_tab).chain([modulator]) {
+    for (tabs, mut reader) in pages.map(every_tab).chain([modulator]) {
         for tab in tabs {
             reader.click(&tab, UiClickCount::Single);
             let switches = reader.switches();

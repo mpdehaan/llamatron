@@ -68,18 +68,12 @@ fn the_last_of_two_scenes_played_before_a_bar_is_the_one_heard() {
 fn a_scene_played_over_a_tempo_ramp_starts_on_the_bar() {
     let ramped = || {
         let mut playing = playing_on_clock(|window| {
-            edit(
-                window,
-                &FIRST_SCENE,
-                scene::TEMPO_IN.level.id(),
-                FieldEdit::Type(&RAMP_START.to_string()),
-            );
-            edit(
-                window,
-                &FIRST_SCENE,
-                scene::TEMPO_IN.over.id(),
-                FieldEdit::Type(&RAMP_BARS.to_string()),
-            );
+            let ramp_in = &scene::TEMPO_FADE.ramp_in;
+            let start = FieldEdit::Type(&RAMP_START.to_string());
+            let bars = FieldEdit::Type(&RAMP_BARS.to_string());
+            edit(window, &FIRST_SCENE, scene::TEMPO_FADE.switch.id(), FieldEdit::Flip);
+            edit(window, &FIRST_SCENE, ramp_in.level.id(), start);
+            edit(window, &FIRST_SCENE, ramp_in.over.id(), bars);
         });
         play_on(&mut playing, EARLY_IN_THE_BAR);
         playing

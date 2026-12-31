@@ -210,7 +210,7 @@ songs:
       - { id: 5, name: answer }
       - { id: 6, name: shade, scale: D Minor }
       - { id: 7, name: bloom }
-      - { id: 8, name: slow, repeat: 2, tempo_out_end: 86, tempo_out_over: 8 }
+      - { id: 8, name: slow, repeat: 2, tempo_fade: true, tempo_out_end: 86, tempo_out_over: 8 }
       - { id: 9, name: home, scale: D Major, tempo: 86 }
 
     clips:

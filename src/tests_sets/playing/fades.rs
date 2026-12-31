@@ -56,10 +56,14 @@ const BUILT_IN_LEAD: &str =
     "instrument: { sound_engine: built_in, sound: { oscillators: { type: basic } } }";
 const FLUIDSYNTH_ORGAN: &str = "instrument: { sound_engine: fluidsynth, gm_sound: 19, mixer: 1 }";
 
-/// A set's text with fades written into its lines: each pair a line's start and the settings added after it.
+/// The switch of a scene's and a clip's fades of the volume, on, as a set writes it.
+const FADE_ON: &str = "volume_fade: true,";
+
+/// A set's text with fades of the volume, switched on, written into its lines: each pair a line's start and the settings
+/// added after it.
 fn with_fades(mut text: String, fades: &[(&str, &str)]) -> Setlist {
     for (line, settings) in fades {
-        text = with_replaced(text, &[(line, &format!("{line} {settings}"))]);
+        text = with_replaced(text, &[(line, &format!("{line} {FADE_ON} {settings}"))]);
     }
     Setlist::read_text(&text).expect("the faded set reads")
 }

@@ -96,12 +96,12 @@ fn with_each_item(data: Data, key: &str, change: &impl Fn(&mut Data)) -> Data {
 /// Every length counted in bars, which files saved before 1.1.24 may write in words, such as "8 bars": the Over of each
 /// ramp of a scene, a clip's having the scene's keys.
 static LENGTHS_IN_BARS: [&Setting<LengthKind>; 6] = [
-    &scene::TEMPO_IN.over,
-    &scene::TEMPO_OUT.over,
-    &scene::VELOCITY_IN.over,
-    &scene::VELOCITY_OUT.over,
-    &scene::FADE_IN.over,
-    &scene::FADE_OUT.over,
+    &scene::TEMPO_FADE.ramp_in.over,
+    &scene::TEMPO_FADE.ramp_out.over,
+    &scene::VELOCITY_FADE.ramp_in.over,
+    &scene::VELOCITY_FADE.ramp_out.over,
+    &scene::VOLUME_FADE.ramp_in.over,
+    &scene::VOLUME_FADE.ramp_out.over,
 ];
 
 /// Every length counted in bars written as a plain number of bars (3325 A): one in words, such as "8 bars", as its

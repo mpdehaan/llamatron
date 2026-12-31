@@ -1,17 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The ramps that a scene's and a clip's volume and velocity and a scene's tempo take in and out: a ramp's keys, and the
-//! Fades tab, a box for each thing that ramps with its ramp in, its ramp out and their graph.
+//! The ramps that a scene's and a clip's volume and velocity and a scene's tempo take in and out: a ramp's keys, the
+//! switch of a ramp in and a ramp out, and the Fades tab, a box for each thing that ramps with its switch, its ramps and
+//! their graph.
 
 use llamatron_core::editing::column::{ColumnHeading, PlacedColumn, PlacedGroup};
 use llamatron_core::editing::described::{HasSettings, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::{Format, Template};
 use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::ramp_graph::{LevelSpacing, RampGraph, RampSettingIds};
 use llamatron_core::editing::setting::Setting;
-use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_math::constants::units::{PAIR, UNCHANGED_PERCENT};
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
@@ -69,7 +71,7 @@ impl<K: ValueKind> RampSettings<K> {
     }
 
     /// The ramp's entries, in the file's order.
-    pub(crate) fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+    fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
         vec![ObjectSetting::of(&self.level), self.over_entry()]
     }
 
@@ -79,6 +81,42 @@ impl<K: ValueKind> RampSettings<K> {
         ObjectSetting::of(&self.over)
             .offering_around(over_lengths)
             .none_labeled(marks::MSG_NONE_SHOWN)
+    }
+}
+
+/// One thing's ramps in and out, and the switch without which neither plays, labeled with what ramps.
+pub struct RampPair<K: ValueKind> {
+    pub switch: Setting<FlagKind>,
+    pub ramp_in: RampSettings<K>,
+    pub ramp_out: RampSettings<K>,
+}
+
+impl<K: ValueKind> RampPair<K> {
+    /// The ramps in and out that an object plays, each None while its switch is off.
+    pub fn switched_on<O: HasSettings>(&self, object: &O) -> [Option<&RampSettings<K>>; PAIR] {
+        [&self.ramp_in, &self.ramp_out].map(|ramp| object.get(&self.switch).then_some(ramp))
+    }
+
+    /// The entries of the switch and of both ramps, in the file's order.
+    pub(crate) fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+        let mut entries = vec![ObjectSetting::of(&self.switch)];
+        entries.extend(self.ramp_in.entries());
+        entries.extend(self.ramp_out.entries());
+        entries
+    }
+
+    /// Their box of a Fades tab, the switch in its heading: the ramp in over the ramp out, and the graph of both beside
+    /// them.
+    pub(crate) fn placed(&'static self, levels: RampLevels) -> PlacedColumn {
+        let RampLevels { spacing, measured_as } = levels;
+        let (ramp_in, ramp_out) = (self.ramp_in.ids(), self.ramp_out.ids());
+        let heading = ColumnHeading::Own(self.switch.label().to_string());
+        let column = PlacedColumn {
+            groups: vec![self.ramp_in.placed(), self.ramp_out.placed()],
+            graph: Some(RampGraph { ramp_in, ramp_out, spacing, measured_as }),
+            ..PlacedColumn::new(heading, Vec::new())
+        };
+        column.with_switch(&self.switch)
     }
 }
 
@@ -100,23 +138,6 @@ pub(crate) const fn loudness(name: &'static str, label: &'static str) -> Setting
 pub(crate) struct RampLevels {
     pub(crate) spacing: LevelSpacing,
     pub(crate) measured_as: Option<Template>,
-}
-
-/// A box of a Fades tab: what ramps, its ramp in over its ramp out, and the graph of both beside them.
-pub(crate) fn ramps_box<K: ValueKind>(
-    heading: &str,
-    ramp_in: &RampSettings<K>,
-    ramp_out: &RampSettings<K>,
-    levels: RampLevels,
-) -> PlacedColumn {
-    let RampLevels { spacing, measured_as } = levels;
-    let graph =
-        RampGraph { ramp_in: ramp_in.ids(), ramp_out: ramp_out.ids(), spacing, measured_as };
-    PlacedColumn {
-        groups: vec![ramp_in.placed(), ramp_out.placed()],
-        graph: Some(graph),
-        ..PlacedColumn::new(ColumnHeading::Own(heading.to_string()), Vec::new())
-    }
 }
 
 /// The Fades tab of some boxes, one under the other, and what a fade of the volume does not reach under them.

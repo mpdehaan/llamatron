@@ -91,30 +91,24 @@ fn told(
     })
 }
 
-/// A scene's fade in taken away while the scene fades in leaves its tracks as loud as with no fade, from the moment
+/// A scene's fade in switched off while the scene fades in leaves its tracks as loud as with no fade, from the moment
 /// the edit is heard.
 #[test]
-fn a_fade_taken_away_while_it_sounds_leaves_the_track_at_full_gain() {
+fn a_fade_switched_off_while_it_sounds_leaves_the_track_at_full_gain() {
     let gain = [FADE_COARSE, FADE_FINE];
     let mut plain = playing_on_clock(|_| {});
     play_on(&mut plain, IN_THE_FIRST_BAR);
     let mut faded = playing_on_clock(|window| {
-        edit(
-            window,
-            &FIRST_SCENE,
-            scene::FADE_IN.level.id(),
-            FieldEdit::Type(&SILENCE.to_string()),
-        );
-        edit(
-            window,
-            &FIRST_SCENE,
-            scene::FADE_IN.over.id(),
-            FieldEdit::Type(&FADE_BARS.to_string()),
-        );
+        let ramp_in = &scene::VOLUME_FADE.ramp_in;
+        let start = FieldEdit::Type(&SILENCE.to_string());
+        let bars = FieldEdit::Type(&FADE_BARS.to_string());
+        edit(window, &FIRST_SCENE, scene::VOLUME_FADE.switch.id(), FieldEdit::Flip);
+        edit(window, &FIRST_SCENE, ramp_in.level.id(), start);
+        edit(window, &FIRST_SCENE, ramp_in.over.id(), bars);
     });
     play_on(&mut faded, IN_THE_FIRST_BAR);
     assert_ne!(told(&faded, gain), told(&plain, gain), "the scene fades in");
-    edit(&mut faded.0, &FIRST_SCENE, scene::FADE_IN.over.id(), FieldEdit::Clear);
+    edit(&mut faded.0, &FIRST_SCENE, scene::VOLUME_FADE.switch.id(), FieldEdit::Flip);
     settle(&mut faded.0);
     play_on(&mut faded, TO_THE_THIRD_BAR);
     assert_eq!(told(&faded, gain), told(&plain, gain), "the track is at full gain");

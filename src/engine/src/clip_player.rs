@@ -12,7 +12,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
-use llamatron_model::objects::choices::ramp::RampSettings;
+use llamatron_model::objects::choices::ramp::RampPair;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::CHORDS_FROM;
@@ -163,7 +163,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = match counting {
             true => Vec::new(),
-            false => self.fades(&scene::FADE_IN, &scene::FADE_OUT, end)?.concat(),
+            false => self.fades(&scene::VOLUME_FADE, end)?.concat(),
         };
         let mut finished = Clip {
             sounds,
@@ -211,13 +211,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// scene's whole play, every repeat together, and its own across all it plays, each fade's bars the song's.
     fn fades(
         &self,
-        fade_in: &RampSettings<WholeKind>,
-        fade_out: &RampSettings<WholeKind>,
+        declared: &RampPair<WholeKind>,
         clip_end: Rational,
     ) -> Rendered<Vec<Vec<ClipFade>>> {
         let bar = self.realizer.time_signature().bar_length();
-        let scene = FadePair::of(self.scene.scene, fade_in, fade_out, bar);
-        let own = FadePair::of(self.clip_slot, fade_in, fade_out, bar);
+        let scene = FadePair::of(self.scene.scene, declared, bar);
+        let own = FadePair::of(self.clip_slot, declared, bar);
         let scene_play = self.scene_play()?;
         let clip_play = ClipSpan { start: Rational::ZERO, end: clip_end };
         let scene_fades = scene.across(scene_play, scene_play.end.max(clip_end));
@@ -387,7 +386,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 self.scene.scene.own(&scene::VELOCITY),
                 self.clip_slot.own(&clip::VELOCITY),
             ],
-            fades: self.fades(&scene::VELOCITY_IN, &scene::VELOCITY_OUT, clip_end)?,
+            fades: self.fades(&scene::VELOCITY_FADE, clip_end)?,
         };
         if velocity.is_as_written() {
             return Ok(clip);

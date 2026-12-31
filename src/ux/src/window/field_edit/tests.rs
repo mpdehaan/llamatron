@@ -663,6 +663,7 @@ fn a_spot_along_a_dragged_gauge_gives_the_same_value_from_either_side() {
         let mut reader = UiDescriptionReader::new();
         reader.click(TEST_SCENE, UiClickCount::Double);
         reader.click(MSG_FADES_TAB, UiClickCount::Single);
+        reader.turn_on_switches();
         reader
     };
     let cases: &[(UiReaderOpening, &str)] = &[(on_cutoff, CUTOFF), (on_ramp, MSG_OVER_RAMP_PART)];

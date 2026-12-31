@@ -24,7 +24,7 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
-use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
+use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
 use llamatron_strings::{fill, named, shown};
@@ -424,6 +424,7 @@ fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
     reader.click(MSG_FADES_TAB, UiClickCount::Single);
+    reader.turn_on(MSG_VOLUME_LABEL);
     reader.move_to(MSG_OVER_RAMP_PART);
     // From the length left out, `]` steps through each length to the longest.
     let offered = 2 * LONGEST_BARS;

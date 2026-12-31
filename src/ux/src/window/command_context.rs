@@ -280,8 +280,13 @@ impl UiWindow {
             (Fact::Listens, self.session.is_listened_to()),
             (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
             (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
-            (Fact::FromScene, is_from_scene),
+            (Fact::PlayKeyReaches, is_from_scene && !self.is_cursor_on_switch()),
         ]
+    }
+
+    /// Whether the cursor is on a switch that Space flips, as it does not from a tab.
+    fn is_cursor_on_switch(&self) -> bool {
+        self.tab_under_cursor().is_none() && self.toggle_under_cursor().is_some()
     }
 
     /// The facts that follow from the place the page's cursor is on, read for a place: the cursor's own, or a button's

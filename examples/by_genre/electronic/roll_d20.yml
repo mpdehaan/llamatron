@@ -326,7 +326,7 @@ songs:
       - { id: 8, name: epilogue, tempo: 83 }
 
     clips:
-      - [1, 6, { patterns: [fifths], repeat: 8, velocity_in_start: 50, velocity_in_over: 8 }]
+      - [1, 6, { patterns: [fifths], repeat: 8, velocity_fade: true, velocity_in_start: 50, velocity_in_over: 8 }]
       - [1, 13, { patterns: [theme bells], loop: true }]
       - [2, 10, { patterns: [theme] }]
       - [2, 11, { patterns: [harp], loop: true }]
@@ -363,5 +363,5 @@ songs:
       - [7, 6, { patterns: [pedal-2], loop: true }]
       - [7, 1, { patterns: [march low], loop: true }]
       - [7, 13, { patterns: [toll], loop: true }]
-      - [8, 6, { patterns: [fifths-3], velocity_out_end: 40, velocity_out_over: 4 }]
+      - [8, 6, { patterns: [fifths-3], velocity_fade: true, velocity_out_end: 40, velocity_out_over: 4 }]
       - [8, 13, { patterns: [last bells], loop: true }]

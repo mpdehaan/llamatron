@@ -51,9 +51,10 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
 }
 
 /// A scene's tempo ramps in and out, their levels percentages of the tempo it plays at, each None where it has no level or
-/// no length.
+/// no length, and both while their switch is off.
 fn tempo_ramps(scene: &Scene, base: Rational) -> [Option<TempoRamp>; PAIR] {
-    [&scene::TEMPO_IN, &scene::TEMPO_OUT].map(|declared| {
+    scene::TEMPO_FADE.switched_on(scene).map(|declared| {
+        let declared = declared?;
         let over = scene.own(&declared.over)?;
         let ramped = scaled_tempo(base, scene.own(&declared.level)?);
         let (start, end) = declared.side.ends(ramped.to_float(), base.to_float());
