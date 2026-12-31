@@ -10,7 +10,7 @@ it also play.
 
 Oh3 is designed to use the envelope
 [Acid Gate](../envelopes/ACID_GATE.md), the filter
-[Diode](../filters/DIODE.md) and a gentle [drive](../effects/DRIVE.md).
+[Diode](../filters/DIODE.md) and a [drive](../effects/DRIVE.md).
 
 | Setting | What it does |
 | --- | --- |
@@ -34,4 +34,6 @@ can be mixed.
 ## Presets
 
 [Preset](../../INSTRUMENTS.md#presets) offers Saw bass, Square bass,
-Saw lead, Modded bass and Modded lead.
+Saw lead, Modded bass and Modded lead. Play a note harder, or accent it, to
+make them brighter and more resonant. To change how much, turn the Amount of
+the Velocity and Accent routes on the [Mod Matrix](../MOD_MATRIX.md).

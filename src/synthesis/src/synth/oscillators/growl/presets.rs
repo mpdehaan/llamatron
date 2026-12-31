@@ -13,7 +13,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_GROWL_BASS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(129)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(constants::NAME))])),
             (
@@ -38,8 +38,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 SoundWords::FILTER,
                 Map(&[
                     (spec::TYPE, Text(constants::NAME)),
-                    (spec::CUTOFF, Whole(300)),
-                    (spec::ENV_AMOUNT, Whole(60)),
+                    (spec::CUTOFF, Whole(375)),
+                    (spec::ENV_AMOUNT, Whole(45)),
+                    (spec::KEY_TRACK, Whole(38)),
                 ]),
             ),
             CLEAN_AMP,
@@ -48,7 +49,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_GROWL_LEAD_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(119)),
+            (spec::VOLUME, Whole(100)),
             (spec::VOICES, Whole(1)),
             (spec::GLIDES, Flag(true)),
             (spec::GLIDE, Whole(50)),
@@ -82,8 +83,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 SoundWords::FILTER,
                 Map(&[
                     (spec::TYPE, Text(constants::NAME)),
-                    (spec::CUTOFF, Whole(900)),
-                    (spec::ENV_AMOUNT, Whole(50)),
+                    (spec::CUTOFF, Whole(1125)),
+                    (spec::ENV_AMOUNT, Whole(38)),
+                    (spec::KEY_TRACK, Whole(38)),
                 ]),
             ),
             CLEAN_AMP,
@@ -92,7 +94,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BAND_GROWL_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(30)),
+            (spec::VOLUME, Whole(31)),
             (spec::VOICES, Whole(1)),
             (spec::OSCILLATORS, Map(&[(spec::TYPE, Text(constants::NAME))])),
             (
@@ -117,9 +119,10 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 SoundWords::FILTER,
                 Map(&[
                     (spec::TYPE, Text(constants::NAME)),
-                    (spec::CUTOFF, Whole(600)),
+                    (spec::CUTOFF, Whole(750)),
                     (spec::MODE, Text(spec::BAND)),
-                    (spec::ENV_AMOUNT, Whole(60)),
+                    (spec::ENV_AMOUNT, Whole(45)),
+                    (spec::KEY_TRACK, Whole(38)),
                     (spec::DRIVE, Whole(20)),
                 ]),
             ),
@@ -129,7 +132,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_FM_GROWL_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(101)),
+            (spec::VOLUME, Whole(97)),
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
@@ -157,8 +160,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                 SoundWords::FILTER,
                 Map(&[
                     (spec::TYPE, Text(constants::NAME)),
-                    (spec::CUTOFF, Whole(500)),
-                    (spec::ENV_AMOUNT, Whole(60)),
+                    (spec::CUTOFF, Whole(625)),
+                    (spec::ENV_AMOUNT, Whole(45)),
+                    (spec::KEY_TRACK, Whole(38)),
                 ]),
             ),
             CLEAN_AMP,
