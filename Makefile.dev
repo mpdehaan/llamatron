@@ -97,7 +97,12 @@ build-intel-test-plugins-%:
 
 # The page built with the tests' door, into dist/, which the program embeds when it compiles with that door.
 TEST_PAGE := $(PAGE)/dist/.built_for_tests
-build-test-page: $(TEST_PAGE)
+APP_PAGE_FOLDER := $(PAGE)/dist_app
+# The folder of the program's own page is made empty where nothing has built that page yet: the check also compiles the
+# program without the door, which fails where the folder is missing and does not run what is in it.
+build-test-page: $(TEST_PAGE) | $(APP_PAGE_FOLDER)
+$(APP_PAGE_FOLDER):
+	mkdir -p $@
 $(TEST_PAGE): $(PAGE_SOURCES)
 	npm --prefix $(PAGE) run --silent build-for-tests
 	touch $@
