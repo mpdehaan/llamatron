@@ -21,6 +21,7 @@
 .tab-row {
   --tab-ink: var(--glass-ink);
   --tab-ground: var(--glass-backlight);
+  --tab-cursor-ink: var(--glass-ink);
   --tab-cursor-line: 0px;
   --tab-right-line: 100%;
   position: relative;
@@ -125,7 +126,7 @@
     to bottom right,
     var(--tab-ground) 0 calc(50% - var(--box-line)),
     var(--tab-ink) 0 50%,
-    var(--glass-ink) 0 calc(50% + var(--tab-cursor-line)),
+    var(--tab-cursor-ink) 0 calc(50% + var(--tab-cursor-line)),
     transparent 0
   );
 }
@@ -148,10 +149,10 @@
     linear-gradient(
       to bottom right,
       transparent 0 calc(50% - var(--box-line) - var(--tab-cursor-line)),
-      var(--glass-ink) 0 calc(50% - var(--box-line)),
+      var(--tab-cursor-ink) 0 calc(50% - var(--box-line)),
       var(--tab-ink) 0
     ),
-    linear-gradient(var(--glass-ink) 0 0);
+    linear-gradient(var(--tab-cursor-ink) 0 0);
   background-position:
     0 0,
     0 var(--box-line);
@@ -183,8 +184,8 @@
 .tab-row .tab.cursor {
   --tab-cursor-line: var(--cursor-outline);
   background-image:
-    linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0), linear-gradient(var(--glass-ink) 0 0),
-    linear-gradient(var(--glass-ink) 0 0);
+    linear-gradient(var(--tab-cursor-ink) 0 0), linear-gradient(var(--tab-cursor-ink) 0 0),
+    linear-gradient(var(--tab-cursor-ink) 0 0), linear-gradient(var(--tab-cursor-ink) 0 0);
   background-position:
     top,
     bottom,
@@ -489,11 +490,6 @@
   display: none;
 }
 
-/* The bar of the panel, a title bar, filled dark. */
-.panel-head {
-  color: var(--pale-ink);
-}
-
 /* On a small glass the titles are the shorter ones, and how many of a part's things are used is only in the panel. */
 @container tiled-page (width < 50em) {
   .tile-title:not(.short) {
@@ -794,7 +790,6 @@
   display: flex;
   flex-direction: column;
   outline: var(--box-outline);
-  background: var(--box-fill);
   box-shadow: var(--box-shadow);
 }
 
@@ -813,21 +808,13 @@
   flex-basis: auto;
 }
 
-/* What is in the panel's bar, light on its dark. */
-.panel-head {
-  --box-rule: var(--hairline) solid color-mix(in srgb, var(--pale-ink) 35%, transparent);
-}
-
 .panel-head > .tile-detail {
   flex: none;
 }
 
-/* The names of a part's tabs in the bar, from its foot, light on its dark, but for the chosen one and the keys'
-   cursor's, which are lit as they are anywhere. */
+/* The names of a part's tabs in the bar, from its foot, on the bar's own ground. */
 .panel-head > .tab-row {
-  --tab-ink: var(--pale-ink);
-  --tab-ground: var(--glass-ink);
-  --box-outline: var(--box-line) solid var(--tab-ink);
+  --tab-ground: color-mix(in srgb, var(--glass-ink) var(--heading-share), var(--lit-fill));
   --button-fill: var(--tab-ground);
   --hover-fill: color-mix(in srgb, var(--tab-ink) 22%, var(--tab-ground));
   --tab-size: var(--box-heading-size);
@@ -839,12 +826,13 @@
   margin-left: var(--gap);
 }
 
-.panel-head .tab:is(.chosen, .cursor) {
-  color: var(--glass-ink);
+/* The chosen name is dark, with the keys' cursor's line light inside it. */
+.panel-head .tab.chosen {
+  --tab-cursor-ink: var(--pale-ink);
 }
 
-/* The names of a panel's groups, where it has no room for all of them: those shown lighter than the bar, the cursor's
-   brightest, and one under the pointer between the bar and those shown. */
+/* The names of a panel's groups, where it has no room for all of them: those shown darker than the bar, the cursor's
+   filled dark, and one under the pointer between the bar and those shown. */
 .panel-groups {
   display: none;
   gap: 2px;
@@ -872,16 +860,11 @@
 }
 
 .panel-group:hover {
-  background: color-mix(in srgb, var(--pale-ink) 11%, transparent);
+  background: color-mix(in srgb, var(--glass-ink) 11%, transparent);
 }
 
 .panel-group[data-shown] {
-  background: color-mix(in srgb, var(--pale-ink) 22%, transparent);
-}
-
-.panel-group.chosen {
-  background: var(--pale-ink);
-  color: var(--glass-ink);
+  background: color-mix(in srgb, var(--glass-ink) 22%, transparent);
 }
 
 .panel-body {
@@ -994,6 +977,9 @@
 
 /* The page's picture in the panel is over the panel's own ground and under a dropdown of its settings. */
 .part-panel .page-artwork {
+  --glass-backlight: var(--lit-fill);
+  --artwork-ink: color-mix(in srgb, var(--glass-ink) 22%, var(--glass-backlight));
+  --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
   right: var(--tile-padding);
   z-index: 0;
 }
@@ -3009,19 +2995,22 @@
 /* Everything filled dark is in this one list, which gives its fill, last of the sheets, so that
    no other background clears it; each one's own rule gives its text's color. */
 .chevron,
-.panel-head,
+.panel-head .tab.chosen,
+.panel-group.chosen,
 .with-title-bar > .subwindow-head,
 .page-legend-keys,
 .status.refusal,
 .box-buttons > .bar-button.open {
-  background: var(--glass-ink);
+  background-color: var(--glass-ink);
 }
 
-/* The button of the box that is open under the notes, whose cursor is a light line inside its dark edge. */
+.panel-head .tab.chosen,
+.panel-group.chosen,
 .box-buttons > .bar-button.open {
   color: var(--pale-ink);
 }
 
+/* The button of the box that is open under the notes, whose cursor is a light line inside its dark edge. */
 .box-buttons > .bar-button.open.cursor {
   box-shadow:
     var(--cursor-line),
@@ -3029,10 +3018,11 @@
 }
 
 /* Everything on, open or chosen, and what the keys' cursor is on in a list, a box of settings, a table, a drawing's
-   text or a row of tabs or buttons, is lighter than the rest, in this one list; a box of Arrange takes the same fill
-   as its own. */
+   text or a row of tabs or buttons, is lighter than the rest, in this one list, and so is the panel of the chosen tile;
+   a box of Arrange takes the same fill as its own. */
 .tab:is(.chosen, .cursor),
 .tile-cell:is(.in-panel, .cursor),
+.part-panel,
 .table-row:is(.chosen, .cursor),
 :is(.field, .column-heading).cursor,
 .field-cell.cursor,

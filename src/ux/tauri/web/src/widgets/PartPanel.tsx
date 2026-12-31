@@ -119,7 +119,7 @@ function PanelPictures({ details, pictures }: { details: UiDetailsDescription; p
   if (tile?.part && drawing && hasPanelPicture(drawing)) {
     return (
       <div class="panel-pictures">
-        <PartDrawn partKey={tile.part} drawing={drawing} isLarge />
+        <PartDrawn partKey={tile.part} drawing={drawing} isLarge isLit />
       </div>
     );
   }

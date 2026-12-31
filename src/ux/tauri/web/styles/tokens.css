@@ -543,7 +543,8 @@
      scroll mark, and the dashes of an empty cell and of the places that add. */
   --box-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 45%, transparent);
   --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
-  --heading-tint: color-mix(in srgb, var(--glass-ink) 9%, transparent);
+  --heading-share: 9%;
+  --heading-tint: color-mix(in srgb, var(--glass-ink) var(--heading-share), transparent);
   --strip-tint: color-mix(in srgb, var(--glass-ink) 6%, transparent);
   --off-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   --column-rule: var(--hairline) solid var(--glass-ink);

@@ -21,7 +21,7 @@ use serde_json::Value;
 use crate::arrange::UiDragShown;
 use crate::constants::{
     DOWN, ENTER, ESCAPE, LARGER_TYPE, LEAST_SIZE, LISTEN, MOST_ANSWERS, MOST_ANSWERS_TO_SILENCE,
-    SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    NEXT_GLASS, SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::{UiFieldBoxes, UiGlassType};
 use crate::lists::UiCursorWords;
@@ -52,15 +52,12 @@ const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
 /// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and Drone's
 /// oscillators, with more settings than the panel has the room for, in groups.
-const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] = [
-    (FIRST_EFFECT, "Reverb 1"),
-    ("FX 2", "MultiTap"),
-    ("Mod 1", "Snail"),
-    ("Oscillators", "Drone"),
-];
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
+    [(FIRST_EFFECT, "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), (OSCILLATORS, "Drone")];
+const OSCILLATORS: &str = "Oscillators";
 /// The part with its settings on several tabs, chosen on its tile, their names, the field that chooses its mode, on the
 /// first of them, the mode it starts in, and the one that leaves a column of the other with no setting.
-const WITH_TABS: (&str, &str) = ("Oscillators", "Guitar");
+const WITH_TABS: (&str, &str) = (OSCILLATORS, "Guitar");
 const TABS: [&str; 2] = ["Hardware", "Style"];
 const MODE_FIELD: &str = "Mode";
 const STARTING_MODE: &str = "Electric";
@@ -73,6 +70,7 @@ const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EF
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
 const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
+const SETTING_AT_THE_CURSOR: &str = "Oscillators setting at the cursor";
 /// The tiles whose pictures move while the instrument sounds.
 const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
 const DRAGGED: &str = "effect dragged";
@@ -209,6 +207,19 @@ fn show_the_route_at_the_cursor(tour: &mut UiTour) {
     });
 }
 
+/// The first setting of a panel with several tabs with the cursor on it, in the least window, on each color of the
+/// glass.
+fn show_a_setting_at_the_cursor(tour: &mut UiTour) {
+    wait_for_pictures(tour);
+    tour.at_least_size(|tour| {
+        tour.press(&[DOWN]);
+        check_look(tour, &format!("{SETTING_AT_THE_CURSOR}{LEAST_SIZE}"));
+        tour.press(&[NEXT_GLASS]);
+        check_look(tour, &format!("{SETTING_AT_THE_CURSOR} on the other glass{LEAST_SIZE}"));
+        tour.press(&[NEXT_GLASS]);
+    });
+}
+
 /// The parts that are drawn in ways of their own, each with its settings, at both sizes; the synth as it was after.
 fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
     for (tile, choice) in DRAWN_THEIR_OWN_WAY {
@@ -224,6 +235,7 @@ fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
 /// style; the synth as it was after.
 fn show_a_parts_tabs(tour: &mut UiTour) {
     choose_on_tile(tour, WITH_TABS);
+    show_a_setting_at_the_cursor(tour);
     show_each_tab(tour, STARTING_MODE);
     show_a_strumming_style(tour);
     let [first, _] = TABS;

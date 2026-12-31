@@ -146,7 +146,7 @@ const RULE = {
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
   FoldMarksAsTallAsLetters: 58,
-  DarkBarsNameThePanel: 59,
+  PartBarsLight: 59,
   LinesBetweenTilesAlike: 60,
   TrackNamesOverClipNames: 61,
   CursorAndPlayingToldApart: 62,
@@ -1554,7 +1554,7 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverFoot(glass),
-    ...darkBarsNameThePanel(glass),
+    ...partBarsLight(glass),
     ...linesBetweenTilesAlike(glass),
     ...legendInPlace(glass),
     ...acrossMarkBetweenGridAndLegend(glass),
@@ -1795,16 +1795,13 @@ function remarksOverFoot(glass: HTMLElement): string[] {
 /** The bars that name a page's parts: that of the panel under its tiles, and that of each tab in a tile. */
 const PART_BARS = `.${PANEL_HEAD}, .${TILE_CELL} > :is(.${TILE_HEAD}, .${TILE_LABEL})`;
 
-/** Rule 59: the one dark bar is the panel's own; none is on a page without that panel, as where the chosen tile shows its
- * settings itself. A light bar's words are in the ink of the box that it is on, dim in a tile that is dragged. */
-function darkBarsNameThePanel(glass: HTMLElement): string[] {
+/** Rule 59: the bars that name a page's parts are light, the panel's as its tile's: the words of each are in the ink of
+ * the box that it is on, dim in a tile that is dragged. */
+function partBarsLight(glass: HTMLElement): string[] {
   const inkOf = (element: Element) => getComputedStyle(element).color;
-  return lookedAt(RULE.DarkBarsNameThePanel, all(glass, PART_BARS))
-    .filter((bar) => {
-      const isDark = inkOf(bar) !== inkOf(bar.parentElement ?? glass);
-      return isDark !== bar.matches(`.${PANEL_HEAD}`);
-    })
-    .map((bar) => `59: the bar ${bar.textContent} is dark or light where it is to be the other`);
+  return lookedAt(RULE.PartBarsLight, all(glass, PART_BARS))
+    .filter((bar) => inkOf(bar) !== inkOf(bar.parentElement ?? glass))
+    .map((bar) => `59: the bar ${bar.textContent} is not light`);
 }
 
 /** What is drawn round a tile and outside it: its outline, how far this is from its edge, whether the tile is over those

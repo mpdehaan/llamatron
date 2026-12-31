@@ -20,8 +20,8 @@ const SIDE_TOKEN = '--part-picture-side';
 const FULL_LEVEL = 100;
 
 /** A part to draw: its key and what it shows; whether large, in the panel; whether it shares its tile with others
- * and is drawn without marks; whether its tile is lit, which is then its ground; whether nothing uses it; how loud it is,
- * in percent of the loudest; and the slot of the Mod Matrix that the cursor is on. */
+ * and is drawn without marks; whether its ground is lit, as the chosen tile's and the panel's are; whether nothing uses
+ * it; how loud it is, in percent of the loudest; and the slot of the Mod Matrix that the cursor is on. */
 export type PartShown = {
   partKey: string;
   drawing: PartDrawing;
