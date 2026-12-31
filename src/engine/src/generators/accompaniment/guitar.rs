@@ -89,6 +89,33 @@ struct BarCell {
     accent: bool,
 }
 
+/// Whether a chord is another one than the chord before it, whatever single notes are between them.
+#[derive(Clone, Copy, PartialEq)]
+enum ChordChange {
+    New,
+    Same,
+}
+
+impl ChordChange {
+    fn from_pitches(before: Option<&[i64]>, pitches: &[i64]) -> ChordChange {
+        if before == Some(pitches) {
+            ChordChange::Same
+        } else {
+            ChordChange::New
+        }
+    }
+
+    /// The first stroke on the chord. A muted bass there would sound the root alone, so that a new chord is not heard
+    /// as a chord.
+    fn first_cell(self, cell: BarCell) -> BarCell {
+        if self == ChordChange::New && cell.stroke == GuitarStroke::MutedBass {
+            BarCell { stroke: GuitarStroke::Down, ..cell }
+        } else {
+            cell
+        }
+    }
+}
+
 /// A cell of the bar whose stroke strikes a chord: when, and the notes it strikes.
 struct StruckCell {
     time: Rational,
@@ -445,6 +472,7 @@ impl Guitar {
         let single_notes = fretted_notes_of(&spans);
         let mut events: Vec<Timed> = Vec::new();
         let mut before: Option<Vec<i64>> = None;
+        let mut chord_before: Option<Vec<i64>> = None;
         for (place, (sound, sounding)) in sounds.iter().zip(&spans).enumerate() {
             match sounding.played {
                 Playable::Note(note) => {
@@ -452,14 +480,17 @@ impl Guitar {
                     before = Some(vec![note.midi]);
                 }
                 Playable::Chord { .. } => {
-                    let mut strokes = self.strokes_on(*sounding, &single_notes, place)?;
                     let pitches = pitches_of(sounding.played);
+                    let change = ChordChange::from_pitches(chord_before.as_deref(), &pitches);
+                    let cells = self.struck_cells(*sounding, &single_notes, change)?;
+                    let mut strokes = self.strokes_on(&cells, sounding.end, place);
                     if self.approach != Approach::Off
                         && before.as_ref().is_some_and(|before| *before != pitches)
                     {
                         strokes = self.approached(*sounding, strokes)?;
                     }
-                    before = Some(pitches);
+                    before = Some(pitches.clone());
+                    chord_before = Some(pitches);
                     events.extend(strokes);
                 }
                 Playable::Rest(_) => {}
@@ -544,6 +575,7 @@ impl Guitar {
         &self,
         sounding: SoundingSpan<'_>,
         single_notes: &[FrettedSpan],
+        change: ChordChange,
     ) -> Rendered<Vec<StruckCell>> {
         let SoundingSpan { played, start, end } = sounding;
         let mut strings = notes_of(played);
@@ -551,13 +583,14 @@ impl Guitar {
         let mut struck: Vec<StruckCell> = Vec::new();
         for (time, number) in self.cells(start, end) {
             let cell = self.bar_cell(number);
+            let cell = if struck.is_empty() { change.first_cell(cell) } else { cell };
             let strings = free_strings(self.strings_of(cell.stroke, &strings)?, single_notes, time);
             if !strings.is_empty() {
                 struck.push(StruckCell { time, cell, strings });
             }
         }
         if struck.is_empty() && start < end {
-            let cell = self.next_stroke(self.cell_at(start));
+            let cell = change.first_cell(self.next_stroke(self.cell_at(start)));
             let strings = self.strings_of(cell.stroke, &strings)?;
             struck.push(StruckCell { time: start, cell, strings });
         }
@@ -573,15 +606,8 @@ impl Guitar {
             .unwrap_or(BarCell { stroke: GuitarStroke::Down, accent: false })
     }
 
-    /// The events of the strokes that strike a chord while it sounds.
-    fn strokes_on(
-        &self,
-        sounding: SoundingSpan<'_>,
-        single_notes: &[FrettedSpan],
-        place: usize,
-    ) -> Rendered<Vec<Timed>> {
-        let end = sounding.end;
-        let struck = self.struck_cells(sounding, single_notes)?;
+    /// The events of the strokes that strike a chord until its end. `place` is the chord's place among the sounds.
+    fn strokes_on(&self, struck: &[StruckCell], end: Rational, place: usize) -> Vec<Timed> {
         let mut events = Vec::new();
         for (index, struck_cell) in struck.iter().enumerate() {
             let StruckCell { time, cell, strings: chosen } = struck_cell;
@@ -609,7 +635,7 @@ impl Guitar {
                 events.push((begins, GuitarEvent::Struck(self.stroked(&note, *cell, fade)), stops));
             }
         }
-        Ok(events)
+        events
     }
 
     /// A cell of the bar by its number.

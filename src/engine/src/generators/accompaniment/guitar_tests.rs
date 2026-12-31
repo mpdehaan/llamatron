@@ -41,6 +41,7 @@ const N: GuitarStroke = GuitarStroke::Nothing;
 const D: GuitarStroke = GuitarStroke::Down;
 const U: GuitarStroke = GuitarStroke::Up;
 const S: GuitarStroke = GuitarStroke::Stab;
+const M: GuitarStroke = GuitarStroke::MutedBass;
 
 /// A note that is heard: its start and its length in sixteenths, its half steps above a C, and its loudness as a
 /// percentage of the written note's.
@@ -202,7 +203,31 @@ fn a_single_note_is_heard_once_at_its_own_time_and_for_its_own_length_under_any_
     assert_heard(&SINGLE_NOTES_UNDER_A_BAR);
 }
 
-const CHORDS_UNDER_A_BAR: [StrokesRow; 9] = [
+const CHORDS_UNDER_A_BAR: [StrokesRow; 10] = [
+    StrokesRow {
+        name: "a muted bass on a new chord: the whole chord, then the root alone until it changes",
+        bar: &[M, M],
+        accented: &[],
+        own: NOTHING_ELSE,
+        written: &[
+            Written::Chord(C_TRIAD, 4),
+            Written::Note(12, 2),
+            Written::Chord(C_TRIAD, 2),
+            Written::Chord(F_TRIAD, 4),
+        ],
+        heard: &[
+            (0, 2, 0, 100),
+            (0, 2, 4, 100),
+            (0, 2, 7, 100),
+            (2, 1, 0, 80),
+            (4, 2, 12, 80),
+            (6, 1, 0, 80),
+            (8, 2, 5, 100),
+            (8, 2, 9, 100),
+            (8, 2, 12, 100),
+            (10, 1, 5, 80),
+        ],
+    },
     StrokesRow {
         name: "struck later while it sounds: at that stroke",
         bar: &[N, D, N, N],
