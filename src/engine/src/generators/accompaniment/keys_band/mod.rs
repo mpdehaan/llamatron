@@ -14,15 +14,15 @@ mod note_limits;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::figure::{FigureFollows, FigureVoicing, FollowBy};
+use llamatron_model::objects::choices::figure::{FigureVoicing, FollowBy};
 use llamatron_model::objects::generators::figures::{FigurePart, FigureStart};
-use llamatron_model::objects::generators::keys_band::{FOLLOWS, VOICING};
+use llamatron_model::objects::generators::keys_band::VOICING;
 use llamatron_model::objects::generators::{GeneratorSettings, FOLLOW_BY};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use self::chord_span::{join_same_chords, next_stretch, voice_nearest, ChordSpan};
-use self::chord_tones::{key_triad, ChordTones};
+use self::chord_tones::ChordTones;
 use self::hits::{parts_of_hits, push_hit, stop_hits_at, HitNotes};
 use self::laid_figure::LaidFigure;
 use self::lead_in::LeadInSide;
@@ -40,7 +40,6 @@ pub(crate) struct KeysBand {
     figure: LaidFigure,
     limits: NoteLimits,
     voicing: FigureVoicing,
-    follows: FigureFollows,
     follow_by: FollowBy,
     bar: Rational,
     beat: Rational,
@@ -57,7 +56,6 @@ impl KeysBand {
             figure: LaidFigure::from_settings(settings),
             limits: NoteLimits::from_settings(settings),
             voicing: settings.get(&VOICING),
-            follows: settings.get(&FOLLOWS),
             follow_by: settings.get(&FOLLOW_BY),
             bar: place.bar,
             beat: place.beat,
@@ -181,11 +179,10 @@ impl FigurePlayer<'_> {
         let notes = part.notes();
         let lowest = notes.iter().min_by_key(|note| note.midi).copied()?;
         let own: HeardChord = (lowest.midi, pitch_classes(&notes));
-        let heard = self
+        let chord = self
             .chords
             .chord_at(start)
             .map_or(own, |(root, classes)| (nearest(*root, lowest.midi), classes.clone()));
-        let chord = self.key_chord(lowest.midi).unwrap_or(heard);
         let tones = ChordTones::new(chord.0, &chord.1, self.scale, self.settings.figure.tones);
         Some(ChordSpan {
             part: index,
@@ -197,16 +194,6 @@ impl FigurePlayer<'_> {
             voiced: None,
             model: with_loudness_of(lowest, part),
         })
-    }
-
-    /// The chord on the root of the key, where Follows is set to key and the scale has a triad there.
-    fn key_chord(&self, near: i64) -> Option<HeardChord> {
-        let follows_key =
-            self.settings.follows == FigureFollows::Key && !self.settings.figure.is_first_bars;
-        let scale = self.scale.filter(|_| follows_key)?;
-        let root = scale.root().midi_number();
-        let triad = key_triad(root, scale);
-        (!triad.is_empty()).then(|| (nearest(root, near), triad))
     }
 
     fn figure_over(&self, stretch: &ChordSpan, following: Option<&ChordSpan>) -> Vec<ClipEvent> {
@@ -300,7 +287,7 @@ impl FigurePlayer<'_> {
     fn lead_in_pitches(&self, last: i64, following: &ChordSpan, count: usize) -> Vec<i64> {
         let limits = &self.settings.limits;
         let landing = self.settings.figure.landing;
-        let Some(root) = limits.placed(following.tones.pitch(landing), landing.tone) else {
+        let Some(root) = limits.moved_inside(following.tones.pitch(landing)) else {
             return Vec::new();
         };
         let kind = (self.settings.figure.lead_in, count);

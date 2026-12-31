@@ -129,11 +129,8 @@ impl AccompanimentWords {
     pub(crate) const LEAD_IN: &'static str = "lead_in";
     pub(crate) const CHORD_NOTES: &'static str = "chord_notes";
     pub(crate) const VOICING: &'static str = "voicing";
-    pub(crate) const FOLLOWS: &'static str = "follows";
-    pub(crate) const LOW_NOTES: &'static str = "low_notes";
     pub(crate) const LOWEST_NOTE: &'static str = "lowest_note";
     pub(crate) const HIGHEST_NOTE: &'static str = "highest_note";
-    pub(crate) const LOWEST_THIRD: &'static str = "lowest_third";
 }
 
 pub(crate) struct FigureWords;
@@ -152,10 +149,6 @@ impl FigureWords {
     pub(crate) const NINTH: &'static str = "ninth";
     pub(crate) const FROM_ROOT: &'static str = "from_root";
     pub(crate) const NEAREST: &'static str = "nearest";
-    pub(crate) const CHORD: &'static str = "chord";
-    pub(crate) const KEY: &'static str = "key";
-    pub(crate) const PLAYED: &'static str = "played";
-    pub(crate) const LEFT_OUT: &'static str = "left_out";
     pub(crate) const SCALE_STEPS: &'static str = "scale_steps";
     pub(crate) const HALF_STEPS: &'static str = "half_steps";
 }

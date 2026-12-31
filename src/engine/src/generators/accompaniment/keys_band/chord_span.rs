@@ -39,12 +39,10 @@ impl ChordSpan {
     }
 
     fn pitches(&self, strike: &LaidStrike, limits: &NoteLimits) -> Vec<i64> {
-        let added: Vec<(i64, ChordTone)> = strike
+        let added: Vec<i64> = strike
             .added
             .iter()
-            .filter_map(|voice| {
-                Some((self.placed(self.tones.own_pitch(*voice)?, *voice), voice.tone))
-            })
+            .filter_map(|voice| Some(self.placed(self.tones.own_pitch(*voice)?, *voice)))
             .collect();
         let is_replaced = |voice: &&FigureTone| !added.is_empty() && doubles_root(**voice, strike);
         let is_triad = strike.voices.iter().all(|voice| triad_index(voice.tone).is_some());
@@ -52,9 +50,9 @@ impl ChordSpan {
             .voices
             .iter()
             .filter(|voice| !is_replaced(voice))
-            .map(|voice| (self.pitch(*voice, is_triad), voice.tone))
+            .map(|voice| self.pitch(*voice, is_triad))
             .chain(added.iter().copied())
-            .filter_map(|(pitch, tone)| limits.placed(pitch, tone))
+            .filter_map(|pitch| limits.moved_inside(pitch))
             .collect();
         pitches.sort();
         pitches.dedup();

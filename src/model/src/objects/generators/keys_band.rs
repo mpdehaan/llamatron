@@ -21,8 +21,8 @@ use llamatron_strings::{figures as texts, marks, shown};
 
 use crate::file::constants::file_format::AccompanimentWords as Words;
 use crate::objects::choices::figure::{
-    ChordNotes, FigureFollows, FigureVoicing, LeadIn, LowNotes, Subdivision, CHORD_NOTES_NAMES,
-    FIGURE_FOLLOWS_NAMES, FIGURE_VOICING_NAMES, LEAD_IN_NAMES, LOW_NOTES_NAMES, SUBDIVISION_NAMES,
+    ChordNotes, FigureVoicing, LeadIn, Subdivision, CHORD_NOTES_NAMES, FIGURE_VOICING_NAMES,
+    LEAD_IN_NAMES, SUBDIVISION_NAMES,
 };
 use crate::objects::generators::accompaniment::{plays_keys_band, STYLE};
 use crate::objects::generators::figures::{figure_of, FigurePart, StyleFigure, STYLE_CHOICES};
@@ -57,19 +57,10 @@ pub static VOICING: Setting<ChoiceKind<FigureVoicing>> = Setting::new(
     texts::MSG_FIGURE_VOICING_LABEL,
     ChoiceKind::named(FIGURE_VOICING_NAMES),
 );
-pub static FOLLOWS: Setting<ChoiceKind<FigureFollows>> = Setting::new(
-    Words::FOLLOWS,
-    texts::MSG_FIGURE_FOLLOWS_LABEL,
-    ChoiceKind::named(FIGURE_FOLLOWS_NAMES),
-);
-pub static LOW_NOTES: Setting<ChoiceKind<LowNotes>> =
-    Setting::new(Words::LOW_NOTES, texts::MSG_LOW_NOTES_LABEL, ChoiceKind::named(LOW_NOTES_NAMES));
 pub static LOWEST_NOTE: Setting<WholeKind> =
     midi_note(Words::LOWEST_NOTE, texts::MSG_LOWEST_NOTE_LABEL, MIN_MIDI_NUMBER);
 pub static HIGHEST_NOTE: Setting<WholeKind> =
     midi_note(Words::HIGHEST_NOTE, texts::MSG_HIGHEST_NOTE_LABEL, MAX_MIDI_NUMBER);
-pub static LOWEST_THIRD: Setting<WholeKind> =
-    midi_note(Words::LOWEST_THIRD, texts::MSG_LOWEST_THIRD_LABEL, MIN_MIDI_NUMBER);
 
 const fn midi_note(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER))
@@ -133,20 +124,12 @@ pub(crate) fn figure_settings() -> Vec<SettingId> {
         HIGHEST_NOTE.id(),
         SUBDIVISION.id(),
         LEAD_IN.id(),
-        LOW_NOTES.id(),
     ]
 }
 
 /// The box of the chords.
 pub(crate) fn chord_settings() -> Vec<SettingId> {
-    vec![
-        CHORDS_FROM.id(),
-        FOLLOWS.id(),
-        LOWEST_THIRD.id(),
-        CHORD_NOTES.id(),
-        VOICING.id(),
-        FOLLOW_BY.id(),
-    ]
+    vec![CHORDS_FROM.id(), CHORD_NOTES.id(), VOICING.id(), FOLLOW_BY.id()]
 }
 
 pub(crate) fn style_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
@@ -166,14 +149,11 @@ pub(crate) fn entries() -> Vec<ObjectSetting<GeneratorSettings, GeneratorSetting
         ObjectSetting::of(&LEAD_IN)
             .defaulting_by(|settings, _| PlainValue::Text(lead_in(settings).word().to_string()))
             .used_while(plays_strikes),
-        ObjectSetting::of(&FOLLOWS).used_while(plays_strikes),
         ObjectSetting::of(&FOLLOW_BY).used_while(repeats_first_bars),
         ObjectSetting::of(&CHORD_NOTES).used_while(plays_chords),
         ObjectSetting::of(&VOICING).used_while(plays_chords),
         ObjectSetting::of(&LOWEST_NOTE).ranged(lowest_notes),
         ObjectSetting::of(&HIGHEST_NOTE).ranged(highest_notes),
-        ObjectSetting::of(&LOWEST_THIRD).used_while(plays_strikes),
-        ObjectSetting::of(&LOW_NOTES).used_while(plays_strikes),
     ];
     entries.into_iter().map(|entry| entry.when(plays_keys_band)).collect()
 }

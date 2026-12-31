@@ -7,10 +7,9 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::figures::{
     MSG_CHORD_NOTES_NINTH, MSG_CHORD_NOTES_SEVENTH, MSG_CHORD_NOTES_THREE, MSG_CHORD_NOTES_TWO,
-    MSG_FOLLOWS_CHORD, MSG_FOLLOWS_KEY, MSG_FOLLOW_BY_HALF_STEPS, MSG_FOLLOW_BY_SCALE_STEPS,
-    MSG_FROM_THE_ROOT, MSG_LEAD_IN_HALF_STEP, MSG_LEAD_IN_OFF, MSG_LEAD_IN_RUN,
-    MSG_LEAD_IN_SCALE_STEP, MSG_LOW_NOTES_LEFT_OUT, MSG_LOW_NOTES_PLAYED, MSG_NEAREST,
-    MSG_SUBDIVISION_EIGHTHS, MSG_SUBDIVISION_SIXTEENTHS, MSG_SUBDIVISION_TRIPLETS,
+    MSG_FOLLOW_BY_HALF_STEPS, MSG_FOLLOW_BY_SCALE_STEPS, MSG_FROM_THE_ROOT, MSG_LEAD_IN_HALF_STEP,
+    MSG_LEAD_IN_OFF, MSG_LEAD_IN_RUN, MSG_LEAD_IN_SCALE_STEP, MSG_NEAREST, MSG_SUBDIVISION_EIGHTHS,
+    MSG_SUBDIVISION_SIXTEENTHS, MSG_SUBDIVISION_TRIPLETS,
 };
 
 use crate::file::constants::file_format::FigureWords as Words;
@@ -111,37 +110,6 @@ impl ClosedSet for FigureVoicing {
 
 pub(crate) static FIGURE_VOICING_NAMES: &[(&str, &str)] =
     &[(Words::FROM_ROOT, MSG_FROM_THE_ROOT), (Words::NEAREST, MSG_NEAREST)];
-
-/// Key plays the key's own chord under every chord.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FigureFollows {
-    Chord,
-    Key,
-}
-
-impl ClosedSet for FigureFollows {
-    const ALL: &'static [FigureFollows] = &[FigureFollows::Chord, FigureFollows::Key];
-    const WORDS: &'static [&'static str] = &[Words::CHORD, Words::KEY];
-    const ORDER: PickerOrder = PickerOrder::ByName;
-}
-
-pub(crate) static FIGURE_FOLLOWS_NAMES: &[(&str, &str)] =
-    &[(Words::CHORD, MSG_FOLLOWS_CHORD), (Words::KEY, MSG_FOLLOWS_KEY)];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LowNotes {
-    Played,
-    LeftOut,
-}
-
-impl ClosedSet for LowNotes {
-    const ALL: &'static [LowNotes] = &[LowNotes::Played, LowNotes::LeftOut];
-    const WORDS: &'static [&'static str] = &[Words::PLAYED, Words::LEFT_OUT];
-    const ORDER: PickerOrder = PickerOrder::ByName;
-}
-
-pub(crate) static LOW_NOTES_NAMES: &[(&str, &str)] =
-    &[(Words::PLAYED, MSG_LOW_NOTES_PLAYED), (Words::LEFT_OUT, MSG_LOW_NOTES_LEFT_OUT)];
 
 /// How notes move with the chords they follow: along the scale, or by the half steps between the roots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -186,12 +186,3 @@ fn scale_interval(root: i64, scale: Option<&Scale>, steps: usize) -> Option<i64>
     let other = shape[(place + steps) % SEVEN_NOTE_SCALE];
     Some((other - shape[place]).rem_euclid(HALF_STEPS_PER_OCTAVE))
 }
-
-/// The pitch classes of the triad on the root of the key.
-pub(super) fn key_triad(root: i64, scale: &Scale) -> Vec<i64> {
-    [0, THIRD_STEPS, FIFTH_STEPS]
-        .into_iter()
-        .filter_map(|steps| scale_interval(root, Some(scale), steps))
-        .map(|interval| (root + interval).rem_euclid(HALF_STEPS_PER_OCTAVE))
-        .collect()
-}

@@ -6,11 +6,10 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::figure::{
-    ChordNotes, FigureFollows, FigureVoicing, FollowBy, LeadIn, LowNotes, Subdivision,
+    ChordNotes, FigureVoicing, FollowBy, LeadIn, Subdivision,
 };
 use llamatron_model::objects::generators::keys_band::{
-    CHORD_NOTES, FIGURE_BARS, FOLLOWS, HIGHEST_NOTE, LEAD_IN, LOWEST_NOTE, LOWEST_THIRD, LOW_NOTES,
-    SUBDIVISION, VOICING,
+    CHORD_NOTES, FIGURE_BARS, HIGHEST_NOTE, LEAD_IN, LOWEST_NOTE, SUBDIVISION, VOICING,
 };
 use llamatron_model::objects::generators::{GeneratorSettings, FOLLOW_BY};
 
@@ -30,7 +29,6 @@ const D_MINOR_TRIAD: &[i64] = &[2, 5, 9];
 /// Limits for a note, in half steps above the C of the clip.
 const D: i64 = 2;
 const G_SHARP: i64 = 8;
-const A_SHARP: i64 = 10;
 
 struct SettingRow {
     name: &'static str,
@@ -108,31 +106,11 @@ const SETTING_ROWS: &[SettingRow] = &[
         expected: &[(0, 16, C_TRIAD), (16, 16, &[0, 5, 9])],
     },
     SettingRow {
-        name: "a figure that follows the key plays the key's chord under every chord",
-        style: AccompanimentStyle::ChordWholeNotes,
-        written: C_THEN_F,
-        set: |settings| settings.set(&FOLLOWS, Some(FigureFollows::Key)).expect("a choice"),
-        expected: &[(0, 16, C_TRIAD), (16, 16, C_TRIAD)],
-    },
-    SettingRow {
         name: "an ostinato that follows by half steps is moved by exact half steps",
         style: AccompanimentStyle::Ostinato,
         written: &[Note(0, 8), Note(11, 8), Chord(D_MINOR_TRIAD, 16)],
         set: |settings| settings.set(&FOLLOW_BY, Some(FollowBy::HalfSteps)).expect("a choice"),
         expected: &[(0, 8, &[0]), (8, 8, &[11]), (16, 8, &[2]), (24, 8, &[13])],
-    },
-    SettingRow {
-        name: "without low notes a left hand is silent below the C an octave under middle C",
-        style: AccompanimentStyle::BoomChick,
-        written: C_THEN_F,
-        set: |settings| settings.set(&LOW_NOTES, Some(LowNotes::LeftOut)).expect("a choice"),
-        expected: &[
-            (4, 2, C_TRIAD),
-            (12, 2, C_TRIAD),
-            (20, 2, F_TRIAD),
-            (24, 4, &[0]),
-            (28, 2, F_TRIAD),
-        ],
     },
     SettingRow {
         name: "a note below the lowest note moves up an octave",
@@ -147,13 +125,6 @@ const SETTING_ROWS: &[SettingRow] = &[
         written: C_THEN_F,
         set: |settings| settings.set(&HIGHEST_NOTE, note(G_SHARP)).expect("a note"),
         expected: &[(0, 16, C_TRIAD), (16, 16, &[-3, 0, 5])],
-    },
-    SettingRow {
-        name: "a third below the lowest third moves up an octave, and no other note does",
-        style: AccompanimentStyle::ChordWholeNotes,
-        written: C_THEN_F,
-        set: |settings| settings.set(&LOWEST_THIRD, note(A_SHARP)).expect("a note"),
-        expected: &[(0, 16, &[0, 7, 16]), (16, 16, &[5, 12, 21])],
     },
 ];
 

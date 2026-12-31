@@ -87,10 +87,7 @@ you set them. Settings that the chosen style does not use are gray.
 | Lowest note, Highest note | The range of the figure. A note outside it moves by an octave or more. |
 | Subdivision | The steps the figure plays in: eighths, sixteenths or triplets. In sixteenths, a figure of eighths plays twice as fast. |
 | Lead-in | What the figure plays just before the root of the next chord: nothing, one note a half step or a scale step from it, or a run of two or three notes of the scale. |
-| Low notes | "left out" plays nothing below the C an octave under middle C. Use it for a keyboard that plays with a bass. |
 | Chords from | A track whose chords the figure follows. With none, the figure follows the clip's own chords. |
-| Follows | "chord" plays the figure on each chord. "key" plays the chord of the key under every chord, like a drone. |
-| Lowest third | The lowest note that a third of a chord can be. A lower third moves up an octave, since low thirds sound muddy. |
 | Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
 | Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
 | Follow by | For ostinato, how the first bars move to each chord. See [Follow Progression](CHORDS.md#follow-progression). |
@@ -109,8 +106,8 @@ loudest of them. It starts again at each bar line and at each change of chord.
 The walking bass, the two-feel, the pumping eighths and the roots with runs
 lead into the next chord's root, so they sound best over chords that change.
 Low figures turn muddy below the C an octave under middle C. A keyboard figure
-with a low root, such as stride or oom-pah, can clash with a bass part. Set Low
-notes to "left out" to play only its upper notes.
+with a low root, such as stride or oom-pah, can clash with a bass part. Raise
+Lowest note to move its low notes up an octave or more.
 
 ### Keyboard
 
