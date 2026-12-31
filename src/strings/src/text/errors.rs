@@ -251,7 +251,7 @@ pub const ERR_FILE_PROTECTED: &str = "{path} is protected, so it cannot be writt
 pub const ERR_CANT_DELETE_TITLE: &str = "Cannot delete";
 pub const ERR_STILL_USED: &str = "{what} is still used, so change these first:";
 pub const ERR_AND_MORE: &str = "... and {count} more";
-pub const ERR_EMPTY_NAME: &str = "a name cannot be empty";
+pub const ERR_EMPTY_NAME: &str = "Name cannot be empty";
 pub const ERR_NAME_IN_USE: &str = "the name ({name}) is already in use";
 /// A name the program keeps for one of its own, such as the heading of the patterns in no group (3403 A).
 pub const ERR_NAME_RESERVED: &str = "the name ({name}) is reserved";
