@@ -8,9 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_midi::MAX_VELOCITY;
 
-use crate::file::constants::file_format::{
-    PatternRowWords, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-};
+use crate::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS};
 use crate::objects::pattern::kit_hits::KitHit;
 use crate::objects::pattern::notes::value;
 use crate::objects::pattern::roll::Roll;
@@ -33,12 +31,9 @@ pub struct NoteSettings {
     pub uses_draw: bool,
 }
 
-/// Whether a step adds, subtracts or resets a Draw.
 fn uses_draw(pattern: &Pattern, step: usize) -> bool {
-    let rows = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS];
-    rows.iter()
-        .flat_map(|rows| rows.iter())
-        .any(|(_, row)| value(pattern, row, step).is_some_and(Data::is_truthy))
+    let mut rows = DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS);
+    rows.any(|(_, row)| value(pattern, row, step).is_some_and(Data::is_truthy))
 }
 
 impl NoteSettings {

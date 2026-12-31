@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's draws as a scene plays. A draw is one process for the
 //! whole song, shared by every track, but each track's clip is played on its own. So every clip is first played to note what
-//! its steps draw and reset and when; a timeline then draws them in time order, and at one moment in track order, from where
+//! its steps draw and when; a timeline then draws them in time order, and at one moment in track order, from where
 //! the draws stand as the scene starts; and every clip is played again reading it, each step seeing the values at its own
 //! moment, after its own draws.
 
@@ -29,27 +29,12 @@ pub(crate) fn draw_place(name: &str) -> Option<usize> {
 }
 
 /// What one step does to the draws: at a time in its scene, from the track at a place in the song, the draws it takes, each
-/// once, and the draws it resets before it draws.
+/// once.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StepDrawEvent {
     pub(crate) time: Rational,
     pub(crate) place: i128,
     pub(crate) draws: Vec<usize>,
-    pub(crate) resets: Vec<usize>,
-}
-
-/// What one step does to the song's draws: the draws it resets, then those it takes.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct StepDraws {
-    pub(crate) resets: Vec<usize>,
-    pub(crate) drawn: Vec<usize>,
-}
-
-impl StepDraws {
-    /// Whether the step neither resets nor takes a draw.
-    pub(crate) fn is_empty(&self) -> bool {
-        self.resets.is_empty() && self.drawn.is_empty()
-    }
 }
 
 /// A draw as the set holds it: its direction and its slots.
@@ -174,9 +159,6 @@ impl Timeline {
         let mut timeline = Timeline { start, moments: Vec::new(), values: Vec::new(), draws: None };
         for change in sorted {
             if let Some(draws) = &mut draws {
-                for name in &change.resets {
-                    draws.reset(*name);
-                }
                 for name in &change.draws {
                     values[*name] = draws.draw(*name, chooser);
                 }
@@ -236,15 +218,10 @@ impl DrawAccess {
         }
     }
 
-    /// Note the draws a step resets and then takes at a time in the scene, for a clip played to count them.
-    pub(crate) fn record_draws(&self, time: Rational, step: &StepDraws) {
+    /// Note the draws a step takes at a time in the scene, for a clip played to count them.
+    pub(crate) fn record_draws(&self, time: Rational, draws: &[usize]) {
         if let DrawAccess::Recorder { place, changes } = self {
-            changes.borrow_mut().push(StepDrawEvent {
-                time,
-                place: *place,
-                draws: step.drawn.clone(),
-                resets: step.resets.clone(),
-            });
+            changes.borrow_mut().push(StepDrawEvent { time, place: *place, draws: draws.to_vec() });
         }
     }
 }

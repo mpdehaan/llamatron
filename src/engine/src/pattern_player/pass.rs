@@ -12,7 +12,7 @@ use crate::order::SeededRandom;
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::tied;
 use crate::positions::total_length;
-use crate::registers::{DrawAccess, StepDraws, Values};
+use crate::registers::{DrawAccess, Values};
 use crate::sound::Playable;
 use crate::units::DRAW_COUNT;
 
@@ -23,7 +23,7 @@ pub(super) struct PassPlan<'p> {
     pub(super) registers: &'p DrawAccess,
     pub(super) steps: &'p PatternSteps,
     /// What each step draws, or None for a pass that draws nothing.
-    pub(super) step_draws: Option<Vec<StepDraws>>,
+    pub(super) step_draws: Option<Vec<Vec<usize>>>,
     pub(super) step_length: Rational,
     pub(super) pass_length: Rational,
     pub(super) drum: bool,

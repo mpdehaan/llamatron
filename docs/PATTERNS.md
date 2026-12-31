@@ -330,13 +330,14 @@ open, so you can change a chord while you listen.
 
 ## Boxes under the Notes
 
-The buttons under the roll, Velocity, Timing, Keyswitch, CCs, Draws and Advanced,
-each open a box under the notes with a row for each setting and a column for each
-step. Use a box to write the same setting along many steps. One box is open at a time,
-and its button is dark. Open it with a click, or with `Space` or `ENTER` on its
+The buttons under the roll, Velocity, Timing, Keyswitch, CCs, Draws/Note,
+Draws/Vel and Advanced, each open a box under the notes with a row for each
+setting and a column for each step. Use a box to write the same setting along many
+steps. One box is open at a time, and its button is dark. Open it with a click, or with `Space` or `ENTER` on its
 button, and close it the same way. A button is light when its box is closed and any
 step has a setting in it, such as a velocity other than the song's Default velocity.
-Keyswitch is there once the instrument has keyswitches.
+Keyswitch is there once the instrument has keyswitches, and Draws/Note on melodic
+patterns alone.
 
 Down from the roll's lowest row goes into the box, and Up from the box's top row
 goes back. Where the window is too low for all of the box's rows, they scroll with
@@ -673,7 +674,8 @@ not repeat them.
 ### Draws
 
 [Draws](DRAWS.md) are lists of numbers that change notes and velocities each
-time a step plays. The box has rows for all eight, AD to HD. See
+time a step plays. The box Draws/Note has a row for each of the eight, AD to HD,
+to change the note, and Draws/Vel one for each to change the velocity. See
 [A Draw on a Step](DRAWS.md#a-draw-on-a-step).
 
 ### Advanced

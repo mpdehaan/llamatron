@@ -68,14 +68,6 @@ impl PatternRowWords {
     pub(crate) const FD_VELOCITY: &'static str = "fd_velocity";
     pub(crate) const GD_VELOCITY: &'static str = "gd_velocity";
     pub(crate) const HD_VELOCITY: &'static str = "hd_velocity";
-    pub(crate) const AD_RESET: &'static str = "ad_reset";
-    pub(crate) const BD_RESET: &'static str = "bd_reset";
-    pub(crate) const CD_RESET: &'static str = "cd_reset";
-    pub(crate) const DD_RESET: &'static str = "dd_reset";
-    pub(crate) const ED_RESET: &'static str = "ed_reset";
-    pub(crate) const FD_RESET: &'static str = "fd_reset";
-    pub(crate) const GD_RESET: &'static str = "gd_reset";
-    pub(crate) const HD_RESET: &'static str = "hd_reset";
 }
 
 pub struct StepOrderWords;
@@ -179,14 +171,6 @@ pub static PATTERN_ROWS: &[&str] = &[
     "fd_velocity",
     "gd_velocity",
     "hd_velocity",
-    "ad_reset",
-    "bd_reset",
-    "cd_reset",
-    "dd_reset",
-    "ed_reset",
-    "fd_reset",
-    "gd_reset",
-    "hd_reset",
 ];
 
 pub static CC_ROWS: &[&str] = &["cc1", "cc2", "cc3", "cc4"];

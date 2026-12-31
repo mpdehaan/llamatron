@@ -83,7 +83,6 @@ pub struct RowDescription {
     pub choices: &'static [Plain],
     pub blank: Plain,
     pub in_drum_patterns: bool,
-    /// Whether a value on the row reads a draw: a draw's note, velocity or reset.
     pub reads_draws: bool,
     /// The kind of row a key edits it as, where how it is kept and its choices do not say it.
     pub(crate) edit_kind: Option<RowKind>,
@@ -667,86 +666,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         labels::MSG_HD_VELOCITY_PATTERN_ROW_LABEL,
     )
     .into_draw_use(),
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::AD_RESET,
-            labels::MSG_AD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::BD_RESET,
-            labels::MSG_BD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::CD_RESET,
-            labels::MSG_CD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::DD_RESET,
-            labels::MSG_DD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::ED_RESET,
-            labels::MSG_ED_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::FD_RESET,
-            labels::MSG_FD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::GD_RESET,
-            labels::MSG_GD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
-    RowDescription {
-        blank: Plain::Flag(false),
-        reads_draws: true,
-        kind: RowStorage::Toggle,
-        held_by_rest: true,
-        ..RowDescription::plain(
-            file_format::PatternRowWords::HD_RESET,
-            labels::MSG_HD_RESET_PATTERN_ROW_LABEL,
-        )
-    },
 ];
 
 /// The value of the song that a step of a row copies, as the step stores it: none for the row's default, and on a row

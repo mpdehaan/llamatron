@@ -48,14 +48,3 @@ pub static DRAW_VELOCITY_ROWS: &[(&str, &str)] = &[
     ("GD", "gd_velocity"),
     ("HD", "hd_velocity"),
 ];
-
-pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[
-    ("AD", "ad_reset"),
-    ("BD", "bd_reset"),
-    ("CD", "cd_reset"),
-    ("DD", "dd_reset"),
-    ("ED", "ed_reset"),
-    ("FD", "fd_reset"),
-    ("GD", "gd_reset"),
-    ("HD", "hd_reset"),
-];

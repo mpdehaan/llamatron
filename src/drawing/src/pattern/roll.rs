@@ -13,6 +13,7 @@ use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern::note_cells::row_cells;
+use crate::pattern::note_rows::LEAST_ROWS;
 use crate::pattern::overview::Overview;
 use crate::pattern::parts::PatternParts;
 use crate::pattern::room::{CellSize, PatternRoom, ROLL_CELLS};
@@ -28,8 +29,6 @@ use crate::viewport::ScrollingList;
 /// The lines of a pattern's drawing besides its rows, its overview and its box: the frame's top, the bars and chords, and
 /// the step numbers.
 const LINES_AROUND_ROWS: usize = 3;
-/// The fewest rows the box under the grid leaves it: the cursor's with one over it and one under it.
-const LEAST_ROWS: usize = 3;
 
 /// What a pattern draws, at the size it is drawn at in a room: the numbers of its rows from the highest, how wide its
 /// labels and cells are, and the characters across and the lines down that the size leaves it.
@@ -42,15 +41,16 @@ struct SizedParts<'a> {
 }
 
 impl<'a> SizedParts<'a> {
-    /// The parts at the largest of their sizes at which every row is on screen, else at the smallest.
+    /// The parts at the largest of their sizes at which the rows to fit and the whole box are on screen, else at the
+    /// smallest.
     fn new(parts: PatternParts<'a>, room: PatternRoom) -> SizedParts<'a> {
         let rows = parts.rows.rows();
         let box_height = parts.box_rows.as_ref().map_or(0, |rows| FRAME_LINES + rows.count());
-        let whole = rows.len() + LINES_AROUND_ROWS + box_height;
+        let height = parts.rows.rows_to_fit() + LINES_AROUND_ROWS + box_height;
         let sizes = parts.rows.cell_sizes();
-        let fits_whole = |size: &&CellSize| whole <= room.height(size.line_kind);
+        let fits = |size: &&CellSize| height <= room.height(size.line_kind);
         let CellSize { width, line_kind } =
-            sizes.iter().find(fits_whole).or(sizes.last()).copied().unwrap_or(ROLL_CELLS);
+            sizes.iter().find(fits).or(sizes.last()).copied().unwrap_or(ROLL_CELLS);
         SizedParts {
             widths: PatternGridWidths { label: parts.label_width, cell: width },
             body: Size { width: room.width, height: room.height(line_kind) },

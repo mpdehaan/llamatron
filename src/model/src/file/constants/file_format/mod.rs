@@ -24,8 +24,7 @@ pub use chords::{
 };
 pub use clip::{ClipPatternWords, ClipSlotWords, FollowActionWords, MorphStyleWords};
 pub use draws::{
-    DrawDirectionWords, DrawUse, DrawWords, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS,
+    DrawDirectionWords, DrawUse, DrawWords, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
 };
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, StrokeWords,

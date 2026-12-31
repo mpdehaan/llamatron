@@ -204,7 +204,7 @@ and Compare with; Entry size, but not for a drum that rings out by itself; the b
 or a click opens the box of its lines and `Bksp` puts the first words back), then the drawing, a Roll (melodic and drum
 voice) or a Kit (drum kit). A clip's page has the same fields and drawing. Up and Down go from one line to the next, from
 the uppermost to the context bar; `N` Rename, outside the Roll's and the Kit's own keys; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
-goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
+goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws/Note, Draws/Vel, Advanced,
 then Copy and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
 time. `Home`, `End` the first and last step; `PgUp`, `PgDn`
 in the Roll an octave up and down, the rows on screen moving with the cursor; in the Kit the first voice from the top and

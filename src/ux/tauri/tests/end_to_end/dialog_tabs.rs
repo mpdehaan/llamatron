@@ -8,10 +8,13 @@
 
 use llamatron_model::objects::pattern::manipulation_table::ManipulationTab;
 
+use crate::clip_page::every_box_shows_whole_under_the_notes;
 use crate::constants::{LEFT, MANIPULATE_KEY, RIGHT};
 use crate::least_window;
 use crate::tour::UiTour;
 
+/// The page in what a fault says and in the names of the pictures.
+const PATTERNS_PAGE: &str = "a pattern's page";
 /// ESC, by the web engine's name.
 const ESCAPE_KEY: &str = "Escape";
 /// The layout rule that holds a row of tabs' ends, and the one that holds that nothing runs past what holds it.
@@ -47,7 +50,7 @@ fn hold_the_ends(tour: &mut UiTour, width: u32, at: usize) {
 }
 
 /// On a pattern's page, in the window's least size: the page following rule 3, where its fields need more lines than in a
-/// wide window; then Manipulate opened, stepped right to its last tab and left back to its first, its row of tabs following
+/// wide window, and each box under its notes shown whole; then Manipulate opened, stepped right to its last tab and left back to its first, its row of tabs following
 /// rule 24 at each; ESC closes it, and the window comes back to the pictures' size.
 pub(crate) fn a_patterns_page_and_manipulates_tabs_show_whole_at_the_least_size(tour: &mut UiTour) {
     tour.at_least_size(a_patterns_page_and_manipulates_tabs_show_whole);
@@ -59,8 +62,9 @@ fn a_patterns_page_and_manipulates_tabs_show_whole(tour: &mut UiTour) {
     let running_past = problems_of_rule(tour, NOTHING_RUNS_PAST_RULE);
     tour.expect(
         running_past.is_empty(),
-        format!("a pattern's page, {width} wide: {running_past:?}"),
+        format!("{PATTERNS_PAGE}, {width} wide: {running_past:?}"),
     );
+    every_box_shows_whole_under_the_notes(tour, PATTERNS_PAGE);
     tour.press(&[MANIPULATE_KEY]);
     let last = ManipulationTab::ALL.len() - 1;
     hold_the_ends(tour, width, 0);

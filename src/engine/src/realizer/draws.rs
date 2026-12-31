@@ -32,16 +32,12 @@ pub(super) fn song_draws(song: &Song) -> Vec<DrawSlots> {
     DRAW_NAMES.iter().map(|name| DrawSlots::of(&song.draw(name))).collect()
 }
 
-/// Whether playing any song of a set can take a draw: whether a pattern uses or resets one.
+/// Whether playing any song of a set can take a draw: whether a pattern uses one.
 pub(super) fn takes_draws(setlist: &Setlist) -> bool {
     setlist.items(SetSectionWords::PATTERNS).iter().any(|(_, item)| match item {
         Item::Pattern(pattern) => {
             let mut read = pattern.present_rows().filter(|(row, _)| reads_draws(row));
-            read.any(|(_, values)| {
-                values.iter().any(|value| {
-                    !value.is_null() && *value != Data::Bool(false) && *value != Data::Whole(0)
-                })
-            })
+            read.any(|(_, values)| values.iter().any(Data::is_truthy))
         }
         _ => false,
     })

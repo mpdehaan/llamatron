@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A step's values, and how a pattern's rows become them: the rows a step plays from, and each draw's three rows.
+//! A step's values, and how a pattern's rows become them: the rows a step plays from, and each draw's two rows.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{
-    PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, OMITTED_ROLES,
+    PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
+    OMITTED_ROLES,
 };
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::step_dot::StepDot;
@@ -22,7 +22,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::error::{refused, Rendered};
-use crate::registers::StepDraws;
 use crate::units::DRAW_COUNT;
 
 /// What a step holds on a row of words: nothing, a word that names none of the row's choices, or what its word
@@ -186,21 +185,17 @@ pub(crate) struct StepValues {
     pub(super) cc: [Option<i64>; CC_LANES],
     pub(super) slide: bool,
     pub(super) grab: bool,
-    // What the step adds of each draw's value to its note and its velocity, and which draws it resets.
+    // What the step adds of each draw's value to its note and its velocity.
     pub(super) note_adds: [i64; DRAW_COUNT],
     pub(super) velocity_adds: [i64; DRAW_COUNT],
-    pub(super) resets: [bool; DRAW_COUNT],
     /// The step's hits in a kit pattern, each with its sound.
     pub(super) hits: Vec<(i64, KitHit)>,
 }
 
-/// The kinds of a draw's rows in a pattern: what a step adds of the draw to its note and its velocity, and whether it
-/// resets it.
 #[derive(Clone, Copy)]
 enum DrawRow {
     Note,
     Velocity,
-    Reset,
 }
 
 impl StepValues {
@@ -209,10 +204,6 @@ impl StepValues {
         (0..DRAW_COUNT)
             .filter(|name| self.note_adds[*name] != 0 || self.velocity_adds[*name] != 0)
             .collect()
-    }
-
-    pub(super) fn draws_reset(&self) -> Vec<usize> {
-        (0..DRAW_COUNT).filter(|name| self.resets[*name]).collect()
     }
 }
 
@@ -286,20 +277,19 @@ impl StepValues {
         }
     }
 
-    /// Take the step's value on one of a draw's rows: what it adds to its note or its velocity, or whether it resets.
     fn take_draw(&mut self, kind: DrawRow, name: usize, value: &Data) {
-        match kind {
-            DrawRow::Note => self.note_adds[name] = value.as_i64().unwrap_or(0),
-            DrawRow::Velocity => self.velocity_adds[name] = value.as_i64().unwrap_or(0),
-            DrawRow::Reset => self.resets[name] = value.is_truthy(),
-        }
+        let adds = match kind {
+            DrawRow::Note => &mut self.note_adds,
+            DrawRow::Velocity => &mut self.velocity_adds,
+        };
+        adds[name] = value.as_i64().unwrap_or(0);
     }
 }
 
 /// A pattern's steps as a pass plays them: each step's values, and what a pass asks of all of them at once.
 pub(crate) struct PatternSteps {
     pub(super) values: Vec<StepValues>,
-    /// Whether any step uses or resets a draw.
+    /// Whether any step uses a draw.
     pub(super) uses_draws: bool,
 }
 
@@ -307,18 +297,13 @@ impl PatternSteps {
     /// A pattern's steps, read from its rows.
     pub(super) fn of(pattern: &Pattern) -> Rendered<PatternSteps> {
         let values = every_step_values(pattern)?;
-        let uses_draws = values
-            .iter()
-            .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
+        let uses_draws = values.iter().any(|step| !step.draws_used().is_empty());
         Ok(PatternSteps { values, uses_draws })
     }
 
-    /// What each step does to the song's draws: the draws it resets, then those its rows use.
-    pub(super) fn step_draws(&self) -> Vec<StepDraws> {
-        self.values
-            .iter()
-            .map(|step| StepDraws { resets: step.draws_reset(), drawn: step.draws_used() })
-            .collect()
+    /// The draws that each step uses.
+    pub(super) fn step_draws(&self) -> Vec<Vec<usize>> {
+        self.values.iter().map(StepValues::draws_used).collect()
     }
 }
 
@@ -344,13 +329,9 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     Ok(steps)
 }
 
-/// Give every step its values on one draw's three rows.
+/// Give every step its values on one draw's rows.
 fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
-    for (rows, kind) in [
-        (DRAW_NOTE_ROWS, DrawRow::Note),
-        (DRAW_VELOCITY_ROWS, DrawRow::Velocity),
-        (DRAW_RESET_ROWS, DrawRow::Reset),
-    ] {
+    for (rows, kind) in [(DRAW_NOTE_ROWS, DrawRow::Note), (DRAW_VELOCITY_ROWS, DrawRow::Velocity)] {
         let (_, row) = rows[name];
         let Some(values) = pattern.row(row) else {
             continue;

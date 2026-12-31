@@ -33,6 +33,10 @@ impl NoteRows for KitGrid<'_> {
         KitGrid::rows(self)
     }
 
+    fn rows_to_fit(&self) -> usize {
+        self.drums().len()
+    }
+
     fn row_label(&self, row: i64) -> String {
         self.drum(row).name.clone()
     }

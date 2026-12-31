@@ -315,6 +315,30 @@ body {
   flex-shrink: 0;
   justify-content: space-between;
   margin-block: var(--glass-line);
+  container: page-buttons / inline-size;
+  font-size: var(--tab-size);
+}
+
+/* In a small window, narrower buttons, so that all of them are in the one row. */
+@container page-buttons (width < 70em) {
+  .page-buttons .bar-button {
+    padding: 0 calc(var(--tab-padding) * 0.7);
+  }
+}
+
+/* Beside the sidebar of a small window, a button is its word alone. */
+@container page-buttons (width < 50em) {
+  .page-buttons .bar-button {
+    padding: 0 calc(var(--tab-padding) * 0.3);
+  }
+
+  .page-buttons .bar-button > .icon {
+    display: none;
+  }
+
+  .page-buttons > .button-bar {
+    gap: calc(var(--gap) / 2);
+  }
 }
 
 /* A row of items with buttons at the right end of its line, past the margin that the row's chevron is in, the items

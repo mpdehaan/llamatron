@@ -18,7 +18,7 @@ description: |-
   the organ's. The lead is grabbed three ways, one a scene:
   - from a draw: each step's Note+=AD row moves the grabbed root up the scale by AD's next slot,
     7, 9, 11, 12, 11, 9, 11, 9, 7, 9 and 7 on the Draws page, so 7 plays the chord's root an octave
-    up, 9 its third and 11 its fifth, and Reset AD on the first step starts the tune again each pass;
+    up, 9 its third and 11 its fifth; 11 steps use its 11 numbers, so the tune starts again each pass;
   - from the arpeggiator: each step builds a seventh chord on the grabbed root, an octave up by
     its Note+=BD row, and an arpeggiator on the clip's Arp tab plays it one note at a time;
   - from ratchets: four quick notes a beat, an octave up by the Note+=BD row, Ratchet Offset
@@ -92,7 +92,6 @@ patterns:
     step_size: 1/8
     grab: [true, false, true, true, false, true, true, true, true, false, true, false, true, true, true, false]
     ad_note: [1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0]
-    ad_reset: [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
   - name: lead for the arpeggiator
     steps: 8
     group: lead

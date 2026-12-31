@@ -15,17 +15,19 @@ pub enum RowSection {
     Timing,
     Keyswitch,
     Ccs,
-    Draws,
+    DrawNotes,
+    DrawVelocities,
     Advanced,
 }
 
 impl RowSection {
-    pub const ALL: [RowSection; 6] = [
+    pub const ALL: [RowSection; 7] = [
         RowSection::Velocity,
         RowSection::Timing,
         RowSection::Keyswitch,
         RowSection::Ccs,
-        RowSection::Draws,
+        RowSection::DrawNotes,
+        RowSection::DrawVelocities,
         RowSection::Advanced,
     ];
 
@@ -35,7 +37,8 @@ impl RowSection {
             RowSection::Timing => labels::MSG_TIMING_SECTION_NAME,
             RowSection::Keyswitch => labels::MSG_KEYSWITCH_SECTION_NAME,
             RowSection::Ccs => labels::MSG_CCS_SECTION_NAME,
-            RowSection::Draws => labels::MSG_DRAWS_SECTION_NAME,
+            RowSection::DrawNotes => labels::MSG_DRAW_NOTES_SECTION_NAME,
+            RowSection::DrawVelocities => labels::MSG_DRAW_VELOCITIES_SECTION_NAME,
             RowSection::Advanced => labels::MSG_ADVANCED_SECTION_NAME,
         }
     }
@@ -46,7 +49,7 @@ impl RowSection {
             RowSection::Timing => Icon::Clock,
             RowSection::Keyswitch => Icon::Key,
             RowSection::Ccs => Icon::ChartLine,
-            RowSection::Draws => Icon::Dice,
+            RowSection::DrawNotes | RowSection::DrawVelocities => Icon::Dice,
             RowSection::Advanced => Icon::Hand,
         }
     }

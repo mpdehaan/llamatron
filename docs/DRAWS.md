@@ -59,18 +59,18 @@ from scene to scene.
 
 ## A Draw on a Step
 
-Click Draws [under the notes](PATTERNS.md#boxes-under-the-notes) of a pattern to
-open a box with three settings for each of the eight draws. A draw with no
-numbers changes nothing until you type some on its [page](#draw-page).
+Click Draws/Note or Draws/Vel
+[under the notes](PATTERNS.md#boxes-under-the-notes) of a pattern to open a box
+with a row for each of the eight draws. A draw with no numbers changes nothing
+until you type some on its [page](#draw-page).
 
-| Setting | What a step does |
-| --- | --- |
-| Note+=AD | Adds the next number to the note, along the scale, or subtracts it. Only for melodic patterns. |
-| Vel+=AD | Adds the next number to the velocity, or subtracts it |
-| Reset AD | Goes back to the first slot before this step |
+| Button | Row | What a step does |
+| --- | --- | --- |
+| Draws/Note | Note+=AD | Adds the next number to the note, along the scale, or subtracts it. Only for melodic patterns. |
+| Draws/Vel | Vel+=AD | Adds the next number to the velocity, or subtracts it |
 
-Click a Note+= or Vel+= step, or press `Space` or `ENTER` on it, to change it
-between `+`, `-` and blank.
+Click a step, or press `Space` or `ENTER` on it, to change it between `+`, `-`
+and blank.
 
 A step that uses one draw for both its note and its velocity takes one number
 for both. A step that is silenced by probability still takes its number.

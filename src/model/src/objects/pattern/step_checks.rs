@@ -17,8 +17,8 @@ use llamatron_strings::{errors, named};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, TENSIONS,
+    PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
+    KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, TENSIONS,
 };
 use crate::objects::choices::note_doubling::NoteDoubling;
 use crate::objects::pattern::rows::{described, plain_data, INVERSIONS, MAX_GATE, MIN_DEGREE};
@@ -112,7 +112,6 @@ fn check_of(row: &str) -> StepCheck {
         row if DRAW_VELOCITY_ROWS.iter().any(|(_, name)| *name == row) => {
             StepCheck::DrawUse { moves_notes: false }
         }
-        row if DRAW_RESET_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::Toggle,
         row if CC_ROWS.contains(&row) => StepCheck::Number,
         row if described(row).is_some_and(|description| description.lowest.is_some()) => {
             StepCheck::Number

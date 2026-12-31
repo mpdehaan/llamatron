@@ -18,6 +18,9 @@ use crate::pattern::room::CellSize;
 use crate::pattern_grid::CellKind;
 use crate::roll_grid::{NoteEdges, RollGlide};
 
+/// The fewest rows the box under the grid leaves it: the cursor's.
+pub(super) const LEAST_ROWS: usize = 1;
+
 pub(super) trait NoteRows {
     fn pattern(&self) -> &Pattern;
 
@@ -25,6 +28,9 @@ pub(super) trait NoteRows {
     fn cell_sizes(&self) -> &'static [CellSize];
 
     fn rows(&self) -> Vec<i64>;
+
+    /// How many rows, with the box under them, a size of the cells must have room for to be taken before a smaller one.
+    fn rows_to_fit(&self) -> usize;
 
     fn row_label(&self, row: i64) -> String;
 

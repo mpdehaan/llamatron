@@ -15,12 +15,15 @@ use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_strings::marks;
 
 use crate::clip_picture::PictureNotes;
+use crate::drawn::LineKind;
 use crate::pattern::chord_row::LabeledChord;
-use crate::pattern::note_rows::NoteRows;
+use crate::pattern::note_rows::{NoteRows, LEAST_ROWS};
 use crate::pattern::room::{CellSize, ROLL_CELLS};
 use crate::pattern_grid::CellKind;
 use crate::roll_grid::{NoteEdges, RollGlide};
 
+/// The cells of a roll while the box under it does not fit whole at the usual size, as wide and not as high.
+const LOW_CELLS: CellSize = CellSize { width: ROLL_CELLS.width, line_kind: LineKind::Text };
 const OVERVIEW_LINES: usize = 2;
 /// An octave of most scales and a few rows more, so that a small window gives its height to the notes.
 const ROWS_UNDER_OVERVIEW: usize = 10;
@@ -41,11 +44,15 @@ impl NoteRows for Roll<'_> {
     }
 
     fn cell_sizes(&self) -> &'static [CellSize] {
-        &[ROLL_CELLS]
+        &[ROLL_CELLS, LOW_CELLS]
     }
 
     fn rows(&self) -> Vec<i64> {
         Roll::rows(self)
+    }
+
+    fn rows_to_fit(&self) -> usize {
+        LEAST_ROWS
     }
 
     fn row_label(&self, row: i64) -> String {

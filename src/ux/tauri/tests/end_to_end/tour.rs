@@ -381,7 +381,7 @@ impl UiTour {
     }
 
     /// The button of a box under the notes clicked by its words, which a button beside the tabs may have too.
-    fn click_box_button(&mut self, words: &str) {
+    pub(crate) fn click_box_button(&mut self, words: &str) {
         let label = words.to_string();
         let target = self.door_window(move |window| {
             let buttons = details(window).map(|page| page.box_buttons).unwrap_or_default();

@@ -14,7 +14,7 @@ use llamatron_strings::reprs;
 
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format::{
-    PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
 };
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::{
@@ -27,9 +27,6 @@ use crate::objects::pattern::rows::{
 use crate::objects::pattern::Pattern;
 use crate::pages::opened_from::OpenedFrom;
 use crate::pages::row_sections::RowSection;
-
-/// The rows of the draws of a pattern's steps: a draw's note, its velocity and its reset, each by the draw's name.
-const DRAW_ROWS: [&[(&str, &str)]; 3] = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS];
 
 /// The settings of a pattern's steps, with the keyswitch slots of the pattern's instrument with their names.
 pub struct PatternRows<'a> {
@@ -75,7 +72,12 @@ fn applies_to_rests(name: &str) -> bool {
     name == PatternRowWords::GRAB
         || name == PatternRowWords::SLIDE
         || CC_ROWS.contains(&name)
-        || DRAW_ROWS.iter().any(|by_draw| by_draw.iter().any(|(_, row)| *row == name))
+        || described(name).reads_draws
+}
+
+/// The rows of a table of the draws, which lists each by the draw's name.
+fn draw_rows(by_draw: &[(&str, &'static str)]) -> Vec<&'static str> {
+    by_draw.iter().map(|(_, row)| *row).collect()
 }
 
 impl<'a> PatternRows<'a> {
@@ -122,9 +124,8 @@ impl<'a> PatternRows<'a> {
                 self.keyswitch_slots.iter().map(|slot| SLOT_ROWS[*slot]).collect()
             }
             RowSection::Ccs => CC_ROWS.iter().copied().chain([PatternRowWords::SLIDE]).collect(),
-            RowSection::Draws => {
-                DRAW_ROWS.iter().flat_map(|by_draw| by_draw.iter().map(|(_, row)| *row)).collect()
-            }
+            RowSection::DrawNotes => draw_rows(DRAW_NOTE_ROWS),
+            RowSection::DrawVelocities => draw_rows(DRAW_VELOCITY_ROWS),
             RowSection::Advanced => vec![PatternRowWords::PROBABILITY, PatternRowWords::GRAB],
         };
         let is_drum = self.pattern.is_drum();

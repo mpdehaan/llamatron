@@ -24,10 +24,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_AD_NOTE_PATTERN_ROW_LABEL,
-    MSG_AD_VELOCITY_PATTERN_ROW_LABEL, MSG_DRAWS_SECTION_NAME, MSG_ENTRY_SIZE_LABEL,
-    MSG_GROUPING_LABEL, MSG_HD_VELOCITY_PATTERN_ROW_LABEL, MSG_STEPS_SHORT_LABEL,
-    MSG_TIME_SHORT_LABEL, MSG_TIMING_SECTION_NAME, MSG_VELOCITY_PATTERN_ROW_LABEL,
-    MSG_VELOCITY_SECTION_NAME,
+    MSG_AD_VELOCITY_PATTERN_ROW_LABEL, MSG_DRAW_NOTES_SECTION_NAME,
+    MSG_DRAW_VELOCITIES_SECTION_NAME, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL,
+    MSG_HD_VELOCITY_PATTERN_ROW_LABEL, MSG_STEPS_SHORT_LABEL, MSG_TIME_SHORT_LABEL,
+    MSG_TIMING_SECTION_NAME, MSG_VELOCITY_PATTERN_ROW_LABEL, MSG_VELOCITY_SECTION_NAME,
 };
 use llamatron_strings::marks::{MSG_REGISTER_ADDS, MSG_REGISTER_SUBTRACTS, MSG_TOGGLE_OFF};
 use llamatron_strings::text::window::ActionTitle;
@@ -245,12 +245,21 @@ const WAYS_TO_TURN: [[Option<UiClickCount>; 3]; 3] = [
     [Some(UiClickCount::Single), Some(UiClickCount::Double), Some(UiClickCount::Double)],
 ];
 
-/// In a song whose draws have no numbers yet, a person opens the box Draws, where Space or a click turns a draw of a
-/// step to add, then to subtract, then off, on the first draw's row and on one that the box scrolls to.
+/// The button of a box, and the label of a row in it.
+type UiBoxRow = (&'static str, &'static str);
+
+/// The first row of the one box of the draws, and the last of the other.
+const DRAW_ROWS: [UiBoxRow; 2] = [
+    (MSG_DRAW_NOTES_SECTION_NAME, MSG_AD_NOTE_PATTERN_ROW_LABEL),
+    (MSG_DRAW_VELOCITIES_SECTION_NAME, MSG_HD_VELOCITY_PATTERN_ROW_LABEL),
+];
+
+/// In a song whose draws have no numbers yet, Space or a click in either box of the draws turns a draw of a step to add,
+/// then to subtract, then off.
 #[test]
 fn space_or_a_click_on_a_draw_of_a_step_adds_it_then_subtracts_it_then_turns_it_off() {
-    let mut reader = on_box_button(MSG_DRAWS_SECTION_NAME);
-    for row in [MSG_AD_NOTE_PATTERN_ROW_LABEL, MSG_HD_VELOCITY_PATTERN_ROW_LABEL] {
+    for (button, row) in DRAW_ROWS {
+        let mut reader = on_box_button(button);
         reader.move_to_grid_row(row);
         for way in WAYS_TO_TURN {
             assert_turned(&mut reader, row, &way);
@@ -276,13 +285,12 @@ fn assert_turned(reader: &mut UiDescriptionReader, row: &str, way: &[Option<UiCl
 /// octave in half steps.
 const DRAWN: i64 = 7;
 const OCTAVE: i64 = 12;
-/// A row of the draw in the box Draws, the key pressed on it, and how many half steps higher and how much louder the
-/// note then plays.
-const DRAW_CASES: [(&str, Key, (i64, i64)); 4] = [
-    (MSG_AD_NOTE_PATTERN_ROW_LABEL, MORE_KEY, (OCTAVE, 0)),
-    (MSG_AD_NOTE_PATTERN_ROW_LABEL, LESS_KEY, (-OCTAVE, 0)),
-    (MSG_AD_VELOCITY_PATTERN_ROW_LABEL, MORE_KEY, (0, DRAWN)),
-    (MSG_AD_VELOCITY_PATTERN_ROW_LABEL, LESS_KEY, (0, -DRAWN)),
+/// A row of the draw, the key pressed on it, and how many half steps higher and how much louder the note then plays.
+const DRAW_CASES: [(UiBoxRow, Key, (i64, i64)); 4] = [
+    ((MSG_DRAW_NOTES_SECTION_NAME, MSG_AD_NOTE_PATTERN_ROW_LABEL), MORE_KEY, (OCTAVE, 0)),
+    ((MSG_DRAW_NOTES_SECTION_NAME, MSG_AD_NOTE_PATTERN_ROW_LABEL), LESS_KEY, (-OCTAVE, 0)),
+    ((MSG_DRAW_VELOCITIES_SECTION_NAME, MSG_AD_VELOCITY_PATTERN_ROW_LABEL), MORE_KEY, (0, DRAWN)),
+    ((MSG_DRAW_VELOCITIES_SECTION_NAME, MSG_AD_VELOCITY_PATTERN_ROW_LABEL), LESS_KEY, (0, -DRAWN)),
 ];
 
 /// The Roll of one note, in a song whose first draw has one number.
@@ -298,14 +306,14 @@ fn on_note_in_song_with_draw() -> UiDescriptionReader {
     roll_in_song(document, &TestClock::default(), &[note], |_| Ok(()))
 }
 
-/// A note set in the box Draws to add a draw is heard with the draw's number added to its pitch or to its velocity, and
-/// one set to subtract it with the number taken away.
+/// A note set in a box of the draws to add a draw is heard with the draw's number added to its pitch or to its velocity,
+/// and one set to subtract it with the number taken away.
 #[test]
 fn a_note_is_heard_with_its_draw_added_or_subtracted() {
-    for (row, key, (higher, louder)) in DRAW_CASES {
+    for ((button, row), key, (higher, louder)) in DRAW_CASES {
         let mut reader = on_note_in_song_with_draw();
         let plain = reader.listened_notes()[0];
-        reader.click(MSG_DRAWS_SECTION_NAME, UiClickCount::Single);
+        reader.click(button, UiClickCount::Single);
         reader.move_to_grid_row(row);
         reader.press(key);
         let drawn = reader.listened_notes()[0];

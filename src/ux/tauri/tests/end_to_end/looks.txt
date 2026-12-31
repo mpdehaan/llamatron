@@ -31,6 +31,7 @@ tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_over_
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_with_a_pattern_compared_least_size.png the notes of the pattern compared
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_with_a_pattern_dragged_over_Compare_with_least_size.png a field outlined under a dragged row
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_page_least_size.png a clip's page in the smallest window: its patterns and its buttons in one row, and the fields over the notes on two lines
+tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_page_with_Draws_Note_open_least_size.png the box with the most rows under the notes, in the smallest window
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_settings_least_size.png a window of settings with room left for those that another value shows
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page.png a button at the end of the fields over the notes
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page_least_size.png a button at the end of the second line of fields in the smallest window
