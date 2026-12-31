@@ -39,7 +39,7 @@ impl From<Key> for UiKeyStroke {
 
 /// In a drawing the place is the same wherever the cursor is, and only the outline says where it is.
 #[derive(Debug, PartialEq)]
-struct UiKeysCursor {
+struct UiShownCursor {
     region: KeyRegion,
     words: Option<String>,
     place: Option<Focus>,
@@ -51,7 +51,7 @@ impl UiDescriptionReader {
     pub fn arrow_to(&mut self, key: Key, thing: impl Into<UiArrowGoal>) {
         let goal = thing.into();
         self.press(key);
-        let cursor = self.keys_cursor();
+        let cursor = self.shown_cursor();
         let is_there = match &goal {
             UiArrowGoal::Words(words) => cursor.words.as_ref() == Some(words),
             UiArrowGoal::Place(place) => cursor.place.as_ref() == Some(place),
@@ -63,12 +63,12 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn arrow_at_edge(&mut self, key: impl Into<UiKeyStroke>) {
         let stroke = key.into();
-        let before = self.keys_cursor();
+        let before = self.shown_cursor();
         self.send(UiUserInput::Key(stroke.clone()));
-        assert_eq!(self.keys_cursor(), before, "{stroke:?} stops at the edge");
+        assert_eq!(self.shown_cursor(), before, "{stroke:?} stops at the edge");
     }
 
-    fn keys_cursor(&self) -> UiKeysCursor {
+    fn shown_cursor(&self) -> UiShownCursor {
         let region = self.keys_region();
         let place = match region {
             KeyRegion::Page => self.cursor(),
@@ -81,7 +81,7 @@ impl UiDescriptionReader {
             self.words_under_cursor(region)
         };
         let outline = self.drawing().map(|drawing| box_areas(drawing, Role::Cursor));
-        UiKeysCursor { region, words, place, outline: outline.unwrap_or_default() }
+        UiShownCursor { region, words, place, outline: outline.unwrap_or_default() }
     }
 
     fn words_under_cursor(&self, region: KeyRegion) -> Option<String> {
