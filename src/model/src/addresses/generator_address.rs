@@ -12,6 +12,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::addressed::{SettingRows, SharedRows};
@@ -19,6 +20,7 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
+use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use crate::pages::column_places::ColumnPlaces;
 use crate::pages::page_tab::PageTab;
@@ -73,8 +75,13 @@ impl GeneratorAddress {
         let groups = placed.column_groups.iter().map(|group| places.of_group(group)).collect();
         placed.switch = placed.switch.filter(|switch| is_shown(&switch.id()));
         placed.top.retain(is_shown);
-        let tab = PageTab::from_places(placed, groups, &self.shared());
-        Some(PageTab { is_on: self.is_on(scope), ..tab })
+        Some(PageTab::from_places(placed, groups, &self.shared()))
+    }
+
+    /// None for no kind.
+    pub(crate) fn tab_name(&self) -> Option<TabName> {
+        let layout = (GeneratorEntry::of_kind(self.kind)?.layout)();
+        layout.tab_placements().first().map(|placed| placed.name)
     }
 
     /// Whether a switch of the generator's is on, without which it does not play.

@@ -195,17 +195,10 @@ impl TabTile {
     }
 }
 
-/// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
-/// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
-/// a filter's type, which its tile shows, the page's header, a line of fields at its top on every tab, the settings
-/// under the header and above the tabs, the text above everything on it that says what
-/// its settings are for, where it has one, its lines of fields side by side above everything else, as over a pattern's
-/// drawing, its rows above its columns, its columns in rows, its table under them, its remarks under everything, the
-/// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, whether a generator whose
-/// settings it shows is on, whether it starts a group of tabs, as a page's first tab always does, and the picture printed
-/// under the glass while it is shown, where there is one. Where it is one of several tabs of one part of the page, which
-/// all have the part's tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are
-/// placed as its layout places them, each with every row that it can show.
+/// `title` replaces the name's label where the object has a name of its own, such as a kit's drum. `label_in_part` is the
+/// tab's label where a part has several tabs, such as the Guitar's Hardware. `type_row` is the setting that chooses the
+/// kind of part, such as a filter's type. `header` is the same on every tab of the page. `lines` are fields side by side
+/// above a drawing, and `top` the rows above the columns. `artwork` is printed under the glass.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -222,7 +215,6 @@ pub struct PageTab {
     pub table: Option<PageTable>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
-    pub is_on: bool,
     pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
 }
@@ -256,16 +248,9 @@ impl PageTab {
             table: None,
             remarks: &[],
             foot_bar: None,
-            is_on: false,
             is_group_start: false,
             artwork: None,
         }
-    }
-
-    /// Adds the columns of another generator that shares the tab, which is then on where either generator is on.
-    pub(crate) fn join(&mut self, other: PageTab) {
-        self.columns.extend(other.columns);
-        self.is_on |= other.is_on;
     }
 
     /// Every row of the tab, in the order the tab places them.

@@ -17,6 +17,7 @@ use crate::commands::bars::{Bar, PAGE_BUTTONS};
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
+use crate::pages::generator_tab::GeneratorTab;
 use crate::pages::page_kind::PageKind;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
@@ -166,11 +167,16 @@ impl Page {
 
     /// The windows of tabs that the page offers for an object as it is now, in the order that the page names them.
     pub fn tab_windows(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<TabWindow> {
-        let window_of = |name: &TabName| {
-            let tab = self.window_tab(object, scope, *name)?;
-            Some(TabWindow { name: tab.name, is_on: tab.is_on })
-        };
-        self.tabs.windows.iter().filter_map(window_of).collect()
+        if self.tabs.windows.is_empty() {
+            return Vec::new();
+        }
+        let owner = TabOwner { in_windows: &[], ..self.owner(object, scope) };
+        let names: Vec<TabName> =
+            self.tabs.sources.iter().flat_map(|source| source.tab_names(owner)).collect();
+        let generator_tabs = GeneratorTab::all_of(object, scope);
+        let is_on = |name| generator_tabs.iter().any(|tab| tab.name == name && tab.is_on(scope));
+        let offered = self.tabs.windows.iter().filter(|name| names.contains(name));
+        offered.map(|name| TabWindow { name: *name, is_on: is_on(*name) }).collect()
     }
 
     /// The tab that the page shows in a window under a name; none where the page has no such window for the object as it
@@ -328,18 +334,6 @@ pub struct TabDrawings {
     pub lines: fn(&PageObject, ReadScope<'_>) -> Vec<Vec<PageField>>,
 }
 
-/// The tabs of the generators built into an object; generators whose tabs have the same name share one tab.
-fn generator_tabs(object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
-    let mut tabs: Vec<PageTab> = Vec::new();
-    for tab in object.generators(scope).iter().filter_map(|generator| generator.tab(scope)) {
-        match tabs.iter_mut().find(|shared| shared.name == tab.name) {
-            Some(shared) => shared.join(tab),
-            None => tabs.push(tab),
-        }
-    }
-    tabs
-}
-
 /// The object whose tabs a source of its page gives, in the set as it is now, with what the page has above the object's
 /// own tabs and the names of the tabs that it shows each in a window.
 #[derive(Clone, Copy)]
@@ -399,7 +393,11 @@ impl TabSource {
                 tabs.add_built(placed);
             }
             TabSource::Generators => {
-                tabs.add_built(without_windows(generator_tabs(object, scope)));
+                for tab in GeneratorTab::all_of(object, scope) {
+                    if !in_windows.contains(&tab.name) {
+                        tabs.add(tab.name, || tab.page_tab(scope));
+                    }
+                }
             }
             TabSource::Drawings(drawings) => {
                 for name in (drawings.names)(object, scope) {
