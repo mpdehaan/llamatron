@@ -129,7 +129,7 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - `[` and `]` step a value (Adjust); the steps of a gauge, and those through the presets of an instrument or of a
   Style's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
   number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
-  to its default or to the level above (Clear)
+  to its default or to the level above (Clear), or gives it the default that a new object copies (Default)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the

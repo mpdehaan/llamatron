@@ -98,8 +98,8 @@ const WORDS_SETTING: UiPlaceFacts = &[
     Fact::HasOtherTabs,
 ];
 
-/// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, and a cell of the Kit; each cell
-/// with both keys that edit one, whose room is wide enough for one of them alone.
+/// The places of a pattern's drawings: a cell of the Roll, the button of a box under it, a cell of the Kit, and one of its
+/// Velocity lane; each cell with both keys that edit one, whose room is wide enough for one of them alone.
 const ROLL_CELL: UiPlaceFacts = &[
     Fact::OnSteps,
     Fact::OnRoll,
@@ -121,10 +121,21 @@ const KIT_CELL: UiPlaceFacts = &[
     Fact::CanToggleCell,
     Fact::CanOpenCell,
 ];
+const KIT_VELOCITY: UiPlaceFacts = &[
+    Fact::OnSteps,
+    Fact::OnKit,
+    Fact::CanRemoveStep,
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::ClearGivesDefault,
+    Fact::CanEditCell,
+    Fact::CanToggleCell,
+    Fact::CanOpenCell,
+];
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 36] = [
+const OF_PLACES: [Fact; 37] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -155,6 +166,7 @@ const OF_PLACES: [Fact; 36] = [
     Fact::HasReadyMade,
     Fact::CanAdjust,
     Fact::CanClear,
+    Fact::ClearGivesDefault,
     Fact::CanEditCell,
     Fact::CanToggleCell,
     Fact::CanOpenCell,
@@ -256,7 +268,7 @@ fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
 fn drawing_places(tab: TabName) -> &'static [UiPlaceFacts] {
     match tab {
         tabs::ROLL => &[ROLL_CELL, BOX_BUTTON],
-        tabs::KIT => &[KIT_CELL],
+        tabs::KIT => &[KIT_CELL, KIT_VELOCITY],
         _ => &[],
     }
 }

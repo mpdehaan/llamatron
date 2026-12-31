@@ -15,7 +15,7 @@ use llamatron_model::objects::pattern::kit_rows::voice_line;
 use llamatron_model::objects::pattern::note_edits::{ERASE_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::rows::RowKind;
+use llamatron_model::objects::pattern::rows::{copies_song_value, RowKind};
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
 use llamatron_model::pages::pattern_rows::box_lines::{BoxLine, ClipSetting};
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
@@ -389,6 +389,15 @@ impl<'a> PatternPage<'a> {
     /// nothing from.
     pub fn cell_act(&self, key: Key, typed: &str) -> Option<CellAct> {
         self.grid().act(key, typed)
+    }
+
+    /// Whether `Bksp` on the cell under the cursor gives it the value of the song that a new note copies.
+    pub fn clear_gives_default(&self) -> bool {
+        match self.cell_act(Key::Backspace, "") {
+            Some(CellAct::Row(place, _)) => copies_song_value(&place.row),
+            Some(CellAct::Edit(operation, _)) => std::ptr::eq(operation, &RESET_VELOCITY),
+            _ => false,
+        }
     }
 
     /// A press of the pointer on a cell of the page that a front end found under the pointer: the cursor put there, and

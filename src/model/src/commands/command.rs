@@ -187,11 +187,11 @@ enum SecondClick {
 
 /// `keys_reach` is the fact without which the command's keys do not reach it, `in_dialog` the fact that lets it act while
 /// a dialog is open over the page or a row is picked up on it, and `clicked` the fact that says that a click on the page
-/// does the same. `text_in_dialog` replaces `text` while a dialog or a window of settings is open.
+/// does the same. `text_when` replaces `text` while its fact is true.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
-    text_in_dialog: Option<&'static str>,
+    text_when: Option<(Fact, &'static str)>,
     pub icon: Option<Icon>,
     pub scope: CommandScope,
     availability: AvailabilityRule,
@@ -212,7 +212,7 @@ impl CommandDefinition {
     ) -> CommandDefinition {
         CommandDefinition {
             text,
-            text_in_dialog: None,
+            text_when: None,
             icon,
             scope,
             availability: AvailabilityRule::Always,
@@ -244,8 +244,8 @@ impl CommandDefinition {
         CommandDefinition { in_dialog: Some(fact), ..self }
     }
 
-    const fn titled_in_dialog(self, text: &'static str) -> CommandDefinition {
-        CommandDefinition { text_in_dialog: Some(text), ..self }
+    const fn titled_when(self, fact: Fact, text: &'static str) -> CommandDefinition {
+        CommandDefinition { text_when: Some((fact, text)), ..self }
     }
 
     const fn on_second_click(self, action: &'static CommandAction) -> CommandDefinition {
@@ -429,7 +429,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 107] = [
         everywhere(ActionTitle::BACK, None, &Navigate(Back))
             .when(EnabledWhen(Fact::CanGoBack))
             .in_dialog_when(Fact::KeysTaken)
-            .titled_in_dialog(ActionTitle::CLOSE),
+            .titled_when(Fact::DialogOpen, ActionTitle::CLOSE),
     ),
     (
         Command::Jump,
@@ -869,7 +869,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 107] = [
         Command::Adjust,
         on_values(ActionTitle::ADJUST, Fact::CanAdjust).clicked_when(Fact::ClickAdjusts),
     ),
-    (Command::Clear, on_values(ActionTitle::CLEAR, Fact::CanClear).clicked_when(Fact::ClickClears)),
+    (
+        Command::Clear,
+        on_values(ActionTitle::CLEAR, Fact::CanClear)
+            .clicked_when(Fact::ClickClears)
+            .titled_when(Fact::ClearGivesDefault, ActionTitle::DEFAULT),
+    ),
     (
         Command::EditCell,
         on_values(MSG_WINDOW_KEYS_EDIT, Fact::CanEditCell).keyed_when(Fact::CanEditCell),
@@ -974,9 +979,9 @@ impl Command {
 
     /// The command's text where the person is.
     pub fn text(self, context: &CommandContext) -> &'static str {
-        let is_in_dialog = context.has(Fact::KeysTaken) && !context.has(Fact::CarryingRow);
         self.definition().map_or("", |definition| {
-            definition.text_in_dialog.filter(|_| is_in_dialog).unwrap_or(definition.text)
+            let other = definition.text_when.filter(|(fact, _)| context.has(*fact));
+            other.map_or(definition.text, |(_, text)| text)
         })
     }
 

@@ -116,6 +116,7 @@ impl ActionTitle {
     pub const SHARP_OR_FLAT: &'static str = "sharp/flat";
     pub const ADJUST: &'static str = "Adjust";
     pub const CLEAR: &'static str = "Clear";
+    pub const DEFAULT: &'static str = "Default";
     pub const GROUP: &'static str = "Group";
     pub const ADD: &'static str = "Add";
     pub const APPLY: &'static str = "Apply";

@@ -757,6 +757,11 @@ pub(crate) fn copied_value(row: &str, song: &Song) -> Option<Data> {
     (description.default != Some(copied)).then(|| plain_data(&copied))
 }
 
+/// Whether a new note copies a step's value in a row from the song.
+pub fn copies_song_value(row: &str) -> bool {
+    described(row).is_some_and(|description| description.copied_from.is_some())
+}
+
 /// A row's description, by the row's name.
 pub(crate) fn described(row: &str) -> Option<&'static RowDescription> {
     ROW_DESCRIPTIONS.iter().find(|found| found.name == row)

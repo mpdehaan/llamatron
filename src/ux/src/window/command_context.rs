@@ -104,6 +104,7 @@ impl UiWindow {
             .chain(values)
             .chain([
                 (Fact::KeysTaken, self.session.is_carrying_row()),
+                (Fact::DialogOpen, false),
                 (Fact::CanGoBack, self.can_go_back_on_page()),
             ])
             .fold(self.context(), |context, (fact, holds)| context.with(fact, holds))
@@ -196,9 +197,9 @@ impl UiWindow {
         self.described_context.unwrap_or_else(|| self.command_context())
     }
 
-    /// Whether a dialog, a window of settings or a row picked up takes the keys.
-    fn are_keys_taken(&self) -> bool {
-        self.has_subwindow() || self.has_page_window() || self.session.is_carrying_row()
+    /// Whether a dialog or a window of settings is open.
+    fn is_dialog_open(&self) -> bool {
+        self.has_subwindow() || self.has_page_window()
     }
 
     /// The facts gathered once for a description, which everything it describes and the menu bar's greying after it
@@ -218,7 +219,8 @@ impl UiWindow {
             [
                 (Fact::CanUndo, self.session.takes_history_step(HistoryDirection::Undo)),
                 (Fact::CanRedo, self.session.takes_history_step(HistoryDirection::Redo)),
-                (Fact::KeysTaken, self.are_keys_taken()),
+                (Fact::KeysTaken, self.is_dialog_open() || self.session.is_carrying_row()),
+                (Fact::DialogOpen, self.is_dialog_open()),
                 (Fact::CarryingRow, self.session.is_carrying_row()),
                 (Fact::OnMovableRow, self.session.is_on_movable_row()),
                 (Fact::CanGoBack, self.can_go_back()),
@@ -416,8 +418,11 @@ impl UiWindow {
         let is_on_slot = self.is_on_keyswitch_slot();
         let can_adjust = field.as_ref().is_some_and(|(_, field)| can_step(field));
         let can_clear = is_on_slot || field.as_ref().is_some_and(|(row, _)| can_clear(row));
+        let clear_gives_default =
+            field.as_ref().is_some_and(|(row, _)| row.value_to_copy.is_some());
         let control = field.as_ref().map(|(_, field)| &field.control);
         vec![
+            (Fact::ClearGivesDefault, clear_gives_default),
             (Fact::HasOtherTabs, self.session.has_dialog_tabs()),
             (Fact::HasValues, can_adjust || can_clear),
             (Fact::CanAdjust, can_adjust),
@@ -453,6 +458,7 @@ impl UiWindow {
         let has_fields = details.is_some_and(|details| details.fields().next().is_some());
         let has_name = details.is_some_and(|details| details.field(&FieldId::Name).is_some());
         let on_page = [
+            (Fact::ClearGivesDefault, self.clear_gives_default(field)),
             (Fact::HasOtherTabs, self.has_other_tabs()),
             (Fact::HasValues, has_fields || self.own_editor().is_some()),
             (Fact::HasName, has_name),
@@ -486,6 +492,18 @@ impl UiWindow {
             Key::Backspace => self.can_clear_field(field),
             _ => false,
         })
+    }
+
+    /// Whether `Bksp` gives what the cursor is on, a cell of a pattern's drawing or a field, a value from above that a new
+    /// object copies.
+    fn clear_gives_default(&self, field: Option<&UiFieldDescription>) -> bool {
+        if self.cursor_grid().is_some() {
+            let shown = self.shown_pattern();
+            return shown
+                .is_some_and(|shown| shown.page(&self.session.document).clear_gives_default());
+        }
+        let row = field.and_then(|field| self.field_row(field.subject.as_ref()?));
+        row.is_some_and(|row| row.value_to_copy.is_some())
     }
 
     /// Whether `Bksp` can clear a field: a setting whose row can be cleared, and a choice of what is behind a piano
