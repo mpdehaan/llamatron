@@ -515,6 +515,31 @@ export async function button(hint: string): Promise<object> {
   return { classes: titled(hint)?.className ?? null };
 }
 
+/** A click on the black case round the glass, level with a button by what it says under the pointer, or with a row of the
+ * sidebar by its words, at the edge of the window nearest to it. */
+export async function clickCase(text: string): Promise<object> {
+  const found = titled(text) ?? named(text, 'sidebar');
+  if (!found) {
+    return { error: `no button and no row of the sidebar says ${text}` };
+  }
+  const { left, right, top, bottom } = found.getBoundingClientRect();
+  const [x, y] = middle(found);
+  const [lastX, lastY] = [window.innerWidth - 1, window.innerHeight - 1];
+  const edges: { room: number; at: [number, number] }[] = [
+    { room: left, at: [0, y] },
+    { room: lastX - right, at: [lastX, y] },
+    { room: top, at: [x, 0] },
+    { room: lastY - bottom, at: [x, lastY] },
+  ];
+  const { at } = edges.reduce((nearest, edge) => (edge.room < nearest.room ? edge : nearest));
+  const pressed = document.elementFromPoint(...at) ?? document.body;
+  pointer('pointerdown', pressed, ...at);
+  pointer('pointerup', pressed, ...at);
+  await lastAnswer;
+  await painted();
+  return {};
+}
+
 /** A row of the sidebar by its words, or the button of one of its lists by what it says under the pointer, pressed as a
  * person presses it: the mouse's button down on its middle, held while the page answers and draws, then let go on
  * whatever is drawn under the pointer by then; the page's answer awaited. */

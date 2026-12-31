@@ -329,6 +329,9 @@ pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: 
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     tour.press(&vec![DOWN; rows.len()]);
+    // A click on the case beside a row, where no bar is, does nothing.
+    let text = rows.last().cloned().unwrap_or_default();
+    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickCase { text });
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(
         cursor.sidebar.as_ref() == rows.last(),

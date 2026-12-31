@@ -354,6 +354,7 @@ pub enum UiDoorStep {
     BoxesChanged { keys: Vec<String>, frames: u32 },
     HoldPlace { target: UiTargetId },
     ClickTabCorner { text: String },
+    ClickCase { text: String },
     PatternShown,
     TurnWheel { lines: f64, turns: u32 },
     DragMap { from: f64, to: f64 },

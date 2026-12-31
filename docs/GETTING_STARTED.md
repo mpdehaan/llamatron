@@ -88,7 +88,8 @@ and another to go on to that, as often as you like. The button of the page
 shown has the lighter color. The button of a scale, a mixer, a draw or a groove
 comes before Scene. A name too long for its button ends in `…`, and
 the whole name shows under the pointer. At the right end are two squares, `?`
-over `L`.
+over `L`. A click on the black edge of the window beside a button of the top or
+the bottom bar presses that button.
 
 **Messages.** A message in a small box at the bottom, in the middle of the page,
 says what the last key or click did, or why it did nothing. The next key or

@@ -33,6 +33,7 @@ import {
   type UiUserInput,
   UiUserInputKinds,
 } from './generated/descriptions';
+import { elementBesideCase, isCase } from './shell/caseEdge';
 import { followPointer, startAtPointer } from './shell/DragBlock';
 import { scrollAtPointer, stopScrolling } from './shell/dragScroll';
 import { SETTINGS_WINDOW, SHADE } from './shell/Subwindow';
@@ -232,7 +233,13 @@ function pressedButton(element: Element): HTMLElement | null {
  * are the dialog's. */
 function pressedElement(event: PointerEvent): EventTarget | null {
   const { target, clientX, clientY } = event;
-  if (!(target instanceof Element) || !target.matches(`.${SHADE}`)) {
+  if (!(target instanceof Element)) {
+    return target;
+  }
+  if (isCase(target)) {
+    return elementBesideCase(clientX, clientY) ?? target;
+  }
+  if (!target.matches(`.${SHADE}`)) {
     return target;
   }
   const under = document.elementsFromPoint(clientX, clientY);
