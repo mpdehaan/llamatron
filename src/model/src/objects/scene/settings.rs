@@ -205,7 +205,11 @@ fn tempo_ramps_box() -> PlacedColumn {
 
 /// The tab of the draws a scene starts again.
 fn reset_draws_tab() -> SettingsTab {
-    SettingsTab::new(tabs::RESET_DRAWS, vec![(labels::MSG_DRAWS_HEADING, vec![RESET_DRAWS.id()])])
+    SettingsTab {
+        introduction: Some(labels::MSG_RESET_DRAWS_INTRODUCTION),
+        top: vec![RESET_DRAWS.id()],
+        ..SettingsTab::new(tabs::RESET_DRAWS, Vec::new())
+    }
 }
 
 /// The draws a scene may start again, each under its switch's label.

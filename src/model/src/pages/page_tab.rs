@@ -191,7 +191,8 @@ impl TabTile {
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
-/// a filter's type, which its tile shows, the settings above the tabs, the name typed in a field above its rows, where
+/// a filter's type, which its tile shows, the settings above the tabs, the text above everything on it that says what
+/// its settings are for, where it has one, the name typed in a field above its rows, where
 /// it shows one, its lines of fields side by side above everything else, as over a pattern's drawing, its rows above
 /// its columns, its columns in rows, the rows that its first column can have as the object's settings change, which it
 /// has room for, where it names them, its table under them, its remarks under everything, the
@@ -208,6 +209,7 @@ pub struct PageTab {
     pub tile: Option<TabTile>,
     pub type_row: Option<PageRow>,
     pub above_tabs: Vec<PageRow>,
+    pub introduction: Option<&'static str>,
     pub typed_name: Option<String>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
@@ -242,6 +244,7 @@ impl PageTab {
             tile: None,
             type_row: None,
             above_tabs: Vec::new(),
+            introduction: None,
             typed_name: None,
             lines: Vec::new(),
             top: Vec::new(),
@@ -300,6 +303,7 @@ impl PageTab {
         }
         let switch = placed.switch.map(switch_row);
         PageTab {
+            introduction: placed.introduction,
             top: switch.into_iter().chain(PageRow::settings(rows, &placed.top)).collect(),
             columns,
             remarks: placed.remarks,

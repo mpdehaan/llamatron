@@ -20,6 +20,7 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::page_tab::{
@@ -44,6 +45,7 @@ use crate::looks::measures::{
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
 use crate::looks::ramp_graphs::UiColumnFacts;
+use crate::looks::remarks::remarks_grid;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// How many place numbers the page has given out, from the first of its range.
@@ -101,7 +103,10 @@ pub fn describe_sourced_page(
     let shown_columns: Vec<_> =
         groups.iter().skip(first_of_columns).flat_map(|group| &group.columns).collect();
     let panel = panel_of((shown, &tabs), &shown_columns, || numbers.target());
+    let introduction =
+        shown.introduction.map(|text| Remark::new(text.to_string(), RemarkWeight::Main));
     Some(UiDetailsDescription {
+        opening: introduction.map(|remark| remarks_grid(&[remark])),
         above_tabs,
         panel,
         tabs,

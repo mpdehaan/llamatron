@@ -1046,6 +1046,11 @@
   margin-top: calc(var(--glass-line) * 2);
 }
 
+/* The settings under a text that says what they are for. */
+.tab-box > .character-grid:not(:empty, [data-target]) + .tab-body {
+  margin-top: calc(var(--glass-line) / 2);
+}
+
 /* A pattern's drawing stands directly under its header, as the text UI drew them, the header taking only its own
    lines: on every tab that draws, the drawing fills the rest of the tab box. */
 .tab-body:has(> .column-row.header) {

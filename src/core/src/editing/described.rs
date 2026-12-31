@@ -610,10 +610,12 @@ fn typed_value<K: ValueKind>(
 }
 
 /// The switch is first on the tab, and turns every other setting of it off. The settings of `top` are above the columns.
-/// Each group of columns after the first starts a new row under the one before. The remarks are the lines under them.
+/// Each group of columns after the first starts a new row under the one before. The introduction is the text above
+/// everything on the tab, and the remarks are the lines under everything.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
+    pub introduction: Option<&'static str>,
     pub switch: Option<&'static Setting<FlagKind>>,
     pub top: Vec<SettingId>,
     pub column_groups: Vec<Vec<PlacedColumn>>,
@@ -621,14 +623,20 @@ pub struct SettingsTab {
 }
 
 impl SettingsTab {
-    /// A tab of one column group, each column under a heading of its own, with no switch, nothing above it and no
-    /// remarks.
+    /// A tab of one column group, each column under a heading of its own.
     pub fn new(name: TabName, columns: Vec<(&'static str, Vec<SettingId>)>) -> SettingsTab {
         let placed = |(heading, settings): (&'static str, _)| {
             PlacedColumn::new(ColumnHeading::Own(heading.to_string()), settings)
         };
         let column_groups = vec![columns.into_iter().map(placed).collect()];
-        SettingsTab { name, switch: None, top: Vec::new(), column_groups, remarks: &[] }
+        SettingsTab {
+            name,
+            introduction: None,
+            switch: None,
+            top: Vec::new(),
+            column_groups,
+            remarks: &[],
+        }
     }
 
     pub fn with_switch(self, switch: &'static Setting<FlagKind>) -> SettingsTab {
