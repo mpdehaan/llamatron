@@ -8,7 +8,7 @@ use llamatron_document::history::Renames;
 use llamatron_model::addresses::chord_ref::ChordRef;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
-    ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
+    ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef,
 };
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -16,19 +16,18 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::navigation::focus::Focus;
 
-/// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
-/// that opens it, a scene's by its id, a clip's by its track's and scene's ids; the set's page; the global settings';
-/// the page of a row of one of the sidebar's lists, by the list's mode and the row's name; the page a setting is edited
-/// on of its own, by the setting; one tab of what another page shows, by its name, in a window over that page; the
-/// chord on a step of a pattern, in a window over the pattern's page; and, for the speed harness alone, the stress table.
+/// A page, by what it shows: Arrange; a track's by its id, a scene's by its id, a clip's by its track's and scene's ids;
+/// the set's page; the global settings'; the page of a row of one of the sidebar's lists, by the list's mode and the
+/// row's name; the page a setting is edited on of its own, by the setting; one tab of what another page shows, by its
+/// name, in a window over that page; the chord on a step of a pattern, in a window over the pattern's page; and, for the
+/// speed harness alone, the stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
-    Track { track: TrackId, half: TrackHalf },
+    Track { track: TrackId },
     Scene { scene: SceneId },
     Clip { track: TrackId, scene: SceneId },
     SetFile,
@@ -70,7 +69,7 @@ impl PageAddress {
                 Some(PageObject::Window { of: Box::new(over.page_object(scope)?), name: *tab })
             }
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
-            &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
+            &PageAddress::Track { track } => Some(PageObject::track(track)),
             &PageAddress::Scene { scene } => {
                 Some(PageObject::Scene(SceneRef { index: scene_index(scene)? }))
             }
@@ -128,11 +127,6 @@ impl PageAddress {
             _ => return None,
         };
         object.own_editor()
-    }
-
-    /// Whether the page is a pattern's.
-    pub fn is_pattern(&self) -> bool {
-        self.pattern_name().is_some()
     }
 
     /// The name of the pattern whose page this is; none for another page.

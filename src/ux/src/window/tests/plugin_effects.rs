@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A plugin effect in an FX slot of a track's Instrument page and of a submixer's page, as a person meets it, the test
+//! A plugin effect in an FX slot of a track's page and of a submixer's page, as a person meets it, the test
 //! plugins found in place of the computer's: Plugin (VST3) offered among the effects, its Plugin field listing the
 //! plugins that may be effects with Open in the slot under it, an effect picked loading as one undo step with Open then
 //! ready, a change in its own window saved as no undo step, and a synth picked refused on the status line, nothing
@@ -56,12 +56,12 @@ const EMPTY_SLOT: usize = 2;
 const STATE_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 const TICK: std::time::Duration = std::time::Duration::from_millis(5);
 
-/// The tests' track's Instrument page with Plugin (VST3) chosen in its first FX slot, among the plugins found already.
+/// The tests' track's page with Plugin (VST3) chosen in its first FX slot, among the plugins found already.
 fn on_plugin_effect_of_plugins_found() -> UiDescriptionReader {
     on_plugin_effect_in(SLOT)
 }
 
-/// The tests' track's Instrument page with Plugin (VST3) chosen in an FX slot, by its number, among the plugins found
+/// The tests' track's page with Plugin (VST3) chosen in an FX slot, by its number, among the plugins found
 /// already.
 pub(super) fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
@@ -292,7 +292,7 @@ const HEARD_AFTER: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// A plugin effect that crashes as it plays, here the test effect at full Mix opened in its set with a level below
 /// silence, silences only what passes through it: the status line names it and its track, and as the song plays the
-/// Output picture of the effect's track's Instrument page shows no sound and that of another track's shows its sound
+/// Output picture of the effect's track's page shows no sound and that of another track's shows its sound
 /// (acceptance test 12).
 #[test]
 fn a_plugin_effect_that_crashes_silences_only_its_track_and_is_named_on_the_status_line() {
@@ -390,7 +390,7 @@ fn a_tracks_notes_through_a_plugin_effect_are_sent_early_by_its_delay_and_a_span
     assert!(by_delay_and_span > by_span, "{by_delay_and_span} against {by_span}");
 }
 
-/// Whether a track is heard on the Output picture of its Instrument page as the song plays, Arrange shown again after.
+/// Whether a track is heard on the Output picture of its page as the song plays, Arrange shown again after.
 fn is_heard(reader: &mut UiDescriptionReader, track: &str) -> bool {
     reader.open_instrument(track);
     let is_heard = !loudest_bands_for(reader, HEARD_AFTER).is_empty();

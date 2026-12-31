@@ -1,10 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Keyswitch Map of an instrument, through the real page as a person's keys reach it: K on the Instrument page
-//! opens it, N names a slot in a box inside it, and ENTER opens its note picker, which ESC closes alone.
-
-use llamatron_model::pages::track_half::TrackHalf;
+//! The Keyswitch Map of an instrument, through the real page as a person's keys reach it: K on a track's page opens it,
+//! N names a slot in a box inside it, and ENTER opens its note picker, which ESC closes alone.
 
 use crate::constants::{ENTER, ESCAPE, KEYSWITCH_KEY, RENAME};
 use crate::roll::drag;
@@ -49,11 +47,10 @@ fn the_maps_name_box_leaves_its_height_as_it_was(tour: &mut UiTour) {
     tour.press(&[ESCAPE]);
 }
 
-/// The first track's Instrument page: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
-/// and ESC the map.
-pub(crate) fn the_instrument_pages_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
-    tour.open_track_page(&track, TrackHalf::Instrument);
+/// The first track's page: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone, and ESC
+/// the map.
+pub(crate) fn a_tracks_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
+    tour.open_track_page(&crate::first_track());
     tour.press(&[KEYSWITCH_KEY]);
     let is_shown = is_map_open(tour);
     tour.expect(is_shown, "K opens no Keyswitch Map");

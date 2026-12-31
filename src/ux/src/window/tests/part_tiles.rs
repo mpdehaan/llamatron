@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tiles of a track's Instrument page: a tile for each part of its sound, chosen as a tab is; the arrows between
+//! The tiles of a track's page: a tile for each part of its sound, chosen as a tab is; the arrows between
 //! them and the line above them; a modulator that no route reads marked unused; and what each Engine shows.
 
 use std::collections::HashSet;
@@ -40,7 +40,7 @@ const DRUMS: usize = 12;
 /// The headings of Drone's groups of settings.
 const DRONE_GROUPS: [&str; 6] = ["Oscillators", "SWARM", "DIRT", "TONE", "SWEEP", "PULSES"];
 
-/// A track's Instrument page, opened by clicks.
+/// A track's page, opened by clicks.
 fn on_instrument(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(track);
@@ -140,7 +140,7 @@ fn a_click_on_a_groups_name_goes_to_its_first_setting() {
         let target = shown.map(|group| group.target).expect("the group is still named");
         reader.send(press_on(target, UiClickCount::Single));
         assert!(!reader.is_subwindow_open(), "{name} opens nothing");
-        let page = reader.details().expect("the Instrument page");
+        let page = reader.details().expect("the track's page");
         let first = headed_fields(page).into_iter().find(|(over, _)| *over == Some(&name));
         assert_eq!(page.cursor, first.map(|(_, field)| field.target), "{name}");
     }
@@ -166,7 +166,7 @@ fn the_panels_top_line_names_the_part_shown() {
 #[test]
 fn down_and_then_up_comes_back() {
     let mut reader = on_drone();
-    let page = reader.details().expect("the Instrument page");
+    let page = reader.details().expect("the track's page");
     for place in places(page.column_fields()) {
         reader.click_place(&place, UiClickCount::Single);
         if reader.is_subwindow_open() {
@@ -193,48 +193,50 @@ fn up_from_the_tiles_reaches_the_line_above_and_down_comes_back() {
     assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_FILTER_TAB)));
 }
 
-/// The action of the button above the tiles that the cursor is on.
-fn button_cursor(reader: &UiDescriptionReader) -> Option<Command> {
-    reader.details().and_then(|page| page.button_cursor)
-}
-
-/// The buttons follow Preset on the line above the tiles: Right from Preset goes along them to the last, ENTER presses
-/// the one under the cursor, Left comes back to Preset, Down goes to the tile shown, and Down from the last setting stays.
+/// Two rows of buttons follow Preset on the line above the tiles: Right from Preset goes along the first to its last, Left
+/// from the first of either row comes back to Preset, Up and Down go from row to row, ENTER opens the window of the
+/// button under the cursor, Down from the second row goes to the tile shown, and Down from the last setting stays.
 #[test]
-fn right_from_preset_goes_along_the_buttons_and_left_comes_back() {
+fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
-    let buttons = reader.page_buttons();
+    let first = [Command::Settings, Command::MidiCcs, Command::Chords, Command::Arp];
+    let second = [Command::Style, Command::Timing, Command::Phrasing, Command::KeyswitchMap];
+    let [style, _, phrasing, keyswitch_map] = second;
+    let [_, _, chords, arp] = first;
     reader.click(MSG_AMP_TAB, UiClickCount::Single);
     for key in [Key::Up, Key::Right, Key::Right] {
         reader.press(key);
     }
     assert_eq!(reader.cursor_name().as_deref(), Some(PRESET_FIELD));
-    for button in &buttons {
-        reader.press(Key::Right);
-        assert_eq!(button_cursor(&reader), Some(*button));
+    for button in first {
+        reader.arrow_to(Key::Right, Focus::Button(button));
     }
-    reader.press(Key::Right);
-    assert_eq!(button_cursor(&reader), buttons.last().copied(), "Right stops at the last");
-    while button_cursor(&reader).is_some_and(|button| button != Command::KeyswitchMap) {
-        reader.press(Key::Left);
+    reader.arrow_at_edge(Key::Right);
+    for (key, button) in [
+        (Key::Down, keyswitch_map),
+        (Key::Up, arp),
+        (Key::Left, chords),
+        (Key::Down, phrasing),
+        (Key::Right, keyswitch_map),
+    ] {
+        reader.arrow_to(key, Focus::Button(button));
     }
     reader.press(Key::Enter);
     assert!(reader.is_subwindow_open(), "ENTER opens the Keyswitch Map");
     reader.press(Key::Escape);
-    while button_cursor(&reader).is_some() {
-        reader.press(Key::Left);
+    for button in second.into_iter().rev().skip(1) {
+        reader.arrow_to(Key::Left, Focus::Button(button));
     }
-    assert_eq!(reader.cursor_name().as_deref(), Some(PRESET_FIELD), "Left from the first");
+    reader.arrow_to(Key::Left, PRESET_FIELD);
     reader.press(Key::Right);
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_AMP_TAB)));
+    reader.arrow_to(Key::Down, Focus::Button(style));
+    reader.arrow_to(Key::Down, reader.tab_place(MSG_AMP_TAB));
 
     let settings = reader.details().map(|page| page.column_fields().count()).unwrap_or_default();
     for _ in 0..=settings {
         reader.press(Key::Down);
     }
-    assert_eq!(button_cursor(&reader), None, "Down from the last setting");
-    assert!(matches!(reader.cursor(), Some(Focus::Field(_))));
+    assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "Down from the last setting");
 }
 
 /// A drum's pictures on its tile are as high as its Level: a step of the Level down lowers them at once, those of no
@@ -324,7 +326,7 @@ fn outside_engines() -> Vec<&'static str> {
     std::iter::once(MSG_FLUIDSYNTH_ENGINE).chain(plugin).collect()
 }
 
-/// The value the OUTPUT tile's Volume shows on the tests' track's Instrument page, OUTPUT chosen.
+/// The value the OUTPUT tile's Volume shows on the tests' track's page, OUTPUT chosen.
 fn output_volume(reader: &mut UiDescriptionReader) -> String {
     let output = reader.tab_place(MSG_OUTPUT_TAB);
     reader.click_place(&output, UiClickCount::Single);

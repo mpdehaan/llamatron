@@ -12,7 +12,7 @@ tile. By default, every instrument plays into Mixer 1. The four submixers feed
 the Master.
 
 A mixer's page shows five tiles in one row, FX 1 to FX 4 and Output, as the
-last row of an instrument's page does. The page opens on Output. A click on a
+last row of a track's page does. The page opens on Output. A click on a
 tile opens its settings under the tiles.
 
 Click Play in the top bar to start the song from its first scene and hear each

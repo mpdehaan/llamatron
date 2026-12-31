@@ -8,7 +8,6 @@
 use std::collections::BTreeSet;
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::testing::live_pages::{every_page_address, is_on_glass, open_page};
 
@@ -53,17 +52,16 @@ fn thing_shown(address: &PageAddress) -> Option<String> {
         PageAddress::Global => Some("the global settings".to_string()),
         PageAddress::Scene { .. } => Some("a scene".to_string()),
         PageAddress::Clip { .. } => Some("a clip".to_string()),
-        PageAddress::Track { half, .. } => Some(format!("{half:?}")),
+        PageAddress::Track { .. } => Some("a track".to_string()),
         PageAddress::Item { mode, .. } => Some(format!("{mode:?}")),
         PageAddress::Window { .. } => Some("a window of settings".to_string()),
     }
 }
 
-/// The kinds of thing a set's pages show, every sidebar mode's and a track's two pages among them.
+/// The kinds of thing a set's pages show, every sidebar mode's among them.
 fn things() -> BTreeSet<String> {
-    let mut things: BTreeSet<String> =
-        ["the set", "a scene", "a clip", "a window of settings"].map(str::to_string).into();
-    things.extend(TrackHalf::ALL.map(|half| format!("{half:?}")));
+    let things = ["the set", "a scene", "a clip", "a track", "a window of settings"];
+    let mut things: BTreeSet<String> = things.map(str::to_string).into();
     things.extend(SidebarMode::ALL.map(|mode| format!("{mode:?}")));
     things
 }

@@ -67,7 +67,6 @@ pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
 pub const MSG_STRUM: &str = "strum";
 pub const MSG_KEYS_BAND: &str = "keys/band";
-pub const MSG_PLAYING_STYLE_HEADING: &str = "Playing style";
 pub const MSG_KEYS_BAND_HEADING: &str = "Style: Keys/Band";
 pub const MSG_CHORDS_HEADING: &str = "Style: Chords";
 pub const MSG_STROKES_HEADING: &str = "Style: Strokes";
@@ -301,7 +300,6 @@ pub static TUNING: TuningSetting = Setting::optional(
 );
 
 pub(crate) const HAND_PLAYING: HandPlaying = HandPlaying {
-    heading: MSG_PLAYING_STYLE_HEADING,
     tuning: || &TUNING,
     tuning_played: |accompaniment| {
         plays_a_guitar(accompaniment).then(|| accompaniment.get(&TUNING))

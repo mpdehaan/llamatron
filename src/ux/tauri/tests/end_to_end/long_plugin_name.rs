@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Instrument page of a track that plays through a plugin with a name longer than its block is wide, at the
+//! The page of a track that plays through a plugin with a name longer than its block is wide, at the
 //! pictures' size and at the window's least: the row stays inside the block, its triangle with it, and opens its menu.
 
 use std::path::Path;
 
 use llamatron_document::testing::found::track_named;
 use llamatron_document::Document;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_strings::labels::MSG_PLUGIN_LABEL;
 use llamatron_ux::testing::constants::{TEST_SET, TEST_TRACK};
@@ -58,7 +57,7 @@ fn open_the_menu(tour: &mut UiTour) {
 
 /// The page at each size, every value and mark of a tile's rows inside the tile (layout rule 50), and its menu opened.
 pub(crate) fn the_row_stays_in_its_block_and_opens_its_menu(tour: &mut UiTour) {
-    tour.open_track_page(TEST_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(TEST_TRACK);
     wait_for_pictures(tour);
     stop_at_each_size(tour, "Plugin with a long name");
     open_the_menu(tour);

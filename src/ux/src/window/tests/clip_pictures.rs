@@ -13,6 +13,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_drawing::clip_picture::{ClipPicture, PICTURE_ACROSS, PICTURE_DOWN};
 use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
@@ -252,10 +253,12 @@ fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
         assert!(reader.brought_pictures().is_empty(), "{arrow:?} brings none");
     }
     reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click_placed_button(Command::Settings);
     reader.move_to(MSG_ACCENT_LABEL);
     let before = reader.value(MSG_ACCENT_LABEL).to_string();
     reader.press(STEP_UP);
     assert_ne!(reader.value(MSG_ACCENT_LABEL), before, "the setting changes");
+    reader.press(Key::Escape);
     reader.press(Key::Escape);
     assert!(!reader.track_names().is_empty(), "Arrange shows again");
     assert!(reader.brought_pictures().is_empty(), "a setting changed brings none");

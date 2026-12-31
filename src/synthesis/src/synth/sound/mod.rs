@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A whole sound as an object: its own settings, reached through their declarations, each its own else its
-//! part config's else its default; its parts, each its own else the part config's; and the lookups of a part type's description,
-//! the words of its settings and the editor of its object.
+//! part config's else its default; its parts, each its own else the part config's; and the lookups of a part type's
+//! description, the words of its settings and the editor of its object.
 
 pub mod block;
 pub mod drawn_part;
@@ -52,7 +52,7 @@ use crate::synth::oscillators::{OscillatorEntry, Polyphony, Suitability};
 use crate::synth::{amp, envelopes, filters, modulators, oscillators};
 use crate::{effects, Part};
 
-/// The parts of a voice whose types a person chooses, in the Instrument page's order.
+/// The parts of a voice whose types a person chooses, in the order of a track's page.
 pub const VOICE_PARTS: [&str; 6] =
     [spec::OSCILLATORS, spec::AMP, SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
 

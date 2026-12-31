@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitar on a track's Instrument page, by keys and clicks: `]` and `[` step Pick position within its range and
+//! The Guitar on a track's page, by keys and clicks: `]` and `[` step Pick position within its range and
 //! ENTER on Pickups opens its picker on the current choice; Ring time is shown only where the strings ring until the
 //! next note; the Preset list offers the Guitar's presets, its plain sound first; and the Keyswitch Map shows the
 //! Guitar's ten techniques on MIDI notes 0 to 9 with nothing saved, and none once another type is chosen.
@@ -63,7 +63,7 @@ const STEP_UP: Key = Key::Character(']');
 const STEP_DOWN: Key = Key::Character('[');
 const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 
-/// The tests' track's Instrument page with Guitar chosen as its Type, on one of its tabs.
+/// The tests' track's page with Guitar chosen as its Type, on one of its tabs.
 fn on_guitar(tab: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
@@ -94,7 +94,7 @@ fn shown_map(reader: &mut UiDescriptionReader) -> Vec<(Option<String>, Option<St
 /// Whether the set saves a keyswitch map for the instrument the page shows.
 fn saves_a_map(reader: &UiDescriptionReader) -> bool {
     let session = &reader.window().session;
-    let instrument = session.sounding_instrument().expect("the Instrument page is shown");
+    let instrument = session.sounding_instrument().expect("the track's page is shown");
     let setlist = session.document.setlist();
     setlist.instrument(&instrument).and_then(|played| played.own(&KEYSWITCHES)).is_some()
 }

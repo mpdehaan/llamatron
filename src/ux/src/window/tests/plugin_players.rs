@@ -312,7 +312,7 @@ fn a_plugin_effect_changed_to_anything_else_is_unloaded_and_its_memory_freed() {
     }
 }
 
-/// An Engine chosen on the tests' track's Instrument page, by its name in the picker.
+/// An Engine chosen on the tests' track's page, by its name in the picker.
 fn choose_engine(reader: &mut UiDescriptionReader, engine: &str) {
     reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.click_subwindow_row(engine);

@@ -18,7 +18,6 @@ use llamatron_model::pages::lists::ListedRow;
 use llamatron_model::pages::own_editors::OwnEditor;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
@@ -54,17 +53,14 @@ fn window_addresses(page: &PageAddress, document: &Document) -> Vec<PageAddress>
     windows.into_iter().flatten().map(|window| address(window.name)).collect()
 }
 
-/// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument
-/// pages, each clip's, each scale's, each groove's and each draw's, each mixer's and each pattern's; then the windows of
-/// settings that they open.
+/// Every page drawn from the set a fixture has: the set's page, each scene's, each track's, each clip's, each scale's,
+/// each groove's and each draw's, each mixer's and each pattern's; then the windows of settings that they open.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
     let mut addresses = vec![PageAddress::SetFile];
     addresses.extend(song.scenes().iter().map(|scene| PageAddress::Scene { scene: scene.id() }));
-    for half in TrackHalf::ALL {
-        addresses.extend(tracks.iter().map(|&track| PageAddress::Track { track, half }));
-    }
+    addresses.extend(tracks.iter().map(|&track| PageAddress::Track { track }));
     for scene in song.scenes() {
         let clips = tracks.iter().filter(|track| scene.clip_slot(**track).is_some());
         addresses.extend(clips.map(|track| PageAddress::Clip { track: *track, scene: scene.id() }));
@@ -89,11 +85,10 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     addresses
 }
 
-/// The first page of each kind a set holds: a track's two apart, and each of the sidebar's modes' items'.
+/// The first page of each kind that a set has, each of the sidebar's modes' items' a kind of its own.
 pub fn address_of_each_kind(document: &Document) -> Vec<PageAddress> {
     let kind = |address: &PageAddress| match address {
         PageAddress::Item { mode, .. } => format!("{mode:?}"),
-        PageAddress::Track { half, .. } => format!("{half:?}"),
         other => format!("{:?}", std::mem::discriminant(other)),
     };
     let mut kinds = Vec::new();
@@ -191,8 +186,7 @@ pub fn reader_on_generator_of(window: UiWindow, kind: &'static str) -> UiDescrip
     reader
 }
 
-/// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab, never
-/// Arrange in its place (a track's Instrument page once closed its page on any set but the tests' own).
+/// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab.
 #[expect(clippy::expect_used, clippy::panic, reason = "a test names a tab the page shows")]
 pub fn click_tab(window: &mut UiWindow, title: &str) {
     let address = window.page_address().clone();

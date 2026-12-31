@@ -61,7 +61,7 @@ impl SetSession {
     /// instrument's Plugin tab, or that of an effect slot; none for any other tab.
     pub fn plugin_loading_on_tab(&self, tab: TabName) -> Option<String> {
         if tab == tabs::PLUGIN {
-            let (song, track) = (self.document.song().id(), self.instrument_page_track()?);
+            let (song, track) = (self.document.song().id(), self.track_of_page()?);
             return self.playback.loading_plugin(PluginPlace::Synth { song, track });
         }
         let slot = (0..EFFECT_BLOCKS).find(|slot| FX.at(*slot) == tab)?;
@@ -134,13 +134,13 @@ impl SetSession {
     }
 
     /// The plugin's place that Open acts on with the page's cursor on a place: on a button among a plugin effect's
-    /// rows, that effect's; else on the Plugin tab of the Instrument page of a track whose own instrument's engine is
-    /// Plugin, that instrument's; none elsewhere.
+    /// rows, that effect's; else on the Plugin tab of the page of a track whose own instrument's engine is Plugin, that
+    /// instrument's; none elsewhere.
     fn plugin_place_at(&self, cursor: Option<&Focus>) -> Option<PluginPlace> {
         if let Some(Focus::Field(FieldId::Button { rows, .. })) = cursor {
             return self.effect_plugin_place(rows);
         }
-        let track = self.instrument_page_track()?;
+        let track = self.track_of_page()?;
         let plays_plugin = self.page_instrument()?.get(&SOUND_ENGINE) == SoundEngine::Plugin;
         (plays_plugin && self.is_on_plugin_tab())
             .then(|| PluginPlace::Synth { song: self.document.song().id(), track })

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The computer's MIDI devices as a person sets them up in the MIDI block of a track's Instrument page: its fields, which
+//! The computer's MIDI devices as a person sets them up in the MIDI block of a track's page: its fields, which
 //! play as they are set, Device, which loads what a device saves, and New Device, Save and Delete at the block's foot;
 //! what the page shows of a device with an audio input and of one that is not set up.
 
@@ -84,7 +84,7 @@ fn start(folder: &Path) -> UiDescriptionReader {
     start_window(test_window(), folder)
 }
 
-/// A track's Instrument page with MIDI chosen as its Engine.
+/// A track's page with MIDI chosen as its Engine.
 pub(super) fn open_midi_page(reader: &mut UiDescriptionReader, track: &str) {
     reader.send(choose(Command::BackToArrange));
     reader.open_instrument(track);

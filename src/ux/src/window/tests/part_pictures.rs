@@ -235,7 +235,7 @@ fn the_mod_matrixs_tile_draws_every_route_its_heading_counts_while_another_tile_
         choose_route(&mut reader, lane, ADDED_ROUTE);
         reader.click(MSG_FILTER_TAB, UiClickCount::Single);
         let drawn = route_flows(&reader).flows.len();
-        let tabs = &reader.details().expect("the Instrument page").tabs;
+        let tabs = &reader.details().expect("the track's page").tabs;
         let mut tiles = tabs.labels.iter().filter_map(|tab| tab.tile.as_ref());
         let matrix = tiles.find(|tile| tile.part.as_deref() == Some(MATRIX_PART));
         let counted = matrix.and_then(|tile| tile.detail.split(' ').next());

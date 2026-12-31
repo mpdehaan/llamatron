@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Engine, Type and Preset, on the line above the tiles of a track's Instrument page: a preset chosen loads its whole
+//! Engine, Type and Preset, on the line above the tiles of a track's page: a preset chosen loads its whole
 //! sound at once, what plays goes on in the new sound, undo gives back the sound before each choice, Preset is blank once
 //! a setting differs, another Type loads its first preset, and the choices of a drum's and a kit's track.
 
@@ -60,14 +60,14 @@ const VELOCITY: u8 = 100;
 const STEPPED: usize = 3;
 const CHOSEN: usize = 2;
 
-/// A track's Instrument page opened in a window, by clicks.
+/// A track's page opened in a window, by clicks.
 fn on_page_of(window: UiWindow, track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
     reader.open_instrument(track);
     reader
 }
 
-/// The Instrument page of the tests' set's melodic track.
+/// The page of the tests' set's melodic track.
 fn on_page() -> UiDescriptionReader {
     on_page_of(test_window(), TEST_TRACK)
 }
@@ -107,7 +107,7 @@ fn shown(reader: &UiDescriptionReader) -> (&str, &str) {
 /// The instrument the page shows, by its key and as the set has it.
 fn instrument(reader: &UiDescriptionReader) -> (String, Instrument) {
     let session = &reader.window().session;
-    let key = session.sounding_instrument().expect("the Instrument page is shown");
+    let key = session.sounding_instrument().expect("the track's page is shown");
     let instrument = session.document.setlist().instrument(&key).expect("the set has it");
     (key.clone(), instrument.clone())
 }

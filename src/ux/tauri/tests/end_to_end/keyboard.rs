@@ -9,11 +9,12 @@
 //! Right from the foot's last button on the page. After a mouse action of each kind on a field, Up moves on from the
 //! field. Every click and key checks that only a text box typed into has the web engine's focus (`tour.rs`).
 
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::details::UiFieldControl;
+use llamatron_ux::testing::live_pages::details;
 use serde_json::Value;
 
 use crate::constants::{DOWN, LEFT, RIGHT, UP};
+use crate::edits::close_what_opens_at;
 use crate::lists::{choose_mode, cursor_after, UiCursorWords, UiSidebarShown, PATTERNS, SCALES};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -37,15 +38,20 @@ struct UiLayoutPlaces {
     foot: usize,
 }
 
-/// The layout's places as the window shows them now: on a page its first tab; on Arrange its first track's and first
-/// scene's headers.
+/// The layout's places as the window shows them now: on a page the first field above its tabs, or its first tab where it
+/// has none; on Arrange its first track's and first scene's headers.
 fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
     let shown = tour.stop();
+    let above_tabs = tour.door_window(|window| {
+        let page = details(window)?;
+        let first = page.fields_above_tabs().next().map(|field| field.label.clone());
+        first
+    });
     let arrange = crate::test_arrange();
     let track = arrange.tracks().next().map(|track| track.name.clone()).unwrap_or_default();
     let scene = arrange.scenes.first().map(|row| row.header.name.clone()).unwrap_or_default();
-    let (top, left) = match shown.tabs.first() {
-        Some(tab) => (tab.clone(), tab.clone()),
+    let (top, left) = match above_tabs.as_ref().or(shown.tabs.first()) {
+        Some(first) => (first.clone(), first.clone()),
         None => (track, scene),
     };
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
@@ -64,7 +70,7 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
 /// by Back to Arrange where a row of the sidebar opened another.
 fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     let places = layout_places(tour);
-    tour.click(&places.top);
+    close_what_opens_at(tour, |tour| tour.click(&places.top));
     let on_line = cursor_after(tour, &[UP]);
     tour.expect(
         on_line.context_bar.is_some(),
@@ -85,7 +91,7 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
         back.context_bar.is_none() && back.top_bar.is_none(),
         format!("after {after}, Down from the line over the page: {back:?}"),
     );
-    tour.click(&places.left);
+    close_what_opens_at(tour, |tour| tour.click(&places.left));
     let in_sidebar = cursor_after(tour, &[LEFT]);
     let is_in_sidebar =
         in_sidebar.sidebar.is_some() || in_sidebar.foot.is_some() || in_sidebar.is_in_box;
@@ -156,12 +162,10 @@ fn the_keys_leave_the_lists_last_row_through_the_foot(tour: &mut UiTour, last: &
     );
 }
 
-/// A field of each kind of control a track's two pages show, by its page's half of the track's header, its tab and its
-/// label: the first met of each.
-fn a_field_of_each_kind() -> Vec<(TrackHalf, String, String, UiFieldControl)> {
-    let (_, pages) = crate::first_track_tabs();
-    let mut met: Vec<(TrackHalf, String, String, UiFieldControl)> = Vec::new();
-    for (half, page) in &pages {
+/// A field of each kind of control a track's page shows, by its tab and its label: the first met of each.
+fn a_field_of_each_kind() -> Vec<(String, String, UiFieldControl)> {
+    let mut met: Vec<(String, String, UiFieldControl)> = Vec::new();
+    for page in &crate::first_track_tabs() {
         let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         let columns = page.groups.iter().flat_map(|group| &group.columns);
         for field in columns.flat_map(|column| &column.fields) {
@@ -169,18 +173,17 @@ fn a_field_of_each_kind() -> Vec<(TrackHalf, String, String, UiFieldControl)> {
                 std::mem::discriminant(control) == std::mem::discriminant(&field.control)
             });
             if is_new {
-                met.push((*half, tab.clone(), field.label.clone(), field.control.clone()));
+                met.push((tab.clone(), field.label.clone(), field.control.clone()));
             }
         }
     }
     met
 }
 
-/// The first track's Track or Instrument page opened from Arrange, by that half of its header, on a tab.
-pub(crate) fn open_track_on(tour: &mut UiTour, half: TrackHalf, tab: &str) {
-    let track = crate::first_track_tabs().0;
-    tour.open_track_page(&track, half);
-    tour.click(tab);
+/// The first track's page opened from Arrange, on a tab or with the window of a button.
+pub(crate) fn open_track_on(tour: &mut UiTour, words: &str) {
+    tour.open_track_page(&crate::first_track());
+    tour.click(words);
 }
 
 pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_says(
@@ -191,12 +194,12 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     tour.click(&scene);
     the_keys_land_where_the_layout_says(tour, "a click on a scene's header");
     let fields = a_field_of_each_kind();
-    if let Some((half, tab, ..)) = fields.first() {
-        open_track_on(tour, *half, tab);
+    if let Some((tab, ..)) = fields.first() {
+        open_track_on(tour, tab);
         the_keys_land_where_the_layout_says(tour, &format!("a click on the tab {tab}"));
     }
-    for (half, tab, label, control) in &fields {
-        open_track_on(tour, *half, tab);
+    for (tab, label, control) in &fields {
+        open_track_on(tour, tab);
         after_each_mouse_action_on_a_field_up_moves_from_it(tour, label, control);
     }
     let kinds = fields.len();

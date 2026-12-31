@@ -75,7 +75,7 @@ pub(super) fn choose_effect(reader: &mut UiDescriptionReader, number: usize, eff
     reader.click_subwindow_row(effect);
 }
 
-/// The tests' track's Instrument page.
+/// The tests' track's page.
 fn on_instrument() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);

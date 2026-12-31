@@ -20,18 +20,16 @@ pub enum ContextPlace {
     Clip,
     Scene,
     Track,
-    Instrument,
     Pattern,
 }
 
 impl ContextPlace {
     /// Every place, from the left.
-    pub const ALL: [ContextPlace; 6] = [
+    pub const ALL: [ContextPlace; 5] = [
         ContextPlace::Shared,
         ContextPlace::Clip,
         ContextPlace::Scene,
         ContextPlace::Track,
-        ContextPlace::Instrument,
         ContextPlace::Pattern,
     ];
 }
@@ -53,8 +51,6 @@ impl PageKind {
 pub static CLIP: PageKind = PageKind::new(PageName::CLIP, Icon::Paperclip, ContextPlace::Clip);
 pub static SCENE: PageKind = PageKind::new(PageName::SCENE, Icon::Mountain, ContextPlace::Scene);
 pub static TRACK: PageKind = PageKind::new(PageName::TRACK, Icon::Diamond, ContextPlace::Track);
-pub static INSTRUMENT: PageKind =
-    PageKind::new(PageName::INSTRUMENT, Icon::Microchip, ContextPlace::Instrument);
 pub static PATTERN: PageKind = PageKind::new(PageName::PATTERN, Icon::Table, ContextPlace::Pattern);
 pub static SCALE: PageKind = PageKind::new(PageName::SCALE, Icon::Stairs, ContextPlace::Shared);
 pub static MIXER: PageKind = PageKind::new(PageName::MIXER, Icon::Sliders, ContextPlace::Shared);
@@ -62,16 +58,14 @@ pub static DRAW: PageKind = PageKind::new(PageName::DRAW, Icon::Dice, ContextPla
 pub static GROOVE: PageKind = PageKind::new(PageName::GROOVE, Icon::Drum, ContextPlace::Shared);
 
 impl PageObject {
-    /// Its name on the line over the page: a clip's own, else its first pattern's; what an instrument plays, as Arrange
-    /// names it; any other thing's as it is shown everywhere; none for a thing the song does not have.
+    /// Its name on the line over the page: a clip's own, else its first pattern's; any other thing's as it is shown
+    /// everywhere; none for a thing the song does not have.
     pub fn name_over_page(&self, scope: ReadScope<'_>) -> Option<String> {
-        let song = scope.song();
         match self {
             PageObject::Holder(GeneratorOwner::Clip(clip)) => {
-                let scene = song.scenes().get(clip.scene)?;
+                let scene = scope.song().scenes().get(clip.scene)?;
                 Some(scene.clip_slot(clip.track)?.first_name())
             }
-            PageObject::Instrument(track) => song.shown_instrument_name(track.id),
             _ => self.shown_name(scope),
         }
     }

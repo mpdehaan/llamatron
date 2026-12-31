@@ -6,8 +6,6 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_model::pages::track_half::TrackHalf;
-
 use super::*;
 use crate::description::legend::UiLegendKey;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
@@ -81,17 +79,16 @@ fn legends_without_room(window: &UiWindow, legends: &BTreeSet<UiLegendKeySet>) -
         .collect()
 }
 
-/// Whether a page is a sound's, an instrument's or a mixer's, whose room is for the legends that an instrument's page has
-/// on every engine.
+/// Whether a page is a sound's, a track's or a mixer's, whose room is for the legends that a track's page has on every
+/// engine.
 fn is_sounds(address: &PageAddress) -> bool {
     matches!(
         address,
-        PageAddress::Track { half: TrackHalf::Instrument, .. }
-            | PageAddress::Item { mode: SidebarMode::Mixers, .. }
+        PageAddress::Track { .. } | PageAddress::Item { mode: SidebarMode::Mixers, .. }
     )
 }
 
-/// An instrument's page and each mixer's have the same rooms, so that what is over the legend is as tall on all of them.
+/// A track's page and each mixer's have the same rooms, so that what is over the legend is as tall on all of them.
 #[test]
 fn every_page_of_a_sound_has_the_same_rooms() {
     let mut window = test_window();
@@ -103,8 +100,8 @@ fn every_page_of_a_sound_has_the_same_rooms() {
     }
     let is_mixers = |address: &PageAddress| matches!(address, PageAddress::Item { .. });
     assert!(roomed.iter().any(|(address, _)| is_mixers(address)), "a mixer's page is among them");
-    let instruments = roomed.iter().find(|(address, _)| !is_mixers(address));
-    let (_, expected) = instruments.expect("an instrument's page is among them");
+    let of_a_track = roomed.iter().find(|(address, _)| !is_mixers(address));
+    let (_, expected) = of_a_track.expect("a track's page is among them");
     for (address, rooms) in &roomed {
         assert_eq!(rooms, expected, "{address:?}");
     }
@@ -127,10 +124,10 @@ fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// An instrument's page put on each engine its Engine offers has the same rooms on all of them, for the longest legend
+/// A track's page put on each engine its Engine offers has the same rooms on all of them, for the longest legend
 /// that one of them has.
 #[test]
-fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
+fn a_tracks_page_has_room_for_the_longest_legend_of_every_engine() {
     let with_engines_shown = || {
         let mut reader = UiDescriptionReader::new();
         reader.open_instrument(TEST_TRACK);

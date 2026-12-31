@@ -11,7 +11,6 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{PAN, SOUND_ENGINE};
 use llamatron_model::objects::track;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_playback::realtime::timeline::TimelineEvent;
 
@@ -64,7 +63,7 @@ fn a_fluidsynth_drum_is_heard_at_its_pan_in_the_song_by_listen_and_from_a_keyboa
     assert_eq!(drums_placed(window.session.playback.transport().sent_events()), panned);
     window.perform(choose(Command::Stop));
 
-    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Instrument }));
+    assert!(window.open(PageAddress::Track { track }));
     window.perform(choose(Command::Listen));
     let listened = drums_placed(window.session.playback.preview().sent_events());
     window.perform(choose(Command::Stop));

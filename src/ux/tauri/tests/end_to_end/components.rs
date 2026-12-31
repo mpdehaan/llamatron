@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
+//! The tour of every part the built-in synth offers, each chosen on a track's page as a person chooses it,
 //! with a stop showing its settings; and the windows Songs and Global, Help's keys list, the
 //! Export dialog and an export's progress, and stops on Arrange while the song plays. The parts are every kind's
 //! registry walked (the oscillator types, envelopes, filters, amps, effects, modulators and drum machines), each chosen
@@ -16,7 +16,6 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::glass_color::{GlassColor, GLASS_COLOR};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{PageName, MSG_AUDIO_TAB, MSG_MIDI_TAB};
 use llamatron_synthesis::drums::machines;
@@ -133,6 +132,7 @@ fn reach_the_drums_plus(reader: &mut UiDescriptionReader) {
 fn kind_tracks() -> Vec<UiKindTrack> {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click_placed_button(Command::Settings);
     let kind = reader.value(KIND_FIELD).to_string();
     let mut tracks = vec![UiKindTrack { kind, name: TEST_TRACK.to_string(), is_added: false }];
     let mut reader = UiDescriptionReader::new();
@@ -150,7 +150,7 @@ fn kind_tracks() -> Vec<UiKindTrack> {
     tracks
 }
 
-/// The window's reader on a track's Instrument page, the tracks the drums' `+` adds before it added.
+/// The window's reader on a track's page, the tracks the drums' `+` adds before it added.
 fn instrument_of(tracks: &[UiKindTrack], track: &UiKindTrack) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     for added in tracks.iter().filter(|each| each.is_added) {
@@ -231,7 +231,7 @@ impl UiPartsSeen {
     }
 }
 
-/// Every part a track of each kind offers on its Instrument page, each once: on each tab, each choice field's choices
+/// Every part a track of each kind offers on its page, each once: on each tab, each choice field's choices
 /// that a registry contains, each registry's part shown on the first field that offers it.
 fn part_stops() -> Vec<UiPartStop> {
     let tracks = kind_tracks();
@@ -255,7 +255,7 @@ fn part_stops() -> Vec<UiPartStop> {
     stops
 }
 
-/// What no stop shows: each registry's parts no track's Instrument page offered.
+/// What no stop shows: each registry's parts no track's page offered.
 fn parts_not_offered(stops: &[UiPartStop]) -> Vec<&'static str> {
     let shown: BTreeSet<&str> = stops.iter().map(|stop| stop.choice.as_str()).collect();
     let parts = registries().into_iter().flatten();
@@ -268,14 +268,14 @@ fn reach_the_drums_plus_on_the_page(tour: &mut UiTour) {
     crate::arrange::press_until_the_cursor_stops(tour, RIGHT);
 }
 
-/// A track's page opened on its Instrument page, from Arrange, the track added first where the drums' `+` adds it.
+/// A track's page opened from Arrange, the track added first where the drums' `+` adds it.
 fn open_instrument(tour: &mut UiTour, track: &UiKindTrack) {
     if track.is_added {
         reach_the_drums_plus_on_the_page(tour);
         tour.press(&[ENTER]);
         tour.click(&track.kind);
     }
-    tour.open_track_page(&track.name, TrackHalf::Instrument);
+    tour.open_track_page(&track.name);
 }
 
 /// The picker of a stop's field opened by a click on the field, on its tab's tile or on its tab.
@@ -288,12 +288,12 @@ fn open_picker(tour: &mut UiTour, stop: &UiPartStop) {
     }
 }
 
-/// Each part chosen on its track's Instrument page, a stop named by the part showing its settings, one for each of its
+/// Each part chosen on its track's page, a stop named by the part showing its settings, one for each of its
 /// tabs where it has several, the choice undone after.
 fn every_part_shows_its_settings(tour: &mut UiTour) {
     let stops = part_stops();
     let missing = parts_not_offered(&stops);
-    tour.expect(missing.is_empty(), format!("no Instrument page offers {missing:?}"));
+    tour.expect(missing.is_empty(), format!("no track's page offers {missing:?}"));
     let mut on: Option<&UiKindTrack> = None;
     let furthest = stops.iter().max_by_key(|stop| stop.place).map(|stop| &stop.choice);
     for stop in &stops {

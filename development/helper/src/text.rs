@@ -340,11 +340,11 @@ pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against th
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
 pub(crate) const MSG_SHOW_PICTURES_ARGUMENTS: &str = "TYPE PRESET | SET TRACK";
 pub(crate) const MSG_SHOW_PICTURES: &str =
-    "An instrument as JSON, each part with its rows as the Instrument page shows them and the points of its \
+    "An instrument as JSON, each part with its rows as a track's page shows them and the points of its \
 pictures: a preset of a type of the built-in synth, or a track of a set's first song, by its name.";
 pub(crate) const ERR_SHOW_PICTURES_ARGUMENTS: &str = "show-pictures takes {arguments}";
 pub(crate) const MSG_SHOW_PICTURE_TIMES_ARGUMENTS: &str = "[SET]";
-pub(crate) const MSG_SHOW_PICTURE_TIMES: &str = "How many milliseconds each picture of the Instrument page takes to \
+pub(crate) const MSG_SHOW_PICTURE_TIMES: &str = "How many milliseconds each picture of a track's page takes to \
 work out, the slowest first, each by the sound it takes longest of: every preset, and the tracks of the set named; a \
 picture from a formula may take 5, a measured one 15, and one over 30 lags. In the release build.";
 pub(crate) const ERR_SHOW_PICTURE_TIMES_ARGUMENTS: &str = "show-picture-times takes {arguments}";

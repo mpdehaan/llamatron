@@ -149,33 +149,6 @@ export const ARTWORK_DRAWINGS: Readonly<Record<Artwork, ArtworkDrawing>> = {
       },
     ],
   },
-  Chip: {
-    width: 300,
-    height: 170,
-    clips: [],
-    shapes: [
-      { d: 'M150 37.4L222 37.4L222 132.6L150 132.6Z', tone: Tone.Art, line: null, clip: null },
-      { d: 'M163 47.4A3 3 0 0 1 157 47.4A3 3 0 0 1 163 47.4', tone: Tone.Back, line: null, clip: null },
-      {
-        d: 'M9 5.1A4 4 0 0 1 1 5.1A4 4 0 0 1 9 5.1M9 45.1A4 4 0 0 1 1 45.1A4 4 0 0 1 9 45.1M9 85A4 4 0 0 1 1 85A4 4 0 0 1 9 85M9 125A4 4 0 0 1 1 125A4 4 0 0 1 9 125M9 164.9A4 4 0 0 1 1 164.9A4 4 0 0 1 9 164.9',
-        tone: Tone.Art,
-        line: { width: 2, isRound: false },
-        clip: null,
-      },
-      {
-        d: 'M9 5.1L51 5.1L99.2 53.3L150 53.3M9 45.1L66 45.1L90.1 69.1L150 69.1M9 85L81 85L81 85L150 85M9 125L96 125L120.1 100.9L150 100.9M9 164.9L111 164.9L159.2 116.7L150 116.7M222 61.2L246 61.2L273.2 34L288 34M222 85L246 85L246 85L288 85M222 108.8L246 108.8L273.2 136L288 136',
-        tone: Tone.Art,
-        line: { width: 3, isRound: false },
-        clip: null,
-      },
-      {
-        d: 'M300 34A6 6 0 0 1 288 34A6 6 0 0 1 300 34M300 85A6 6 0 0 1 288 85A6 6 0 0 1 300 85M300 136A6 6 0 0 1 288 136A6 6 0 0 1 300 136',
-        tone: Tone.Art,
-        line: null,
-        clip: null,
-      },
-    ],
-  },
   SlipperyRoad: {
     width: 300,
     height: 170,

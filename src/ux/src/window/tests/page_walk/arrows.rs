@@ -19,9 +19,9 @@ use crate::window::UiWindow;
 const ARROWS: [Key; 4] = [Key::Left, Key::Up, Key::Right, Key::Down];
 
 /// The buttons at the right of the tabs that no arrow goes to from the tab shown, since Right shows the tab beside it: all
-/// but from the last tab.
+/// but from the last tab. The buttons over the tabs are reached from every tab.
 fn buttons_past_other_tabs(page: &UiDetailsDescription) -> Vec<Focus> {
-    if page.tabs.labels.last().is_none_or(|tab| tab.is_chosen) {
+    if page.has_buttons_above() || page.tabs.labels.last().is_none_or(|tab| tab.is_chosen) {
         return Vec::new();
     }
     page.tab_row_buttons.iter().map(|placed| placed.place().1).collect()

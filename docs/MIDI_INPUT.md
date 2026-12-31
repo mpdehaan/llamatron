@@ -2,7 +2,7 @@
 
 A MIDI keyboard plugged into the computer serves two purposes. In the pattern
 editor its keys write notes step by step, which is quicker than typing each
-note's degree and octave. On a track's pages its keys play the track's
+note's degree and octave. On a track's page its keys play the track's
 instrument, so that a sound can be tried out from the keys while its settings
 change. A built-in instrument's synced LFOs and echoes follow the song's tempo:
 the tempo it plays at while it plays, else the tempo the song is set to.
@@ -90,9 +90,9 @@ silent. With Audition notes off, the pattern editor writes notes silently.
 
 ## Trying Instruments
 
-On a track's page, a clip's Settings tab and an instrument page, the keys always play
-that track's instrument, every key held sounding as long as it is held, at
-Audition velocity, and write nothing. They play it too on a page of its own
+On a track's page and a clip's Settings tab, the keys always play that track's
+instrument, every key held sounding as long as it is held, at Audition
+velocity, and write nothing. They play it too on a page of its own
 opened from one of these to edit a setting, such as the steps of SID's
 Arpeggio or an arpeggiator's Offsets. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in

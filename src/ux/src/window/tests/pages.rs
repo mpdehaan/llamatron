@@ -20,7 +20,7 @@ use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
     MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SETTINGS_TAB,
     MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL, MSG_TRACK_SETTINGS_TAB,
+    MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -32,7 +32,7 @@ use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::looks::measures::GAUGE_SEGMENTS;
-use crate::testing::constants::{JUMP_KEY, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, JUMP_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::context_bar::test_names::CLIP;
@@ -233,11 +233,11 @@ fn page_problems(reader: &UiDescriptionReader, names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
+fn a_scenes_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
 ) {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    let second = reader.tab_titles().get(1).cloned().expect("a track has tabs");
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    let second = reader.tab_titles().get(1).cloned().expect("a scene has tabs");
     reader.arrow_to(Key::Right, reader.tab_place(&second));
     assert_eq!(reader.chosen_tab(), Some(second.as_str()));
     let first = reader.tab_fields_first().next().map(|field| field.label.clone());
@@ -310,11 +310,11 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
 #[test]
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    assert_eq!(reader.cursor(), Some(reader.tab_place("Track Settings")));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    assert_eq!(reader.cursor(), Some(reader.tab_place("Settings")));
     reader.arrow_to(Key::Down, reader.field_place(None, "Name"));
-    for label in ["Kind", "Mute", "Groove"] {
-        reader.arrow_to(Key::Down, reader.field_place(Some("Routing"), label));
+    for label in ["Repeat", "Launch together", "Scale", "Groove", "Tempo", "Velocity"] {
+        reader.arrow_to(Key::Down, reader.field_place(Some("Playing"), label));
     }
     reader.arrow_at_edge(Key::Down);
 }
@@ -322,27 +322,27 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
 #[test]
 fn tab_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click(TEST_SCENE, UiClickCount::Double);
     reader.press(Key::Tab);
-    assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
+    assert_eq!(reader.chosen_tab(), Some(MSG_FADES_TAB));
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    reader.click("Arp", UiClickCount::Single);
-    assert_eq!(reader.chosen_tab(), Some("Arp"));
-    reader.click("Track Settings", UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_SETTINGS_TAB));
+    reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_RESET_DRAWS_TAB));
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some("Phrasing"), "round to the last");
+    assert_eq!(reader.chosen_tab(), Some(MSG_RESET_DRAWS_TAB), "round to the last");
 }
 
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.arrow_to(Key::Right, reader.tab_place("MIDI CCs"));
-    assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    reader.arrow_to(Key::Left, reader.tab_place("Track Settings"));
+    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.arrow_to(Key::Right, reader.tab_place(MSG_FADES_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_FADES_TAB));
+    reader.arrow_to(Key::Left, reader.tab_place(MSG_SETTINGS_TAB));
     reader.arrow_at_edge(Key::Left);
-    assert_eq!(reader.chosen_tab(), Some("Track Settings"));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SETTINGS_TAB));
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
@@ -410,10 +410,10 @@ fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millis
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     let accent = reader.field_place(Some("Notes"), "Accent");
     reader.click_place(&accent, UiClickCount::Single);
     reader.arrow_to(Key::Up, reader.field_place(None, "Name"));
-    reader.arrow_to(Key::Up, reader.tab_place(MSG_TRACK_SETTINGS_TAB));
 }
 
 /// A ramp's Over, on a scene's tab Fades, steps from the length left out through the pattern's gate lengths up
@@ -549,6 +549,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     let line = reader.context_bar().map(|bar| bar.places.clone());
     reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), folk_strum);
+    reader.press(Key::Escape);
     reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single);
     assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), MSG_CONFIGURE_STEPS);
     reader.turn_on_switches();
@@ -559,7 +560,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     assert_eq!(line_over_editor, line, "the line is the track's page's");
     reader.click_context(PageName::TRACK);
     assert_eq!(reader.shown_place(), Some((PageName::TRACK, bass)));
-    assert!(reader.is_shown(timing::MSG_RUSH_STEPS_LABEL), "a click there shows the track's page");
+    assert!(reader.is_shown(ENGINE_FIELD), "a click there shows the track's page");
 }
 
 /// The draws of the tests' set have no numbers.

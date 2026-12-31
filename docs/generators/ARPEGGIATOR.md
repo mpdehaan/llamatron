@@ -14,7 +14,7 @@ order and octave setting.
 
 ## Settings
 
-![The Arp tab of a track](../screenshots/arp.png)
+![The window Arp of a track](../screenshots/arp.png)
 
 | Setting | What it does |
 | --- | --- |

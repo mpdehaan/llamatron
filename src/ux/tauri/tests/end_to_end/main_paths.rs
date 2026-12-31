@@ -16,6 +16,7 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
@@ -30,10 +31,7 @@ use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_strings::text::labels::{
-    MSG_FADES_TAB, MSG_KIND_LABEL, MSG_TRACK_SETTINGS_TAB, MSG_VELOCITY_PERCENT_LABEL,
-};
+use llamatron_strings::text::labels::{MSG_FADES_TAB, MSG_KIND_LABEL, MSG_VELOCITY_PERCENT_LABEL};
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
@@ -60,13 +58,23 @@ use crate::lists::{choose_mode, close_list, cursor_after, UiCursorWords};
 use crate::pattern_in_use::open_from_sidebar;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiTopBarShown;
-use crate::{least_window, status, UiDoorStep, UiPageBox};
+use crate::{first_track, least_window, status, UiDoorStep, UiPageBox};
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
 const SPACE: &str = " ";
 const KEYS_LIST: &str = "F1";
+/// The windows that the buttons of a track's page open, each of which the user guide shows.
+const TRACK_WINDOWS: [TabName; 7] = [
+    tabs::SETTINGS,
+    tabs::CC_LANES,
+    tabs::CHORDS,
+    tabs::ARP,
+    tabs::ACCOMPANIMENT,
+    tabs::TIMING,
+    tabs::PHRASING,
+];
 pub(crate) const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
@@ -249,10 +257,6 @@ enum UiPlace {
     Sidebar,
 }
 
-fn first_track() -> String {
-    UiArrangeFirsts::from_tests_set().map(|firsts| firsts.track.name).unwrap_or_default()
-}
-
 /// A thing of Arrange: its name, for what the walk says, and the target of its place, where the walk clicks it.
 struct UiArrangeThing {
     name: String,
@@ -342,7 +346,7 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(&mut walk);
 }
 
-/// A pattern's drawings, the top bar, the status, an instrument's tiles, a track's boxes, a mixer's tiles, a scene's
+/// A pattern's drawings, the top bar, the status, a track's tiles and two of its windows, a mixer's tiles, a scene's
 /// Fades, two windows of a clip, a scale's page and Help shown whole from the window's least size to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
@@ -353,7 +357,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
         status::every_message_is_read_over_the_page(walk.tour, clip.target);
     }
     an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
-    a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
+    a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_clips_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
@@ -685,17 +689,17 @@ impl UiPagePart {
     }
 }
 
-/// On Arrange, the first track's Instrument page, a dropdown opened on it, a pattern's Roll, and Help's keys
-/// list over a page, at the pictures' size: the type made a size larger and then smaller again, or smaller and then
+/// On Arrange, the first track's page, a dropdown opened on it, a pattern's Roll, and Help's keys list over a page, at
+/// the pictures' size: the type made a size larger and then smaller again, or smaller and then
 /// larger again, leaves every element of the window the place and size it had on the page as it opened.
 fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
     walk: &mut UiMainPaths<'_>,
 ) {
     expect_parts_unmoved_by_the_type(walk.tour, "Arrange");
-    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
-    expect_parts_unmoved_by_the_type(walk.tour, "the Instrument page");
+    walk.tour.open_track_page(&first_track());
+    expect_parts_unmoved_by_the_type(walk.tour, "a track's page");
     walk.tour.press(&[KEYS_LIST]);
-    expect_parts_unmoved_by_the_type(walk.tour, "Help over the Instrument page");
+    expect_parts_unmoved_by_the_type(walk.tour, "Help over a track's page");
     walk.tour.press(&[ESC]);
     walk.tour.click(ENGINE_FIELD);
     expect_parts_unmoved_by_the_type(walk.tour, "the Engine's picker");
@@ -870,10 +874,10 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     tour.press(&vec![NEXT_GLASS; GlassColor::ALL.len() - 1]);
 }
 
-/// The first track's Instrument page, the cursor on the first field of its first tile, follows every layout rule at the
-/// window's least size and at the pictures'.
+/// The first track's page, the cursor on the first field of its first tile, follows every layout rule at the window's
+/// least size and at the pictures'.
 fn an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
-    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
+    walk.tour.open_track_page(&first_track());
     walk.tour.press(&[DOWN]);
     stop_at_both_sizes(walk, "an instrument's page");
 }
@@ -885,26 +889,26 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     stop_at_both_sizes(walk, "a mixer's page");
 }
 
-/// The boxes of the first track's page follow every layout rule at the window's least size and at the pictures'.
-fn a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
-    walk.tour.open_track_page(&first_track(), TrackHalf::Track);
+/// The windows of the first track follow every layout rule at the window's least size, Timing with one of its boxes on
+/// too, and at the pictures'.
+fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
+    for window in TRACK_WINDOWS {
+        walk.tour.open_track_page(&first_track());
+        show_window_whole(walk, "a track's", &window.label());
+    }
+    walk.tour.open_track_page(&first_track());
     walk.tour.click(timing::MSG_TAB_LABEL);
-    show_one_switch_on(walk, timing::MSG_RUSH_HEADING, "Timing with Rush on least size");
-    walk.tour.click(MSG_TRACK_SETTINGS_TAB);
-    stop_at_both_sizes(walk, "a track's page");
+    walk.tour.at_least_size(|tour| {
+        show_switch_on(tour, timing::MSG_RUSH_HEADING, "Timing with Rush on least size");
+    });
+    walk.leave();
 }
 
-/// A switch of the tab shown clicked, its box on beside the others that are off, in the window's least size with the
-/// sidebar closed, and undone.
-fn show_one_switch_on(walk: &mut UiMainPaths<'_>, switch: &str, look: &str) {
-    let open_list = sidebar_heading(walk);
-    close_list(walk.tour);
-    walk.tour.at_least_size(|tour| {
-        let _: Value = tour.ask(&UiDoorStep::ClickToggle { label: switch.to_string() });
-        tour.name_look(look);
-        tour.press(&[UNDO]);
-    });
-    choose_mode(walk.tour, &open_list);
+/// A switch of the tab shown clicked, its box on beside the others that are off, and undone.
+fn show_switch_on(tour: &mut UiTour, switch: &str, look: &str) {
+    let _: Value = tour.ask(&UiDoorStep::ClickToggle { label: switch.to_string() });
+    tour.name_look(look);
+    tour.press(&[UNDO]);
 }
 
 /// The tab Fades of the first scene's page follows every layout rule at the window's least size and at the pictures'.
@@ -912,7 +916,12 @@ fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else { return };
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     walk.tour.click(MSG_FADES_TAB);
-    show_one_switch_on(walk, MSG_VELOCITY_PERCENT_LABEL, "Fades with Velocity on least size");
+    let open_list = sidebar_heading(walk);
+    close_list(walk.tour);
+    walk.tour.at_least_size(|tour| {
+        show_switch_on(tour, MSG_VELOCITY_PERCENT_LABEL, "Fades with Velocity on least size");
+    });
+    choose_mode(walk.tour, &open_list);
     stop_at_both_sizes(walk, "a scene's Fades");
 }
 
@@ -920,18 +929,21 @@ fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
 /// pictures'.
 fn a_clips_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     for window in [tabs::FADES, tabs::TIMING] {
-        let title = window.label();
         open_tests_clip(walk.tour);
-        walk.tour.click(&title);
-        walk.tour.at_least_size(|tour| show_window_of_clip(tour, &title, LEAST_SIZE));
-        show_window_of_clip(walk.tour, &title, "");
-        walk.leave();
+        show_window_whole(walk, "a clip's", &window.label());
     }
 }
 
-fn show_window_of_clip(tour: &mut UiTour, title: &str, size: &str) {
-    tour.stop_in_any_size();
-    tour.name_look(&format!("a clip's {title}{size}"));
+/// The window that a button of the page opens at the window's least size and at the pictures', then Back to Arrange.
+fn show_window_whole(walk: &mut UiMainPaths<'_>, owner: &str, title: &str) {
+    walk.tour.click(title);
+    let show = |tour: &mut UiTour, size: &str| {
+        tour.stop_in_any_size();
+        tour.name_look(&format!("{owner} {title}{size}"));
+    };
+    walk.tour.at_least_size(|tour| show(tour, LEAST_SIZE));
+    show(walk.tour, "");
+    walk.leave();
 }
 
 /// The page of the sidebar's first scale, its notes on a keyboard, at the window's least size and at the pictures',

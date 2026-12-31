@@ -8,8 +8,7 @@ one.
 Open [Timing](../GENERATORS.md#using-a-generator) on a clip or a track, and turn on
 Rush, Drag, Shorten or Glide with the switch in its heading. Then turn on steps in
 its row. Each is a generator of its own, so any of them can be on together. While
-one of them is on, the clip's button Timing is lit, and a round light after the
-name of the track's tab is filled.
+one of them is on, the button Timing is lit.
 
 Open `examples/learning/12_acid_glide.yml` to hear slides and short notes in
 rows of 5, 7 and 3 steps.
@@ -28,7 +27,7 @@ describes how to edit them.
 
 ## Settings
 
-![The Timing tab of a track](../screenshots/timing.png)
+![The window Timing of a track](../screenshots/timing.png)
 
 Each row has a column of its own, headed by its name, such as RUSH, and its
 switch. The arrow at the right edge shows the next row's column, and the arrow

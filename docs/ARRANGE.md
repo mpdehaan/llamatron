@@ -19,7 +19,7 @@ is the top left corner while the song plays.
 The top left corner is the song's. It has a play button, the song's name and
 tempo, and eighth notes, which open the song's page. Each track's header is at
 the top of its column. It shows the track's light, its name, its instrument's
-name and a symbol of its kind, and opens the Track page
+name and a symbol of its kind, and opens the track's page
 ([Track Page](TRACKS.md#track-page)). A track's header has a heavy bottom edge,
 and a scene's a heavy right edge.
 Each scene's row starts with its play button, its number, its name and how
@@ -89,7 +89,7 @@ By default, a new melodic track uses the Synth engine with the Basic
 oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
 machine. MechaDrum is set to a kick drum on a drum voice track, and to a kit of
 twelve drums on a drum kit track. Change the sound on the track's
-[Instrument page](INSTRUMENTS.md).
+[page](INSTRUMENTS.md).
 
 Copying a track also copies its instrument settings. At most 15 unmuted
 melodic tracks can play through FluidSynth. Pasting a copy past that opens
@@ -109,7 +109,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner | `L` | Loops the song, starting over each time it ends |
 | Anywhere, while something plays | `L` | Stops it. Press `L` again to loop what the cursor is on. |
 | The top left corner | `ENTER` | Opens the song's page, whose Song Settings tab has the tempo |
-| A track's name | `ENTER` | Opens the Track page |
+| A track's name | `ENTER` | Opens the track's page |
 | A `+` column | `ENTER` or `Ctrl+N` | Adds a track there |
 | A track's name | `I` or `Ctrl+N` | Adds a track after it |
 | The top left corner | `N` | Renames the song |

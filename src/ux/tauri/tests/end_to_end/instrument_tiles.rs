@@ -1,18 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
+//! The tiles of a track's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
 //! pictures' window, and in the least in the largest type with the cursor among its settings; and an effect's
 //! tile dragged by the pointer onto another and onto an empty one; the parts that are drawn in ways of their own; the
-//! tabs of a part that has several, in two modes, with the playing style of its track, and that style on the track's own
-//! tab; and the list of a part's types open under its tile.
+//! tabs of a part that has several, in two modes, and the window of the playing style of its track; and the list of a
+//! part's types open under its tile.
 
-use llamatron_model::objects::generators::accompaniment::{MSG_STROKES_HEADING, MSG_TAB_LABEL};
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::generators::accompaniment::MSG_TAB_LABEL;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_strings::labels::MSG_FOLK_STRUM_BAR;
 use llamatron_ux::lights::UiOutputReading;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
+use llamatron_ux::testing::live_pages::details;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::UiWindow;
 use serde_json::Value;
@@ -20,7 +21,7 @@ use serde_json::Value;
 use crate::arrange::UiDragShown;
 use crate::constants::{
     DOWN, ENTER, ESCAPE, LARGER_TYPE, LEAST_SIZE, LISTEN, MOST_ANSWERS, MOST_ANSWERS_TO_SILENCE,
-    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::{UiFieldBoxes, UiGlassType};
 use crate::lists::UiCursorWords;
@@ -66,7 +67,7 @@ const STARTING_MODE: &str = "Electric";
 const OTHER_MODE: &str = "Bass";
 /// The switch of the other mode, on the first of the tabs, that gives a column one more setting.
 const FRETLESS_FIELD: &str = "Fretless";
-/// The tiles whose lists of types are shown on an instrument's page: of parts alone, one at the glass's left edge among
+/// The tiles whose lists of types are shown on a track's page: of parts alone, one at the glass's left edge among
 /// them, and two of a tile that parts share.
 const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EFFECT];
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
@@ -219,12 +220,11 @@ fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
     tour.press(&[UNDO; DRAWN_THEIR_OWN_WAY.len()]);
 }
 
-/// Each tab of the part that has several, by a click on its name, in each of two modes, at both sizes, and its playing
+/// Each tab of the part that has several, by a click on its name, in each of two modes, at both sizes, and a strumming
 /// style; the synth as it was after.
 fn show_a_parts_tabs(tour: &mut UiTour) {
     choose_on_tile(tour, WITH_TABS);
     show_each_tab(tour, STARTING_MODE);
-    show_the_playing_style(tour, STARTING_MODE);
     show_a_strumming_style(tour);
     let [first, _] = TABS;
     tour.click(first);
@@ -233,39 +233,27 @@ fn show_a_parts_tabs(tour: &mut UiTour) {
     tour.click(FRETLESS_FIELD);
     tour.press(&[ENTER]);
     show_each_tab(tour, OTHER_MODE);
-    show_the_playing_style(tour, OTHER_MODE);
     tour.press(&[UNDO, UNDO, UNDO]);
 }
 
-/// The columns of the playing style, at the right of the part's last tab, reached by the name of the last of them, at both
-/// sizes.
-fn show_the_playing_style(tour: &mut UiTour, shown: &str) {
-    let (_, part) = WITH_TABS;
-    let [_, last] = TABS;
-    let name = format!("{part} {shown} playing style");
-    let show = |tour: &mut UiTour, size: &str| {
-        tour.click(last);
-        tour.click(MSG_STROKES_HEADING);
-        check_look(tour, &format!("{name}{size}"));
-    };
-    show(tour, "");
-    tour.at_least_size(|tour| show(tour, LEAST_SIZE));
-}
-
-/// A strumming style chosen on the track's tab of the playing style, there and on the instrument's page, at both sizes; as
-/// it was after.
+/// A strumming style chosen in the window that the button Style over the tiles opens, at both sizes; as it was after.
 fn show_a_strumming_style(tour: &mut UiTour) {
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Track);
-    tour.click(MSG_TAB_LABEL);
+    let button = tour.door_window(|window| {
+        let buttons = details(window).map(|page| page.tab_row_buttons).unwrap_or_default();
+        let style = buttons.iter().find(|placed| placed.button.action == Command::Style);
+        style.map(|placed| placed.target)
+    });
+    let Some(button) = button else {
+        return tour.fault("the page has no button Style over its tiles");
+    };
+    tour.click_place(button, SINGLE_CLICK);
     tour.click(PRESET_FIELD);
     tour.click(MSG_FOLK_STRUM_BAR);
     let (_, part) = WITH_TABS;
-    let name = format!("{part} {MSG_TAB_LABEL} tab");
+    let name = format!("{part} {MSG_TAB_LABEL} window");
     check_look(tour, &name);
     tour.at_least_size(|tour| check_look(tour, &format!("{name}{LEAST_SIZE}")));
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
-    show_the_playing_style(tour, MSG_FOLK_STRUM_BAR);
-    tour.press(&[UNDO]);
+    tour.press(&[UNDO, ESCAPE]);
 }
 
 fn show_each_tab(tour: &mut UiTour, mode: &str) {
@@ -319,8 +307,7 @@ fn drag_an_effect(tour: &mut UiTour) {
 /// The pages of the engines that show their settings in their own block, each first with the cursor in the block, then
 /// with its first effect chosen, whose settings are in the panel, at both sizes.
 pub(crate) fn an_engines_block_of_settings_is_shown_beside_a_chosen_effect(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
-    tour.open_track_page(&track, TrackHalf::Instrument);
+    tour.open_track_page(&crate::first_track());
     for engine in ENGINES_WITH_A_BLOCK {
         tour.click(ENGINE_FIELD);
         tour.click(engine);
@@ -364,7 +351,7 @@ impl UiEffectTileHeights {
 /// The row of the effects is as tall on the page of each engine that shows its settings in its block, and on a mixer's,
 /// as on a synth's, at both sizes.
 pub(crate) fn the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(tour: &mut UiTour) {
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(MATRIX_TRACK);
     let synths = UiEffectTileHeights::of_page(tour);
     let expect_as_tall = |tour: &mut UiTour, page: &str| {
         let shown = UiEffectTileHeights::of_page(tour);
@@ -385,7 +372,7 @@ pub(crate) fn the_effects_row_is_as_tall_on_every_sounds_page_as_on_a_synths(tou
 
 /// The tiles of a synth and of a kit, at both sizes.
 pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(tour: &mut UiTour) {
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(MATRIX_TRACK);
     tour.click(TYPE_FIELD);
     tour.click(SYNTH);
     tour.click(PRESET_FIELD);
@@ -400,7 +387,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     show_what_moves(tour);
     drag_an_effect(tour);
     tour.press(&[UNDO, UNDO]);
-    tour.open_track_page(KIT_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(KIT_TRACK);
     show_the_tiles(tour, KIT_TRACK);
     let _: Value = tour.ask(&UiDoorStep::Back);
     show_the_types_on_a_mixer(tour);

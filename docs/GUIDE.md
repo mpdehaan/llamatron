@@ -71,7 +71,7 @@ the page shown.
 | Patterns | Patterns in the top bar, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
 | Tracks | A track's name on Arrange | [Tracks](TRACKS.md) |
-| Instruments | A track's Instrument page | [Instruments](INSTRUMENTS.md) |
+| Instruments | A track's name on Arrange | [Instruments](INSTRUMENTS.md) |
 | Clips | A clip on Arrange | [Clips](CLIPS.md) |
 | Scales | Scales in the top bar, `Ctrl+L` | [Scales](SCALES.md) |
 | Draws | Draws in the top bar, `Ctrl+D` | [Draws](DRAWS.md) |

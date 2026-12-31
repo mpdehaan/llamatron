@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tabs of a track's Instrument page: each setting that an instrument and its sound show is on one of them, once,
+//! The tabs of a track's page: each setting that an instrument and its sound show is on one of them, once,
 //! and nothing else is, whatever its Engine and the type of each of its parts; and what the tabs of the envelopes and
 //! the modulators show as the Mod Matrix reads them; and which types of a part show their settings on several tabs.
 
@@ -11,19 +11,17 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::{SettingRows as _, SharedRows};
-use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::sound_addresses::{
     plays_a_kit, SoundItemRef, SoundRef, VoicePartRef, VoicePlace,
 };
-use llamatron_model::addresses::{DeviceRef, GeneratorOwner, InstrumentRef, PresetRef, TrackRef};
+use llamatron_model::addresses::{DeviceRef, InstrumentRef, PresetRef, TrackRef};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::typed_number;
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::file::constants::file_format::InstrumentWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::preset_choice::{PRESET, TYPE};
@@ -45,7 +43,6 @@ use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::{MATRIX_SLOTS, SOURCE};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
-use llamatron_synthesis::synth::oscillators::guitar::constants::NAME as GUITAR;
 use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem;
 use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
@@ -101,8 +98,8 @@ impl ShownInstrument {
         let mut set = one_song_set()?;
         let track = add_track(&mut set, kind)?;
         let key = InstrumentOwner { song: SONG, track }.key();
-        let track = TrackRef { id: track };
-        Some(ShownInstrument { set, page: PageObject::Instrument(track), track, key })
+        let page = PageObject::track(track);
+        Some(ShownInstrument { set, page, track: TrackRef { id: track }, key })
     }
 
     fn scope(&self) -> Option<ReadScope<'_>> {
@@ -375,23 +372,7 @@ impl ShownInstrument {
             rows.push((self.item_rows::<MatrixRoute>(lane)?, of_route.clone()));
         }
         rows.extend(self.effect_rows()?);
-        rows.extend(self.playing_style_rows()?);
         Some(rows)
-    }
-
-    /// The rows of the track's own Accompaniment, by which a hand plays its Guitar; none for a sound with no Guitar.
-    fn playing_style_rows(&self) -> Option<Vec<RowsOf>> {
-        if self.sound()?.part_type(spec::OSCILLATORS) != GUITAR {
-            return Some(Vec::new());
-        }
-        let holder = GeneratorOwner::Track(self.track);
-        let accompaniment = GeneratorAddress { holder, kind: ACCOMPANIMENT };
-        let tab = accompaniment.tab(self.scope()?)?;
-        let settings = tab.placed_rows().filter_map(|row| match row {
-            PageRow::Setting { setting, .. } => Some(*setting),
-            _ => None,
-        });
-        Some(vec![(accompaniment.shared(), settings.collect())])
     }
 
     /// The sound's own settings, and the type of each part of the voice; a kit has no envelopes, and its Type is above the

@@ -1,7 +1,7 @@
 # MIDI Output
 
 This page sets up playing through external MIDI synths, hardware and
-software, chosen on the track's Instrument page, for a track that uses neither
+software, chosen on the track's page, for a track that uses neither
 [FluidSynth](FLUIDSYNTH.md) nor a [built-in synth](SYNTHS.md). Those two need
 none of it. To bring a synth's sound back into llamatron through an audio
 input, see [Hardware Synths](HARDWARE_SYNTHS.md). Playing external synths works
@@ -21,8 +21,7 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 
 ## llamatron Setup
 
-1. On Arrange, press `ENTER` on a track's header, then click the instrument on
-   the line over the page to open the Instrument page.
+1. On Arrange, press `ENTER` on a track's header to open its page.
 2. Set **Engine** to MIDI.
 3. Set **MIDI device** to the synthesizer's port, or to `IAC Driver Bus 1` for
    a DAW.
@@ -56,7 +55,7 @@ own and quits without opening llamatron.
 
 | What happens | What to do |
 | --- | --- |
-| llamatron says a device is not connected. | The port's name has changed, or it is unplugged. Choose the MIDI device again on the track's Instrument page, and click Save. |
+| llamatron says a device is not connected. | The port's name has changed, or it is unplugged. Choose the MIDI device again on the track's page, and click Save. |
 | Live's lights blink but nothing sounds. | Set the track's Monitor switch to In. |
 | Notes are late or uneven. | Lower the buffer size in Live's Audio preferences. |
 | Notes hang. | Press `Ctrl+T` in llamatron. |

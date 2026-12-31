@@ -36,7 +36,6 @@ pub enum Icon {
     Keyboard,
     Layers,
     Llama,
-    Microchip,
     MidiPort,
     Mountain,
     Music,

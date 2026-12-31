@@ -2,31 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Tabs drawn in a row on the glass itself: the chosen one lit, a gap before each group, each with its icon, where it has
-// one, before its name, and the toggle of a tab that switches something on, or a light where its boxes do. Tabs that do
-// not fit the glass never wrap: the row shows the run of whole tabs that fits, as a column group shows its columns, each
-// other tab hidden whole, never cut at either end, the tab under the cursor or else the chosen one always in the run,
-// with a chevron beside the row at each end that has tabs past it, a click on it showing the next tab that way.
+// one, before its name. Tabs that do not fit the glass never wrap: the row shows the run of whole tabs that fits, as a
+// column group shows its columns, each other tab hidden whole, never cut at either end, the tab under the cursor or else
+// the chosen one always in the run, with a chevron beside the row at each end that has tabs past it, a click on it
+// showing the next tab that way.
 import { CURSOR } from '../classNames';
 import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { Chevron } from './Chevron';
 import { TAB_ROW, useFittedRow } from './scrolling';
-import { Toggle } from './Toggle';
 
 function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, [CURSOR]: tab.target === cursor };
   return ['tab', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
-/** Whether what a tab shows is on: its switch, or a light where only the boxes of the tab have switches. */
-function OnMark({ tab }: { tab: UiTabLabel }) {
-  if (tab.is_on === null) {
-    return null;
-  }
-  return tab.has_switch ? <Toggle isOn={tab.is_on} /> : <span class={tab.is_on ? 'tab-light on' : 'tab-light'} />;
-}
-
-/** The tabs in order, each with its icon, its name and its mark, where it has them. */
+/** The tabs in order, each with its icon, where it has one, and its name. */
 function Tabs({ labels, cursor }: { labels: UiTabLabel[]; cursor: UiTargetId | null }) {
   return (
     <>
@@ -34,7 +25,6 @@ function Tabs({ labels, cursor }: { labels: UiTabLabel[]; cursor: UiTargetId | n
         <span class={tabClass(tab, cursor)} data-target={tab.target}>
           {tab.icon && <Icon icon={ICON_DRAWINGS[tab.icon]} />}
           <span class="tab-title">{tab.title}</span>
-          <OnMark tab={tab} />
         </span>
       ))}
     </>

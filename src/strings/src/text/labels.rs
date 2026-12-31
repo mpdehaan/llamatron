@@ -76,7 +76,6 @@ impl PageName {
     pub const GROOVES: &'static str = "Grooves";
     pub const MIXERS: &'static str = "Mixers";
     pub const DRAWS: &'static str = "Draws";
-    pub const INSTRUMENT: &'static str = "Instrument";
     pub const TRACK: &'static str = "Track";
     pub const PATTERN: &'static str = "Pattern";
     pub const CHORD: &'static str = "Chord";
@@ -153,7 +152,6 @@ pub const MSG_OWN_BAR: &str = "custom";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
 /// The tab of a pattern's page that holds its name, its size and its settings.
 pub const MSG_DETAILS_TAB: &str = "Details";
-pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
 pub const MSG_ORDER_HEADING: &str = "Order";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_PLAYING_HEADING: &str = "Playing";

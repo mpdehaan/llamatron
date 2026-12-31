@@ -215,7 +215,8 @@ impl KeyswitchMap {
 }
 
 impl SetSession {
-    /// Open the Keyswitch Map on the instrument the Instrument page shown plays through, or close it where it is open.
+    /// Open the Keyswitch Map on the instrument that the track of the page shown plays through, or close it where it is
+    /// open.
     pub fn open_or_close_keyswitch_map(&mut self) {
         if matches!(self.dialog(), Some(OpenDialog::KeyswitchMap(_))) {
             self.close_dialog();

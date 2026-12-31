@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument written as data: its engine and type, and each of its parts with its rows as the tab of its tile on the
-//! Instrument page gives them, how the part is drawn, and the points of each of its pictures.
+//! An instrument written as data: its engine and type, and each of its parts with its rows as the tab of its tile on a
+//! track's page gives them, how the part is drawn, and the points of each of its pictures.
 
 use std::collections::BTreeMap;
 
@@ -116,7 +116,7 @@ pub(super) fn instrument_data(
     preset: Option<&str>,
     at: DrawnAt,
 ) -> Option<Data> {
-    let object = PageObject::Instrument(track);
+    let object = PageObject::track(track.id);
     let song = scope.song_name();
     let owner = InstrumentOwner {
         song,

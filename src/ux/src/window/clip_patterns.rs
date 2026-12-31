@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person does with the row of a clip's patterns: choosing one, adding one, taking one out and renaming one, each
-//! change the model's operation and one step of the set's history.
+//! change the model's operation and one step of the set's history; and what Rename names on any other page.
 
 use llamatron_model::addresses::listed_item::{ListedItem, RENAME};
 use llamatron_model::commands::operation::{Request, Target};
@@ -67,20 +67,23 @@ impl UiWindow {
         self.run_operation(&REMOVE_CLIP_PATTERN, Request::new(target));
     }
 
-    /// The pattern that Rename names on a page that shows a pattern's notes: the one whose name the cursor is on in the
-    /// row of a clip's patterns, else the one whose notes are shown.
-    pub(super) fn pattern_to_rename(&self) -> Option<String> {
+    /// What Rename names on a page with no Name field: a track on its page; and on a page that shows a pattern's notes the
+    /// pattern whose name the cursor is on in the row of a clip's patterns, else the one whose notes are shown.
+    pub(super) fn item_to_rename(&self) -> Option<ListedItem> {
+        if let &PageAddress::Track { track } = self.page_address() {
+            return Some(ListedItem::Track(track));
+        }
         let cursor = self.session.navigation.trail().top().cursor.as_ref();
         let under_cursor = cursor.and_then(|place| self.clip_pattern_at(place));
         let name = under_cursor.map(|(_, name)| name);
-        name.or_else(|| self.shown_pattern().map(|shown| shown.name))
+        let name = name.or_else(|| self.shown_pattern().map(|shown| shown.name))?;
+        Some(ListedItem::Named { section: SetSectionWords::PATTERNS, name })
     }
 
-    /// Asks the new name of what the page's Name field names, or of the pattern whose notes a page of no such field shows.
+    /// Asks the new name of what the page's Name field names, or of the item that a page of no such field names.
     pub(super) fn ask_new_name(&mut self) {
-        match self.pattern_to_rename() {
-            Some(name) if !self.has_name_field() => {
-                let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name };
+        match self.item_to_rename() {
+            Some(item) if !self.has_name_field() => {
                 self.run_operation(&RENAME, Request::new(self.session.listed_target(item)));
             }
             _ => self.edit_field(FieldId::Name, UiFieldInput::Prompt),

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What makes an instrument's sound, as the Instrument page's Engine field offers it.
+//! What makes an instrument's sound, as the Engine field of a track's page offers it.
 
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;

@@ -14,28 +14,20 @@ use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
 
-/// The names on the tests' set's line: the tests' track's instrument and the clip in the tests' scene; a pattern that
-/// the bass alone plays, with the bass's instrument; another pattern; and the first scale and the first mixer.
+/// The names on the tests' set's line: the clip on the tests' track in the tests' scene; a pattern that the bass alone
+/// plays; another pattern; and the first scale.
 pub(super) mod test_names {
-    pub(in crate::window::tests) const INSTRUMENT: &str = "Asheville";
     pub(in crate::window::tests) const CLIP: &str = "stabs";
     pub(in crate::window::tests) const PATTERN: &str = "bounce";
     pub(super) const PATTERN_TRACK: &str = "bass";
-    pub(super) const PATTERN_INSTRUMENT: &str = "Basic";
     pub(super) const OTHER_PATTERN: &str = "drive";
     pub(in crate::window::tests) const SCALE: &str = "G Major";
 }
-use test_names::{
-    CLIP, INSTRUMENT, OTHER_PATTERN, PATTERN, PATTERN_INSTRUMENT, PATTERN_TRACK, SCALE,
-};
+use test_names::{CLIP, OTHER_PATTERN, PATTERN, PATTERN_TRACK, SCALE};
 
 /// The words of the line's places for the tests' clip, from the left.
-const OF_CLIP: [(&str, &str); 4] = [
-    (PageName::CLIP, CLIP),
-    (PageName::SCENE, TEST_SCENE),
-    (PageName::TRACK, TEST_TRACK),
-    (PageName::INSTRUMENT, INSTRUMENT),
-];
+const OF_CLIP: [(&str, &str); 3] =
+    [(PageName::CLIP, CLIP), (PageName::SCENE, TEST_SCENE), (PageName::TRACK, TEST_TRACK)];
 
 /// The most presses of Up from any place of a page to the line over it.
 const MOST_UPS: usize = 150;
@@ -61,10 +53,10 @@ pub(super) fn on_clip() -> UiDescriptionReader {
     reader
 }
 
-/// The page of a clip's instrument, opened from the clip's.
-pub(super) fn on_clips_instrument() -> UiDescriptionReader {
+/// The page of a clip's track, opened from the clip's.
+pub(super) fn on_clips_track() -> UiDescriptionReader {
     let mut reader = on_clip();
-    reader.click_context(PageName::INSTRUMENT);
+    reader.click_context(PageName::TRACK);
     reader
 }
 
@@ -103,14 +95,9 @@ fn on_set_page() -> UiDescriptionReader {
     reader
 }
 
-/// The places of a track and of a pattern of the sidebar.
-const OF_TRACK: [(&str, &str); 2] =
-    [(PageName::TRACK, TEST_TRACK), (PageName::INSTRUMENT, INSTRUMENT)];
-const OF_PATTERN: [(&str, &str); 3] = [
-    (PageName::TRACK, PATTERN_TRACK),
-    (PageName::INSTRUMENT, PATTERN_INSTRUMENT),
-    (PageName::PATTERN, PATTERN),
-];
+/// The places of a pattern of the sidebar.
+const OF_PATTERN: [(&str, &str); 2] =
+    [(PageName::TRACK, PATTERN_TRACK), (PageName::PATTERN, PATTERN)];
 
 /// The line over a page of each kind, by the way the page was opened.
 fn line_cases() -> Vec<UiLineCase> {
@@ -118,15 +105,15 @@ fn line_cases() -> Vec<UiLineCase> {
         UiLineCase { name: "Arrange", open: UiDescriptionReader::new, places: &[], shown: None },
         UiLineCase { name: "a clip", open: on_clip, places: &OF_CLIP, shown: Some(PageName::CLIP) },
         UiLineCase {
-            name: "a clip's instrument",
-            open: on_clips_instrument,
+            name: "a clip's track",
+            open: on_clips_track,
             places: &OF_CLIP,
-            shown: Some(PageName::INSTRUMENT),
+            shown: Some(PageName::TRACK),
         },
         UiLineCase {
             name: "a track",
             open: on_track,
-            places: &OF_TRACK,
+            places: &[(PageName::TRACK, TEST_TRACK)],
             shown: Some(PageName::TRACK),
         },
         UiLineCase {
@@ -151,9 +138,9 @@ fn line_cases() -> Vec<UiLineCase> {
     ]
 }
 
-/// The line names what belongs to the page shown by what the page was opened from: a clip's scene, track and
-/// instrument, and never its pattern, whose name the clip has; a track's instrument; a pattern of the sidebar with the
-/// one track that plays it, and no clip; a scale alone; and nothing over Arrange and the set's page.
+/// The line names what belongs to the page shown by what the page was opened from: a clip's scene and track, and never
+/// its pattern, whose name the clip has; a track alone; a pattern of the sidebar with the one track that plays it, and
+/// no clip; a scale alone; and nothing over Arrange and the set's page.
 #[test]
 fn the_line_names_what_belongs_to_the_page_shown() {
     for UiLineCase { name, open, places, shown } in line_cases() {
@@ -167,8 +154,7 @@ fn the_line_names_what_belongs_to_the_page_shown() {
 #[test]
 fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
     let mut reader = on_clip();
-    let kinds = [PageName::INSTRUMENT, PageName::SCENE, PageName::TRACK, PageName::CLIP];
-    for kind in kinds {
+    for kind in [PageName::SCENE, PageName::TRACK, PageName::CLIP] {
         reader.click_context(kind);
         assert_eq!(reader.context(), OF_CLIP, "{kind}: every place is as it was");
         assert_eq!(reader.shown_place().map(|(shown, _)| shown), Some(kind));
@@ -186,17 +172,17 @@ fn a_page_shown_again_by_its_place_has_its_cursor_where_it_was() {
     let mut reader = on_clip();
     reader.move_to(CLIP);
     let cursor = reader.cursor();
-    reader.click_context(PageName::INSTRUMENT);
+    reader.click_context(PageName::TRACK);
     reader.click_context(PageName::CLIP);
     assert_eq!(reader.cursor(), cursor);
 }
 
-/// ESC shows the page looked at before, each page once, and Arrange at the end: from a clip to its instrument and back
+/// ESC shows the page looked at before, each page once, and Arrange at the end: from a clip to its track and back
 /// twice, two ESC show Arrange.
 #[test]
 fn esc_shows_the_page_looked_at_before_each_once_and_then_arrange() {
     let mut reader = on_clip();
-    for kind in [PageName::INSTRUMENT, PageName::CLIP, PageName::INSTRUMENT] {
+    for kind in [PageName::TRACK, PageName::CLIP, PageName::TRACK] {
         reader.click_context(kind);
     }
     reader.press(Key::Escape);

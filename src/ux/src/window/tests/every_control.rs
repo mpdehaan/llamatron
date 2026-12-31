@@ -82,10 +82,11 @@ struct UiUsedControl {
     ways: &'static [UiWay],
 }
 
-/// The tests' track's page.
-fn on_track() -> UiDescriptionReader {
+/// The window Settings of the tests' track.
+fn on_track_settings() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Double);
+    reader.click_placed_button(Command::Settings);
     reader
 }
 
@@ -138,7 +139,7 @@ fn click_after_each_note(reader: &mut UiDescriptionReader, label: &str) {
 const NUMBER_TYPED: UiOutcome = UiOutcome::Shows(UiControlValue::Number(TYPED_NUMBER));
 
 const GAUGE: UiUsedControl = UiUsedControl {
-    open: on_track,
+    open: on_track_settings,
     label: MSG_ACCENT_LABEL,
     first: UiControlValue::Number(FIRST_ACCENT),
     ways: &[
@@ -200,7 +201,7 @@ const GAUGE: UiUsedControl = UiUsedControl {
 
 /// A percentage whose setting declares no gauge of its own, a gauge too: `[` and `]` step a twentieth of its range.
 const PERCENTAGE: UiUsedControl = UiUsedControl {
-    open: on_track,
+    open: on_track_settings,
     label: MSG_VELOCITY_PERCENT_LABEL,
     first: UiControlValue::Number(FIRST_VELOCITY),
     ways: &[
@@ -303,7 +304,7 @@ const CHOICE: UiUsedControl = UiUsedControl {
 };
 
 const SWITCH: UiUsedControl = UiUsedControl {
-    open: on_track,
+    open: on_track_settings,
     label: MSG_MUTE_LABEL,
     first: UiControlValue::On(false),
     ways: &[

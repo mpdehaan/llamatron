@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reset part on a track's Instrument page covers the box it is asked in: what the sound has there, and nothing that
+//! Reset part on a track's page covers the box it is asked in: what the sound has there, and nothing that
 //! another box shows; one undo gives it back.
 
 use llamatron_session::input::key::Key;

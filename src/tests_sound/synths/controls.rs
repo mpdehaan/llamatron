@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every control the Instrument page shows for a built-in synth changes the sound: each part's type is played, a note
+//! Every control a track's page shows for a built-in synth changes the sound: each part's type is played, a note
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 

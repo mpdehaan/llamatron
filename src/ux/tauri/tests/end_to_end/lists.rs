@@ -10,7 +10,6 @@ use std::collections::BTreeSet;
 
 use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::pages::lists::ListGroupKind;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
@@ -391,7 +390,7 @@ pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_b
 /// In the window's least size, the ready-made bars that the Bar of the first track's Accompaniment offers, a dialog's
 /// list longer than its glass, gone down row by row to the last: the cursor's row shows whole at each.
 pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: &mut UiTour) {
-    open_track_on(tour, TrackHalf::Track, accompaniment::MSG_TAB_LABEL);
+    open_track_on(tour, accompaniment::MSG_TAB_LABEL);
     tour.turn_on_switches();
     tour.click(accompaniment::MSG_BAR_LABEL);
     tour.press(&[ENTER, READY_MADE_KEY]);

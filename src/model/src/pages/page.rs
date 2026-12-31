@@ -23,8 +23,8 @@ use crate::pages::page_tab::{PageField, PageTab};
 use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
-    CHORD_PAGE, CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXER_PAGE,
-    PATTERN_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TAB_WINDOW, TRACK_PAGE,
+    CHORD_PAGE, CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, MIXER_PAGE, PATTERN_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TAB_WINDOW, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -130,7 +130,6 @@ impl Page {
     pub fn of(object: &PageObject) -> &'static Page {
         match object {
             PageObject::Holder(GeneratorOwner::Track(_)) => &TRACK_PAGE,
-            PageObject::Instrument(_) => &INSTRUMENT_PAGE,
             PageObject::Scene(_) => &SCENE_PAGE,
             PageObject::Holder(GeneratorOwner::Clip(_)) => &CLIP_PAGE,
             PageObject::Scale(_) => &SCALE_PAGE,
@@ -157,10 +156,9 @@ impl Page {
 
     /// The windows of tabs that the page offers for an object as it is now, in the order that the page names them.
     pub fn tab_windows(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<TabWindow> {
-        let is_on = |tab: &PageTab| tab.switch.as_ref().is_some_and(|switch| switch.is_on);
         let window_of = |name: &TabName| {
             let tab = self.window_tab(object, scope, *name)?;
-            Some(TabWindow { name: tab.name, is_on: is_on(&tab) })
+            Some(TabWindow { name: tab.name, is_on: tab.is_on })
         };
         self.tabs.windows.iter().filter_map(window_of).collect()
     }
@@ -178,13 +176,13 @@ impl Page {
         }
         let mut tabs = TabBuilder::new(WantedTabs::Named(name));
         for source in self.tabs.sources {
-            source.add_tabs(&mut tabs, TabOwner { object, scope, in_windows: &[] });
+            source.add_tabs(&mut tabs, TabOwner { in_windows: &[], ..self.owner(object, scope) });
         }
-        let mut tab = tabs.into_tabs().pop()?;
-        if self.head == PageHead::Name {
-            tab.typed_name = object.own_name(scope);
-        }
-        Some(tab)
+        tabs.into_tabs().pop()
+    }
+
+    fn owner<'a>(&self, object: &'a PageObject, scope: ReadScope<'a>) -> TabOwner<'a> {
+        TabOwner { object, scope, head: self.head, in_windows: self.tabs.windows }
     }
 
     /// The bars of buttons under the page.
@@ -192,7 +190,8 @@ impl Page {
         self.tabs.buttons
     }
 
-    /// The buttons at the right of the row of tabs, which every tab shows.
+    /// The buttons at the right of the row of tabs, or of the fields above the tabs where the page has any, which every
+    /// tab shows.
     pub fn tab_row_buttons(&self) -> Option<&'static Bar> {
         self.tabs.tab_row_buttons
     }
@@ -226,31 +225,21 @@ impl Page {
         self.built_tabs(object, scope, wanted).into_iter().next()
     }
 
-    /// The tabs wanted of the page's for an object as it is now, in order, its name above the first tab that is not a
-    /// drawing of it where the page shows it there; each tab has the picture of its source, else the page's.
+    /// The tabs wanted of the page's for an object as it is now, in order, each with the picture of its source, else the
+    /// page's.
     fn built_tabs(
         &self,
         object: &PageObject,
         scope: ReadScope<'_>,
         wanted: WantedTabs,
     ) -> Vec<PageTab> {
-        let in_windows = self.tabs.windows;
         let mut tabs = TabBuilder::new(wanted);
-        let mut first_shown = None;
         for source in self.tabs.sources {
-            if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
-                first_shown = Some(tabs.names().len());
-            }
             let artwork = source.artwork().or_else(|| self.artwork.clone());
             tabs.change_added(
-                |tabs| source.add_tabs(tabs, TabOwner { object, scope, in_windows }),
+                |tabs| source.add_tabs(tabs, self.owner(object, scope)),
                 |tab| tab.artwork.clone_from(&artwork),
             );
-        }
-        let first_shown = first_shown.and_then(|place| tabs.names().get(place).copied());
-        let first_shown = first_shown.and_then(|name| tabs.tab_mut(name));
-        if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
-            first.typed_name = object.own_name(scope);
         }
         self.tabs.mark_group_starts(&mut tabs);
         tabs.into_tabs()
@@ -281,16 +270,13 @@ impl Page {
         object: &'p PageObject,
         scope: ReadScope<'p>,
     ) -> impl Iterator<Item = TabName> + 'p {
-        let in_windows = self.tabs.windows;
-        let names =
-            move |source: &TabSource| source.tab_names(TabOwner { object, scope, in_windows });
-        self.tabs.sources.iter().flat_map(names)
+        let owner = self.owner(object, scope);
+        self.tabs.sources.iter().flat_map(move |source| source.tab_names(owner))
     }
 }
 
-/// What is above a page's first tab that is not a drawing of its object, and above each tab that it shows in a window:
-/// nothing; the object's own name, typed in a field of its own; or the title of the window of settings that the page is
-/// shown in.
+/// What is above the first tab of the object's own settings: nothing; the object's own name, typed in a field of its own;
+/// or the title of the window of settings that the page is shown in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {
     Nothing,
@@ -308,8 +294,8 @@ pub struct TabWindow {
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them; the one
 /// tab that a window of settings shows; the current song's tabs, the song's name above the first; the tabs of the parts
-/// of the sound that the object is, an instrument's or a mixer's; a tab for each generator built into the object; or the
-/// tabs a front end draws the object on, as it is now.
+/// of the object's sound, that of the instrument a track plays or a mixer's; a tab for each generator built into the
+/// object; or the tabs a front end draws the object on, as it is now.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -340,12 +326,13 @@ fn generator_tabs(object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
     tabs
 }
 
-/// The object whose tabs a source of its page gives, in the set as it is now, with the names of the tabs that the page
-/// shows each in a window.
+/// The object whose tabs a source of its page gives, in the set as it is now, with what the page has above the object's
+/// own tabs and the names of the tabs that it shows each in a window.
 #[derive(Clone, Copy)]
 struct TabOwner<'a> {
     object: &'a PageObject,
     scope: ReadScope<'a>,
+    head: PageHead,
     in_windows: &'static [TabName],
 }
 
@@ -366,14 +353,17 @@ impl TabSource {
     /// Adds the tabs the source gives for an object as it is now, those placed on settings on the rows of the settings'
     /// own object, without those that the page shows each in a window.
     fn add_tabs(&self, tabs: &mut TabBuilder, owner: TabOwner<'_>) {
-        let TabOwner { object, scope, in_windows } = owner;
+        let TabOwner { object, scope, head, in_windows } = owner;
         let without_windows = |mut placed: Vec<PageTab>| {
             placed.retain(|tab| !in_windows.contains(&tab.name));
             placed
         };
         match self {
             TabSource::Own(placed) => {
-                let placed = object.rows().map_or_else(Vec::new, |rows| placed(&rows));
+                let mut placed = object.rows().map_or_else(Vec::new, |rows| placed(&rows));
+                if let (PageHead::Name, Some(first)) = (head, placed.first_mut()) {
+                    first.typed_name = object.own_name(scope);
+                }
                 tabs.add_built(without_windows(placed));
             }
             TabSource::OfWindow => {

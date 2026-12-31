@@ -971,23 +971,6 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Whether what a tab shows is on, by the tab's title; none where it is nothing that is on or off.
-    #[track_caller]
-    pub fn is_tab_on(&self, title: &str) -> Option<bool> {
-        self.tab_label(title).is_on
-    }
-
-    #[track_caller]
-    pub fn has_tab_switch(&self, title: &str) -> bool {
-        self.tab_label(title).has_switch
-    }
-
-    /// Click the switch of a tab, by the tab's title, as the page sends it: a press on the tab, then the switch's own.
-    pub fn click_tab_switch(&mut self, title: &str) {
-        self.press_place(&self.tab_place(title));
-        self.send(UiUserInput::Action(UiChosenAction { action: Command::Toggle }));
-    }
-
     /// The titles of the tabs of the page shown, in order.
     pub fn tab_titles(&self) -> Vec<String> {
         let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);

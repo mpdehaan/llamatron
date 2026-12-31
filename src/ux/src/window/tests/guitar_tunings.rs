@@ -43,14 +43,14 @@ const BASS_TUNINGS: [&str; 4] = [
     "5-string (B E A D G)",
 ];
 
-/// The tests' track's Instrument page in a window.
+/// The tests' track's page in a window.
 fn on_instrument(window: UiWindow) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
     reader.open_instrument(TEST_TRACK);
     reader
 }
 
-/// The tests' track's Instrument page in a window, on the Guitar's Hardware tab.
+/// The tests' track's page in a window, on the Guitar's Hardware tab.
 fn on_hardware(window: UiWindow) -> UiDescriptionReader {
     let mut reader = on_instrument(window);
     reader.click(HARDWARE, UiClickCount::Single);

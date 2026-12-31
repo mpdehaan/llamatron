@@ -59,7 +59,7 @@ Each key of a MIDI keyboard says the first line of the instrument's
 [preview words](../../INSTRUMENTS.md#preview-words) from its beginning, at the
 key's pitch, wherever the keys
 [play the instrument](../../MIDI_INPUT.md#trying-instruments). By default the
-line is "danger danger will robinson". Press `P` on the Instrument page, or
+line is "danger danger will robinson". Press `P` on the track's page, or
 click Preview words, to type others.
 
 - The line is said whole, at its own speed set by Pace, however soon the key
@@ -67,7 +67,7 @@ click Preview words, to type others.
 - With Note trigger on, each key says the next word, and after the last word
   the first again. The keys start from the first word once Stop is pressed,
   the words change or Note trigger is changed.
-- `L` on the Instrument page says the preview words on C3, over and over.
+- `L` on the track's page says the preview words on C3, over and over.
 
 ## Spelling
 

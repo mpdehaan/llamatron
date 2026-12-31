@@ -363,7 +363,7 @@ so renaming a device renames it in the open set and in every undo step.
 A file that cannot be read is left as it is, and the devices cannot then be
 changed. A device's settings are declared once, in
 `src/model/src/objects/midi_devices/settings.rs`, from which the MIDI block of
-the Instrument page is drawn.
+a track's page is drawn.
 
 ### Look
 

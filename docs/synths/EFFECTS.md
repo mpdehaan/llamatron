@@ -16,7 +16,7 @@ FluidSynth instruments have the same effect slots and Bypass.
 
 ## Moving Effects
 
-On an instrument's page and on a mixer's, each slot is a tile, FX 1 to FX 4. A
+On a track's page and on a mixer's, each slot is a tile, FX 1 to FX 4. A
 click on the name at the tile's right, (empty) at first, chooses the effect. Drag a slot's tile onto another slot to move
 its effect there, with all its settings and its Bypass. The two slots swap
 places, so an effect dropped on a slot that has one trades places with it. Mod

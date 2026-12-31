@@ -399,7 +399,7 @@ const PLAIN_ROLES: [Role; 12] = [
     Role::Stock,
 ];
 
-/// The names the style sheets' rules write after an opening, such as every action after `[data-action='`.
+/// The names the style sheets' rules write after an opening, such as every color after `[data-glass='`.
 fn styled_names(opening: &str) -> BTreeSet<&'static str> {
     let named = STYLE_SHEETS.iter().flat_map(|sheet| sheet.split(opening).skip(1));
     let name = |rule: &'static str| {
@@ -409,13 +409,12 @@ fn styled_names(opening: &str) -> BTreeSet<&'static str> {
     named.map(name).collect()
 }
 
-/// A rule of the style sheets that names an action, a light's state, a color, a role, a kind of line or a landing names
+/// A rule of the style sheets that names a light's state, a color, a role, a kind of line or a landing names
 /// one a description can give, so that a name changed in Rust does not leave its rule matching nothing.
 #[test]
 fn every_name_a_style_rule_writes_is_one_a_description_can_give() {
     let types = Config::default();
     let sets = [
-        ("[data-action='", Command::inline(&types)),
         ("[data-glass='", GlassColor::inline(&types)),
         ("[data-state='", UiLightState::inline(&types)),
         (ROLE_CLASS, Role::inline(&types)),

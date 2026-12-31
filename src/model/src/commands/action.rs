@@ -32,7 +32,7 @@ pub enum CommandAction {
 /// Arrange's cursor is on; the clips it points at (a cell's, a scene's, a track's, or on the corner the song's); the
 /// track of the column it is in; the place of a new scene or a new track by where it is; the track, scene or clip it is
 /// on, or on the corner the song; the item under a list's cursor; the group of patterns whose heading the sidebar's
-/// list's cursor is on; the part of a sound under the cursor; or the instrument the Instrument page shown plays through.
+/// list's cursor is on; the part of a sound under the cursor; or the instrument that the track of the page shown plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetKind {
     SetFile,
@@ -78,8 +78,8 @@ pub enum Move {
 }
 
 /// A request of what plays: the song played by where the person is, what the page shows listened to, everything
-/// stopped, everything silenced, the own window opened of the plugin the Instrument page shown plays, or the latency
-/// measured of the MIDI device it plays through.
+/// stopped, everything silenced, the own window opened of the plugin that the track of the page shown plays, or the
+/// latency measured of the MIDI device that it plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlaybackRequest {
     Play,

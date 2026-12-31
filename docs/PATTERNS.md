@@ -412,7 +412,7 @@ at that size, and smaller where not.
 | Right click | Removes the hit |
 
 A drag past the steps on screen scrolls the grid. One `Ctrl+Z` takes back the
-whole drag. A click on Instrument in the line over the page opens the kit.
+whole drag. A click on Track in the line over the page opens the kit.
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
 cursor came to it, on its drum or on a lane.
@@ -675,8 +675,8 @@ that clip's track. A slot with no note in the map sends nothing.
 | CC 1 to CC 4 | Sends a value, from 0 to 127, at the start of the step. A dot sends nothing. |
 | Slide | Moves smoothly to the next value, in place of jumping |
 
-Each track chooses the CC number each row sends, on its
-[MIDI CCs tab](TRACKS.md#midi-ccs). The label shows it, such as `CC 1 (74)`.
+Each track chooses the CC number each row sends, in its window
+[MIDI CCs](TRACKS.md#midi-ccs). The label shows it, such as `CC 1 (74)`.
 `(off)` sends nothing, and `(?)` means the tracks differ.
 
 CC values also work on rests. Probability does not drop them, and ratchets do

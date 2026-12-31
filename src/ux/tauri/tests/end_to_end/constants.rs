@@ -38,8 +38,6 @@ pub(crate) const MIDDLE_WINDOW: (u32, u32) = (1380, 870);
 /// The clicks in a row of a click and of a double click.
 pub(crate) const SINGLE_CLICK: u32 = 1;
 pub(crate) const DOUBLE_CLICK: u32 = 2;
-/// The word naming a track's Instrument page among the pages the tour walks, after the track's name.
-pub(crate) const INSTRUMENT_PAGE: &str = "instrument";
 /// The key that shows Arrange from any page.
 pub(crate) const ARRANGE_KEY: &str = "Control+a";
 /// What the type of a part on its tile is clicked by, after the title of the part's tab
@@ -76,11 +74,9 @@ pub(crate) const TAB: &str = "Tab";
 /// The clipboard events the web engine raises for the system's Copy, Cut and Paste, in the order that leaves a clip
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
-/// The tabs of a track's page: as many clicks of a chevron as reach the last.
-pub(crate) const TRACK_TABS: usize = 7;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
-/// The key that opens the Keyswitch Map on an Instrument page.
+/// The key that opens the Keyswitch Map on a track's page.
 pub(crate) const KEYSWITCH_KEY: &str = "k";
 /// The keys that open Manipulate and the window of the chord under the cursor on a pattern's page.
 pub(crate) const MANIPULATE_KEY: &str = "m";

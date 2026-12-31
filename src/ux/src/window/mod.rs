@@ -699,24 +699,15 @@ impl UiWindow {
     /// A key on a bar of buttons, the top bar, the sidebar's foot or the page's own: Left and Right move the cursor
     /// along its buttons, stopping at either end, but Right from the foot's last going on to the page; Down from the top
     /// bar gives the keys to the line over the page, Up from the foot back to the sidebar's list and Up from the page's
-    /// buttons back to the page; ENTER presses the button under the cursor, as a click does. From the page's buttons at
-    /// the end of the line above its tabs, Left from the first goes back to that line, Down to what is under the line and
-    /// Up to the line over the page.
+    /// buttons back to the page; ENTER presses the button under the cursor, as a click does.
     fn press_on_bar(&mut self, key: Key) {
         let region = self.session.navigation.region();
         let last = self.bar_actions(region).len().saturating_sub(1);
-        let is_above_tabs = region == KeyRegion::PageButtons && self.has_buttons_above();
         let navigation = &mut self.session.navigation;
         let at = navigation.bar_cursor(region).min(last);
         let is_top_bar = region == KeyRegion::TopBar;
         let is_foot = region == KeyRegion::Foot;
         match key {
-            Key::Left if at == 0 && is_above_tabs => navigation.give_keys(KeyRegion::Page),
-            Key::Up if is_above_tabs => self.enter_context_bar(),
-            Key::Down if is_above_tabs => {
-                navigation.give_keys(KeyRegion::Page);
-                self.press_on_page(key);
-            }
             Key::Left => navigation.set_bar_cursor(region, at.saturating_sub(1)),
             Key::Right if at < last => navigation.set_bar_cursor(region, at + 1),
             Key::Right if is_foot => self.session.navigation.give_keys(KeyRegion::Page),
@@ -1047,37 +1038,18 @@ impl UiWindow {
         }
     }
 
-    /// An arrow with nothing more that way on the page: Up gives the keys to the line over the page, the arrow that
-    /// leads to the page's own buttons to them, and Left, pressed fresh, to the open sidebar.
+    /// An arrow with nothing more that way on the page: Up gives the keys to the line over the page, Down to the page's
+    /// own buttons, and Left, pressed fresh, to the open sidebar.
     fn leave_page(&mut self, key: Key, crossing: UiEdgeCrossing) {
         match key {
             Key::Up => self.enter_context_bar(),
-            _ if self.is_toward_page_buttons(key) => {
+            Key::Down if !self.bar_actions(KeyRegion::PageButtons).is_empty() => {
                 self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
                 self.session.navigation.give_keys(KeyRegion::PageButtons);
             }
             Key::Left if crossing == UiEdgeCrossing::Crosses => self.return_to_sidebar(),
             _ => {}
         }
-    }
-
-    /// Whether an arrow with nothing more that way on the page leads to the page's own buttons, where it has any: Right
-    /// from the line above the tabs where they are at its end, else Down.
-    fn is_toward_page_buttons(&self, key: Key) -> bool {
-        let page = self.describe_page();
-        let is_toward = match page.as_ref() {
-            UiPageDescription::Details(details) if details.has_buttons_above() => {
-                key == Key::Right && details.is_cursor_above_tabs()
-            }
-            _ => key == Key::Down,
-        };
-        is_toward && !self.bar_actions(KeyRegion::PageButtons).is_empty()
-    }
-
-    /// Whether the page's buttons are at the end of the line above its tabs.
-    fn has_buttons_above(&self) -> bool {
-        let page = self.describe_page();
-        matches!(page.as_ref(), UiPageDescription::Details(details) if details.has_buttons_above())
     }
 
     /// A key on what the page's cursor is on: a pattern's drawing, a chord's lists, a setting's own editor, or the page;

@@ -14,12 +14,10 @@ use std::fmt::Display;
 
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::global::glass_color::{GlassColor, GLASS_COLOR};
-use llamatron_model::pages::page_kind::ContextPlace;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::details::UiFieldControl;
 use llamatron_ux::testing::live_pages::details;
 use llamatron_ux::testing::{switches_of, test_window};
-use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
+use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::testing::every_drag;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
@@ -34,8 +32,7 @@ use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
     instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths, menus,
-    midi_device, page_buttons, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep,
-    UiPageDoor,
+    midi_device, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep, UiPageDoor,
 };
 
 /// The place the tour starts at, named as a stop.
@@ -216,17 +213,12 @@ impl UiTour {
         self.click_by(&UiDoorStep::ClickPlace { target, count });
     }
 
-    /// A track's Track or Instrument page opened from Arrange, shown first by its key: a click on the track's name puts
-    /// the cursor on its header, ENTER opens its Track page, and a click on the instrument's place on the line over the
-    /// page opens the Instrument page.
-    pub(crate) fn open_track_page(&mut self, track: &str, half: TrackHalf) {
+    /// A track's page opened from Arrange, shown first by its key: a click on the track's name puts the cursor on its
+    /// header, and ENTER opens its page.
+    pub(crate) fn open_track_page(&mut self, track: &str) {
         self.press(&[ARRANGE_KEY]);
         self.click(track);
         self.press(&[ENTER]);
-        if half == TrackHalf::Instrument {
-            let place = UiTargetRange::ContextBar.first() + ContextPlace::Instrument as u32;
-            self.click_place(UiTargetId(place), SINGLE_CLICK);
-        }
     }
 
     /// A row of the sidebar or the button of one of its lists pressed as a person's mouse presses it, held while the page
@@ -580,8 +572,8 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
     details::the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
         &mut tour,
     );
-    details::every_engine_shows_each_of_its_instrument_tabs(&mut tour);
-    crate::keyswitch_map::the_instrument_pages_keyswitch_map_opens_with_its_note_picker(&mut tour);
+    details::every_engine_shows_each_of_its_tabs(&mut tour);
+    crate::keyswitch_map::a_tracks_keyswitch_map_opens_with_its_note_picker(&mut tour);
     tour.finish();
 }
 
@@ -673,13 +665,6 @@ fn a_tour_of_an_instruments_tiles_keeps_every_rule_of_the_window_at_every_stop()
 fn a_key_on_an_instruments_page_makes_and_draws_only_what_it_changes() {
     let mut tour = UiTour::start();
     instrument_work::a_page_draws_only_what_a_key_changes(&mut tour);
-    tour.finish();
-}
-
-#[test]
-fn a_tour_of_the_tabs_of_an_instrument_finds_their_buttons_in_place() {
-    let mut tour = UiTour::start();
-    page_buttons::a_pages_buttons_are_in_one_place_on_every_tab_that_has_them(&mut tour);
     tour.finish();
 }
 

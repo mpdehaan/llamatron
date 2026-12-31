@@ -1,16 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How much the page does for a key on an instrument's page, counted and not timed, so that a busy computer changes
+//! How much the page does for a key on a track's page, counted and not timed, so that a busy computer changes
 //! nothing: a page that closes draws nothing anew, and what a key does not change is not drawn again.
 
 use std::collections::BTreeMap;
 
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK};
 use serde::Deserialize;
 
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, RIGHT, TAB, UP};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, TAB};
 use crate::instrument_tiles::wait_for_pictures;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -25,8 +24,6 @@ const PICTURE: &str = "part-canvas";
 const TILES_DRAWN: [(&str, usize); 2] = [(DOWN, 0), (TAB, 2)];
 /// The arrows from the page's first place to a setting of its panel.
 const ARROWS_TO_THE_PANEL: usize = 3;
-/// The arrows from the first place of a track's page to its instrument on the line over the page.
-const KEYS_TO_THE_INSTRUMENT: [&str; 2] = [UP, RIGHT];
 /// How many times as many elements the window has, at least, as one part of a page.
 const LEAST_PARTS: usize = 8;
 
@@ -66,7 +63,7 @@ fn work_of(tour: &mut UiTour, key: &str) -> UiKeyWork {
 /// of a page that opens are all measured before any of them is drawn.
 pub(crate) fn a_page_draws_only_what_a_key_changes(tour: &mut UiTour) {
     for track in [MATRIX_TRACK, KIT_TRACK] {
-        tour.open_track_page(track, TrackHalf::Instrument);
+        tour.open_track_page(track);
         // A picture that arrives has the page described again, which would be counted with the key pressed then.
         wait_for_pictures(tour);
         tour.press(&[DOWN; ARROWS_TO_THE_PANEL]);
@@ -80,8 +77,7 @@ pub(crate) fn a_page_draws_only_what_a_key_changes(tour: &mut UiTour) {
         }
         let closing = work_of(tour, ARRANGE_KEY);
         tour.expect(closing.elements_made == 0, format!("{track} closed: {closing:?}"));
-        tour.open_track_page(track, TrackHalf::Track);
-        tour.press(&KEYS_TO_THE_INSTRUMENT);
+        tour.click(track);
         let opening = work_of(tour, ENTER);
         let are_measured_together = opening.described(PICTURE) > 0 && opening.measured_apart == 0;
         tour.expect(are_measured_together, format!("{track} opened: {opening:?}"));

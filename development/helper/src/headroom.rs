@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How much of the audio thread's time the built-in synths take: every engine, filter, LFO shape, the Snail, the Mod
 //! Matrix with every slot routed and every effect, each alone on a plain sound, and then the costliest of each kind
-//! together. Each sound is built as the Instrument page writes it and played by the engine the audio thread runs, in
+//! together. Each sound is built as a track's page writes it and played by the engine the audio thread runs, in
 //! blocks of a fixed size, every block timed; a block's budget is how long its frames last at the rate. The report
 //! gives each sound's share of a block for one voice, and how many instruments of it, each playing all its voices, fit
 //! before all but a hundredth of the blocks pass the budget.
@@ -77,7 +77,7 @@ const ROUTED_DESTINATIONS: [&str; 6] = [
     spec::AMP,
 ];
 
-/// One sound tried: what it is, and its settings as the Instrument page writes them.
+/// One sound tried: what it is, and its settings as a track's page writes them.
 struct Trial {
     name: String,
     sound: Data,
@@ -247,7 +247,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
     trials
 }
 
-/// The instrument a sound is played by, as the Instrument page makes it, or why the sound is no instrument.
+/// The instrument a sound is played by, as a track's page makes it, or why the sound is no instrument.
 fn instrument_of(sound: &Data) -> Result<Instrument, String> {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::constants::edits::TRIED)),

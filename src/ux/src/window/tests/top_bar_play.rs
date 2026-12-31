@@ -13,7 +13,7 @@ use llamatron_strings::{fill, named};
 
 use super::context_bar::test_names::{CLIP, PATTERN, SCALE};
 use super::context_bar::{
-    on_clip, on_clips_instrument, on_scene, on_sidebars_pattern, on_sidebars_scale, on_track,
+    on_clip, on_clips_track, on_scene, on_sidebars_pattern, on_sidebars_scale, on_track,
 };
 use super::*;
 use crate::testing::constants::TEST_TRACK;
@@ -43,16 +43,9 @@ fn playing_scenes(reader: &UiDescriptionReader) -> BTreeSet<usize> {
     transport.playing_scenes().into_iter().chain(starting).collect()
 }
 
-/// The Instrument page of the tests' track, opened from its header.
-fn on_tracks_instrument() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
-    reader.open_instrument(TEST_TRACK);
-    reader
-}
-
-fn on_patterns_instrument() -> UiDescriptionReader {
+fn on_patterns_track() -> UiDescriptionReader {
     let mut reader = on_sidebars_pattern();
-    reader.click_context(PageName::INSTRUMENT);
+    reader.click_context(PageName::TRACK);
     reader
 }
 
@@ -93,11 +86,10 @@ fn play_and_listen_play_what_the_page_shows_and_the_clock_says_what() {
     let cases: Vec<(&str, UiReaderOpening, &str, Option<&str>)> = vec![
         ("Arrange", UiDescriptionReader::new, song, None),
         ("a clip", on_clip, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
-        ("a clip's instrument", on_clips_instrument, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
+        ("a clip's track", on_clips_track, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
         ("a track", on_track, MSG_WINDOW_PREVIEW_PLAYS, Some(TEST_TRACK)),
-        ("a track's instrument", on_tracks_instrument, MSG_WINDOW_PREVIEW_PLAYS, Some(TEST_TRACK)),
         ("a pattern", on_sidebars_pattern, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
-        ("a pattern's instrument", on_patterns_instrument, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
+        ("a pattern's track", on_patterns_track, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
         ("a scale", on_sidebars_scale, MSG_WINDOW_PREVIEW_PLAYS, Some(SCALE)),
         ("a scene", on_scene, song, None),
         ("a mixer", on_first_mixer, song, None),

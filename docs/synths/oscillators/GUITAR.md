@@ -16,9 +16,9 @@ twenty-one guitar styles; see
 
 > [!TIP]
 > For strumming, picked arpeggios and bass notes that follow the chords, write
-> the chords in the pattern and choose a ready-made style in Preset under
-> [Playing style](#playing-style), such as folk strum. For tunes, riffs, lead
-> lines and bass lines, write the notes by hand in the pattern.
+> the chords in the pattern and choose a ready-made style in Preset in the
+> window [Style](#playing-style) of the track, such as folk strum. For tunes,
+> riffs, lead lines and bass lines, write the notes by hand in the pattern.
 
 The Guitar plays from E1, its open low E string, to D5, the twenty-second fret
 of its high E string, in standard tuning; the lowest tuning, drop C, reaches
@@ -64,19 +64,17 @@ played.
 | Ring time | Shown at Until the next note: a string rings until a later note stops it. When no key is down any more, the hand comes to rest on the strings and they die away under it, the high strings first. The open lowest string is heard for this time, from 150 to 5000 ms, to a hundredth of its level. |
 | Pick noise | Shown with Plectrum: how loud the pick scrapes the string just before each note. A Mod Matrix route to Osc / Pick noise moves it. |
 
-#### Playing style
+## Playing style
 
-The columns to the right of these, Playing style, Style: Chords and Style:
-Strokes, are how the track plays what is written in its patterns. Where the
-window is too narrow for all of them, move right through the columns to reach
-them. They are the settings of the track's
-[Style](../../generators/STYLE.md): change them here or on the track's Style
-tab.
+The button Style at the top right of the track's page opens the settings of how
+the track plays what is written in its patterns
+([Style](../../generators/STYLE.md)). They belong to the track, so choosing
+another of the Guitar's presets does not change them.
 
-A new Guitar's Preset is as written: tunes and chords sound as they are in the
-pattern. Choose another, such as folk strum, travis pick or gallop, and each
-chord is fingered and played in that style's rhythm, while the single notes
-between the chords still sound where they are written. Notes from a MIDI
+A new Guitar's Style has the Preset as written: tunes and chords sound as they
+are in the pattern. Choose another, such as folk strum, travis pick or gallop,
+and each chord is fingered and played in that style's rhythm, while the single
+notes between the chords still sound where they are written. Notes from a MIDI
 keyboard sound as you play them, whatever the style is.
 
 ## Techniques
@@ -191,7 +189,7 @@ note marked Pop is popped with a finger, whatever Played with says. The
 Keyswitch Map names them so on a bass's track.
 
 > [!TIP]
-> Write bass lines by hand, or choose keys/band as the Mode under
-> [Playing style](#playing-style) and a bass's
+> Write bass lines by hand, or choose keys/band as the Mode in the
+> window [Style](#playing-style) of the track and a bass's
 > [Style](../../generators/STYLE.md#keysband-styles), such as walking
 > bass: the bass places every note on its own strings either way.

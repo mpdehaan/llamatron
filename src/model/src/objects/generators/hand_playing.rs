@@ -10,12 +10,10 @@ use llamatron_synthesis::synth::oscillators::{NotePlacer, TuningSetting};
 
 use crate::objects::generators::GeneratorSettings;
 
-/// What a kind of generator declares to play through a fretted instrument: the heading of its first column on the
-/// instrument's page, the setting of the tuning it plays in, and the tuning that some settings play in, None where they do
-/// not play as a hand does.
+/// What a kind of generator declares to play through a fretted instrument: the setting of the tuning it plays in, and the
+/// tuning that some settings play in, None where they do not play as a hand does.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HandPlaying {
-    pub(crate) heading: &'static str,
     pub(crate) tuning: fn() -> &'static TuningSetting,
     pub(crate) tuning_played: fn(&GeneratorSettings) -> Option<OpenTuning>,
 }

@@ -304,8 +304,11 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
       return undefined;
     }
     return fitAndWatch(row, () => {
+      const items = itemsIn(row);
+      const item = now.current.kept(items);
       fitted.current = now.current.shown;
-      fitRow(row, null, now.current.kept(itemsIn(row)));
+      // An item that a chevron has moved out of view stays out of view: the row can change its height at that click.
+      fitRow(row, null, items[item]?.hidden ? -1 : item);
     });
   }, []);
   useLayoutEffect(() => {

@@ -1,143 +1,93 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The playing style of a Guitar's track, by clicks and keys: one style shown and changed on the Guitar's page and on the
-//! track's Style tab, which has no Tuning there; Undo from either page; and the style as it was left on an instrument
-//! that no hand frets.
+//! The playing style of a track, by clicks and keys, in the window that the button Style of the track's page opens: it
+//! shows no Tuning over the Guitar, which has its own; it stays as it was with another preset or another instrument; and
+//! a style with a tuning tunes the Guitar.
 
-use llamatron_model::objects::generators::accompaniment::{
-    MSG_PLAYING_STYLE_HEADING, MSG_SPREAD_LABEL, MSG_TAB_LABEL, MSG_TUNING_LABEL,
-};
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::generators::accompaniment::{MSG_TAB_LABEL, MSG_TUNING_LABEL};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{MSG_AS_WRITTEN_BAR, MSG_FOLK_STRUM_BAR, MSG_OPEN_G_STRUM};
 use llamatron_strings::synths::MSG_PART_TYPE_LABEL;
 
-use crate::description::details::UiFieldDescription;
 use crate::testing::constants::{PRESET_FIELD, TEST_TRACK, UNDO_KEY};
-use crate::testing::{headed_fields, UiDescriptionReader};
-use crate::window::input::UiClickCount;
+use crate::testing::UiDescriptionReader;
 use crate::window::tests::presets::choose_in;
-use crate::window::tests::ARRANGE_KEY;
 
-/// The Guitar and an instrument that no hand frets, as Type's picker names them, and the Guitar's tabs.
+/// The Guitar and an instrument that no hand frets, as Type's picker names them, and one of the Guitar's presets.
 const GUITAR: &str = "Guitar";
 const BASIC: &str = "Basic";
-const HARDWARE: &str = "Hardware";
-const STYLE: &str = "Style";
+const OTHER_PRESET: &str = "Electric: Bridge, light strings";
 /// The Guitar's tuning with the style of an open G chosen, as its Tuning shows it.
 const OPEN_G: &str = "open G";
-const STEP_UP: Key = Key::Character(']');
 
-/// The tests' track with the Guitar as its instrument, on the Style tab of its Instrument page.
+/// The page of the tests' track with the Guitar as its instrument.
 fn on_guitar() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    open_guitars_page(&mut reader);
+    reader.open_instrument(TEST_TRACK);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
-    show(&mut reader, STYLE);
     reader
 }
 
-/// Opens the track's Instrument page from the page shown.
-fn open_guitars_page(reader: &mut UiDescriptionReader) {
-    reader.press(ARRANGE_KEY);
-    reader.open_instrument(TEST_TRACK);
+/// What a person reads or does in the window Style, which is closed after.
+fn in_style_window<T>(
+    reader: &mut UiDescriptionReader,
+    act: impl FnOnce(&mut UiDescriptionReader) -> T,
+) -> T {
+    reader.click_placed_button(Command::Style);
+    let result = act(reader);
+    reader.press(Key::Escape);
+    result
 }
 
-/// Opens the Style tab of the track's page from the page shown.
-fn open_tracks_tab(reader: &mut UiDescriptionReader) {
-    reader.press(ARRANGE_KEY);
-    reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Double);
-    show(reader, MSG_TAB_LABEL);
-}
-
-fn show(reader: &mut UiDescriptionReader, tab: &str) {
-    reader.click(tab, UiClickCount::Single);
-}
-
-/// The Guitar's Tuning, as its Hardware tab shows it; its Style tab shown after.
-fn guitars_tuning(reader: &mut UiDescriptionReader) -> String {
-    show(reader, HARDWARE);
-    let tuning = reader.value(MSG_TUNING_LABEL).to_string();
-    show(reader, STYLE);
-    tuning
-}
-
-/// The ready-made style that the page shows, on the Guitar's page under the heading of the playing style.
-fn shown_style(reader: &UiDescriptionReader) -> Option<&str> {
-    let fields = headed_fields(reader.details()?);
-    let is_style = |heading: Option<&str>| heading.is_none_or(|it| it == MSG_PLAYING_STYLE_HEADING);
-    let style = |(heading, field): &(Option<&str>, &UiFieldDescription)| {
-        is_style(*heading) && field.label == PRESET_FIELD
-    };
-    fields.into_iter().rfind(style).map(|(_, field)| field.value_text.as_str())
-}
-
-/// A style chosen on the Guitar's page, by clicks.
 fn choose_style(reader: &mut UiDescriptionReader, style: &str) {
-    let place = reader.field_place(Some(MSG_PLAYING_STYLE_HEADING), PRESET_FIELD);
-    reader.click_place(&place, UiClickCount::Single);
-    reader.click_subwindow_row(style);
+    in_style_window(reader, |window| choose_in(window, PRESET_FIELD, style));
 }
 
-/// A style chosen on the Guitar's page is the style of the track's Style tab, a Spread changed there is the
-/// Spread of the Guitar's page, and Undo takes each back from either page.
-#[test]
-fn the_guitars_page_and_the_tracks_tab_show_and_change_one_style() {
-    let mut reader = on_guitar();
-    assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR), "until one is chosen");
-    choose_style(&mut reader, MSG_FOLK_STRUM_BAR);
-    let spread = reader.value(MSG_SPREAD_LABEL).to_string();
-    open_tracks_tab(&mut reader);
-    assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
-    reader.move_to(MSG_SPREAD_LABEL);
-    reader.press(STEP_UP);
-    let wider = reader.value(MSG_SPREAD_LABEL).to_string();
-    assert_ne!(wider, spread);
-    open_guitars_page(&mut reader);
-    show(&mut reader, STYLE);
-    assert_eq!(reader.value(MSG_SPREAD_LABEL), wider);
-    reader.press(UNDO_KEY);
-    assert_eq!(reader.value(MSG_SPREAD_LABEL), spread);
-    open_tracks_tab(&mut reader);
-    reader.press(UNDO_KEY);
-    assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR));
+fn shown_style(reader: &mut UiDescriptionReader) -> String {
+    in_style_window(reader, |window| window.value(PRESET_FIELD).to_string())
 }
 
-/// The tab of a track of the Guitar shows no Tuning, which is the Guitar's own, and is off until a style is chosen. The
-/// style stays, on and with the tuning that it played in, on another instrument and on the Guitar again.
+/// The tuning that the window Style shows; none where it shows no Tuning.
+fn styles_tuning(reader: &mut UiDescriptionReader) -> Option<String> {
+    in_style_window(reader, |window| {
+        window.is_shown(MSG_TUNING_LABEL).then(|| window.value(MSG_TUNING_LABEL).to_string())
+    })
+}
+
+fn is_button_lit(reader: &UiDescriptionReader) -> bool {
+    reader.lit_buttons().iter().any(|title| title == MSG_TAB_LABEL)
+}
+
+/// The style is the track's, so a preset of the Guitar and another instrument leave it as it is, lit and with the tuning
+/// that it played in.
 #[test]
-fn the_tracks_style_stays_on_another_instrument_and_has_a_tuning_there() {
+fn a_tracks_style_stays_with_another_preset_and_on_another_instrument() {
     let mut reader = on_guitar();
-    let starting_tuning = guitars_tuning(&mut reader);
-    open_tracks_tab(&mut reader);
-    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(false));
-    open_guitars_page(&mut reader);
-    show(&mut reader, STYLE);
+    let starting_tuning = reader.value(MSG_TUNING_LABEL).to_string();
+    assert!(!is_button_lit(&reader), "until a style is chosen");
     choose_style(&mut reader, MSG_FOLK_STRUM_BAR);
-    open_tracks_tab(&mut reader);
-    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
-    assert!(!reader.is_shown(MSG_TUNING_LABEL));
-    open_guitars_page(&mut reader);
+    assert!(is_button_lit(&reader));
+    assert_eq!(styles_tuning(&mut reader), None, "the Guitar has its own");
+    choose_in(&mut reader, PRESET_FIELD, OTHER_PRESET);
+    assert_eq!(shown_style(&mut reader), MSG_FOLK_STRUM_BAR, "with another preset");
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, BASIC);
-    open_tracks_tab(&mut reader);
-    assert_eq!(reader.is_tab_on(MSG_TAB_LABEL), Some(true));
-    assert_eq!(reader.value(MSG_TUNING_LABEL), starting_tuning);
-    assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
-    open_guitars_page(&mut reader);
+    assert!(is_button_lit(&reader));
+    assert_eq!(styles_tuning(&mut reader), Some(starting_tuning));
+    assert_eq!(shown_style(&mut reader), MSG_FOLK_STRUM_BAR, "on another instrument");
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
-    show(&mut reader, STYLE);
-    assert_eq!(shown_style(&reader), Some(MSG_FOLK_STRUM_BAR));
+    assert_eq!(shown_style(&mut reader), MSG_FOLK_STRUM_BAR, "on the Guitar again");
 }
 
-/// A style that names a tuning tunes the Guitar, and one Undo takes back both.
 #[test]
 fn a_style_with_a_tuning_tunes_the_guitar_and_one_undo_takes_back_both() {
     let mut reader = on_guitar();
-    let starting_tuning = guitars_tuning(&mut reader);
+    let starting_tuning = reader.value(MSG_TUNING_LABEL).to_string();
     assert_ne!(starting_tuning, OPEN_G);
     choose_style(&mut reader, MSG_OPEN_G_STRUM);
-    assert_eq!(guitars_tuning(&mut reader), OPEN_G);
+    assert_eq!(reader.value(MSG_TUNING_LABEL), OPEN_G);
     reader.press(UNDO_KEY);
-    assert_eq!(guitars_tuning(&mut reader), starting_tuning);
-    assert_eq!(shown_style(&reader), Some(MSG_AS_WRITTEN_BAR));
+    assert_eq!(reader.value(MSG_TUNING_LABEL), starting_tuning);
+    assert_eq!(shown_style(&mut reader), MSG_AS_WRITTEN_BAR);
 }

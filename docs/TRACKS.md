@@ -1,10 +1,8 @@
 # Tracks
 
 A track plays one part of a song, such as a bass or a kick drum, through its
-own instrument. Use the track page for settings that apply to every clip on
-the track.
-
-![A track's Track page](screenshots/track.png)
+own instrument. Its page has the sound it plays, and the settings that apply to
+every clip on the track.
 
 ## Track Page
 
@@ -12,34 +10,30 @@ A track's header on Arrange shows the track's name, and under it the name of its
 instrument. At its right is the symbol of the track's kind: a keyboard for a
 melodic track, a drum for a drum voice, and a steel drum for a drum kit.
 
-A track has two pages:
+Double click the header, or press `ENTER` on it, to open the track's page. It
+opens on the sound the track plays, which [Instruments](INSTRUMENTS.md)
+describes. `ESC` goes back to the page shown before, and `Ctrl+A` to Arrange.
 
-| Page | What it is for |
+The rest of the track's settings are behind the buttons at the top right of the
+page, in two rows. Each button opens a window over the page:
+
+| Button | What its window has |
 | --- | --- |
-| Track | Routing, MIDI CCs and generators, described on this page |
-| Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
+| Settings | Name, Routing and Notes ([Settings](#settings)) |
+| MIDI CCs | The CC numbers the track sends ([MIDI CCs](#midi-ccs)) |
+| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default ([Generators](GENERATORS.md)). A button is lit while its generator is on. Style and Timing have several, and are lit while any of them is on. A drum track has no Chords, Style or Phrasing, and a kit no Arp. |
+| Keyswitch map | The names and notes of the instrument's keyswitches ([Keyswitch Map](INSTRUMENTS.md#keyswitch-map)) |
 
-Double click the header, or press `ENTER` on it, to open the Track page. The
-line over the page shows the track, and at its right the instrument. Click the
-instrument there to open the Instrument page. `ESC` goes back to the page shown
-before, and `Ctrl+A` to Arrange.
-
-The Track page is divided into tabs. Where some do not fit, a black arrow at
-the right end of the row shows the next one with each click, and one at the
-left end the one before. A small gap sets the tabs apart in four groups: Track
-Settings, MIDI CCs, Chords to Style, and Timing and Phrasing.
-
-| Tab | What it holds |
-| --- | --- |
-| Track Settings | Name, Routing and Notes |
-| MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Style, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the switch after the name of its tab: right and light is on, and left and black is off. Style and Timing have a switch in the heading of each of their boxes in place of these. A drum track has no Chords, Style or Phrasing tab, and a kit no Arp. |
+From Preset, press Right to go to the buttons, and `ENTER` or `Space` to open
+one. Each change is made at once. `ESC`, the X or a click outside the window
+closes it, and that click also does what it does on the page.
 
 A generator built into the track plays on every clip that does not use its own
-of the same kind. The tab lists the clips that do. See
-[Generators](GENERATORS.md).
+of the same kind. The window lists the clips that do.
 
 ## Settings
+
+![The window Settings of a track](screenshots/track.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -56,4 +50,4 @@ of the same kind. The tab lists the clips that do. See
 | --- | --- |
 | CC 1 to CC 4 | The CC number sent by each of a pattern's four CC rows, from 0 to 127. CC 1 is usually the mod wheel, and CC 74 the filter cutoff. By default none is set, and the row sends nothing. `Bksp` clears a number. |
 
-![A track's MIDI CCs tab](screenshots/track_midi_ccs.png)
+![The window MIDI CCs of a track](screenshots/track_midi_ccs.png)

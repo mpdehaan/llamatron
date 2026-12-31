@@ -6,13 +6,13 @@ change, and other clips that play it are not affected.
 
 ## Using a Generator
 
-On a track's page, turn one on in its Chords, Arp, Style, Timing or Phrasing tab.
-On a clip's page, click the button with that name at the right of the tabs, and
-turn it on in the window that opens. Timing contains four, Rush, Drag, Shorten
-and Glide. One on a track plays on every clip of the track, and one on a clip
-replaces the track's of the same kind.
+On a track's page or a clip's, click the button Chords, Arp, Style, Timing or
+Phrasing at the top right, and turn the generator on in the window that opens.
+The button is lit while the generator is on. Timing contains four, Rush, Drag,
+Shorten and Glide. One on a track plays on every clip of the track, and one on
+a clip replaces the track's of the same kind.
 
-Generators run in the order of the track's tabs.
+Generators run in this order: Chords, Arp, Style, Timing, Phrasing.
 
 ## Generator List
 
@@ -28,9 +28,9 @@ Generators run in the order of the track's tabs.
 
 ## Turning a Generator On
 
-Every generator is off by default. Its switch is Enabled at the top of its tab,
-or, on the Style and Timing tabs, the switch in the heading of each box. Turn
-it on or off with `Space` or `ENTER`, or a click.
+Every generator is off by default. Its switch is Enabled at the top of its
+window, or, in the windows Style and Timing, the switch in the heading of each
+box. Turn it on or off with `Space` or `ENTER`, or a click.
 
 The settings of a generator that is off are gray. They show their values, and
 cannot be changed until it is on.

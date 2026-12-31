@@ -15,7 +15,6 @@ use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_TO_CLIP};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::ADD_TRACK;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_strings::labels::MSG_NEW_PATTERN_SOURCE_CHOICE;
 use llamatron_strings::messages::MSG_NEW_PATTERN_CHOICE;
@@ -61,9 +60,7 @@ impl CaseStart {
         session.navigation.open(match self {
             CaseStart::Arrange => return Some(session),
             CaseStart::ClipPatterns => PageAddress::Clip { track, scene },
-            CaseStart::Instrument | CaseStart::KeyswitchMap => {
-                PageAddress::Track { track, half: TrackHalf::Instrument }
-            }
+            CaseStart::Instrument | CaseStart::KeyswitchMap => PageAddress::Track { track },
         });
         session.navigation.trail_mut().top_mut().cursor = match self {
             CaseStart::ClipPatterns => Some(Focus::Row(ListRowId::new(TUNE))),
@@ -110,8 +107,7 @@ fn add_scene(session: &mut SetSession) -> Option<Outcome> {
 
 /// An effect put in each of the first two slots of main1's instrument.
 fn put_effects(session: &mut SetSession) -> Option<()> {
-    let half = TrackHalf::Instrument;
-    session.navigation.open(PageAddress::Track { track: track_id(1)?, half });
+    session.navigation.open(PageAddress::Track { track: track_id(1)? });
     let owner = effect_owner(session)?;
     for (number, effect) in (1..).zip([CHORUS, MULTITAP]) {
         let block = Data::map_of(vec![(EFFECT, Data::text(effect))]);

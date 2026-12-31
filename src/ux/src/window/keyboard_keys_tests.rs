@@ -457,7 +457,7 @@ fn is_heard_as(reader: &mut UiDescriptionReader, key: u8, note: u8) -> bool {
     is_heard && reader.sounding_keys().is_empty()
 }
 
-/// The tests' track's Instrument page opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
+/// The tests' track's page opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
 /// tab's first gauge.
 pub(crate) fn on_filter_gauge(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     reader.open_instrument(TEST_TRACK);
@@ -479,11 +479,11 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
     assert_ne!(reader.saved_set(), before, "the setting steps");
 }
 
-/// On a track's Instrument page a key sounds the track's instrument however the page was reached: opened from
-/// Arrange, after a tab is chosen, after a setting is stepped, and from a kit pattern's page by the line over it, where
-/// C1 plays the kit's first voice, the kick.
+/// On a track's page a key sounds the track's instrument however the page was reached: opened from Arrange, after a tab
+/// is chosen, after a setting is stepped, and from a kit pattern's page by the line over it, where C1 plays the kit's
+/// first voice, the kick.
 #[test]
-fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
+fn a_key_on_a_tracks_page_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
     assert!(is_key_heard(&mut reader), "opened from Arrange");
@@ -492,7 +492,7 @@ fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
     let mut from_kit = kit();
-    from_kit.click_context(PageName::INSTRUMENT);
+    from_kit.click_context(PageName::TRACK);
     let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
     assert!(is_heard_as(&mut from_kit, C1, kick), "from a kit pattern");
 }
@@ -513,7 +513,7 @@ fn assert_heard_on_editor(reader: &mut UiDescriptionReader, field: &str) {
 }
 
 /// A field edited on a page of its own sounds the keys there as the page it is on does: SID's Arpeggio on a track's
-/// Instrument page, and an Arpeggiator's Offsets and a Timing's Rush steps on a track's and on a clip's.
+/// page, and an Arpeggiator's Offsets and a Timing's Rush steps on a track's and on a clip's.
 #[test]
 fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_was_opened_from() {
     assert_heard_on_editor(&mut on_arpeggio_field(), MSG_ARPEGGIO_LABEL);
@@ -532,7 +532,7 @@ fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_wa
     }
 }
 
-/// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the song's
+/// A key held on a track's page hears a setting stepped while it sounds: the window's next tick gives the song's
 /// engine, which the key sounds in, the sound as edited, the key still held, and the next key is sent the same.
 #[test]
 fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
@@ -560,7 +560,7 @@ fn is_sent_into_songs_engine(reader: &mut UiDescriptionReader) -> bool {
     is_in_song
 }
 
-/// A key on a track's Instrument page goes into the song's engine, which plays the track's one instrument, while the
+/// A key on a track's page goes into the song's engine, which plays the track's one instrument, while the
 /// song does not play and while it plays, with no instrument of its own (3962 A).
 #[test]
 fn a_key_on_a_track_goes_into_the_songs_engine_stopped_and_playing() {
@@ -581,7 +581,7 @@ const NOTE_TRIGGER_FIELD: &str = "Note trigger";
 pub(super) const TYPED_WORDS: &str = "hello there\ngoodbye";
 const OTHER_WORDS: &str = "one two";
 
-/// A track's Instrument page on its Oscillators tab, its Type set to Speech.
+/// A track's page on its Oscillators tab, its Type set to Speech.
 pub(super) fn on_speech() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);

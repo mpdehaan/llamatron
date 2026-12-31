@@ -2,11 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of actions as the page shows it, on the tour: the keys list on `F1`, a button of a bar, a letter typed
-//! into a text box, the system's Edit items as the web engine raises them, and the row of tabs that scrolls. The
-//! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
-//! items and a file dropped need a person too.
-
-use std::collections::BTreeSet;
+//! into a text box, and the system's Edit items as the web engine raises them. The system's Cut and Paste acting on a
+//! text box's text need the real window; choosing one of llamatron's own menu items and a file dropped need a person
+//! too.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
@@ -22,7 +20,7 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, ESCAPE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP};
+use crate::constants::{DOWN, ENTER, ESCAPE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, UNDO, UP};
 use crate::lists::{choose_mode, close_list, PATTERNS, PATTERNS_KEY};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown};
@@ -307,49 +305,4 @@ fn a_song_of_the_longest_name_shows_whole_in_the_window_of_the_songs(tour: &mut 
     });
     tour.expect(is_whole, format!("the window of the songs shows {longest} whole: {shown:?}"));
     tour.press(&["Escape", UNDO]);
-}
-
-/// The tabs a row shows, whether a chevron is seen before and after them, and whether the row fits the glass.
-#[derive(Deserialize, Debug, PartialEq)]
-struct UiTabEnds {
-    tabs: Vec<String>,
-    before: bool,
-    after: bool,
-    fits: bool,
-}
-
-/// The row of tabs after one click at a time on a chevron at one end, until that chevron goes.
-fn tabs_clicked_through(tour: &mut UiTour, chevrons: i32) -> Vec<UiTabEnds> {
-    let mut stops: Vec<UiTabEnds> = vec![tour.ask(&UiDoorStep::TabEnds { chevrons: 0 })];
-    let has_more = |stop: &UiTabEnds| if chevrons < 0 { stop.before } else { stop.after };
-    while stops.last().is_some_and(has_more) && stops.len() <= TRACK_TABS {
-        stops.push(tour.ask(&UiDoorStep::TabEnds { chevrons }));
-    }
-    stops
-}
-
-/// On a track's page, its first tab chosen: a click on the chevron after the tabs shows the next tab, until the last
-/// is shown and that chevron goes, one before the tabs seen from the first click on; and a click on that one shows
-/// the tab before, back to the first.
-pub(crate) fn tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(
-    tour: &mut UiTour,
-) {
-    let forward = tabs_clicked_through(tour, 1);
-    let is_in_order = forward.iter().enumerate().all(|(clicks, stop)| {
-        stop.fits
-            && stop.before == (clicks > 0)
-            && stop.after == (clicks + 1 < forward.len())
-            && (clicks == 0 || forward[clicks - 1].tabs.get(1) == stop.tabs.first())
-    });
-    let seen: BTreeSet<&String> = forward.iter().flat_map(|stop| &stop.tabs).collect();
-    let has_both = forward.iter().any(|stop| stop.before && stop.after);
-    tour.expect(
-        is_in_order && has_both && seen.len() == TRACK_TABS,
-        format!("the chevron after the tabs shows them one by one: {forward:?}"),
-    );
-    let back = tabs_clicked_through(tour, -1);
-    tour.expect(
-        back.last() == forward.first(),
-        format!("the chevron before the tabs brings the first back: {back:?}"),
-    );
 }

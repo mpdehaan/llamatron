@@ -21,7 +21,6 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::{pattern, setlist, track};
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
@@ -141,12 +140,19 @@ impl UiWindow {
 /// The key that steps a value down.
 const STEP_DOWN: Key = Key::Character('[');
 
-/// A track's page on the wizard's song, its Track side's first tab.
+/// The page of the first track of the wizard's song.
 fn on_track_page() -> (UiWindow, TrackId) {
     let document = fixtures::wizard_song();
     let track = document.song().track_ids()[0];
     let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));
+    assert!(window.open(PageAddress::Track { track }));
+    (window, track)
+}
+
+/// The window Settings over the page of the first track of the wizard's song.
+fn in_track_settings() -> (UiWindow, TrackId) {
+    let (mut window, track) = on_track_page();
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Settings }));
     (window, track)
 }
 
@@ -184,7 +190,7 @@ fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
 /// nothing more to undo.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {
-    let (mut window, id) = on_track_page();
+    let (mut window, id) = in_track_settings();
     let held = TrackRef { id };
     let mute =
         |window: &UiWindow| held.stored_value(window.session.document.scope(), track::MUTE.id());
@@ -229,13 +235,13 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     };
     assert_eq!(rename(&mut window, NEW_NAME), old, "the box holds the name");
     assert_eq!(song(&window).track_own_name(track), NEW_NAME);
-    assert_eq!(window.page_address(), &PageAddress::Track { track, half: TrackHalf::Track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track });
     window.perform(key(UNDO_KEY));
     assert_eq!(song(&window).track_own_name(track), old);
     rename(&mut window, &other);
     assert!(!window.session.status().is_refusal, "another track's name is taken");
     assert_eq!(song(&window).track_own_name(track), other);
-    assert_eq!(window.page_address(), &PageAddress::Track { track, half: TrackHalf::Track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track });
 }
 
 /// A name typed past a name's longest into the box `N` opens stops at the longest, and OK takes the name as the box
@@ -528,7 +534,7 @@ enum UiGaugeAct {
     ShowTab(&'static str),
 }
 
-/// The Filter tab of the tests' track's Instrument page, the cursor on Cutoff.
+/// The Filter tab of the tests' track's page, the cursor on Cutoff.
 fn on_cutoff() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
@@ -637,9 +643,9 @@ fn a_step_of_a_gauge_and_one_back_show_the_value_it_had() {
 /// values, as Cutoff's are, and leaves no undo step and nothing unsaved.
 #[test]
 fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved() {
-    let on_track = || UiDescriptionReader::of(on_track_page().0);
+    let in_settings = || UiDescriptionReader::of(in_track_settings().0);
     let cases: &[(&str, UiReaderOpening, &str, &[f64])] = &[
-        ("Accent up", on_track, MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK),
+        ("Accent up", in_settings, MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK),
         ("Cutoff up across the width", on_cutoff, CUTOFF, &DRAG_ACROSS_AND_BACK),
         ("Cutoff down across the width", on_cutoff, CUTOFF, &DRAG_BACK_AND_ACROSS),
     ];

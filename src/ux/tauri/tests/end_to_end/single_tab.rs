@@ -5,7 +5,6 @@
 //! has the blocks of its engine, the legend's line staying where it is.
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::testing::constants::ENGINE_FIELD;
 use llamatron_ux::testing::live_pages::every_page_address;
@@ -30,11 +29,10 @@ pub(crate) fn a_scale_has_no_row_of_tabs(tour: &mut UiTour) {
     expect_cursor_on(tour, NAME);
 }
 
-/// The first track's Instrument page, its Engine chosen on the page: its blocks are those of the engine, the cursor
-/// staying on Engine in view and no rule of the layout broken, the legend's line among them.
+/// The first track's page, its Engine chosen on the page: its blocks are those of the engine, the cursor staying on
+/// Engine in view and no rule of the layout broken, the legend's line among them.
 pub(crate) fn an_instruments_blocks_change_with_its_engine(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
-    tour.open_track_page(&track, TrackHalf::Instrument);
+    tour.open_track_page(&crate::first_track());
     tour.stop_in_any_size();
     for (engine, has_others) in ENGINES {
         tour.click(ENGINE_FIELD);

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Reset part puts back on a track's Instrument page: the part of the sound under the cursor as its type starts.
+//! What Reset part puts back on a track's page: the part of the sound under the cursor as its type starts.
 
 use llamatron_model::addresses::sound_resets::SoundReset;
 

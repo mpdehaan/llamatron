@@ -60,7 +60,7 @@ import {
 import { dragMap, patternShown, turnWheel } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
-import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
+import { arrows, columns, dropdowns, reach } from './walks';
 
 /** Every step's name, as the test sends it. */
 const STEP = {
@@ -98,7 +98,6 @@ const STEP = {
   ClickShade: 'ClickShade',
   Dropdowns: 'Dropdowns',
   Arrows: 'Arrows',
-  TabEnds: 'TabEnds',
   FilterBox: 'FilterBox',
   SystemItem: 'SystemItem',
   Back: 'Back',
@@ -166,7 +165,6 @@ type DoorStep =
   | { step: typeof STEP.ClickShade }
   | { step: typeof STEP.Dropdowns }
   | { step: typeof STEP.Arrows }
-  | { step: typeof STEP.TabEnds; chevrons: number }
   | { step: typeof STEP.FilterBox }
   | { step: typeof STEP.SystemItem; event: string; in_box: boolean }
   | { step: typeof STEP.Back }
@@ -365,8 +363,6 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return filterBox();
     case STEP.SystemItem:
       return systemItem(step.event, step.in_box);
-    case STEP.TabEnds:
-      return tabEnds(step.chevrons);
     case STEP.Back:
       return back();
     case STEP.Columns:

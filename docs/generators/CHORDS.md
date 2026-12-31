@@ -27,7 +27,7 @@ Turn on Chords on a clip or a track. See
 
 ## Settings
 
-![The Chords tab of a track](../screenshots/chords.png)
+![The window Chords of a track](../screenshots/chords.png)
 
 | Setting | Mode | What it does |
 | --- | --- | --- |

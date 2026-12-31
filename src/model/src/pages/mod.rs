@@ -23,7 +23,6 @@ pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
 pub mod tab_builder;
-pub mod track_half;
 pub mod undo_grouping;
 
 use llamatron_core::editing::setting::SettingId;
@@ -33,7 +32,7 @@ use llamatron_strings::labels::PageName;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
-use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW};
+use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW, TRACK_TAB_ROW};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
@@ -57,31 +56,26 @@ use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::sound_tabs::part_tabs;
 
-/// A track's Track page: its name above its own tabs, then the generators built into it, in four groups of tabs.
+/// A track's: the parts of the sound of its instrument, the track's own settings and its generators each in a window.
 pub static TRACK_PAGE: Page = Page::new(
     Some(&page_kind::TRACK),
     PageHead::Name,
     PageTabs::new(&[
+        TabSource::Sound,
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
         TabSource::Generators,
     ])
-    .with_groups(&[
-        &[tabs::TRACK_SETTINGS],
-        &[tabs::CC_LANES],
-        &[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT],
-        &[tabs::TIMING, tabs::PHRASING],
-    ]),
+    .with_windows(&[
+        tabs::SETTINGS,
+        tabs::CC_LANES,
+        tabs::CHORDS,
+        tabs::ARP,
+        tabs::ACCOMPANIMENT,
+        tabs::TIMING,
+        tabs::PHRASING,
+    ])
+    .with_tab_row_buttons(&TRACK_TAB_ROW),
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
-);
-
-/// A track's Instrument page: the tabs of the instrument it plays, a built-in synth's presets after its settings, then
-/// its parts in two groups; the effects are in the group of the tab before them, a synth's Amp or a player's Voice,
-/// which starts no group.
-pub static INSTRUMENT_PAGE: Page = Page::new(
-    Some(&page_kind::INSTRUMENT),
-    PageHead::Nothing,
-    PageTabs::new(&[TabSource::Sound]),
-    Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
 pub static SCENE_PAGE: Page = Page::new(

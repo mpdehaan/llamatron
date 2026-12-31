@@ -69,8 +69,8 @@ others.
 | Accent | Every note of a step with [Accent](../PATTERNS.md#velocity) on, the hits of a kit with Accent on, and the notes that the [Style](../generators/STYLE.md) accents |
 | Glide | Every note of a step with Glide on, and of a [Timing](../generators/TIMING.md) generator's Glide steps, whether or not the synth's own Glide is on |
 
-To brighten accents and make them no louder, set the track's Accent to 0 on
-the [Track page](../TRACKS.md).
+To brighten accents and make them no louder, set the track's Accent to 0 in
+its [Settings](../TRACKS.md#settings).
 
 When a note slides into the next on a synth with one voice, the next note goes
 on with the Accent, the Glide and the Velocity of the note that started the
@@ -129,5 +129,5 @@ Choose MIDI CC as the Source or the Via to move the sound with a controller or
 a pattern's CC row. A row below shows the CC's number, which is 74 by default.
 Change it with `[`, `]` or `ENTER`.
 
-To use a pattern's CC row, set the track's CC number to match, on its
-[MIDI CCs tab](../TRACKS.md#midi-ccs). The CC is 0 until a value is sent.
+To use a pattern's CC row, set the track's CC number to match, in its window
+[MIDI CCs](../TRACKS.md#midi-ccs). The CC is 0 until a value is sent.

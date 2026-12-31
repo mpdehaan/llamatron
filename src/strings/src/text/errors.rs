@@ -229,11 +229,11 @@ pub const ERR_NO_OTHER_PATTERNS_TITLE: &str = "No other patterns";
 pub const ERR_ADD_ANOTHER_PATTERN: &str =
     "Add another pattern of the same kind to morph to, on the Patterns page.";
 pub const ERR_NO_INSTRUMENTS_TITLE: &str = "No instruments";
-pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's Instrument page, from Arrange.";
+pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's page, from Arrange.";
 pub const ERR_CANT_PLAY_TITLE: &str = "Cannot play";
-pub const ERR_NO_TRACK_HAS_A_DEVICE: &str = "No track plays through an instrument with a device. Choose a device for an instrument on a track's Instrument page.";
+pub const ERR_NO_TRACK_HAS_A_DEVICE: &str = "No track plays through an instrument with a device. Choose a device for an instrument on a track's page.";
 pub const ERR_NO_SUCH_MIDI_INPUT: &str = "no MIDI input called ({name})";
-pub const ERR_DEVICE_NOT_CONNECTED: &str = "The device of instrument ({instrument}), ({device}), is not connected. Choose another on the track's Instrument page.";
+pub const ERR_DEVICE_NOT_CONNECTED: &str = "The device of instrument ({instrument}), ({device}), is not connected. Choose another on the track's page.";
 pub const ERR_FLUIDSYNTH_NOT_INSTALLED: &str = "Some tracks play through FluidSynth, which is not installed. Run sh user_scripts/install_fluidsynth.sh in the llamatron folder to install it.";
 pub const ERR_PREVIEW_DEVICE_NOT_CONNECTED: &str =
     "the device of instrument ({name}), ({device}), is not connected, so nothing plays";
@@ -321,7 +321,7 @@ pub const ERR_WAV_SOUND_LOST: &str =
     "Sound was lost in all {count} recordings, so no file was written";
 pub const ERR_WAV_OUTPUT_LOST: &str = "The sound output has gone, so no file was written";
 pub const ERR_WAV_SYNTH_FAILED: &str = "a synth stopped working during the export and would be silent in the WAV file, so no file was written";
-pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument page";
+pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's page";
 pub const ERR_MIDI_NO_NOTES: &str = "the MIDI file plays no notes";
 pub const ERR_SYNTH_DAEMON_RENDER_FAILED: &str =
     "the built-in synths could not render the Synth tracks: {answer}";

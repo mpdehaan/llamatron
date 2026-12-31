@@ -193,7 +193,7 @@ quits.
 
 An arrow's label says how the page opens. `ESC` shows the page shown before,
 and the llama or `Ctrl+A` shows Arrange. From a clip's page, the line over it
-also opens the clip's scene, track and instrument.
+also opens the clip's scene and track.
 
 <!-- the map of screens, edited by hand -->
 ```mermaid
@@ -204,7 +204,6 @@ flowchart TD
     ClipPage["Clip"]
     ScenePage["Scene"]
     TrackPage["Track"]
-    InstrumentPage["Instrument"]
     PatternPage["Pattern"]
     ScalePage["Scale"]
     MixerPage["Mixer"]
@@ -215,7 +214,6 @@ flowchart TD
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's header" --> TrackPage
-    TrackPage -- "the instrument on the line over the page" --> InstrumentPage
     ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
     ArrangePage -- "Ctrl+L, a row of the sidebar" --> ScalePage
     ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
@@ -311,8 +309,7 @@ tracks come first, then drum tracks.
 
 To add a track, press `ENTER` on the `+` after the melodic or the drum tracks.
 `I` on a track's name inserts a track after it. Change a track's sound on its
-Instrument page: open the Track page by its header, then click the instrument on
-the line over the page ([Instruments](INSTRUMENTS.md)).
+page, which its header opens ([Instruments](INSTRUMENTS.md)).
 
 ### 5. Scene Arrangement
 

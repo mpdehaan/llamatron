@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts the instrument page shows for the synth as a whole: its parts' names and headings, its glide shapes
+//! The texts a track's page shows for the synth as a whole: its parts' names and headings, its glide shapes
 //! and its filter sharings, each by its word in the file; and the labels several of its kinds' settings share.
 
 use crate::constants::file_format;

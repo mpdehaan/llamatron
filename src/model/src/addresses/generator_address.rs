@@ -10,7 +10,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -22,8 +21,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
-use crate::pages::own_editors::EditedSetting;
-use crate::pages::page_tab::{PageRow, PageTab, TabSwitch};
+use crate::pages::page_tab::{PageRow, PageTab};
 
 /// A generator by where it is: the track or the clip it is built into, and its kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,17 +100,13 @@ impl GeneratorAddress {
         Some(first)
     }
 
-    /// The generator's tab as it is now, on its own rows, with the rows of its first column in each of its modes, marked on
-    /// or off as it plays; None for no kind.
+    /// The generator's tab as it is now, on its own rows, with the rows of its first column in each of its modes; None for
+    /// no kind.
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let (placed, rows) = (self.shown_tab(scope)?, self.shared());
         let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
-        let flipped = |switch: &'static Setting<FlagKind>| EditedSetting {
-            rows: self.shared(),
-            setting: switch.id(),
-        };
-        let mark = TabSwitch { flips: placed.switch.map(flipped), is_on: self.is_on(scope) };
-        Some(PageTab { first_rows, switch: Some(mark), ..PageTab::from_placed(placed, &rows) })
+        let is_on = self.is_on(scope);
+        Some(PageTab { first_rows, is_on, ..PageTab::from_placed(placed, &rows) })
     }
 
     /// Whether a switch of the generator's is on, without which it does not play.

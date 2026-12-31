@@ -2,24 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The walks the tests take over a whole page by keys and clicks, each answering what it found wrong on the way.
-import { ABOVE_TABS, CHARACTER_GRID, CURSOR, DROPDOWN, PAGE_BUTTONS } from '../classNames';
+import { ABOVE_TABS, BUTTON_ROWS, CHARACTER_GRID, CURSOR, DROPDOWN, PAGE_BUTTONS } from '../classNames';
 import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { roleClass } from '../widgets/Drawing';
-import type { ChevronEnd } from '../widgets/Chevron';
 import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
 import { shownGlass } from '../shell/shownGlass';
-import {
-  FIELD_PLACE,
-  TAB,
-  chosenTab,
-  cursorValueReads,
-  isInside,
-  textsUnderChevrons,
-  unseenBecause,
-} from './layoutRules';
+import { FIELD_PLACE, TAB, chosenTab, cursorValueReads, isInside, textsUnderChevrons } from './layoutRules';
 import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
@@ -99,9 +90,9 @@ function cursorLine(): Element | null {
   return cursor?.closest(`.${ABOVE_TABS}`) ?? cursor?.closest(`.${FIELD}`) ?? null;
 }
 
-/** Whether the glass's cursor is on one of the page's buttons in the line above the tabs, over which is the top bar. */
+/** Whether the glass's cursor is on one of the buttons at the right of the fields above the tabs. */
 function isCursorOnButtonAbove(): boolean {
-  return shownGlass()?.querySelector(`.${ABOVE_TABS} .${PAGE_BUTTONS} .${CURSOR}`) !== null;
+  return shownGlass()?.querySelector(`.${BUTTON_ROWS} .${CURSOR}`) !== null;
 }
 
 /** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
@@ -338,38 +329,4 @@ export async function dropdowns(): Promise<string[]> {
     }
   }
   return problems;
-}
-
-/** The glass's row of tabs after a chevron at one end of it is clicked a number of times (after, or before where the
- * number is less than nothing): the tabs it shows, whether its chevron before and after them is seen, and whether the
- * row fits the glass. */
-export async function tabEnds(chevrons: number): Promise<object> {
-  const row = shownGlass()?.querySelector<HTMLElement>('.tabs-row');
-  if (!row) {
-    return { error: 'no row of tabs is on the glass' };
-  }
-  const chevronAt = (end: ChevronEnd) => row.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
-  const isSeen = (end: ChevronEnd) => {
-    const chevron = chevronAt(end);
-    return chevron !== null && unseenBecause(chevron, row) === null;
-  };
-  const end = chevrons < 0 ? 'before' : 'after';
-  for (let click = 0; click < Math.abs(chevrons); click += 1) {
-    const chevron = chevronAt(end);
-    if (chevron && isSeen(end)) {
-      clickOn(chevron);
-    }
-    await painted();
-  }
-  const glass = shownGlass();
-  if (!glass) {
-    return { error: 'no glass is shown after the chevrons' };
-  }
-  const tabs = [...row.querySelectorAll<HTMLElement>('.tab:not([hidden]) .tab-title')];
-  return {
-    tabs: tabs.map((tab) => tab.textContent),
-    before: isSeen('before'),
-    after: isSeen('after'),
-    fits: isInside(row.getBoundingClientRect(), glass.getBoundingClientRect()),
-  };
 }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track's Instrument page with Plugin chosen, as a person meets it, the test plugins found in place of the
+//! A track's page with Plugin chosen, as a person meets it, the test plugins found in place of the
 //! computer's: a synth picked shows its name at once and the turning mark in Open and on the track until it loads, one
 //! undo step, its own window then opened; an effect, or a plugin that cannot be loaded, refused on the status
 //! line, nothing changed; the plugin's own window closed leaving it loaded, and a change made there saved with its
@@ -76,18 +76,18 @@ pub(super) fn find_test_plugins_in(folder: std::path::PathBuf) {
     offer_installed_plugins();
 }
 
-/// The Instrument page of the tests' track with Plugin chosen in its Engine field, the test plugins found.
+/// The page of the tests' track with Plugin chosen in its Engine field, the test plugins found.
 fn on_plugin_engine() -> UiDescriptionReader {
     find_test_plugins();
     on_plugin_engine_of_plugins_found()
 }
 
-/// The Instrument page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
+/// The page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
 pub(super) fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
     on_plugin_engine_of(UiDescriptionReader::new(), TEST_TRACK)
 }
 
-/// The Instrument page of a window's track with Plugin chosen in its Engine field, among the plugins found already.
+/// The page of a window's track with Plugin chosen in its Engine field, among the plugins found already.
 fn on_plugin_engine_of(mut reader: UiDescriptionReader, track: &str) -> UiDescriptionReader {
     reader.open_instrument(track);
     reader.click(ENGINE_FIELD, UiClickCount::Single);
@@ -245,7 +245,7 @@ fn open_asks_for_the_plugins_window_and_closing_it_leaves_the_plugin_loaded() {
 #[test]
 fn the_plugin_tile_shows_the_plugin_field_and_open_and_nothing_is_under_the_tiles() {
     let reader = on_plugin_engine();
-    let page = reader.details().expect("the Instrument page shows");
+    let page = reader.details().expect("the track's page shows");
     let tile =
         page.chosen_tab().and_then(|tab| tab.tile.clone()).expect("the PLUGIN tile is chosen");
     assert_eq!(tile.title, MSG_PLUGIN_LABEL.to_uppercase());
@@ -422,7 +422,7 @@ fn a_synth_built_for_intel_loads_opens_and_plays_as_any_other() {
 const KEY: u8 = 60;
 const KEY_DOWN: Duration = Duration::from_millis(500);
 
-/// Whether a MIDI key on the plugin track's Instrument page goes into the song's engine, which plays the track's one
+/// Whether a MIDI key on the plugin track's page goes into the song's engine, which plays the track's one
 /// plugin, and is heard on the Output picture while it is down.
 fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
     reader.take_midi_key(pressed(KEY));
@@ -432,7 +432,7 @@ fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
     is_in_song && is_heard
 }
 
-/// The song played from Arrange, then the Instrument page of the tests' track shown, whose own Play listens.
+/// The song played from Arrange, then the page of the tests' track shown, whose own Play listens.
 pub(super) fn play_song_on_instrument(reader: &mut UiDescriptionReader) {
     reader.play_song();
     reader.open_instrument(TEST_TRACK);
@@ -441,7 +441,7 @@ pub(super) fn play_song_on_instrument(reader: &mut UiDescriptionReader) {
 /// The key on Arrange that turns a track's Mute on and off.
 const MUTE_KEY: Key = Key::Character('m');
 
-/// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
+/// The tests' track's Mute turned on or off by its key on Arrange, back on its page after.
 pub(super) fn flip_mute(reader: &mut UiDescriptionReader) {
     reader.press(ARRANGE_KEY);
     reader.click_place(&reader.track_header(TEST_TRACK), UiClickCount::Single);

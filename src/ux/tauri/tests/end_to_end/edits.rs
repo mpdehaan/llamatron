@@ -20,7 +20,6 @@ use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::pages::own_editors::{EditedRow, OwnEditor, OWN_EDITORS};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{ARPEGGIO_FIELD, MATRIX_TAB, MATRIX_TRACK, TYPE_FIELD};
@@ -122,7 +121,7 @@ fn press_cell_with_second(tour: &mut UiTour, at: (u32, u32)) -> UiRowDrawn {
     tour.ask(&UiDoorStep::ClickDrawing { at, is_second: true })
 }
 
-/// The settings of a track's generators that have an editor of their own, by the generator's tab and the field.
+/// The settings of a track's generators that have an editor of their own, by the generator's button and the field.
 const GENERATOR_ROWS: [(&str, &str); 6] = [
     (timing::MSG_TAB_LABEL, MSG_RUSH_STEPS_LABEL),
     (timing::MSG_TAB_LABEL, MSG_DRAG_STEPS_LABEL),
@@ -143,8 +142,7 @@ fn put_cursor_on(tour: &mut UiTour, label: &str) {
         tour.fault(format!("the tab shows no field {label}"));
         return;
     };
-    let _: Value = tour.ask(&UiDoorStep::ClickPlace { target: field.target, count: 1 });
-    close_what_is_open(tour);
+    close_what_opens_at(tour, |tour| tour.click_place(field.target, SINGLE_CLICK));
 }
 
 /// ENTER on a field.
@@ -160,7 +158,7 @@ fn offers(tour: &UiTour, label: &str) -> bool {
 
 /// An instrument's arpeggio, its type chosen over the tiles until it is the one that has it.
 fn open_arpeggio(tour: &mut UiTour) {
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(MATRIX_TRACK);
     tour.click(TYPE_FIELD);
     let offered: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.press(&[ESCAPE]);
@@ -211,7 +209,7 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
         walked.push(editor);
     };
     for (tab, label) in GENERATOR_ROWS {
-        open_track_on(tour, TrackHalf::Track, tab);
+        open_track_on(tour, tab);
         tour.turn_on_switches();
         enter_field(tour, label);
         stop_at_row(tour);
@@ -442,8 +440,7 @@ pub(crate) fn value_of(tour: &mut UiTour, label: &str) -> UiValueShown {
 fn a_field_takes_the_pointer(tour: &mut UiTour, field: &UiFieldDescription, kind: UiKindChanged) {
     let label = &field.label;
     let before = value_of(tour, label);
-    change_by_pointer(tour, field, &before);
-    close_what_is_open(tour);
+    close_what_opens_at(tour, |tour| change_by_pointer(tour, field, &before));
     let after = value_of(tour, label);
     tour.expect(after != before, format!("the pointer changes nothing in the {kind:?} {label}"));
     tour.press(&[UNDO]);
@@ -503,7 +500,7 @@ fn page_text(tour: &mut UiTour) -> String {
 
 /// The first cell of an instrument's table of fields given another choice by the pointer.
 pub(crate) fn a_tables_cell_is_changed_by_the_pointer(tour: &mut UiTour) {
-    tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(MATRIX_TRACK);
     tour.click(MATRIX_TAB);
     let cell = tour.door_window(|window| {
         details(window)?.table.as_ref()?.cells().next().map(|field| field.target)
@@ -525,8 +522,17 @@ pub(crate) fn a_tables_cell_is_changed_by_the_pointer(tour: &mut UiTour) {
     tour.press(&[UNDO]);
 }
 
-fn close_what_is_open(tour: &mut UiTour) {
-    if tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow).is_some() {
+/// The title of what is open over the page, a dropdown's the words of what it opened from.
+fn title_over_page(tour: &mut UiTour) -> Option<String> {
+    let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    shown.map(|subwindow| subwindow.title)
+}
+
+/// A step, and what it opens over the page or over a window of settings closed again.
+pub(crate) fn close_what_opens_at(tour: &mut UiTour, step: impl FnOnce(&mut UiTour)) {
+    let before = title_over_page(tour);
+    step(tour);
+    if title_over_page(tour) != before {
         tour.press(&[ESCAPE]);
     }
 }

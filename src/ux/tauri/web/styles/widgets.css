@@ -237,8 +237,8 @@
   margin: var(--track-start) var(--mark-inset) 0 calc(var(--mark-inset) - var(--chevron-margin));
 }
 
-/* The line above a page's tabs: a box for each of its fields, one as wide as the next, then the page's buttons at its
-   right end, those that open something their icons alone where the glass is narrow. */
+/* The line above a page's tabs: a box for each of its fields, one as wide as the next, then at its right end the buttons
+   that open windows, a row for each group and the buttons of the rows in line under each other. */
 .above-tabs {
   --box-paddings: 2ch;
   --label-value-gap: 1ch;
@@ -262,15 +262,27 @@
   width: max-content;
 }
 
-.above-tabs > .page-buttons {
+.button-rows {
   flex: none;
-  margin: 0 0 0 auto;
+  min-height: var(--button-rows-height);
+  margin-left: auto;
 }
 
-@container tiled-page (width < 75em) {
-  .above-tabs [data-action='KeyswitchMap'] > .button-word {
-    display: none;
-  }
+.button-rows > .button-bar {
+  display: grid;
+  grid-template-columns: repeat(var(--row-buttons), auto);
+  gap: var(--button-rows-gap);
+}
+
+.button-rows .bar-button {
+  height: var(--tabs-line-box-height);
+  padding: 0 calc(var(--tab-padding) * 0.7);
+  gap: calc(var(--tab-gap) * 0.7);
+}
+
+.button-rows .bar-button.group-start:not(:first-child) {
+  grid-column-start: 1;
+  margin-left: 0;
 }
 
 @container tiled-page (width < 50em) {
@@ -296,7 +308,7 @@
    what the line leaves of the glass between its rows of tiles and its panel, which has its least height at least. */
 .whole-page {
   --panel-least-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
-  --tiled-room: calc(100cqh - var(--tab-line) - var(--above-tabs-gap) - 2 * var(--panel-gap));
+  --tiled-room: calc(100cqh - var(--button-rows-height) - var(--above-tabs-gap) - 2 * var(--panel-gap));
   --tiles-room: min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-least-height));
   --tile-row-height: max(var(--tiles-room) / var(--most-tile-rows), var(--tile-least-height));
 }
@@ -1982,19 +1994,6 @@
 
 .toggle.on::before {
   background: var(--glass-ink);
-}
-
-/* The light of a tab whose boxes have the switches: a ring, filled while any of them is on. */
-.tab-light {
-  box-sizing: border-box;
-  height: calc(var(--toggle-height) * 0.75);
-  aspect-ratio: 1;
-  border: var(--heavy-line) solid currentColor;
-  border-radius: 50%;
-}
-
-.tab-light.on {
-  background: currentColor;
 }
 
 /* A gauge, and the bar of an audio input's level: a row of segments in the light tint of the text beside it, those lit

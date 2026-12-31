@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Looks up the names and notes of an instrument's keyswitches for the pattern editor and the
-//! Instrument page.
+//! Looks up the names and notes of an instrument's keyswitches.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;

@@ -241,9 +241,8 @@ impl UiWindow {
                 (Fact::CanPaste, self.can_edit_on_page(UiEdit::Paste)),
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
-                (Fact::ToggleKeyReaches, self.tab_under_cursor().is_none()),
                 (Fact::OnTrack, self.cursor_track().is_some()),
-                (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
+                (Fact::OnTrackPage, self.session.is_on_track_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::PlaysMidi, self.session.is_on_midi_instrument()),
                 (Fact::PlaysMidiDevice, self.session.is_on_saved_device()),
@@ -292,13 +291,8 @@ impl UiWindow {
             (Fact::Listens, on_glass.is_listened_to()),
             (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
             (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
-            (Fact::PlayKeyReaches, is_from_scene && !self.is_cursor_on_switch()),
+            (Fact::PlayKeyReaches, is_from_scene && self.toggle_under_cursor().is_none()),
         ]
-    }
-
-    /// Whether the cursor is on a switch that Space flips, as it does not from a tab.
-    fn is_cursor_on_switch(&self) -> bool {
-        self.tab_under_cursor().is_none() && self.toggle_under_cursor().is_some()
     }
 
     /// The facts that follow from the place the page's cursor is on, read for a place: the cursor's own, or a button's
@@ -474,7 +468,7 @@ impl UiWindow {
         // Space and ENTER on a field are the field's own, which the legend does not name.
         let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
         let has_fields = details.is_some_and(|details| details.fields().next().is_some());
-        let has_name = self.has_name_field() || self.pattern_to_rename().is_some();
+        let has_name = self.has_name_field() || self.item_to_rename().is_some();
         let on_page = [
             (Fact::ClearGivesDefault, self.clear_gives_default(field)),
             (Fact::HasOtherTabs, self.has_other_tabs()),

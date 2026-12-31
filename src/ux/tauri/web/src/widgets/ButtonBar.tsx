@@ -9,7 +9,7 @@
 // the cursor on the button where the button is a place of the page; whether it does anything is Rust's to say. Each
 // button's element is its action's own (its key), so that a button the top bar hides leaves no other hidden once the
 // bar's buttons change.
-import { CURSOR, GREYED } from '../classNames';
+import { BUTTON_ROWS, CURSOR, GREYED } from '../classNames';
 import {
   AvailabilityValues,
   type Command,
@@ -81,8 +81,32 @@ export function ButtonBar({ buttons, cursor = null, targets = {} }: ButtonBarSho
   );
 }
 
+type PlacedButtonsShown = { buttons: UiPlacedButton[]; cursor: UiTargetId | null };
+
+/** The style sheet's token of the most buttons that a row of a bar has. */
+const ROW_BUTTONS_TOKEN = '--row-buttons';
+
+/** The most buttons that a group of a bar has. */
+function longestGroup(buttons: UiPlacedButton[]): number {
+  const starts = buttons.flatMap(({ button }, at) => (at === 0 || button.starts_group ? [at] : []));
+  return Math.max(...starts.map((start, at) => (starts[at + 1] ?? buttons.length) - start));
+}
+
+/** A bar whose buttons are places of the page, a row for each group, the buttons of the rows in line under each other;
+ * nothing where it has none. */
+export function PlacedButtonRows({ buttons, cursor }: PlacedButtonsShown) {
+  if (buttons.length === 0) {
+    return null;
+  }
+  return (
+    <div class={BUTTON_ROWS} style={{ [ROW_BUTTONS_TOKEN]: longestGroup(buttons) }}>
+      <PlacedButtonBar buttons={buttons} cursor={cursor} />
+    </div>
+  );
+}
+
 /** A bar whose buttons are places of the page, the one the keys' cursor is on ringed; nothing where it has none. */
-export function PlacedButtonBar({ buttons, cursor }: { buttons: UiPlacedButton[]; cursor: UiTargetId | null }) {
+export function PlacedButtonBar({ buttons, cursor }: PlacedButtonsShown) {
   if (buttons.length === 0) {
     return null;
   }

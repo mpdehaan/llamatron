@@ -3,31 +3,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
 //! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's patterns is drawn landing
-//! before the row under the pointer; every tab of both of a track's pages shows its own rows; a tab's columns move in
-//! blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box, a drag on a gauge
-//! changes its value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field,
-//! letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the
-//! page or the sidebar clicked, and a tab box taller than the glass shows text arrows that scroll it a line. In the
-//! real window alone: a key pressed as the page opens acts at once.
+//! before the row under the pointer; every tab of a track's page shows its own rows; a window's columns move in blocks,
+//! never cut at the glass's edge; a drag on a gauge changes its value, a double click on a gauge or a stepped number
+//! opens its box, a stepped value moves no field, letters typed into a box are each drawn as themselves, a click where
+//! nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab box taller than the glass shows
+//! text arrows that scroll it a line. In the real window alone: a key pressed as the page opens acts at once.
 
 use std::collections::BTreeMap;
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
+use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::labels::{
-    MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+    MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
+use llamatron_ux::testing::UiDescriptionReader;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    ARRANGE_KEY, DOUBLE_CLICK, DOWN, ENTER, ESCAPE, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT,
-    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
+    ARRANGE_KEY, DOUBLE_CLICK, DOWN, ENTER, ESCAPE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
+    STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
 };
 use crate::dialog_tabs::problems_of_rule;
 use crate::lists::{cursor_after, UiSidebarShown};
@@ -40,9 +40,9 @@ const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
-/// The tab of a track's page whose last column runs past the glass at the window's least size, that column's heading and
-/// its first label; and the headings of its columns, which the pictures' window shows whole.
-const WIDE_TAB: &str = "Timing";
+/// The window of a track's page whose last column runs past the glass at the window's least size, that column's heading
+/// and its first label; and the headings of its columns, which the pictures' window shows whole.
+const WIDE_WINDOW: &str = "Timing";
 const LAST_COLUMN: &str = "Glide";
 const PAST_THE_EDGE: &str = "Glide step";
 const SHOWN_WHOLE: [&str; 4] = ["Rush", "Drag", "Shorten", LAST_COLUMN];
@@ -50,17 +50,13 @@ const SHOWN_WHOLE: [&str; 4] = ["Rush", "Drag", "Shorten", LAST_COLUMN];
 const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
-/// The wide tab's columns before its last.
+/// The wide window's columns before its last.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// A part of an instrument, whose settings are under the tiles, and the last of them.
 const PART_UNDER_THE_TILES: &str = "Filter";
 const LAST_SETTING: &str = "Bass comp";
-/// The tab of a track's page with a gauge, and that gauge's label.
-const GAUGE_TAB: &str = "Timing";
+/// A gauge of the wide window.
 const GAUGE: &str = "Rush amount";
-/// The tab of a track's page with a switch, and the label of the same switch on the tab.
-const SWITCHED_TAB: &str = "Arp";
-const ENABLED: &str = "Enabled";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
 /// octave, only stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] =
@@ -69,7 +65,7 @@ const SET_PAGE_NUMBERS: [(&str, &str); 2] =
 /// joins into one sign: "ff", "fl" and "fi".
 const DESCRIPTION: &str = "Description";
 const JOINED_LETTERS: &str = "Off, flat fifths";
-/// A switch on a track's page's first tab.
+/// A switch in a track's window Settings.
 const SWITCH: &str = "Mute";
 /// The layout rule that every key of the legend shows whole, by the start of its problems.
 const LEGEND_WHOLE_RULE: &str = "35:";
@@ -89,12 +85,10 @@ pub(crate) struct UiPixelPosition {
     pub(crate) top: f64,
 }
 
-/// The tab box's size, the place of the page's buttons under it, each field's place by its label, and how tall each tile
-/// is by its title.
+/// The tab box's size, each field's place by its label, and how tall each tile is by its title.
 #[derive(Deserialize, Debug, PartialEq)]
 pub(crate) struct UiFieldBoxes {
     tab_box: Option<UiPixelSize>,
-    pub(crate) buttons: Option<UiPixelPosition>,
     pub(crate) fields: BTreeMap<String, UiPixelPosition>,
     pub(crate) tile_heights: BTreeMap<String, f64>,
 }
@@ -146,45 +140,43 @@ pub(crate) struct UiColumnVisibility {
 /// The first track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
-    let (track, tabs) = crate::first_track_tabs();
+    let track = crate::first_track();
+    let tabs = crate::first_track_tabs();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.clone() });
     tour.stop();
     tour.reach();
     tour.check_fields();
-    tour.at_least_size(|tour| {
-        tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-        menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(
-            tour,
-        );
-        tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-    });
     the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
         tour, &track, &tabs,
     );
-    a_click_on_the_square_of_a_tab_switches_its_generator(tour, &tabs);
-    a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
-    a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour);
+    tour.click(MSG_SETTINGS_TAB);
+    a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
+    tour.press(&[ESCAPE]);
+    the_gauges_and_the_columns_of_a_window_of_settings(tour);
+    a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
+    every_tab_of_a_tracks_page_shows_its_own_rows(tour, &track, &tabs);
+    tour.open_track_page(&track);
+    menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
+}
+
+/// On a track's page: the window Timing opened by its button, its gauges and its columns used, and closed.
+fn the_gauges_and_the_columns_of_a_window_of_settings(tour: &mut UiTour) {
+    tour.click(WIDE_WINDOW);
     tour.turn_on_switches();
     a_drag_along_a_gauge_moves_its_value(tour);
     a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour);
     stepping_a_gauge_through_its_range_moves_no_field(tour);
-    a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
-    a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
-    every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
-        tour, &track, &tabs,
-    );
-    tour.open_track_page(&track, TrackHalf::Track);
-    menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
+    the_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
+    tour.press(&[ESCAPE]);
 }
 
-/// The first track's Instrument page on each other engine its Engine offers, such as the General MIDI player and MIDI,
-/// a stop on every tab the engine shows, or on its page where it has no row of tabs, the set put back by Undo after
-/// each, so that every engine's settings are shown.
-pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
-    tour.open_track_page(&track, TrackHalf::Instrument);
+/// The first track's page on each other engine its Engine offers, such as the General MIDI player and MIDI, a stop on
+/// every tab the engine shows, or on its page where it has no row of tabs, the set put back by Undo after each, so that
+/// every engine's settings are shown.
+pub(crate) fn every_engine_shows_each_of_its_tabs(tour: &mut UiTour) {
+    tour.open_track_page(&crate::first_track());
     for (engine, tabs) in crate::first_track_engines() {
         tour.click(ENGINE_FIELD);
         tour.click(&engine);
@@ -200,20 +192,21 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both its pages
-/// opens at its top, the arrows at the ends of its row of boxes in view, and each whose own rows go past the glass shows
-/// its scroll mark, whose block dragged down scrolls it, and every other shows none.
+/// On a track's page and its first tab, left there: at the least size and the largest type, each of its tabs opens at
+/// its top, the arrows at the ends of its row of boxes in view, and each whose own rows go past the glass shows its
+/// scroll mark, whose block dragged down scrolls it, and every other shows none.
 fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
     tour: &mut UiTour,
     track: &str,
-    tabs: &[(TrackHalf, UiDetailsDescription)],
+    tabs: &[UiDetailsDescription],
 ) {
     let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
     let fits: UiMarkScroll = tour.ask(&down);
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-        check_each_tab(tour, track, tabs, |tour, _, page| {
+        tour.open_track_page(track);
+        for page in tabs {
             let tab = show_tab(tour, page);
             let hidden = problems_of_rule(tour, ARROWS_IN_VIEW_RULE);
             tour.expect(hidden.is_empty(), format!("{tab}: {hidden:?}"));
@@ -221,19 +214,18 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             let is_at_top = scrolled.stood_at.abs() < f64::EPSILON;
             tour.expect(is_at_top, format!("{tab} opens at its top: {scrolled:?}"));
-        });
+        }
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
-    if let Some((half, first)) = tabs.first() {
-        tour.open_track_page(track, *half);
+    if let Some(first) = tabs.first() {
         show_tab(tour, first);
     }
 }
 
-/// On an instrument's page at the least size and the largest type: the page scrolled by the cursor to the last row under
-/// the tiles stays scrolled there as the cursor goes to the row over it and back.
+/// On a track's page at the least size and the largest type: the page scrolled by the cursor to the last row under the
+/// tiles stays scrolled there as the cursor goes to the row over it and back.
 pub(crate) fn a_scrolled_page_stays_where_it_is_as_the_cursor_moves_in_view(tour: &mut UiTour) {
-    tour.open_track_page(TEST_TRACK, TrackHalf::Instrument);
+    tour.open_track_page(TEST_TRACK);
     tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     tour.click(PART_UNDER_THE_TILES);
     tour.click(LAST_SETTING);
@@ -258,23 +250,6 @@ fn page_scrolled(tour: &mut UiTour) -> f64 {
     scrolled.stood_at
 }
 
-/// Each tab of a track's pages checked in turn, given its page's half of the track's header and its description, the
-/// page of each half opened from Arrange before the first of its tabs.
-fn check_each_tab(
-    tour: &mut UiTour,
-    track: &str,
-    tabs: &[(TrackHalf, UiDetailsDescription)],
-    mut check: impl FnMut(&mut UiTour, TrackHalf, &UiDetailsDescription),
-) {
-    let mut opened = None;
-    for (half, page) in tabs {
-        if opened.replace(*half) != Some(*half) {
-            tour.open_track_page(track, *half);
-        }
-        check(tour, *half, page);
-    }
-}
-
 /// The tab a description of the page shown stands on clicked, so that the page shows that tab; the tab's title.
 fn show_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
     let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
@@ -282,15 +257,7 @@ fn show_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
     tab
 }
 
-fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiTour) {
-    let before: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
-    let after: UiFieldBoxes = tour.ask(&UiDoorStep::Click { text: GAUGE_TAB.into() });
-    tour.expect(after.fields.contains_key(GAUGE), format!("{GAUGE_TAB} shows {after:?}"));
-    let is_same = before.tab_box.is_some() && before.tab_box == after.tab_box;
-    tour.expect(is_same, format!("the tab box changes from {before:?} to {after:?}"));
-}
-
-/// On a track's page's first tab, which has the switch Mute.
+/// In a track's window Settings, which has the switch Mute.
 fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut UiTour) {
     let before: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: SWITCH.into() });
     tour.click(SWITCH);
@@ -299,25 +266,6 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut Ui
     let flipped: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
     tour.expect(flipped.is_on != before.is_on, "a click on the switch's square leaves it");
     let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
-}
-
-/// On a track's page: a click on the square of a tab not shown shows the tab with its Enabled on, and another click
-/// switches it off; the page then left on its first tab.
-fn a_click_on_the_square_of_a_tab_switches_its_generator(
-    tour: &mut UiTour,
-    tabs: &[(TrackHalf, UiDetailsDescription)],
-) {
-    for is_on in [true, false] {
-        let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCHED_TAB.into() });
-        let enabled: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: ENABLED.into() });
-        tour.expect(
-            enabled.is_on == is_on,
-            format!("a click on {SWITCHED_TAB}'s square leaves Enabled {}", enabled.is_on),
-        );
-    }
-    if let Some((_, first)) = tabs.first() {
-        show_tab(tour, first);
-    }
 }
 
 /// On a track's page, its cursor on a field of a page with other tabs, where the legend shows Next tab's
@@ -357,7 +305,7 @@ fn control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breakin
     tour.press(&[LARGER_TYPE]);
 }
 
-/// On the tab with the gauge.
+/// In the window with the gauge.
 fn a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour: &mut UiTour) {
     double_click_opens_its_box(tour, GAUGE);
 }
@@ -401,7 +349,7 @@ fn double_click_opens_its_box(tour: &mut UiTour, label: &str) {
     tour.press(&[ESCAPE]);
 }
 
-/// On the tab with the gauge, which starts in its middle: the drag moves its value by steps from there.
+/// In the window with the gauge, which starts in its middle: the drag moves its value by steps from there.
 fn a_drag_along_a_gauge_moves_its_value(tour: &mut UiTour) {
     // A click on the gauge brings its column into the glass, its columns moving in blocks.
     tour.click(GAUGE);
@@ -414,7 +362,7 @@ fn a_drag_along_a_gauge_moves_its_value(tour: &mut UiTour) {
     );
 }
 
-/// On the tab with the gauge.
+/// In the window with the gauge.
 fn stepping_a_gauge_through_its_range_moves_no_field(tour: &mut UiTour) {
     let before: UiFieldBoxes = tour.ask(&UiDoorStep::Click { text: GAUGE.into() });
     tour.press(&["]"; STEPS_PAST_THE_END]);
@@ -442,16 +390,14 @@ fn move_columns(tour: &mut UiTour, chevrons: i32) -> Vec<UiColumnRow> {
     rows
 }
 
-fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
+fn the_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
     tour: &mut UiTour,
 ) {
-    the_wide_tab_shows_every_column_whole_in_the_pictures_window(tour);
-    tour.at_least_size(the_wide_tabs_columns_move_in_blocks_to_the_last);
-    tour.stop();
+    the_wide_window_shows_every_column_whole_in_the_pictures_window(tour);
+    tour.at_least_size(the_wide_windows_columns_move_in_blocks_to_the_last);
 }
 
-fn the_wide_tab_shows_every_column_whole_in_the_pictures_window(tour: &mut UiTour) {
-    tour.click(WIDE_TAB);
+fn the_wide_window_shows_every_column_whole_in_the_pictures_window(tour: &mut UiTour) {
     let rows = move_columns(tour, 0);
     let whole: Vec<&str> = rows
         .iter()
@@ -459,12 +405,11 @@ fn the_wide_tab_shows_every_column_whole_in_the_pictures_window(tour: &mut UiTou
         .filter(|column| column.is_shown && column.is_whole)
         .map(|column| column.name.as_str())
         .collect();
-    tour.expect(whole == SHOWN_WHOLE, format!("{WIDE_TAB} shows whole: {whole:?}"));
+    tour.expect(whole == SHOWN_WHOLE, format!("{WIDE_WINDOW} shows whole: {whole:?}"));
 }
 
-/// In the window's least size, where the wide tab's columns do not all fit.
-fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
-    tour.click(WIDE_TAB);
+/// In the window's least size, where the columns of the window of settings do not all fit.
+fn the_wide_windows_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     let at_first = move_columns(tour, 0);
     tour.expect(
         at_first.iter().any(|row| row.more_after),
@@ -495,6 +440,7 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
 fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(
     tour: &mut UiTour,
 ) {
+    tour.click(PART_UNDER_THE_TILES);
     let opened: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     lists::choose_mode(tour, lists::PATTERNS);
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
@@ -513,35 +459,23 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
-/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page with the same buttons, but
-/// under tiles, whose boxes end with their own settings.
-fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
+/// Each tab clicked shows its own rows.
+fn every_tab_of_a_tracks_page_shows_its_own_rows(
     tour: &mut UiTour,
     track: &str,
-    tabs: &[(TrackHalf, UiDetailsDescription)],
+    tabs: &[UiDetailsDescription],
 ) {
-    let mut heights: BTreeMap<String, Option<f64>> = BTreeMap::new();
-    check_each_tab(tour, track, tabs, |tour, half, page| {
+    tour.open_track_page(track);
+    for page in tabs {
         let tab = show_tab(tour, page);
         let shown = tour.stop().shown;
         let shows_rows = first_words(page).is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
-        let measured: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
-        let height = measured.tab_box.map(|tab_box| tab_box.height);
-        let first = heights.entry(format!("{half:?} {}", page.tab_box.rows)).or_insert(height);
-        let is_same = (*first)
-            .zip(height)
-            .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
-        let is_under_tiles = page.tabs.labels.iter().any(|label| label.tile.is_some());
-        tour.expect(
-            is_same || is_under_tiles,
-            format!("{tab}'s tab box is {height:?} high, another's {first:?}"),
-        );
         if page.table.is_some() {
             a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour, &tab);
             the_cursor_stands_on_a_cell_of_a_table_of_fields(tour, &tab);
         }
-    });
+    }
 }
 
 /// On a tab of a table of fields, as the Mod Matrix's: Down from the tab lands on a cell, a look of its own.
@@ -582,8 +516,8 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
 }
 
 /// The first track of each kind, by the symbol Arrange shows for its kind on its header, and the first scene, each
-/// opened by its name and walked, its page naming it, and each such track's Instrument page walked after; every other
-/// track and scene opens the page of its kind, which the window's tests check.
+/// opened by its name and walked, its page naming it; every other track and scene opens the page of its kind, which the
+/// window's tests check.
 pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
     tour: &mut UiTour,
 ) {
@@ -599,8 +533,6 @@ pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_
     let scene = arrange.scenes.first().map(|scene| scene.header.name.clone());
     for name in &tracks {
         walk_page_named(tour, name);
-        tour.open_track_page(name, TrackHalf::Instrument);
-        tour.walk_page(&format!("{name} {INSTRUMENT_PAGE}"));
     }
     if let Some(scene) = scene {
         walk_page_named(tour, &scene);
@@ -611,8 +543,9 @@ pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_
 fn walk_page_named(tour: &mut UiTour, name: &str) {
     tour.press(&[ARRANGE_KEY]);
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: name.to_string() });
-    let opened = tour.walk_page(name).shown;
-    tour.expect(opened.text.contains(name), format!("{name}'s page does not name it"));
+    let opened = tour.walk_page(name).covering;
+    let is_named = opened.on_line.iter().any(|place| place.contains(name));
+    tour.expect(is_named, format!("{name}'s page does not name it: {opened:?}"));
 }
 
 /// The first clip on a track of each kind, by the icon Arrange shows for its track's kind, reached by the arrows from
@@ -693,5 +626,9 @@ fn a_key_pressed_while_the_page_slides_in_acts_at_once() {
     assert_eq!(timed.unchanged, 0, "{timed}");
     assert_eq!(usize::try_from(timed.painted_first).ok(), Some(keys.len()), "{timed}");
     let cursor: UiDetailsCursorWords = door.ask(&UiDoorStep::Cursor);
-    assert_eq!(cursor.text.as_deref(), Some("Kind"));
+    let mut reader = UiDescriptionReader::new();
+    for key in [Key::Up, Key::Right, Key::Enter, Key::Down, Key::Down] {
+        reader.press(key);
+    }
+    assert_eq!(cursor.text, reader.cursor_name());
 }

@@ -29,6 +29,7 @@ mod export_progress;
 mod exporting;
 pub(super) mod fluidsynth_full;
 mod fracture;
+mod generator_switches;
 pub(super) mod global_window;
 mod guitar_presets;
 mod guitar_tab;
@@ -89,7 +90,6 @@ mod single_tab;
 mod sound_picker;
 mod sounding_parts;
 mod tab_keys;
-mod tab_switches;
 mod tile_types;
 mod top_bar_play;
 mod typed_texts;
@@ -123,7 +123,8 @@ use self::context_bar::{on_clip, on_track};
 use super::*;
 use crate::lights::UiLightState;
 use crate::testing::constants::{
-    ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
+    ADD_KEY, ENGINE_FIELD, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY,
+    WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
 use crate::testing::roll::glass_of;
 use crate::testing::sent::UiSentPart;
@@ -1302,16 +1303,14 @@ fn left_from_the_page_lands_in_the_sidebar_just_opened() {
     }
 }
 
-/// With a track's page opened from Arrange and the Patterns mode just chosen, a click on the track's first field and Left
-/// put the sidebar's cursor on the list's first row, the track's page staying.
+/// With a track's page opened from Arrange and the Patterns mode just chosen, a click on the page's first field, its
+/// picker closed, and Left put the sidebar's cursor on the list's first row, the track's page staying.
 #[test]
 fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     let mut reader = on_track();
     reader.click_mode(PageName::PATTERNS);
-    reader.click(MSG_NAME_LABEL, UiClickCount::Single);
-    if reader.is_subwindow_open() {
-        reader.press(Key::Escape);
-    }
+    reader.click(ENGINE_FIELD, UiClickCount::Single);
+    reader.press(Key::Escape);
     reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());
     assert_eq!(reader.keys_region(), KeyRegion::List, "Left from the field");
     let shown = reader.shown_place();

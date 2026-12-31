@@ -15,7 +15,6 @@ use crate::addresses::addressed::SharedRows;
 use crate::commands::bars::Bar;
 use crate::commands::command::Command;
 use crate::pages::artwork::PageArtwork;
-use crate::pages::own_editors::EditedSetting;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
@@ -190,25 +189,17 @@ impl TabTile {
     }
 }
 
-/// The mark beside the name of a generator's tab: `flips` is the switch of the whole tab, which a click on the mark
-/// flips, None where the tab has no switch of its own; `is_on` is whether a switch of the tab is on.
-#[derive(Clone, Debug)]
-pub struct TabSwitch {
-    pub flips: Option<EditedSetting>,
-    pub is_on: bool,
-}
-
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
 /// a filter's type, which its tile shows, the settings above the tabs, the name typed in a field above its rows, where
 /// it shows one, its lines of fields side by side above everything else, as over a pattern's drawing, its rows above
 /// its columns, its columns in rows, the rows that its first column can have as the object's settings change, which it
 /// has room for, where it names them, its table under them, its remarks under everything, the
-/// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, its mark where it has
-/// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
-/// while it is shown, where there is one. Where it is one of several tabs of one part of the page, which all have the
-/// part's tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are placed as
-/// its layout places them, each with every row that it can show.
+/// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, whether a generator whose
+/// settings it shows is on, whether it starts a group of tabs, as a page's first tab always does, and the picture printed
+/// under the glass while it is shown, where there is one. Where it is one of several tabs of one part of the page, which
+/// all have the part's tile and title, it has what it is called among them, as the Guitar's Hardware, and its columns are
+/// placed as its layout places them, each with every row that it can show.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -225,7 +216,7 @@ pub struct PageTab {
     pub table: Option<PageTable>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
-    pub switch: Option<TabSwitch>,
+    pub is_on: bool,
     pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
 }
@@ -259,18 +250,16 @@ impl PageTab {
             table: None,
             remarks: &[],
             foot_bar: None,
-            switch: None,
+            is_on: false,
             is_group_start: false,
             artwork: None,
         }
     }
 
-    /// Adds the columns of another generator that shares the tab, whose mark is then on where either generator is on.
+    /// Adds the columns of another generator that shares the tab, which is then on where either generator is on.
     pub(crate) fn join(&mut self, other: PageTab) {
         self.columns.extend(other.columns);
-        if let (Some(switch), Some(joined)) = (&mut self.switch, other.switch) {
-            switch.is_on |= joined.is_on;
-        }
+        self.is_on |= other.is_on;
     }
 
     /// Every row of the tab, in the order the tab places them.

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs of the set's objects' pages, each named once: the tabs the objects place their own settings on, the
-//! generators' tabs, the tabs that are lists, the tabs that draw a pattern, a track's page's two sides, and Help's
-//! tabs; each tab drawn with an icon declares it here.
+//! generators' tabs, the tabs that are lists, the tabs that draw a pattern, and Help's tabs; each tab drawn with an icon
+//! declares it here.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
@@ -14,11 +14,9 @@ use llamatron_strings::text::window::{
 
 use crate::objects::generators::{accompaniment, arp, chords, phrasing, timing};
 
-/// A scene's and a clip's first tab.
+/// The tab of a scene's, a clip's or a track's own settings.
 pub const SETTINGS: TabName =
     TabName::new("settings", labels::MSG_SETTINGS_TAB).with_icon(Icon::Wrench);
-pub const TRACK_SETTINGS: TabName =
-    TabName::new("track_settings", labels::MSG_TRACK_SETTINGS_TAB).with_icon(Icon::Wrench);
 pub const CC_LANES: TabName =
     TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB).with_icon(Icon::ChartLine);
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);

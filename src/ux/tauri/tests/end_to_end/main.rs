@@ -55,8 +55,6 @@ mod menus;
 #[cfg(test)]
 mod midi_device;
 #[cfg(test)]
-mod page_buttons;
-#[cfg(test)]
 mod pattern_in_use;
 #[cfg(test)]
 mod pictures;
@@ -82,7 +80,6 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_model::commands::menus::SystemMenuItem;
 use llamatron_model::pages::lists::ListGroupKind;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::drag::UiDragLook;
@@ -146,37 +143,30 @@ pub fn current_song() -> String {
     top_bar.expect("the window's first description holds the top bar").song.name
 }
 
-/// The first track of the tests' set's Arrange, by its name, and its Track and Instrument pages on every tab, each
-/// page opened from the track's header and each tab clicked in turn.
+/// The first track of the tests' set's Arrange, by its name.
 #[cfg(test)]
-pub fn first_track_tabs() -> (String, Vec<(TrackHalf, UiDetailsDescription)>) {
+pub fn first_track() -> String {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
-    let track = track.expect("the tests' set has a track");
-    let mut tabs = Vec::new();
-    for half in TrackHalf::ALL {
-        let mut reader = UiDescriptionReader::new();
-        match half {
-            TrackHalf::Track => {
-                let place = reader.track_header(&track);
-                reader.click_place(&place, UiClickCount::Double);
-            }
-            TrackHalf::Instrument => reader.open_instrument(&track),
-        }
-        for title in tab_titles(&reader) {
-            reader.click(&title, UiClickCount::Single);
-            tabs.extend(reader.details().cloned().map(|page| (half, page)));
-        }
-    }
-    (track, tabs)
+    track.expect("the tests' set has a track")
 }
 
-/// A reader on the first track's Instrument page.
+/// The first track's page on every tab, each clicked in turn.
 #[cfg(test)]
-fn on_first_track_instrument() -> UiDescriptionReader {
-    let track = test_arrange().tracks().next().map(|track| track.name.clone());
-    let track = track.expect("the tests' set has a track");
+pub fn first_track_tabs() -> Vec<UiDetailsDescription> {
+    let mut reader = on_first_track();
+    let mut tabs = Vec::new();
+    for title in tab_titles(&reader) {
+        reader.click(&title, UiClickCount::Single);
+        tabs.extend(reader.details().cloned());
+    }
+    tabs
+}
+
+/// A reader on the first track's page.
+#[cfg(test)]
+fn on_first_track() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    reader.open_instrument(&track);
+    reader.open_instrument(&first_track());
     reader
 }
 
@@ -194,11 +184,11 @@ fn box_button_labels(reader: &UiDescriptionReader) -> Vec<String> {
     buttons.map(|button| button.label.clone()).collect()
 }
 
-/// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument page then shows.
+/// Each engine the first track's Engine offers but the one it plays on, with the tabs its page then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
     let opened = || {
-        let mut reader = on_first_track_instrument();
+        let mut reader = on_first_track();
         reader.click(ENGINE_FIELD, UiClickCount::Single);
         reader
     };
@@ -318,7 +308,6 @@ pub enum UiDoorStep {
     ClickShade,
     Dropdowns,
     Arrows,
-    TabEnds { chevrons: i32 },
     Picture { path: PathBuf },
     Size { width: u32, height: u32 },
     PressInSidebar { text: String },

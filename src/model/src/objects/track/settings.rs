@@ -151,7 +151,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         ]);
         ObjectLayout::filed(entries)
             .tab(
-                tabs::TRACK_SETTINGS,
+                tabs::SETTINGS,
                 vec![(labels::MSG_ROUTING_HEADING, routing), (labels::MSG_NOTES_HEADING, notes)],
             )
             .tab(tabs::CC_LANES, vec![(labels::MSG_LANES_HEADING, lane_ids)])

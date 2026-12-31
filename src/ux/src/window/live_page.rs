@@ -5,10 +5,11 @@
 //! arrows move by where the fields are, Up from one with nothing above it going to the drawing over the fields that has a
 //! cursor or else to the tab shown, and from the tabs to the fields above them, where the page has any, and Down from one
 //! with nothing under it into the row edited under the fields; elsewhere Up and Down move along the page's places, and
-//! Left and Right along its tabs, showing each, and on along the buttons at their right, as Next tab's Tab and Shift+Tab
-//! show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known. In the
-//! row of a clip's patterns Left and Right go along the names and their counts, ENTER or a click on a name chooses its
-//! pattern, a double click asks its new name, and Bksp takes it out of the clip.
+//! Left and Right along its tabs, showing each, as Next tab's Tab and Shift+Tab show the tab after or before, and on along
+//! the buttons that open windows, at the right of the tabs or, a row for each group, of the fields above them; ENTER and
+//! a click on a choice field open its picker where its choices are known. In the row of a clip's patterns Left and Right
+//! go along the names and their counts, ENTER or a click on a name chooses its pattern, a double click asks its new name,
+//! and Bksp takes it out of the clip.
 //! On a field, `[` and `]` step it, `Bksp` clears it, digits type a number, a click with the
 //! secondary button does what `Bksp` does, ENTER, Space or a click on it (the page's Toggle) flips a switch, ENTER and a
 //! double click on a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). The type of a part
@@ -196,9 +197,9 @@ fn press(
             from_row_of_patterns(details, place, key)
         }
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(place))
-            if tab_row_buttons(details).contains(place) =>
+            if opens_window(details, place) =>
         {
-            from_tab_row_button(details, place, key)
+            from_window_button(details, place, key)
         }
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(id))) => {
             from_settings(details, id, key)
@@ -245,15 +246,15 @@ fn row_of_patterns(details: &UiDetailsDescription) -> Vec<Focus> {
     row.into_iter().map(|(_, place)| place).collect()
 }
 
-/// The buttons at the right of the tabs, from the left.
-fn tab_row_buttons(details: &UiDetailsDescription) -> Vec<Focus> {
-    details.tab_row_buttons.iter().map(|placed| placed.place().1).collect()
+/// Whether a place is one of the buttons that open windows.
+fn opens_window(details: &UiDetailsDescription, place: &Focus) -> bool {
+    details.button_rows().concat().contains(place)
 }
 
-/// Whether a place is a button at the right of the tabs or in the row of a clip's patterns.
+/// Whether a place is a button that opens a window, or one in the row of a clip's patterns.
 fn is_button_over_page(details: &UiDetailsDescription, place: &Focus) -> bool {
     matches!(place, Focus::Button(_))
-        && (tab_row_buttons(details).contains(place) || row_of_patterns(details).contains(place))
+        && (opens_window(details, place) || row_of_patterns(details).contains(place))
 }
 
 /// The place beside another in a row of places; none at either end.
@@ -274,14 +275,39 @@ fn from_row_of_patterns(details: &UiDetailsDescription, place: &Focus, key: Key)
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where an arrow goes from a button at the right of the tabs: along them, from the first back to the tab shown, or down
-/// to what is under the tabs.
-fn from_tab_row_button(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
-    match (place_beside(&tab_row_buttons(details), place, key), key) {
-        (_, Key::Up) => first_above_tabs(details),
-        (_, Key::Down) => first_under_tabs(details),
-        (None, Key::Left) => tab_shown(details),
-        (reached, _) => reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor),
+/// Where an arrow goes from a button that opens a window: along its row, from the first back to what is at its left; to
+/// the button above or below; and down from the lowest row to what is under it.
+fn from_window_button(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
+    let rows = details.button_rows();
+    let Some(row) = rows.iter().position(|row| row.contains(place)) else {
+        return UiPageMove::Nothing;
+    };
+    let column = rows[row].iter().position(|each| each == place).unwrap_or(0);
+    let in_row = |row: &Vec<Focus>| row.get(column).or(row.last()).cloned();
+    let reached = match key {
+        Key::Up => row.checked_sub(1).and_then(|above| in_row(&rows[above])),
+        Key::Down => rows.get(row + 1).and_then(in_row),
+        _ => place_beside(&rows[row], place, key),
+    };
+    match (reached, key) {
+        (Some(reached), _) => UiPageMove::Cursor(reached),
+        (None, Key::Left) => left_of_buttons(details),
+        (None, Key::Down) => under_buttons(details),
+        (None, _) => UiPageMove::Nothing,
+    }
+}
+
+/// Where Left from the first button of a row goes: to the last field of the line above the tabs, else to the tab shown.
+fn left_of_buttons(details: &UiDetailsDescription) -> UiPageMove {
+    let last = places_above_tabs(details).pop();
+    last.map_or_else(|| tab_shown(details), UiPageMove::Cursor)
+}
+
+/// Where Down from the buttons goes: to the tab shown, where they are above the tabs, else to what is under the tabs.
+fn under_buttons(details: &UiDetailsDescription) -> UiPageMove {
+    match tab_shown(details) {
+        tab @ UiPageMove::Cursor(_) if details.has_buttons_above() => tab,
+        _ => first_under_tabs(details),
     }
 }
 
@@ -293,8 +319,8 @@ fn first_under_tabs(details: &UiDetailsDescription) -> UiPageMove {
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where an arrow goes from a tab: along the tabs, showing the one beside it, and from the last on to the buttons at
-/// their right; down into what is under the tabs, or up to the fields above them.
+/// Where an arrow goes from a tab: along the tabs, showing the one beside it, and from the last on to the buttons where
+/// they are at its right; down into what is under the tabs, or up to the fields above them.
 fn from_tab(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
@@ -307,8 +333,9 @@ fn from_tab(
         Key::Down => return first_under_tabs(details),
         _ => return first_above_tabs(details),
     };
-    let first_button = || tab_row_buttons(details).into_iter().next().filter(|_| key == Key::Right);
-    let reached = shown.map(Focus::Tab).or_else(first_button);
+    let is_toward_buttons = key == Key::Right && !details.has_buttons_above();
+    let button = || first_button(details).filter(|_| is_toward_buttons);
+    let reached = shown.map(Focus::Tab).or_else(button);
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
@@ -367,18 +394,23 @@ fn above_the_fields(details: &UiDetailsDescription) -> UiPageMove {
         return UiPageMove::Cursor(chosen);
     }
     let above = [tab_shown(details), first_above_tabs(details)];
-    let first_button = || tab_row_buttons(details).into_iter().next().map(UiPageMove::Cursor);
+    let button = || first_button(details).map(UiPageMove::Cursor);
     let place = above.into_iter().find(|place| *place != UiPageMove::Nothing);
-    place.or_else(first_button).unwrap_or(UiPageMove::Nothing)
+    place.or_else(button).unwrap_or(UiPageMove::Nothing)
 }
 
-/// Where an arrow goes from a field above the tabs: along them, or down to the tab shown, or to the first field under
-/// them on a page that shows no tabs.
+/// The first of the buttons that open windows; none on a page with none.
+fn first_button(details: &UiDetailsDescription) -> Option<Focus> {
+    details.button_rows().concat().into_iter().next()
+}
+
+/// Where an arrow goes from a field above the tabs: along them and on to the buttons at their right, or down to the tab
+/// shown, or to the first field under them on a page that shows no tabs.
 fn from_above_tabs(details: &UiDetailsDescription, id: &FieldId, key: Key) -> UiPageMove {
+    let beside = || place_beside(&places_above_tabs(details), &Focus::Field(id.clone()), key);
     let reached = match key {
-        Key::Left | Key::Right => {
-            place_beside(&places_above_tabs(details), &Focus::Field(id.clone()), key)
-        }
+        Key::Left => beside(),
+        Key::Right => beside().or_else(|| first_button(details)),
         Key::Down => match tab_shown(details) {
             UiPageMove::Cursor(tab) => Some(tab),
             _ => upper_left_field(details).map(Focus::Field),

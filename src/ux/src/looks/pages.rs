@@ -6,8 +6,10 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::chord_page::FlyoutRow;
@@ -67,13 +69,19 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     })
 }
 
-/// The buttons at the right of the row of an object's tabs that the object has, enabled until the window gives each its
-/// availability where the person is.
+/// The buttons of an object's page that open windows and turn things on, those that the object has, enabled until the
+/// window gives each its availability where the person is.
 fn tab_row_buttons(object: &PageObject, document: &Document) -> Vec<UiBarButton> {
     let page = Page::of(object);
     let Some(bar) = page.tab_row_buttons() else { return Vec::new() };
     let scope = document.scope();
-    let facts = [(Fact::ShowsNotePatterns, object.shows_note_patterns(scope))];
+    let instrument = object.own_instrument(scope);
+    let facts = [
+        (Fact::ShowsNotePatterns, object.shows_note_patterns(scope)),
+        (Fact::OnTrackPage, matches!(object, PageObject::Holder(GeneratorOwner::Track(_)))),
+        (Fact::HasOwnSound, instrument.is_some()),
+        (Fact::SaysWords, instrument.is_some_and(Instrument::says_words)),
+    ];
     let context = CommandContext::of(facts).with_tab_windows(page.tab_windows(object, scope));
     let is_offered = |id: &Command| id.availability(&context) != Availability::Hidden;
     let button =

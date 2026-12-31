@@ -113,19 +113,29 @@ pub static CANCEL_FIRST_BUTTONS: Bar = Bar::new(&[&[Command::No, Command::Yes]])
 pub static WRITE_FILE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewFolder], &[Command::No, Command::Yes]]);
 
-pub static INSTRUMENT_BUTTONS: Bar = Bar::new(&[&[Command::PreviewWords, Command::KeyswitchMap]]);
-
-/// The buttons at the foot of a plugin's settings on its track's Instrument page: Open, which opens the plugin's own
-/// window.
+/// The buttons at the foot of a plugin's settings: Open, which opens the plugin's own window.
 pub static PLUGIN_BUTTONS: Bar = Bar::new(&[&[Command::OpenPlugin]]);
 
-/// The buttons at the foot of a MIDI device's settings on its track's Instrument page: one that starts a new device,
-/// one that saves the track's settings as the device, and one that deletes the device.
+/// The buttons at the foot of a MIDI device's settings: one that starts a new device, one that saves the track's
+/// settings as the device, and one that deletes the device.
 pub static MIDI_DEVICE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewDevice, Command::SaveDevice, Command::DeleteDevice]]);
 
 /// The button under the Latency of a MIDI device, which measures it.
 pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
+
+/// Each group of these is a row of its own, and Preview words, which few instruments have, is the last of all, so that
+/// the others are at the same places on every track.
+pub static TRACK_TAB_ROW: Bar = Bar::new(&[
+    &[Command::Settings, Command::MidiCcs, Command::Chords, Command::Arp],
+    &[
+        Command::Style,
+        Command::Timing,
+        Command::Phrasing,
+        Command::KeyswitchMap,
+        Command::PreviewWords,
+    ],
+]);
 
 /// Each button that opens a window of the clip, then the two marks of the global MIDI Input.
 pub static CLIP_TAB_ROW: Bar = Bar::new(&[
@@ -146,8 +156,8 @@ pub static PATTERN_TAB_ROW: Bar =
 /// The button after a clip's row of patterns, which opens the settings of the pattern chosen in it.
 pub static CLIP_PATTERN_BUTTONS: Bar = Bar::new(&[&[Command::Details]]);
 
-/// The buttons under a page that names none of its own: its item's, then its instrument's.
-pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &INSTRUMENT_BUTTONS];
+/// The buttons under a page that names none of its own.
+pub static PAGE_BUTTONS: [&Bar; 1] = [&ITEM_BUTTONS];
 
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
 /// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where

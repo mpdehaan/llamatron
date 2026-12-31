@@ -10,7 +10,6 @@ use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::navigation::page_address::PageAddress;
 
@@ -44,7 +43,7 @@ impl PageContext {
             PageAddress::Scene { scene } if self.scene() != Some(scene) => {
                 PageContext::Scene(scene)
             }
-            PageAddress::Track { track, .. } if self.track() != Some(track) => {
+            PageAddress::Track { track } if self.track() != Some(track) => {
                 PageContext::Track(track)
             }
             PageAddress::Item { .. } if *self == PageContext::Nothing => {
@@ -106,8 +105,8 @@ impl PageContext {
         PlayingClips::of(scope.setlist(), name).only_track(scope)
     }
 
-    /// The pages that belong to it whether or not a person has opened them: a clip's own, its scene's and its track's two;
-    /// a scene's; a track's two; or a row's own, with the two of the one track that plays it where it is a pattern.
+    /// The pages that belong to it whether or not a person has opened them: a clip's own, its scene's and its track's; a
+    /// scene's; a track's; or a row's own, with that of the one track that plays it where it is a pattern.
     pub(crate) fn pages(&self, scope: ReadScope<'_>) -> Vec<PageAddress> {
         let own = match self {
             PageContext::Clip(ClipId { scene, track }) => {
@@ -120,10 +119,8 @@ impl PageContext {
         };
         let scene = self.scene().map(|scene| PageAddress::Scene { scene });
         let track = self.track().or_else(|| self.pattern_track(scope));
-        let of_track = track.into_iter().flat_map(|track| {
-            TrackHalf::ALL.into_iter().map(move |half| PageAddress::Track { track, half })
-        });
-        own.into_iter().chain(scene).chain(of_track).collect()
+        let track = track.map(|track| PageAddress::Track { track });
+        own.into_iter().chain(scene).chain(track).collect()
     }
 
     /// The context of what it was opened from under its new name, where an edit or an undo renamed it.

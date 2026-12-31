@@ -252,7 +252,7 @@ instruments.
 ## Complex Gifts: `15_complex_gifts.yml`
 
 Simple Gifts on one track, going from the plain tune through fast arpeggios to
-triads, and back to the tune. Each arpeggio is set on the clip's Arp tab.
+triads, and back to the tune. Each arpeggio is set in the clip's window Arp.
 
 [`examples/learning/15_complex_gifts.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks

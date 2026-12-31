@@ -78,9 +78,9 @@ impl SetSession {
         self.keyboard.input = chosen.zip(keys).map(|(name, keys)| KeyboardInput::open(&name, keys));
     }
 
-    /// A key of the keyboard pressed or let go, on a channel the global settings hear: sounded from its press to its release where
-    /// the page shown sounds the keys; and the keys played together, from the first pressed, once all of them are let
-    /// go; nothing until then, nor for a key on another channel.
+    /// A key of the keyboard pressed or let go, on a channel the global settings hear: sounded from its press to its
+    /// release where the page shown sounds the keys; and the keys played together, from the first pressed, once all of
+    /// them are let go; nothing until then, nor for a key on another channel.
     pub fn take_key(&mut self, key: KeyMessage) -> Option<Vec<i64>> {
         if !self.document.global().hears_midi_channel(key.channel) {
             return None;
@@ -127,7 +127,7 @@ impl SetSession {
             return is_heard.then(|| listened_instrument(scope, &pattern, visit.opened_track()));
         }
         let track = match visit.address {
-            PageAddress::Track { track, .. } | PageAddress::Clip { track, .. } => track,
+            PageAddress::Track { track } | PageAddress::Clip { track, .. } => track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
             PageAddress::SetFile | PageAddress::Global => return Some(ListenInstrument::Trial),
             _ => return None,

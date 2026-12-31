@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The details look on the glass, its caption above the glass on a strip of its own: first the fields above the object's
-// tabs, where it has any, each in a box of its own, with the page's buttons at their right; then its tabs, on tiles with
-// their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part; at the tabs' right
-// the page's buttons that open windows and turn things on; under the tabs a clip's row of patterns; then the tab box, as
+// tabs, where it has any, each in a box of its own; then its tabs, on tiles with their parts' pictures where the page has
+// tiles, the tab box then in the panel of the chosen part; at the right of those fields, else of the tabs, the page's
+// buttons that open windows and turn things on; under the tabs a clip's row of patterns; then the tab box, as
 // tall as what its tab shows where the glass has the room and else scrolling up and down inside it, plain text arrows at
 // its right where it contains more (answer 1126), with what the chosen tab contains: a drawing over the rest, such as a
 // dialog's remarks above its fields or a chord's lists; its column groups top to bottom, a table of fields such as the
@@ -32,7 +32,7 @@ import {
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { BoxButtons } from '../widgets/BoxButtons';
-import { ButtonBar, PlacedButtonBar } from '../widgets/ButtonBar';
+import { ButtonBar, PlacedButtonBar, PlacedButtonRows } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
 import { cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
@@ -158,7 +158,8 @@ function PageButtons({ details }: { details: UiDetailsDescription }) {
   );
 }
 
-/** The fields above the tabs, each in its box, a button among them in none, and the page's buttons at their right. */
+/** The fields above the tabs, each in its box, a button among them in none, and at their right the buttons that open
+ * windows, a row for each group of them. */
 function AboveTabs({ details }: { details: UiDetailsDescription }) {
   return (
     <div class={ABOVE_TABS}>
@@ -170,7 +171,7 @@ function AboveTabs({ details }: { details: UiDetailsDescription }) {
           drag={null}
         />
       ))}
-      <PageButtons details={details} />
+      <PlacedButtonRows buttons={details.tab_row_buttons} cursor={details.cursor} />
     </div>
   );
 }
@@ -187,9 +188,11 @@ function slotAt({ table, cursor }: UiDetailsDescription): number | null {
   return at < 0 ? null : at;
 }
 
-/** The page's tabs: its tiles, or a row of tabs with the page's buttons at its right; nothing on a page with neither. */
+/** The page's tabs: its tiles, or a row of tabs with the buttons that open windows at its right, where they are not at
+ * the right of the fields above the tabs; nothing on a page with neither. */
 function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' | 'pictures' | 'drag'>>) {
-  const { tabs, tab_row_buttons: buttons, cursor } = details;
+  const { tabs, cursor } = details;
+  const buttons = details.above_tabs.length === 0 ? details.tab_row_buttons : [];
   if (hasTiles(tabs)) {
     const chosen = chosenSettings(details);
     return <PartTiles tabs={tabs} cursor={cursor} chosen={chosen} slot={slotAt(details)} {...shown} />;
@@ -264,7 +267,7 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
           {tabBox}
         </UnderTabs>
       </PageLines>
-      {details.above_tabs.length === 0 && <PageButtons details={details} />}
+      <PageButtons details={details} />
       {!panel && !isUnderTilesEmpty && remarks}
       {!panel && !isUnderTilesEmpty && details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>

@@ -23,7 +23,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::page_tab::{
-    PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow, TabSwitch,
+    PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
 };
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
@@ -74,7 +74,7 @@ pub struct UiSourcedPage {
 
 /// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
 /// as tall as the longest of its tabs, so that the buttons under them are in one place from tab to tab, but on a page
-/// of tiles, whose buttons are above them; None for a page of no tabs.
+/// with a line of fields above its tabs, which has none under them; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: &UiSourcedPage,
     name: Option<TabName>,
@@ -473,7 +473,7 @@ fn all_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>> 
     facts
 }
 
-/// The page's tabs in order, each with its icon and its marks, the chosen one marked chosen, and the tab that is on its
+/// The page's tabs in order, each with its icon, the chosen one marked chosen, and the tab that is on its
 /// part's tile with the field of the part's type: the chosen one of a part's several tabs, else the first of them.
 fn tab_labels(
     page: &UiSourcedPage,
@@ -481,10 +481,6 @@ fn tab_labels(
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
-    let flipped = |switch: &TabSwitch| {
-        let flips = switch.flips.as_ref()?;
-        Some(FieldId::Setting { rows: flips.rows.address(), setting: flips.setting })
-    };
     let part_of = |tab: &PageTab| tab.name.with_index_in_part(0);
     let chosen_part = page.tabs.get(chosen).map(part_of);
     let is_on_tile = |(place, tab): (usize, &PageTab)| {
@@ -502,12 +498,9 @@ fn tab_labels(
         title: tab.label_in_part.clone().unwrap_or_else(|| tab.shown_title()),
         is_chosen: place == chosen,
         is_group_start: place == 0 || tab.is_group_start,
-        is_on: tab.switch.as_ref().map(|switch| switch.is_on),
-        has_switch: tab.switch.as_ref().is_some_and(|switch| switch.flips.is_some()),
         tile: tab.tile.clone(),
         settings: None,
         name: Some(tab.name),
-        flips: tab.switch.as_ref().and_then(flipped),
     };
     page.tabs.iter().enumerate().zip(types).map(label).collect()
 }

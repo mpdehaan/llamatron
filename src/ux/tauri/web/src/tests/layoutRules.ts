@@ -1013,7 +1013,7 @@ function scrollMarksClear(glass: HTMLElement): string[] {
 
 /** Why a row of tabs' chevron is not seen: it is not what a person sees at its middle, or a target or text row beside
  * the row, as a dialog's list, overlaps it; none where it is seen. */
-export function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
+function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
   const box = mark.getBoundingClientRect();
   const top = document.elementFromPoint(box.left + box.width * HALF, box.top + box.height * HALF);
   if (box.width === 0 || top === null || !mark.contains(top)) {
@@ -1814,11 +1814,9 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   return covered;
 }
 
-/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5; and
-    how tall each tile is, by its title. */
+/** The tab box's size and each field's place, by its label, for rule 5; and how tall each tile is, by its title. */
 export function fieldBoxes(): object {
   const glass = shownGlass();
-  const buttons = glass?.querySelector('.page-buttons')?.getBoundingClientRect();
   const box = glass?.querySelector('.tab-box')?.getBoundingClientRect();
   const fields = [...(glass?.querySelectorAll<HTMLElement>('.field') ?? [])].map(
     (field): [string, { left: number; top: number }] => {
@@ -1832,7 +1830,6 @@ export function fieldBoxes(): object {
   ]);
   return {
     tab_box: box ? { width: box.width, height: box.height } : null,
-    buttons: buttons ? { left: buttons.left, top: buttons.top } : null,
     fields: Object.fromEntries(fields),
     tile_heights: Object.fromEntries(tiles),
   };

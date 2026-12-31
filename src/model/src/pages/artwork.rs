@@ -16,7 +16,6 @@ pub enum Artwork {
     Cabinet,
     Spade,
     Fishbowl,
-    Chip,
     SlipperyRoad,
     Rectangles,
     Paperclip,

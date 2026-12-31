@@ -10,7 +10,6 @@ use std::iter;
 use llamatron_model::commands::availability::{CommandContext, Fact};
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -91,12 +90,12 @@ const CLIP_PATTERN_COUNT: UiPlaceFacts = &[
     Fact::HasName,
 ];
 
-/// The places of a sound's page, an instrument's or a mixer's, with all that one engine or another adds to them, so that
+/// The places of a sound's page, a track's or a mixer's, with all that one engine or another adds to them, so that
 /// the room is the same on all of them, whichever engine is chosen: a tab of a part of a sound that starts again, a
 /// setting of one, and one of a sound that says words.
-const SOUND_TAB: UiPlaceFacts = &[Fact::OnInstrumentPage, Fact::OnReset, Fact::HasOtherTabs];
+const SOUND_TAB: UiPlaceFacts = &[Fact::OnTrackPage, Fact::OnReset, Fact::HasOtherTabs];
 const SOUND_SETTING: UiPlaceFacts = &[
-    Fact::OnInstrumentPage,
+    Fact::OnTrackPage,
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::OnReset,
@@ -104,7 +103,7 @@ const SOUND_SETTING: UiPlaceFacts = &[
     Fact::HasOtherTabs,
 ];
 const WORDS_SETTING: UiPlaceFacts = &[
-    Fact::OnInstrumentPage,
+    Fact::OnTrackPage,
     Fact::CanAdjust,
     Fact::CanClear,
     Fact::OnReset,
@@ -242,13 +241,10 @@ impl UiWindow {
             PageAddress::Arrange => {
                 vec![CORNER, TRACK_HEADER, SCENE_HEADER, CLIP, EMPTY_CELL, ADD_TRACK, ADD_SCENE]
             }
-            PageAddress::Track { half: TrackHalf::Instrument, .. }
-            | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
+            PageAddress::Track { .. } | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
                 vec![SOUND_TAB, SOUND_SETTING, WORDS_SETTING]
             }
-            PageAddress::Track { half: TrackHalf::Track, .. } | PageAddress::Scene { .. } => {
-                vec![NAMED_SETTING, LIST_ROW]
-            }
+            PageAddress::Scene { .. } => vec![NAMED_SETTING, LIST_ROW],
             PageAddress::Clip { .. } => {
                 let patterns =
                     self.visit_on_first_tab().clip_patterns(self.session.document.scope());

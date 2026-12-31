@@ -6,9 +6,6 @@
 //! tiles and the settings under it; the tab shown staying as a value, a page, a preset or an Undo changes, and gone with
 //! the type; and Reset part, which is of every tab.
 
-use llamatron_model::objects::generators::accompaniment::{
-    MSG_CHORDS_HEADING, MSG_PLAYING_STYLE_HEADING, MSG_STROKES_HEADING,
-};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
@@ -29,23 +26,11 @@ use crate::window::tests::presets::choose_in;
 /// The Guitar and another type, as Type's picker names them.
 const GUITAR: &str = "Guitar";
 const BASIC: &str = "Basic";
-/// The names of the Guitar's tabs, and the headings of each one's columns, those of the track's playing style last.
+/// The names of the Guitar's tabs, and the headings of each one's columns.
 const HARDWARE: &str = "Hardware";
 const STYLE: &str = "Style";
-const TAB_HEADINGS: [(&str, &[&str]); 2] = [
-    (HARDWARE, &["BODY", "PICKUPS", "STRINGS"]),
-    (
-        STYLE,
-        &[
-            "PICKING",
-            "FRETTING",
-            "NOISES",
-            MSG_PLAYING_STYLE_HEADING,
-            MSG_CHORDS_HEADING,
-            MSG_STROKES_HEADING,
-        ],
-    ),
-];
+const TAB_HEADINGS: [(&str, [&str; 3]); 2] =
+    [(HARDWARE, ["BODY", "PICKUPS", "STRINGS"]), (STYLE, ["PICKING", "FRETTING", "NOISES"])];
 /// The first settings of the two tabs.
 const FIRST_SETTINGS: [(&str, &str); 2] = [(HARDWARE, "Mode"), (STYLE, "Played with")];
 /// A number of each tab, and a preset with other settings than the first.
@@ -55,7 +40,7 @@ const OTHER_PRESET: &str = "Electric: Bridge, light strings";
 const STEP_DOWN: Key = Key::Character('[');
 const UNDO_KEY: Key = Key::Control('z');
 
-/// The tests' track's Instrument page with Guitar chosen as its Type, on its first tab.
+/// The tests' track's page with Guitar chosen as its Type, on its first tab.
 fn on_guitar() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
@@ -70,7 +55,7 @@ fn show(reader: &mut UiDescriptionReader, tab: &str) {
 }
 
 fn page(reader: &UiDescriptionReader) -> &UiDetailsDescription {
-    reader.details().expect("the Instrument page is shown")
+    reader.details().expect("the track's page is shown")
 }
 
 /// The names of the part's tabs on the panel's top line, each with whether it is the one chosen.

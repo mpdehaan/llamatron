@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the buttons on the Instrument page of a track that plays a MIDI device do: a new device started, the track's
+//! What the buttons on the page of a track that plays a MIDI device do: a new device started, the track's
 //! saved among the computer's, and the track's deleted.
 
 use llamatron_core::editing::described::HasSettings as _;

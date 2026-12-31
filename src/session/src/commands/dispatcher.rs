@@ -54,7 +54,7 @@ impl KeyScope {
         match scope {
             CommandScope::Everywhere => true,
             CommandScope::Arrange
-            | CommandScope::InstrumentPage
+            | CommandScope::TrackPage
             | CommandScope::Plugin
             | CommandScope::Pattern
             | CommandScope::Steps => self == KeyScope::Page,

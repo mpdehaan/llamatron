@@ -11,7 +11,7 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::dropped_routes::choose_type;
 
-const MOD_1: &str = "Mod 1";
+pub(super) const MOD_1: &str = "Mod 1";
 const LFO: &str = "LFO";
 const RATE: &str = "Rate";
 /// A rate as a person types it, and the unit it is shown with.
@@ -19,7 +19,7 @@ const TYPED_HERTZ: f64 = 10.0;
 const HERTZ_UNIT: &str = "Hz";
 
 /// The panel of the track's first modulator, set to LFO.
-fn on_an_lfo() -> UiDescriptionReader {
+pub(super) fn on_an_lfo() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
     choose_type(&mut reader, MOD_1, LFO);

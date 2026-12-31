@@ -2,10 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each
-//! with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound.
+//! with its kind on a track's page, its default, its label and its limits, its layout, its texts, and its sound.
 //! The parts are registered in the lists of their kinds, which a reader sees whole; nothing is found by searching
-//! folders, and no part is added from outside the program. The model builds the page and the defaults, and playback the spec, from
-//! the objects, and the engine plays each part's sound.
+//! folders, and no part is added from outside the program. The model builds the page and the defaults, and playback the
+//! spec, from the objects, and the engine plays each part's sound.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};

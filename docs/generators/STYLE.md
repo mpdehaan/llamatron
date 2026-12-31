@@ -15,10 +15,6 @@ switch, and choosing one of the [Presets](#presets) turns them on. Everything
 is off by default. Write the chords in the clip. A Style that is on in a clip
 plays in place of the track's.
 
-On a track that plays the built-in [Guitar](../synths/oscillators/GUITAR.md),
-the settings of the track's Style are also on the Guitar's page, on the Style
-tab, under Playing style. Change them in either place.
-
 Chords from names another track whose chords the Style follows, in
 guitar and keys/band mode. A chord in the clip then plays as the other track's
 chord, and a single note plays as you wrote it. If the clip has any chord in
@@ -36,7 +32,7 @@ in [Settings by Genre](#settings-by-genre).
 
 ## Modes
 
-![The Style tab of a track](../screenshots/style.png)
+![The window Style of a track](../screenshots/style.png)
 
 | Mode | What it does |
 | --- | --- |
@@ -44,9 +40,9 @@ in [Settings by Genre](#settings-by-genre).
 | keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
 | strum | [Strums](#style-strum) each chord as it is written |
 
-By default, the Mode is guitar. Change it with `[` and `]` on the Mode field
-of the Style tab. The settings under the Mode change with
-it. In guitar mode they are in two columns, Style: Chords and Style: Strokes.
+By default, the Mode is guitar. Change it with `[` and `]` on the Mode field.
+The settings under the Mode change with it. In guitar mode they are in two
+columns, Style: Chords and Style: Strokes.
 
 ## Presets
 

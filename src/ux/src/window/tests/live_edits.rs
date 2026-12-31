@@ -223,7 +223,7 @@ fn tick_past_settle(reader: &mut UiDescriptionReader) {
     reader.tick();
 }
 
-/// A filter gauge stepped on the Instrument page while the song plays is sent to the song's sound at the next tick, as
+/// A filter gauge stepped on a track's page while the song plays is sent to the song's sound at the next tick, as
 /// the instrument now holds it, and the song is not rendered again, then or after the settle.
 #[test]
 fn a_sound_edit_while_the_song_plays_is_heard_at_the_next_tick_without_rendering_again() {
@@ -301,6 +301,7 @@ fn a_slot_of_a_draw_typed_while_the_song_plays_is_heard_at_its_next_note() {
 fn a_music_edit_while_the_song_plays_is_heard_once_it_has_settled() {
     let mut reader = playing();
     reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click_placed_button(Command::Settings);
     reader.click(MSG_MUTE_LABEL, UiClickCount::Single);
     let scores = scores_made(&reader);
     reader.press(Key::Enter);

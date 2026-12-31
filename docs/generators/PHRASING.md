@@ -13,7 +13,7 @@ Open `examples/learning/23_phrasing.yml` to hear each setting.
 
 ## Settings
 
-![The Phrasing tab of a track](../screenshots/phrasing.png)
+![The window Phrasing of a track](../screenshots/phrasing.png)
 
 | Setting | Choices | Default |
 | --- | --- | --- |

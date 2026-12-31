@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound each type of a voice's part is tried in, the settings of it tried, the settings each needs to be heard,
-//! and the sound with one of them moved to a value, as the Instrument page stores it; and each effect's settings
+//! and the sound with one of them moved to a value, as a track's page stores it; and each effect's settings
 //! likewise, in the effect's block in each combination of its choices.
 
 use llamatron_core::data::Data;

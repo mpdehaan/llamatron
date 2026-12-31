@@ -38,8 +38,8 @@ use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, OnWhileOpen, OpensWindow, ShownWhen,
 };
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, InstrumentPage, Items, Lists, MovedRows, Pattern, Sections, SidebarList,
-    SidebarModes, Steps, Tabs, Values,
+    Arrange, Everywhere, Items, Lists, MovedRows, Pattern, Sections, SidebarList, SidebarModes,
+    Steps, Tabs, TrackPage, Values,
 };
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
@@ -48,7 +48,8 @@ use crate::commands::outcome::ProgramRequest::{
     ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, PowerOff, SmallerType,
 };
 use crate::constants::tabs::{
-    ABOUT, ACCOMPANIMENT, ARP, CHORDS, DETAILS, FADES, HELP_KEYS, PHRASING, TIMING,
+    ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, DETAILS, FADES, HELP_KEYS, PHRASING, SETTINGS,
+    TIMING,
 };
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
@@ -110,6 +111,8 @@ pub enum Command {
     SceneView,
     SongSettings,
     KeyswitchMap,
+    Settings,
+    MidiCcs,
     Fades,
     Chords,
     Arp,
@@ -316,7 +319,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 114] = [
+static DEFINITIONS: [(Command, CommandDefinition); 116] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -519,12 +522,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         )
         .when(ShownWhen(Fact::SaysWords)),
     ),
-    // On a switch, Space flips it as ENTER does. The switch that a tab shows is flipped by a click on it alone.
     (
         Command::Toggle,
         everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
             .when(ShownWhen(Fact::OnToggle))
-            .keyed_when(Fact::ToggleKeyReaches)
             .in_dialog_when(Fact::OnPageInWindow)
             .turning_on_and_off(),
     ),
@@ -712,14 +713,16 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::KEYSWITCH_MAP,
             Some(Icon::Key),
-            InstrumentPage,
+            TrackPage,
             &OpenModal(Modal::KeyswitchMap),
         )
         .when(Decided(keyswitch_map))
-        .clicked_when(Fact::OnInstrumentPage)
+        .clicked_when(Fact::OnTrackPage)
         .in_dialog_when(Fact::KeyswitchMapOpen)
         .turning_on_and_off(),
     ),
+    (Command::Settings, tab_window(SETTINGS, &Navigate(Window(SETTINGS)))),
+    (Command::MidiCcs, tab_window(CC_LANES, &Navigate(Window(CC_LANES)))),
     (Command::Fades, tab_window(FADES, &Navigate(Window(FADES)))),
     (Command::Chords, tab_window(CHORDS, &Navigate(Window(CHORDS)))),
     (Command::Arp, tab_window(ARP, &Navigate(Window(ARP)))),
@@ -742,7 +745,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::MEASURE_LATENCY,
             None,
-            InstrumentPage,
+            TrackPage,
             &Playback(PlaybackRequest::MeasureLatency),
         )
         .when(EnabledWhen(Fact::HasAudioInput)),
@@ -752,7 +755,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::NEW_DEVICE,
             None,
-            InstrumentPage,
+            TrackPage,
             &Operation(&START_DEVICE, ShownInstrument),
         )
         .when(EnabledWhen(Fact::PlaysMidi)),
@@ -762,7 +765,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::SAVE,
             None,
-            InstrumentPage,
+            TrackPage,
             &Operation(&SAVE_DEVICE, ShownInstrument),
         )
         .when(EnabledWhen(Fact::CanSaveDevice)),
@@ -772,7 +775,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::DELETE,
             None,
-            InstrumentPage,
+            TrackPage,
             &Operation(&DELETE_DEVICE, ShownInstrument),
         )
         .when(EnabledWhen(Fact::PlaysMidiDevice)),
@@ -782,7 +785,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 114] = [
         CommandDefinition::new(
             ActionTitle::RESET_PART,
             Some(Icon::RotateLeft),
-            InstrumentPage,
+            TrackPage,
             &Operation(&RESET_PART, PartUnderCursor),
         )
         .when(EnabledWhen(Fact::OnReset)),

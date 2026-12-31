@@ -23,8 +23,8 @@ is fixed.
   never quits; it is the first entry of the legend, where it can be clicked: `ESC Back` on a page, `ESC Close` while a
   window, a dialog or a dropdown is open
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
-  (the song's square on Arrange; a page's first side, shown, as Track on a track's page; else its first tab, shown; else the
-  leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
+  (the song's square on Arrange; the first field over a page's tabs, as Engine on a track's page; else its first tab, shown;
+  else the leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
   the line over the page); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its page, in the notes of its first pattern
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
@@ -38,7 +38,7 @@ is fixed.
   under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
   "Delete (Bksp)" while the keys are on the list
 - `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a scale's
-  page, a track's Instrument page) in place of the song where it plays, or Stop while a Listen plays; the Play button
+  page, a track's page) in place of the song where it plays, or Stop while a Listen plays; the Play button
   plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
   page that `L` plays; a click on it while it is lit also stops it
 - Buttons with no key: the eighth notes in the top bar, which open the song's page; the song's name beside them, which
@@ -48,9 +48,12 @@ is fixed.
 ## Regions
 
 - The page: Left from its left edge goes to the sidebar's list while one is open; Up from its
-  top to the line over the page; Down from its bottom to the page's own buttons (Copy and Delete). On an
-  instrument's page they are at the top: Right from Preset goes to them, Left from the first back, Down to the tiles.
-- The line over the page (the llama and the places of the page's clip, scene, track, instrument and pattern): Left and
+  top to the line over the page; Down from its bottom to the page's own buttons (Copy and Delete). A
+  track's page has two rows of buttons at the top right (Settings, MIDI CCs, Chords, Arp; Style, Timing, Phrasing,
+  Keyswitch map, and Preview words for a Speech instrument): Right from Preset goes to the first, Left from the first of a
+  row back to Preset, Left and Right along a row, Up and Down from one row to the other, Down from the lower row to the
+  tiles, and `Space`, `ENTER` or a click opens the window of the button.
+- The line over the page (the llama and the places of the page's clip, scene, track and pattern): Left and
   Right move, `ENTER` shows the thing's page, Up goes to the top bar and Down to the page.
 - The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
   passing a list of no rows; Right goes to the page; `[` and `]` the previous and next mode.
@@ -119,8 +122,8 @@ is fixed.
 
 The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
 Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
-writing nothing), a track's and a scene's tabs, a clip's Settings, an instrument's
-tabs, a scale's, a draw's and a mixer's page, and the windows that a clip's and a pattern's page open.
+writing nothing), a track's page, a scene's tabs, a clip's Settings, a scale's, a draw's and a mixer's page, and the
+windows that a track's, a clip's and a pattern's page open.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
@@ -129,11 +132,12 @@ tabs, a scale's, a draw's and a mixer's page, and the windows that a clip's and 
   Style's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
   number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
   to its default or to the level above (Clear), or gives it the default that a new object copies (Default)
-- `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
+- `N` Rename, on a page that shows a name and on a track's page: the box that names what the page shows, wherever its
+  cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
-  does; a gauge drags, Shift moving it a tenth as far; a click on the switch after a generator's tab's name turns the
-  generator on or off, and one on the switch in the heading of a box turns the box on or off. The cursor goes from a
-  switch past the fields that it turns off, which are gray, and no key and no click changes them
+  does; a gauge drags, Shift moving it a tenth as far; a click on the switch in the heading of a box turns
+  the box on or off. The cursor goes from a switch past the fields that it turns off, which are gray, and no key and
+  no click changes them
 - A clip's tab Patterns: the row of its patterns, then the settings and the notes of the pattern chosen in it, with the
   keys of Pattern Page. In the row, Left and Right go along each name, its count, and `+ Pattern` · on a name: `ENTER`
   shows its notes, `N` Rename, `Bksp` takes it out (never the last), `M` move pattern, where the clip plays
@@ -145,13 +149,13 @@ tabs, a scale's, a draw's and a mixer's page, and the windows that a clip's and 
   its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
 - The buttons at the right of a clip's tabs, reached by Right from the last tab, and Details at the right of the row of
   patterns: `Space`, `ENTER` or a click opens the window of its settings, or steps Recording or turns Audition on or off
-- An instrument's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
+- A track's and a mixer's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings
   Down enters; `ENTER` on a tile, or a click on the type at its right, opens the list of its types, `[` and `]` step the
   type, and `Bksp` puts back the one it starts with; where a part has tabs of its own, they are on the top line of its
-  panel, and the same keys step through them between its tile and the next; Up from an instrument's tiles goes to Engine, Type and Preset above them,
-  where `[` and `]` on Preset load the one before and after. Mouse: a click on the name of a group of settings, at the
-  top of the panel, goes to the group's first setting
-- An instrument's page and a mixer's: Mouse: an effect slot dragged by its tile onto another slot swaps places with it,
+  panel, and the same keys step through them between its tile and the next; Up from a track's tiles goes to
+  Engine, Type and Preset above them, where `[` and `]` on Preset load the one before and after. Mouse: a click on the
+  name of a group of settings, at the top of the panel, goes to the group's first setting
+- A track's page and a mixer's: Mouse: an effect slot dragged by its tile onto another slot swaps places with it,
   each with its effect and settings; an empty slot does not drag
 
 ## Own Editors
@@ -171,7 +175,7 @@ Slots and a click on a slot go.
 - A draw's slots: as offsets, Insert step putting in an empty one
 - A groove's cells: `[`, `]`, digits, `-` and `ENTER` as on offsets · `S` Cell length, after the
   longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
-- A track's Instrument page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
+- A track's page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
   modulator, route or drum, or Volume alone) ·
   `L` Listen to the clip or the pattern that the page was reached from, else to the instrument, or to the drum of a kit
   whose tile is chosen, once · `P` for a Speech instrument Preview words (a box of several lines, what the keys and `L`

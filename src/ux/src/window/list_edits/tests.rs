@@ -25,7 +25,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_SETTINGS_TAB,
+    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SETTINGS_TAB, MSG_SONG_SETTINGS_TAB,
 };
 
 use crate::description::list::UiListRow;
@@ -418,8 +418,8 @@ fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// What the picker of a page's Groove offers, by its labels, in its order: the page opened by a double click on a place
-/// of Arrange, on a tab where the Groove is not on the first, the picker by a click on its Groove; the picker and the
-/// page closed after.
+/// of Arrange, on the tab or in the window that has the Groove where the page does not open on it, the picker by a click
+/// on its Groove; Arrange shown after.
 fn offered_grooves(
     reader: &mut UiDescriptionReader,
     place: &Focus,
@@ -431,8 +431,9 @@ fn offered_grooves(
     }
     reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     let offered = reader.subwindow_rows();
-    reader.press(Key::Escape);
-    reader.press(Key::Escape);
+    while !reader.is_on_arrange() {
+        reader.press(Key::Escape);
+    }
     offered
 }
 
@@ -451,7 +452,7 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     for (place, tab, from_above) in [
         (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
         (scene, None, songs.clone()),
-        (track, None, songs),
+        (track, Some(MSG_SETTINGS_TAB), songs),
     ] {
         let expected: Vec<String> = from_above.into_iter().chain(listed.clone()).collect();
         let offered = offered_grooves(&mut reader, &place, tab);

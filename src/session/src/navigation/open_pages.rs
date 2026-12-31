@@ -234,16 +234,16 @@ impl PageVisit {
         self.address == PageAddress::SetFile && self.shown_tab(scope) == Some(name)
     }
 
-    /// The item the page shows, which its Rename and Delete act on: a track, from either of its pages, a scene, the current
-    /// song on the tab of the set's page that has its name, or an item of a sidebar mode's list by its name; for a tab in
-    /// a window, that of the page that it is a tab of; none for any other page.
+    /// The item the page shows, which its Rename and Delete act on: a track, a scene, the current song on the tab of the
+    /// set's page that has its name, or an item of a sidebar mode's list by its name; for a tab in a window, that of the
+    /// page that it is a tab of; none for any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         let shown: &PageAddress = match &self.address {
             PageAddress::Window { over, .. } => over,
             address => address,
         };
         match shown {
-            PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
+            PageAddress::Track { track } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
             PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG_INFO) => {
                 Some(ListedItem::song(scope.song_name()))

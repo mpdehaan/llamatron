@@ -231,6 +231,12 @@ body {
   justify-content: center;
 }
 
+/* One whose columns do not all fit takes the whole room of the glass, so that its width is the same whichever of them
+   it shows. */
+.settings-window:has(.column-row:is([data-more-before], [data-more-after])) {
+  width: 100%;
+}
+
 .settings-window .close-corner {
   position: absolute;
   right: calc((var(--window-title-height) - var(--window-close-size)) / 2);

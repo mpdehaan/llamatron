@@ -13,8 +13,7 @@ synths work on a Mac only.
 
 1. Connect the synth to the computer by MIDI, and plug its audio output into an
    input of your audio interface.
-2. On Arrange, press `ENTER` on a track's header, then click the instrument on
-   the line over the page to open the Instrument page.
+2. On Arrange, press `ENTER` on a track's header to open its page.
 3. Set **Engine** to MIDI.
 4. In the MIDI block, choose the **MIDI device** and the **MIDI channel** that
    the synth listens on. The track plays the synth from now on.
@@ -100,7 +99,7 @@ the synth with a built-in drum track.
 
 ## Playing
 
-With an audio input, the track's Instrument page has four effect slots and an
+With an audio input, the track's page has four effect slots and an
 Output tile, as a [FluidSynth](FLUIDSYNTH.md) track has. The effects can be
 built-in ones or VST3 plugins ([Effects](synths/EFFECTS.md)). Without one, the
 page shows the MIDI block only.

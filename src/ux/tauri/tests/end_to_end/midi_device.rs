@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A MIDI device's settings on the real page: the Instrument page of a track with no device, and with one that has an
+//! A MIDI device's settings on the real page: the page of a track with no device, and with one that has an
 //! audio input, each whole at the pictures' size and at the window's least.
 
 use std::path::Path;
@@ -11,7 +11,6 @@ use llamatron_document::testing::fixtures::add_midi_device;
 use llamatron_document::Document;
 use llamatron_model::objects::midi_devices::settings::{InputWidth, AUDIO_INPUT, INPUTS};
 use llamatron_model::objects::midi_devices::MidiDevice;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SET};
 use llamatron_ux::testing::window_on;
 use llamatron_ux::window::UiWindow;
@@ -46,8 +45,7 @@ pub(crate) fn window_with_a_stereo_synth() -> UiWindow {
 /// those of its audio input, with the effect slots and Output in place, then with its first effect chosen: each at each
 /// size.
 pub(crate) fn a_track_shows_its_midi_device_in_its_block(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
-    tour.open_track_page(&track, TrackHalf::Instrument);
+    tour.open_track_page(&crate::first_track());
     for choice in [ENGINE_FIELD, MIDI] {
         tour.click(choice);
     }

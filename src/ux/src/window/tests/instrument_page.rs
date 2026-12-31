@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the parts of a track's Instrument page show and do: a kit's drum's Name, typed and given back; the Mod Matrix's
+//! What the parts of a track's page show and do: a kit's drum's Name, typed and given back; the Mod Matrix's
 //! table; Reset part putting back the part under the cursor after asking; what Listen plays there; and the Preview words
 //! of a Speech instrument.
 
@@ -14,10 +14,9 @@ use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{
-    PageName, MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
+    MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
 };
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
@@ -53,7 +52,7 @@ fn drum_name(reader: &UiDescriptionReader) -> String {
     tiles[CHOSEN_VOICE - 1].tile.as_ref().and_then(|tile| tile.label.clone()).unwrap_or_default()
 }
 
-/// A kit's Instrument page with the drum the tests choose chosen by a click, and the drum's name.
+/// A kit's page with the drum the tests choose chosen by a click, and the drum's name.
 fn on_drum() -> (UiDescriptionReader, String) {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(KIT_TRACK);
@@ -110,7 +109,7 @@ fn panel_title(reader: &UiDescriptionReader) -> Option<String> {
     Some(reader.details()?.panel.as_ref()?.title.clone())
 }
 
-/// A track's Instrument page opened on a tab, by clicks.
+/// A track's page opened on a tab, by clicks.
 pub(super) fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(track);
@@ -285,9 +284,9 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
 #[test]
 fn preview_words_on_a_speech_instrument_opens_a_box_with_the_words_said_now() {
     let reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
-    assert!(!reader.page_buttons().contains(&Command::PreviewWords), "another synth has none");
+    assert!(reader.placed_button(Command::PreviewWords).is_none(), "another synth has none");
     let mut reader = on_speech();
-    reader.click_button(KeyRegion::PageButtons, Command::PreviewWords);
+    reader.click_placed_button(Command::PreviewWords);
     assert_eq!(reader.subwindow_title(), Some(MSG_PREVIEW_WORDS_LABEL));
     assert_eq!(reader.box_text(), Some(MSG_PREVIEW_WORDS), "the words said now");
     assert!(reader.is_box_area(), "several lines may be typed");
@@ -331,7 +330,6 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     let mut reader = UiDescriptionReader::of(full.window);
     let header = Focus::TrackHeader(full.more);
     reader.click_place(&header, UiClickCount::Double);
-    reader.click_context(PageName::INSTRUMENT);
     reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE);
     assert_eq!(reader.subwindow_title(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
@@ -342,10 +340,10 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
 #[test]
 fn a_track_playing_another_tracks_instrument_offers_no_keyswitch_map() {
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
-    assert!(reader.page_buttons().contains(&Command::KeyswitchMap));
+    assert!(reader.placed_button(Command::KeyswitchMap).is_some());
     reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE);
-    assert!(!reader.page_buttons().contains(&Command::KeyswitchMap));
+    assert!(reader.placed_button(Command::KeyswitchMap).is_none());
     reader.press(KEYSWITCH_MAP_KEY);
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }

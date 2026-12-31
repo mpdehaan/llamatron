@@ -6,12 +6,11 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 ## Opening the Settings
 
-On Arrange, double click a track's header, or press `ENTER` on it, to open the
-Track page. Then click the instrument on the line over the page. The track's
-Instrument page opens, with the instrument's settings. At the instrument's left
-on the line over the page is the track, which opens the Track page.
+On Arrange, double click a track's header, or press `ENTER` on it. The track's
+page opens on its instrument's settings. The buttons at the top right are for
+the [settings of the track itself](TRACKS.md#track-page).
 
-![The Instrument page of a track that plays a built-in synth](screenshots/instrument_settings.png)
+![The page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 
 | Key | What it does |
 | --- | --- |
@@ -213,9 +212,8 @@ With a drum of a kit chosen, on a page reached from the track's header, `L` and
 Play play that drum alone, once for each press. To hear the beat, choose another
 tile, such as Output.
 
-The buttons beside Engine are Preview words, on Speech alone, and Keyswitch map.
-A track set to Use from other track has no sound of its own, so it offers
-neither.
+A track set to Use from other track has no sound of its own, so its page has no
+Keyswitch map button and no Preview words.
 
 ### Preview Words
 
@@ -237,7 +235,7 @@ and notes, in slots 0 to 9. Each note of a pattern then chooses its slots
 The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
 its MIDI number. A slot with no note sends nothing, and shows `(none)`.
 
-Press `K` on the Instrument page, or the Keyswitch map button at its top, to
+Press `K` on a track's page, or the Keyswitch map button at its top right, to
 open the map of the instrument the track plays through.
 
 A built-in synth whose oscillators have ways of playing a note of their own,

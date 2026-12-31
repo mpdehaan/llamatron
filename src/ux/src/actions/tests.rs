@@ -9,8 +9,8 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CLIP_PATTERN_BUTTONS, CLIP_TAB_ROW, CONFIRM_BUTTONS, DIALOG_BUTTONS,
-    INSTRUMENT_BUTTONS, ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS,
-    NOTICE_BUTTONS, PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER,
+    ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS,
+    PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TRACK_TAB_ROW,
     WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
@@ -75,7 +75,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         CONFIRM_BUTTONS,
         CANCEL_FIRST_BUTTONS,
         WRITE_FILE_BUTTONS,
-        INSTRUMENT_BUTTONS,
+        TRACK_TAB_ROW,
         LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
         NOTICE_BUTTONS,
@@ -99,12 +99,18 @@ fn listed() -> Vec<Command> {
 
 /// A bar that repeats another's buttons is left out of the count: the Copy and Delete under an item's page act on that
 /// item and the sidebar's on the sidebar's; the dialogs about files have the answers of a dialog that asks to confirm,
-/// each in its own order; and a pattern's page has buttons that a clip's has too.
+/// each in its own order; and a clip's page has buttons that a track's or a pattern's has too.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats =
-        [ITEM_BUTTONS, PROGRESS_BUTTONS, CANCEL_FIRST_BUTTONS, WRITE_FILE_BUTTONS, PATTERN_TAB_ROW];
+    let repeats = [
+        ITEM_BUTTONS,
+        PROGRESS_BUTTONS,
+        CANCEL_FIRST_BUTTONS,
+        WRITE_FILE_BUTTONS,
+        CLIP_TAB_ROW,
+        CLIP_PATTERN_BUTTONS,
+    ];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();

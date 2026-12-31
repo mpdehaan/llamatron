@@ -68,7 +68,6 @@ pub enum Fact {
     CopyKeyReaches,
     DeleteKeyReaches,
     OnToggle,
-    ToggleKeyReaches,
     Listens,
     Listening,
     Playing,
@@ -85,7 +84,7 @@ pub enum Fact {
     OnAddTrack,
     OnAddScene,
     OnTrack,
-    OnInstrumentPage,
+    OnTrackPage,
     HasOwnSound,
     SaysWords,
     PlaysMidi,
@@ -215,17 +214,18 @@ impl Fact {
 }
 
 /// The part of the program whose commands a command is one of, in the order a key is matched: the program's own,
-/// shown everywhere; Arrange's; a track's Instrument page's; a plugin's place the page's cursor is on, a plugin
+/// shown everywhere; Arrange's; a track's page's; a plugin's place the page's cursor is on, a plugin
 /// instrument's Plugin tab or a plugin effect's slot; a pattern's page's; a page's with a row of steps, a
 /// pattern's or a setting's own editor's; the headings that open and close, a page's sections and the sidebar's list's
-/// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the sidebar's list's; the
-/// sidebar's modes', reached from its filter box and its list alike; the lists' edits of their rows, reached from
-/// the sidebar and from the window of the songs; and the edits of an item of the page or of a list, reached from either.
+/// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the
+/// sidebar's list's; the sidebar's modes', reached from its filter box and its list alike; the lists' edits of their
+/// rows, reached from the sidebar and from the window of the songs; and the edits of an item of the page or of a list,
+/// reached from either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandScope {
     Everywhere,
     Arrange,
-    InstrumentPage,
+    TrackPage,
     Plugin,
     Pattern,
     Steps,
@@ -249,7 +249,7 @@ impl CommandScope {
             | CommandScope::Lists
             | CommandScope::Items => true,
             CommandScope::Arrange => context.has(Fact::OnArrange),
-            CommandScope::InstrumentPage => context.has(Fact::OnInstrumentPage),
+            CommandScope::TrackPage => context.has(Fact::OnTrackPage),
             CommandScope::Plugin => context.has(Fact::PlaysPlugin),
             CommandScope::Pattern => context.has(Fact::OnPattern),
             CommandScope::Steps => context.has(Fact::OnPattern) || context.has(Fact::OnSteps),

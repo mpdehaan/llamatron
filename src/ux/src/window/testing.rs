@@ -11,7 +11,6 @@ use llamatron_model::objects::song::clip_patterns::{patterns_for_track, DropTrac
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::{DragPlace, LandingKind};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -572,8 +571,7 @@ fn slot_pages(window: &UiWindow) -> Vec<(PageAddress, &'static str)> {
     let first = |is_of_kind: fn(&PageAddress) -> bool| {
         addresses.iter().find(|address| is_of_kind(address)).cloned()
     };
-    let instrument =
-        first(|address| matches!(address, PageAddress::Track { half: TrackHalf::Instrument, .. }));
+    let instrument = first(|address| matches!(address, PageAddress::Track { .. }));
     let mixer =
         first(|address| matches!(address, PageAddress::Item { mode: SidebarMode::Mixers, .. }));
     let pages = [(instrument, INSTRUMENT), (mixer, MIXER)];

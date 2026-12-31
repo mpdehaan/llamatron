@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::labels::{PageName, MSG_SETTINGS_TAB};
+use llamatron_strings::text::labels::MSG_SETTINGS_TAB;
 
 use super::finding::expect_shown;
 use super::UiDescriptionReader;
@@ -136,12 +136,10 @@ impl UiDescriptionReader {
         self.click_place(&self.cell(track, scene), clicks);
     }
 
-    /// Open a track's Instrument page from Arrange, by a double click on its header and a click on its instrument on the
-    /// line over the page.
+    /// Open a track's page, which shows its instrument, from Arrange, by a double click on its header.
     #[track_caller]
     pub fn open_instrument(&mut self, track: &str) {
         self.click_track(track, UiClickCount::Double);
-        self.click_context(PageName::INSTRUMENT);
     }
 
     /// Open a clip's page from Arrange by a double click, then its tab Settings.

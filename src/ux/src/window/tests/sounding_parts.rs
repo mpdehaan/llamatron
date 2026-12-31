@@ -61,7 +61,7 @@ fn first_moving(reader: &mut UiDescriptionReader, part: &str) -> UiLightReport {
     first
 }
 
-/// A track's Instrument page with every picture arrived and nothing sounding.
+/// A track's page with every picture arrived and nothing sounding.
 fn on_instrument(track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(track);

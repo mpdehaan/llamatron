@@ -6,7 +6,6 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -87,15 +86,12 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the song's square (the set's page on Song Info), a track's header (its Track page), a scene's header or a
-/// clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
-/// nothing for anything else.
+/// The page the song's square (the set's page on Song Info), a track's header, a scene's header or a clip's cell opens;
+/// an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds; nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
         Focus::Corner => UiPageMove::Act(place.clone(), Command::SongSettings),
-        &Focus::TrackHeader(track) => {
-            UiPageMove::Open(PageAddress::Track { track, half: TrackHalf::Track })
-        }
+        &Focus::TrackHeader(track) => UiPageMove::Open(PageAddress::Track { track }),
         &Focus::SceneHeader(scene) => UiPageMove::Open(PageAddress::Scene { scene }),
         &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             UiPageMove::Open(PageAddress::Clip { track, scene })
@@ -158,7 +154,7 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
 
 /// A details page's places Up and Down move over: the tab shown, the pattern chosen in the row of a clip's patterns, then
 /// the tab's fields; never the name of a group of settings or the type of a part on its tile, which only a click is on,
-/// nor any other place of a row that Left and Right go along: the buttons at the right of the tabs, the row of a clip's
+/// nor any other place of a row that Left and Right go along: the buttons that open windows, the row of a clip's
 /// patterns, and the buttons of the boxes under a pattern's notes.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let chosen: Vec<Focus> = details
@@ -168,8 +164,7 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
         .filter(|label| label.is_chosen)
         .filter_map(|label| Some(Focus::Tab(label.name?)))
         .collect();
-    let mut in_rows: Vec<Focus> =
-        details.tab_row_buttons.iter().map(|placed| placed.place().1).collect();
+    let mut in_rows = details.button_rows().concat();
     if let Some(row) = &details.pattern_row {
         let chosen = row.chosen_place();
         let places = row.places().into_iter().map(|(_, place)| place);

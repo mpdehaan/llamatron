@@ -53,7 +53,7 @@ fn far_too_loud() -> UiDescriptionReader {
     reader
 }
 
-/// The window on the Instrument page of its song's first track.
+/// The window on the page of its song's first track.
 fn on_first_tracks_instrument(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     reader.send(choose(Command::BackToArrange));
     let track = reader.track_names().first().cloned().expect("the song has a track");

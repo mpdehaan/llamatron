@@ -201,15 +201,25 @@ impl UiDetailsDescription {
         self.above_tabs.iter().flat_map(|column| &column.fields)
     }
 
-    /// Whether the page's buttons are at the end of the line above its tabs, as a page with such a line has them, rather
-    /// than under the page.
+    /// Whether the buttons that open windows are at the end of the line of fields above the tabs, as a page with such a
+    /// line has them, rather than at the right of the tabs.
     pub fn has_buttons_above(&self) -> bool {
         !self.above_tabs.is_empty()
     }
 
-    /// Whether the cursor is on a field above the tabs.
-    pub fn is_cursor_above_tabs(&self) -> bool {
-        self.fields_above_tabs().any(|field| Some(field.target) == self.cursor)
+    /// The buttons that open windows, from the left: a row for each group above the tabs, else the one row that the tabs
+    /// are in.
+    pub fn button_rows(&self) -> Vec<Vec<Focus>> {
+        let mut rows: Vec<Vec<Focus>> = Vec::new();
+        for placed in &self.tab_row_buttons {
+            let (_, place) = placed.place();
+            let starts_row = placed.button.starts_group && self.has_buttons_above();
+            match rows.last_mut().filter(|_| !starts_row) {
+                Some(row) => row.push(place),
+                None => rows.push(vec![place]),
+            }
+        }
+        rows
     }
 
     /// Every field of the chosen tab's columns, group by group, column by column and line by line.
@@ -343,10 +353,8 @@ impl UiTabRow {
 }
 
 /// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
-/// for a tab of something that is on or off, such as a generator's, whether it is on, and whether the tab has the switch
-/// of it, or its boxes have a switch each, and the tile it is chosen on, where its page shows its tabs as tiles, with the
-/// field of its part's type, where that is chosen on the tile. A page's tab has its name too, never shown, by which the
-/// cursor and the trail find it, and the field on it that a click on its switch flips.
+/// and the tile it is chosen on, where its page shows its tabs as tiles, with the field of its part's type, where that is
+/// chosen on the tile. A page's tab has its name too, never shown, by which the cursor and the trail find it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -355,8 +363,6 @@ pub struct UiTabLabel {
     pub title: String,
     pub is_chosen: bool,
     pub is_group_start: bool,
-    pub is_on: Option<bool>,
-    pub has_switch: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tile: Option<TabTile>,
@@ -368,8 +374,6 @@ pub struct UiTabLabel {
     pub settings: Option<UiTileSettings>,
     #[serde(skip)]
     pub name: Option<TabName>,
-    #[serde(skip)]
-    pub flips: Option<FieldId>,
 }
 
 /// What a tile that shows its tab's settings shows while another tab is chosen: the tab's columns and the buttons at

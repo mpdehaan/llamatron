@@ -29,7 +29,7 @@ pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] = &[
     (spec::VERY_HIGH, "Very High"),
 ];
 /// The short label a Rate, a Ratio and a Division all show, standing in one place.
-/// An LFO's Rate, Ratio and Key: here, where the instrument page's tests can read them.
+/// An LFO's Rate, Ratio and Key: here, where the tests of a track's page can read them.
 pub const MSG_RATE: &str = "LFO {number} rate";
 pub const MSG_RATIO: &str = "LFO {number} ratio";
 pub const MSG_KEY: &str = "LFO {number} key";

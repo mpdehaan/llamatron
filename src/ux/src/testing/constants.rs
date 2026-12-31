@@ -18,7 +18,7 @@ pub const KEYSWITCH_NAME: &str = "sustain";
 pub const TEST_TRACK: &str = "chords";
 pub const TEST_SCENE: &str = "intro";
 
-/// The field of a track's Instrument page that chooses what makes its sound.
+/// The field of a track's page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// The field of one type of an instrument's oscillators that opens its arpeggio.
 pub const ARPEGGIO_FIELD: &str = MSG_ARPEGGIO_LABEL;
