@@ -31,7 +31,8 @@ The conventions every page, dialog and message follows. What one page does is in
 - Everything on the glass MUST be drawn in the glass's own ink and tints, with the LCD's fine horizontal lines showing through all of it, buttons and boxes included; with square corners, one outline and one small shadow to a box, labels and headings in the label font, and values and lists in the number font; and no gradient, raised button or dimming, except a visual effect such as the play head or one the user suggests. Three things differ: a toggle switch has round ends and a round knob; a window of settings has a band of the plain color of the glass around its outline; and the page of a scene draws each track in a color of its own. A pattern's drawing MUST stand on the dot grid.
 - Outside the pattern editors, a setting that says how much, within a range, MUST be drawn as a gauge with its value beside it; one that counts something or names a place, such as a repeat or an octave, stays a number.
 - In a column of settings, dropdowns SHOULD come first, then gauges, then toggle switches. Settings that belong together stay together, such as an envelope's stages in the order they happen.
-- Every box of settings MUST have a heading, except the box at the top of a page or tab that names the thing or chooses its type.
+- Every box of settings MUST have a heading, except the box at the top of a page or tab that names the thing or chooses its type, and a box with a single setting, whose label names it.
+- A block that is switched off MUST be drawn darker as a whole, with only its switch left bright.
 - A dropdown MUST list its choices alphabetically, except:
   - Special choices come first: those in parentheses, such as (none) or (from pattern), then None or Off, then the choice that changes nothing.
   - Choices with an order of their own, such as amounts, note lengths, numbers or positions, go in that order.
