@@ -198,6 +198,10 @@ impl RunningTest {
         })
     }
 
+    pub(crate) fn test(&self) -> &CheckedTest {
+        &self.test
+    }
+
     /// The test as the record names it.
     fn name(&self) -> String {
         format!("{} {}", self.test.program, self.test.name)

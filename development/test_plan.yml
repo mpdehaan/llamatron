@@ -268,6 +268,35 @@ test_programs_read:
 # What says which tools the steps and the tests run with: where one of these prints something else, all of them run again.
 tool_versions: [rustc -vV, node --version, fluidsynth --version]
 
+# How many seconds a test may take in the check, or it fails: a tour by the clock, any other test of the processors. The
+# tests that took longer when these limits were set have limits of their own in over_limit: the longest time measured
+# and a tenth of it. A limit goes down, never up, and no test is added.
+test_time_limits:
+  tour_clock_seconds: 15
+  test_processor_seconds: 10
+  over_limit:
+    llamatron-synthesis:
+      "synth::sound::drawn_part::tests::each_picture_is_moved_by_the_settings_its_component_says_and_by_no_other": 13
+    llamatron-tests-sets:
+      "playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level": 30
+      "playing::use_from_other_track::mute_solo_and_velocity_work_for_each_track_of_one_instrument": 15
+      "synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first::guitar": 12
+    llamatron-tests-sound:
+      "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_bandwidth": 12
+      "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_high_freq": 12
+      "synths::matrix_offers::every_route_a_part_offers_is_heard::lfo1_none_fx1_shelf": 13
+    llamatron-ux:
+      "window::tests::page_walk::part_types::every_engine_and_every_type_of_part_shows_its_settings": 30
+    llamatron-ux-tauri:
+      "tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size": 41
+      "tour::a_tour_of_an_instruments_tiles_keeps_every_rule_of_the_window_at_every_stop": 28
+      "tour::a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop": 23
+      "tour::a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_every_rule": 75
+      "tour::a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop": 30
+      "tour::a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_stop": 34
+      "tour::every_place_of_every_page_is_seen_whole": 35
+      "tour::every_place_of_every_page_is_seen_whole_in_the_least_window": 34
+
 # Every test marked #[ignore], by its package, with why no stage runs it.
 tests_run_by_hand:
   llamatron-ux:

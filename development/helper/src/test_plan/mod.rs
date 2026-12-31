@@ -17,6 +17,7 @@ mod selection;
 mod step_runs;
 mod test_names;
 mod test_order;
+mod time_limits;
 mod workspace_crates;
 
 use std::path::Path;
@@ -51,7 +52,7 @@ use crate::constants::test_plan::{
 };
 use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, run_shown};
-use crate::recorded_passes::{list_tests, record_pass, recorded_pass, RunDigests};
+use crate::recorded_passes::{list_tests, record_pass, recorded_pass, CheckedTest, RunDigests};
 use crate::replaced_builds::delete_replaced_builds;
 use crate::shell_command::repository;
 use crate::test_results::TestOutcome;
@@ -119,20 +120,31 @@ pub(crate) fn explain(arguments: &[String]) -> ExitCode {
 /// Read the list of tests that cargo-nextest gives, as JSON, on the standard input: check the tests that the plan names
 /// against it, and give it to the run that started this program, saying how many of the tests run now.
 pub(crate) fn check_test_names(_: &[String]) -> ExitCode {
-    with_plan(|_, plan| {
+    with_plan(|top, plan| {
         let list = io::read_to_string(io::stdin()).map_err(problem_at(CHECK_TEST_NAMES))?;
         let list = TestList::from_data(&load(&list).map_err(|problem| problem.0)?);
-        let problems = list.problems(plan);
+        let mut problems = list.problems(plan);
+        let tests = list.into_checked();
+        problems.extend(plan.time_limits.problems(top, &tests)?);
         for problem in &problems {
             println!("{PLAN_FILE}: {problem}");
         }
-        let tests = list.into_checked();
         let counts = TestCounts::of(&tests);
         if let Some(to_run) = list_tests(tests)? {
             println!("{}", counts.said(&to_run));
         }
         Ok(ended(problems.is_empty()))
     })
+}
+
+/// What to say of a test of the check that took longer than the plan lets it, by its seconds by the clock and of the
+/// processors.
+pub(crate) fn time_limit_passed(
+    test: &CheckedTest,
+    times: (f64, f64),
+) -> Result<Option<String>, String> {
+    let plan = Plan::from_repository(&repository())?;
+    Ok(plan.time_limits.passed_by(test, times))
 }
 
 /// Do something with the plan of the repository this program was built in.
@@ -394,6 +406,7 @@ steps:
   by-itself: {command: alone, stages: [by_hand]}
 tests_run_by_hand:
   llamatron-tests-sets: {"window::real": it opens the window}
+test_time_limits: {tour_clock_seconds: 15, test_processor_seconds: 10}
 "#;
 
     pub(super) fn plan() -> Plan {

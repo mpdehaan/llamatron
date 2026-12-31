@@ -23,6 +23,7 @@ use crate::program_output::output_of;
 use crate::record_names::{PICTURES_VARIABLE, RECORD_VARIABLE};
 use crate::recorded_passes::{delete_old_files, RunningTest};
 use crate::records::file_names;
+use crate::test_plan::time_limit_passed;
 use crate::test_results::TestOutcome;
 use crate::text::{
     ERR_NOT_DAYS, ERR_NOT_TEST_TIMES, ERR_NO_TEST_TIMES, MSG_RUN_TIMES, MSG_TIMES,
@@ -201,28 +202,30 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     if let Some(folder) = running.as_ref().and_then(RunningTest::pictures) {
         env::set_var(PICTURES_VARIABLE, folder);
     }
-    let code = time_one_test(program, test, given)?;
+    let (mut code, times) = time_one_test(program, test, given)?;
     if let Some(running) = running {
+        if let Some(took) = time_limit_passed(running.test(), times)?.filter(|_| code == 0) {
+            eprintln!("{took}");
+            code = 1;
+        }
         running.add_result(TestOutcome::of_success(code == 0))?;
     }
     Ok(ExitCode::from(code))
 }
 
-/// Run a test through the system's time program and record its times; its exit code, also where they could not be
-/// recorded, which is said, and 1 for a test that a signal ended.
-fn time_one_test(program: &str, test: &str, given: &[String]) -> Result<u8, String> {
+/// Run a test through the system's time program and record its times; its exit code, 1 for a test that a signal ended,
+/// with its seconds by the clock and of the processors.
+fn time_one_test(program: &str, test: &str, given: &[String]) -> Result<(u8, (f64, f64)), String> {
     let run = RunTimes::from_variables()?;
     let measured = run.folder.join(process::id().to_string());
     let mut timed = Command::new(TIME);
     timed.args(TIMES_INTO).arg(&measured);
     let ended = timed.arg(program).args(given).status();
     let ended = ended.map_err(problem_at(TIME))?;
-    match take_times(&measured) {
-        Ok(times) => run.add((program_name(program), test), times),
-        Err(problem) => eprintln!("{problem}"),
-    }
+    let times = take_times(&measured)?;
+    run.add((program_name(program), test), times);
     let code = ended.code().and_then(|code| u8::try_from(code).ok());
-    Ok(code.unwrap_or(1))
+    Ok((code.unwrap_or(1), times))
 }
 
 /// The clock and processor seconds that end what the time program wrote into a file, which is then removed.

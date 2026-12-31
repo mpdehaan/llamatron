@@ -10,6 +10,7 @@ use std::path::Path;
 use llamatron_core::data::Data;
 use llamatron_model::file::data::loading::load;
 
+use super::time_limits::TimeLimits;
 use super::PLAN_FILE;
 use crate::constants::test_plan::{self as keys, BY_HAND};
 use crate::text::{
@@ -31,6 +32,7 @@ pub(super) struct Plan {
     pub(super) test_programs_read: Vec<ProgramReads>,
     /// The commands that say the versions of the tools that a step or a test uses.
     pub(super) tool_versions: Vec<String>,
+    pub(super) time_limits: TimeLimits,
 }
 
 /// The paths that the tests of a program read, by its name for cargo-nextest, those of a package's programs, or those
@@ -103,6 +105,7 @@ impl Plan {
                 })
             })?,
             tool_versions: file.texts(keys::TOOL_VERSIONS)?,
+            time_limits: TimeLimits::from_data(file.needed(keys::TEST_TIME_LIMITS)?)?,
         };
         plan.refuse_unknown_names()?;
         Ok(plan)
@@ -175,14 +178,18 @@ pub(super) fn placeholder(name: &str) -> String {
 }
 
 /// One mapping of the file, with its place in it, which says what is wrong with it.
-struct PlanEntry<'data> {
+pub(super) struct PlanEntry<'data> {
     place: &'data str,
     data: &'data Data,
 }
 
 impl<'data> PlanEntry<'data> {
     /// The mapping at a place, which has no key but the ones it may have.
-    fn new(place: &'data str, data: &'data Data, known: &[&str]) -> Result<Self, String> {
+    pub(super) fn new(
+        place: &'data str,
+        data: &'data Data,
+        known: &[&str],
+    ) -> Result<Self, String> {
         let entry = PlanEntry { place, data };
         let pairs = data
             .as_map()
@@ -204,6 +211,11 @@ impl<'data> PlanEntry<'data> {
         self.data.get(key)
     }
 
+    fn needed(&self, key: &str) -> Result<&'data Data, String> {
+        self.get(key)
+            .ok_or_else(|| self.problem(key, ERR_PLAN_MISSING))
+    }
+
     /// A value read as its kind, none where the key is not there.
     fn value<T>(&self, key: &str, read: fn(&'data Data) -> Option<T>) -> Result<Option<T>, String> {
         let found = self.get(key);
@@ -223,6 +235,13 @@ impl<'data> PlanEntry<'data> {
 
     fn whole(&self, key: &str) -> Result<Option<i64>, String> {
         self.value(key, Data::as_i64)
+    }
+
+    /// A number of whole seconds, which must be there.
+    pub(super) fn needed_seconds(&self, key: &str) -> Result<u32, String> {
+        let seconds = self.needed(key)?.as_i64();
+        let seconds = seconds.and_then(|seconds| seconds.try_into().ok());
+        seconds.ok_or_else(|| self.problem(key, ERR_PLAN_VALUE))
     }
 
     fn is_true(&self, key: &str) -> Result<bool, String> {
@@ -260,7 +279,7 @@ impl<'data> PlanEntry<'data> {
     }
 
     /// Each entry of a mapping under a key, read by its name and its value.
-    fn read_each<T>(
+    pub(super) fn read_each<T>(
         &self,
         key: &str,
         read: impl Fn(&'data str, &'data Data) -> Result<T, String>,

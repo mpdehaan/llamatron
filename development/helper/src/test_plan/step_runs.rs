@@ -36,6 +36,8 @@ const COMPILING: &str = "Compiling ";
 const NEXTEST_FAILURES: [&str; 3] = ["FAIL [", "SIG", "ABORT ["];
 const TEST: &str = "test ";
 const TEST_FAILED: &str = " ... FAILED";
+/// How the line starts that says that a test took longer than it may.
+const TOOK: &str = "took ";
 /// How many of the slowest steps a run names, and how many of the last lines of a failed step it shows.
 const SLOWEST: usize = 3;
 const LAST_LINES: usize = 40;
@@ -70,12 +72,22 @@ impl Ended {
         let Some(problem) = &self.problem else {
             return Vec::new();
         };
-        let mut failures = failed_tests(&self.output);
+        let failed = failed_tests(&self.output);
+        let mut failures: Vec<&str> = failed
+            .into_iter()
+            .map(|test| self.time_said_of(test).unwrap_or(test))
+            .collect();
         if failures.is_empty() {
             failures.push(problem);
         }
         let failure = |what: &&str| format!("{MSG_STEP_FAILED}{}: {what}", self.name);
         failures.iter().map(failure).collect()
+    }
+
+    /// The line that says that a test took longer than it may, where the step's output has one.
+    fn time_said_of(&self, test: &str) -> Option<&str> {
+        let mut lines = self.output.lines().map(str::trim);
+        lines.find(|line| line.starts_with(TOOK) && line.ends_with(&format!(": {test}")))
     }
 }
 

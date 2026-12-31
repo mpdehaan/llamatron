@@ -503,6 +503,13 @@ pub(crate) const MSG_SLOWEST_STEPS: &str = "slowest: ";
 pub(crate) const MSG_STEP_NOT_RUN: &str = "not run: {name}, which needs {other}";
 pub(crate) const MSG_RUN_PASSED: &str = "passed in {count} s";
 pub(crate) const MSG_RUN_FAILED: &str = "failed after {count} s";
+/// What is said of a test that took longer than the plan lets it, and what is wrong with a limit of the plan.
+pub(crate) const MSG_TEST_TOOK_CLOCK: &str = "took {count} s, limit {most}: {name}";
+pub(crate) const MSG_TEST_TOOK_PROCESSOR: &str =
+    "took {count} s of processor time, limit {most}: {name}";
+pub(crate) const MSG_LIMIT_OF_NO_TEST: &str = "over_limit names a test that the check has not: ";
+pub(crate) const MSG_LIMIT_RAISED: &str = "a time limit goes down, never up: ";
+pub(crate) const MSG_LIMIT_ADDED: &str = "no test is added to over_limit, make it faster: ";
 /// What is wrong with a test that is run by hand.
 pub(crate) const MSG_TEST_NOT_IGNORED: &str =
     "listed as run by hand, but no test marked #[ignore]: ";

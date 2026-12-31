@@ -245,7 +245,8 @@ llamatron-helper check-commit FILE ...           # commit.sh's question: check-c
                                                  #   commit where that fails, naming what failed, and where another file that the check reads (checked_files in
                                                  #   development/test_plan.yml) has changed and is not among the FILEs
 llamatron-helper check-test-names                # the check's own step: each test marked #[ignore], and no other, is listed in the plan as run by hand; it
-                                                 #   also says how many tests and tours the check runs and how many it does not
+                                                 #   also says how many tests and tours the check runs and how many it does not, and fails where a time limit
+                                                 #   of test_time_limits went up or a test was added to its over_limit
 llamatron-helper record-window-for PROGRAM [ARGUMENT ...]
                                                  # the pictures of the walks for one program: the walks run, then the program with the folder that contains
                                                  #   pictures/ after its arguments, then the folder deleted; make -f Makefile.dev build-screenshots

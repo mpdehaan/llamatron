@@ -14,7 +14,8 @@ pub(crate) const STEPS: &str = "steps";
 pub(crate) const RUN_BY_HAND: &str = "tests_run_by_hand";
 pub(crate) const TEST_PROGRAMS_READ: &str = "test_programs_read";
 pub(crate) const TOOL_VERSIONS: &str = "tool_versions";
-pub(crate) const PLAN: [&str; 8] = [
+pub(crate) const TEST_TIME_LIMITS: &str = "test_time_limits";
+pub(crate) const PLAN: [&str; 9] = [
     CHECKED_FILES,
     FEATURES,
     PROFILE,
@@ -23,7 +24,14 @@ pub(crate) const PLAN: [&str; 8] = [
     RUN_BY_HAND,
     TEST_PROGRAMS_READ,
     TOOL_VERSIONS,
+    TEST_TIME_LIMITS,
 ];
+
+/// The keys of the time limits: a tour's, any other test's, and the tests with limits of their own.
+pub(crate) const TOUR_CLOCK_SECONDS: &str = "tour_clock_seconds";
+pub(crate) const TEST_PROCESSOR_SECONDS: &str = "test_processor_seconds";
+pub(crate) const OVER_LIMIT: &str = "over_limit";
+pub(crate) const TIME_LIMITS: [&str; 3] = [TOUR_CLOCK_SECONDS, TEST_PROCESSOR_SECONDS, OVER_LIMIT];
 
 /// The word that names every test program among those that read more than their crates.
 pub(crate) const EVERY: &str = "every";
@@ -102,6 +110,7 @@ pub(crate) const LIST_CRATES: [&str; 5] = [
 
 /// The words of git's commands.
 pub(crate) const DIFF: &str = "diff";
+pub(crate) const SHOW: &str = "show";
 pub(crate) const REBASE: &str = "rebase";
 pub(crate) const LIST_WORKTREES: [&str; 3] = [WORKTREE, "list", "--porcelain"];
 /// The commits that a branch has and main has not, oldest first: each one's short id, time and first line, cut where it

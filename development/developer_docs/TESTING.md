@@ -106,6 +106,17 @@ always runs. A test that begins to read a file outside its crates needs a line i
 `test_programs_read`: without it, a change of that file alone does not run the
 test.
 
+A test that takes too long fails. A tour may take 15 seconds by the clock, and any
+other test 10 seconds of processor time:
+
+```
+FAILED tests: took 12.4 s of processor time, limit 10: window::tests::clear_key::the_legend_offers_clear
+```
+
+The limits are in `test_time_limits` in the plan. The tests that already took
+longer are listed there, each with its own limit. A limit can go down, but not up,
+and no test can be added to the list: make the test faster, or split it.
+
 The walk of every engine's every note plays each
 engine at its defaults, each note of its
 suggested range a quarter second, and checks the level between neighboring
