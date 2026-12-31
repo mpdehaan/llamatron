@@ -35,9 +35,7 @@ pub enum Role {
     Cursor,
     /// The glass left clear just inside the cursor's frame, so that the frame is seen on a note longer than its cell.
     CursorGap,
-    /// The row and the column of a grid the cursor is in, lit from end to end.
-    CursorLine,
-    /// The name of the cursor's row and the number of its step, lit in a grid whose rows have shades of their own.
+    /// The name of the cursor's row and the number of its step, lit.
     CursorLabel,
     /// A key of a keyboard, and one of those chosen on it.
     PianoKey,

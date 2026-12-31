@@ -13,6 +13,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::MSG_DRAW_SLOTS_LABEL;
 
 use crate::testing::constants::{INSERT_STEP_KEY, REMOVE_STEP_KEY, UNDO_KEY};
+use crate::testing::roll::glass_of;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGlassRoom, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
@@ -37,7 +38,7 @@ const DOWNS_TO_THE_SLOTS: usize = 3;
 /// The lowest and the highest number of a slot.
 const SLOT_LIMITS: [i64; 2] = [-99, 99];
 /// A glass that has no room for a draw's every slot.
-const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 60 };
+const NARROW: UiGlassRoom = glass_of(40, 60);
 
 /// A reader on the page of the draw that has no numbers, the keys on the page.
 fn on_empty_draw() -> UiDescriptionReader {

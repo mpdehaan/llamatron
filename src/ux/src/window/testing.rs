@@ -150,7 +150,7 @@ impl UiDragCase {
         open_page(window, &self.page);
         show_mode(window, self.sidebar);
         self.folded.iter().for_each(|group| fold(window, group));
-        window.lay_out_roll();
+        window.lay_out_drawing();
     }
 
     /// The drag made whole by the inputs the page sends, and then taken back; none where the window does not show both

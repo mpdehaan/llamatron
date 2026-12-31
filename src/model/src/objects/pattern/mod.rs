@@ -15,6 +15,7 @@ pub mod chord_tones;
 pub mod gate_dots;
 pub mod hit_edits;
 pub mod keyswitches;
+pub mod kit_grid;
 pub mod kit_hits;
 pub mod kit_lanes;
 pub mod kit_rows;

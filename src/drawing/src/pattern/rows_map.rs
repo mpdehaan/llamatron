@@ -41,10 +41,8 @@ impl MappedRows {
     pub fn map(&self, columns: &StepColumns<'_>, top: u32, room_width: usize) -> RowsMap {
         let grid_right = column_middle(columns.right_column());
         let room = (room_width as u32 * DOTS_ACROSS).saturating_sub(grid_right);
-        let names = self.octaves.iter().map(|(row, name)| RowName {
-            row: *row as u32,
-            name: name.clone(),
-        });
+        let names =
+            self.octaves.iter().map(|(row, name)| RowName { row: *row as u32, name: name.clone() });
         let (across, names) =
             if self.has_room_for_names(room) { (WIDE, names.collect()) } else { (NARROW, vec![]) };
         RowsMap {

@@ -46,7 +46,7 @@ use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
-use crate::window::kit_keys_tests::{on_kit, set_default_velocity, QUIETER};
+use crate::window::kit_keys_tests::{kit, set_default_velocity, QUIETER};
 
 /// The keys this file presses, each by what it does here.
 const INSERT_STEP_KEY: Key = Key::Character('i');
@@ -188,7 +188,7 @@ fn on_every_drawing() -> Vec<(&'static str, UiWindow)> {
     vec![
         ("a melodic pattern's Roll", on_roll(&melodic_pattern(&wizard_song()))),
         ("a drum voice's Roll", on_roll(&drum_pattern(&wizard_song()))),
-        ("the Kit", on_kit()),
+        ("the Kit", kit().into_window()),
     ]
 }
 

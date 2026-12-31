@@ -53,8 +53,8 @@ impl UiWindow {
         let document = &self.session.document;
         let Some(pitch) = shown.page(document).roll().key_pitch(key) else { return };
         let drawing = shown.drawing(document, self.pattern_scroll());
-        let top = drawing.top_pitch_showing(pitch, drawing_room(self.room));
-        self.session.navigation.trail_mut().top_mut().pattern.show_from_pitch(top);
+        let top = drawing.top_row_showing(pitch, drawing_room(self.room));
+        self.session.navigation.trail_mut().top_mut().pattern.show_from_row(top);
     }
 
     /// Keys played together written where the piano roll's cursor is, the cursor then moved as a recording mode says;

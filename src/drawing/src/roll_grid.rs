@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the pattern editor's piano roll: its rules, its row of bars and chords, its step numbers and its rows as text,
-//! and its lines, shaded rows, notes, drag handles, cursor and where the play head can be as shapes over the text.
+//! Draws the pattern editor's grid of notes, a pitch or a kit's drum a row: its rules, its row of bars and chords, its
+//! step numbers and its rows as text, and its lines, shaded rows, notes, drag handles, cursor and where the play head can
+//! be as shapes over the text.
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
@@ -15,7 +16,7 @@ use crate::note_bar::{corner_signs, glide_line, note_bar};
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern_grid::{
     line_middle, roll_row_line, row_down, spans_around, step_numbers_line, CellKind, CoveringNote,
-    PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS, CELL_WIDTH,
+    PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
@@ -92,13 +93,13 @@ struct DragReach {
     grid_end: u32,
 }
 
-/// A line of the piano roll: the frame's top, drawn as a shape over a blank line; the bars and the chords under the
-/// pattern; the step numbers; or a pitch's row.
+/// A line of the grid: the frame's top, drawn as a shape over a blank line; the bars and the chords under the pattern;
+/// the step numbers; or a row of notes.
 pub enum RollPart {
     Top,
     Chords(ChordRow),
     StepNumbers,
-    Pitch(RollRow),
+    Row(RollRow),
 }
 
 /// A note that glides into the next: the step each starts on and the row each is written on.
@@ -108,17 +109,27 @@ pub struct RollGlide {
     pub to: (usize, i64),
 }
 
+/// Whether the right edge of a note can be dragged, to make the note last longer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoteEdges {
+    Dragged,
+    Fixed,
+}
+
 /// `first` to `last` are the steps on screen.
 pub struct RollGrid {
     pub parts: Vec<RollPart>,
     pub first: usize,
     pub last: usize,
+    /// The step the cursor is on, whether it is in the grid or in the box under it.
+    pub cursor_step: usize,
     pub beats: BeatSteps,
     pub glides: Vec<RollGlide>,
-    pub label_width: usize,
+    pub note_edges: NoteEdges,
+    pub widths: PatternGridWidths,
 }
 
-/// Where on a note's cell a character of the roll is: on its body, or on its right edge (its last column or the divider
+/// Where on a note's cell a character of the grid is: on its body, or on its right edge (its last column or the divider
 /// after it), which a note's length is dragged by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RollGrip {
@@ -126,25 +137,27 @@ pub enum RollGrip {
     RightEdge,
 }
 
-/// The cell of the piano roll drawn under a dot: its pitch, its step, how far across the step the dot is, from 0 at the
-/// step's start to 1 at its end, and where on the cell it is.
+/// The cell of the grid drawn under a dot: its row, its step, how far across the step the dot is, from 0 at the step's
+/// start to 1 at its end, and where on the cell it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RollSpot {
-    pub pitch: i64,
+    pub row: i64,
     pub step: usize,
     pub across: Rational,
     pub grip: RollGrip,
 }
 
 impl RollGrid {
-    /// The cell drawn at a line of the grid, from its top, and a dot across, from its left; none over the pitches' rows
-    /// or on a label. Inside a note's drag area it is the note's last cell, by its right edge (3288).
+    /// The cell drawn at a line of the grid, from its top, and a dot across, from its left; none over the rows or on a
+    /// label. Inside a note's drag area it is the note's last cell, by its right edge (3288).
     pub fn cell_at(&self, line: usize, x: u32) -> Option<RollSpot> {
-        let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
-        let reach = self.drag_reach();
-        let edge = self.notes_of(row).into_iter().find(|note| note.drag_span(reach).contains(&x));
+        let RollPart::Row(row) = self.parts.get(line)? else { return None };
+        let is_dragged_at = |note: &RollNoteBox| {
+            self.drag_reach().is_some_and(|reach| note.drag_span(reach).contains(&x))
+        };
+        let edge = self.notes_of(row).into_iter().find(is_dragged_at);
         let spot = |step: usize, grip: RollGrip| RollSpot {
-            pitch: row.pitch,
+            row: row.row,
             step,
             across: self.part_across(step, x),
             grip,
@@ -169,14 +182,14 @@ impl RollGrid {
         Rational::new(x.saturating_sub(left).min(step_dots).into(), step_dots.into())
     }
 
-    /// The cell a drag of a note stands on at a line of the grid and a dot across: the cell drawn there, else on a
-    /// pitch's row past the steps on screen the step just after them, or before them the step just before them, so
-    /// that a drag goes on beyond what the roll shows; none off the pitches' rows.
+    /// The cell a drag of a note is on at a line of the grid and a dot across: the cell drawn there, else on a row past
+    /// the steps on screen the step just after them, or before them the step just before them, so that a drag goes on
+    /// beyond what the grid shows; none off the rows.
     pub fn drag_cell_at(&self, line: usize, x: u32) -> Option<RollSpot> {
         if let Some(spot) = self.cell_at(line, x) {
             return Some(spot);
         }
-        let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
+        let RollPart::Row(row) = self.parts.get(line)? else { return None };
         let columns = self.columns();
         let step = if x >= columns.line_dot(self.last)? {
             self.last
@@ -186,22 +199,24 @@ impl RollGrid {
             return None;
         };
         let across = Rational::whole(1);
-        Some(RollSpot { pitch: row.pitch, step, across, grip: RollGrip::Body })
+        Some(RollSpot { row: row.row, step, across, grip: RollGrip::Body })
     }
 
-    /// How far a drag of a note's length reaches from its right edge: a quarter step (3288).
-    fn drag_reach(&self) -> DragReach {
+    /// How far a drag of a note's length reaches from its right edge: a quarter step (3288); none where no edge can be
+    /// dragged.
+    fn drag_reach(&self) -> Option<DragReach> {
         let columns = self.columns();
-        DragReach {
+        let reach = DragReach {
             dots: columns.step_dots() / QUARTERS_OF_A_STEP,
             grid_end: (columns.right_column() as u32 + 1) * DOTS_ACROSS - 1,
-        }
+        };
+        (self.note_edges == NoteEdges::Dragged).then_some(reach)
     }
 
     pub fn columns(&self) -> StepColumns<'_> {
         StepColumns {
             span: StepSpan { first: self.first, last: self.last, beats: &self.beats },
-            widths: PatternGridWidths::with_label(self.label_width),
+            widths: self.widths,
         }
     }
 
@@ -215,7 +230,7 @@ impl RollGrid {
             RollPart::Top => Text::plain(&SPACE.repeat(columns.right_column() + 1)),
             RollPart::Chords(row) => row.line(&columns),
             RollPart::StepNumbers => step_numbers_line(columns.span, columns.widths),
-            RollPart::Pitch(row) => roll_row_line(row, self.label_width),
+            RollPart::Row(row) => roll_row_line(row, self.widths),
         }
     }
 
@@ -225,7 +240,7 @@ impl RollGrid {
         let reach = self.drag_reach();
         for note in self.notes_of(row) {
             drawing.primitives.push(note.bar(line));
-            drawing.primitives.push(note.handle(line, reach));
+            drawing.primitives.extend(reach.map(|reach| note.handle(line, reach)));
         }
         for (step, _, cell) in &row.steps {
             let (Some(mark), CellKind::Note) = (&cell.mark, cell.kind) else { continue };
@@ -276,13 +291,13 @@ impl RollGrid {
     /// start on screen; a note on a row out of view is taken to be at the row nearest to it.
     fn glide_lines(&self, rows: &[(u32, &RollRow)]) -> Vec<Primitive> {
         let columns = self.columns();
-        let line_of = |pitch: i64| {
-            let on_row = rows.iter().find(|(_, row)| row.pitch <= pitch).or(rows.last());
+        let line_of = |number: i64| {
+            let on_row = rows.iter().find(|(_, row)| row.row <= number).or(rows.last());
             on_row.map(|(line, _)| *line)
         };
         let glide_line_of = |glide: &RollGlide| {
-            let (start, pitch) = glide.from;
-            let (line, row) = rows.iter().find(|(_, row)| row.pitch == pitch)?;
+            let (start, number) = glide.from;
+            let (line, row) = rows.iter().find(|(_, row)| row.row == number)?;
             let note = self.notes_of(row).into_iter().find(|note| note.start == start)?;
             let to = Dot {
                 x: columns.cell_column(glide.to.0).and(columns.line_dot(glide.to.0))?,
@@ -361,7 +376,7 @@ impl RollGrid {
         self.part_foot(top, |part| matches!(part, RollPart::Chords(_)))
     }
 
-    /// Where the step numbers end, in dots down, the grid's top at a line of the drawing: the top of the first pitch row.
+    /// Where the step numbers end, in dots down, the grid's top at a line of the drawing: the top of the first row.
     fn numbers_foot(&self, top: u32) -> Option<u32> {
         self.part_foot(top, |part| matches!(part, RollPart::StepNumbers))
     }
@@ -396,15 +411,14 @@ impl RollGrid {
         }
     }
 
-    /// The name of the cursor's row and the number of its step lit, the grid's top at a line: the cells are not, so that a
-    /// row shaded has one shade from end to end.
+    /// The name of the cursor's row, where it is in the grid, and the number of its step lit, the grid's top at a line: the
+    /// cells are not, so that a row shaded has one shade from end to end.
     fn add_cursor_labels(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let above = self.chords_foot(top).unwrap_or_else(|| line_middle(top));
-        let cursor = rows.iter().find_map(|(line, row)| Some((*line, row.cursor_step()?)));
-        if let (Some(foot), Some((line, step))) = (self.numbers_foot(top), cursor) {
-            let labels = self.columns().cursor_labels(step, row_down(line), (above, foot));
-            drawing.primitives.extend(labels);
-        }
+        let numbers = self.numbers_foot(top).map(|foot| (above, foot));
+        let cursor = rows.iter().find(|(_, row)| row.cursor_step().is_some());
+        let row = cursor.map(|(line, _)| row_down(*line));
+        drawing.primitives.extend(self.columns().cursor_labels(self.cursor_step, row, numbers));
     }
 
     /// The cursor's frame on a row between dots down, with the glass left clear inside it only where a note is drawn in the
@@ -418,10 +432,10 @@ impl RollGrid {
         }
     }
 
-    /// The grid's rules from a line, its pitch rows on their lines: the frame, the lines under the bars and chords and
+    /// The grid's rules from a line, its rows on their lines: the frame, the lines under the bars and chords and
     /// under the step numbers, the step lines, and under each row but the last its line, or the octave's boundary under a
     /// row that starts one, over every shade. Every line but the frame's top is where one row ends and the next starts, so
-    /// that every pitch row is as tall as any other.
+    /// that every row is as tall as any other.
     fn add_rules(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let columns = self.columns();
         let end = top + self.parts.len() as u32;
@@ -448,7 +462,7 @@ impl RollGrid {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
             .filter_map(|(line, part)| match part {
-                RollPart::Pitch(row) => Some((line, row)),
+                RollPart::Row(row) => Some((line, row)),
                 _ => None,
             })
             .collect();
@@ -473,7 +487,7 @@ impl RollGrid {
         Some(WidgetArea {
             left: self.cell_column(row.cursor_step()?)?,
             top,
-            size: Size { width: CELL_WIDTH, height: 1 },
+            size: Size { width: self.widths.cell, height: 1 },
         })
     }
 }
@@ -481,14 +495,14 @@ impl RollGrid {
 impl RollGrid {
     /// The lines of the grid over its first row, from its top.
     pub fn lines_over_rows(&self) -> usize {
-        let is_row = |part: &RollPart| matches!(part, RollPart::Pitch(_));
+        let is_row = |part: &RollPart| matches!(part, RollPart::Row(_));
         self.parts.iter().position(is_row).unwrap_or(self.parts.len())
     }
 
     pub fn draw(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for part in &self.parts {
-            if let RollPart::Pitch(row) = part {
+            if let RollPart::Row(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
                     map.mark_cursor(area);
                 }
@@ -547,7 +561,7 @@ mod tests {
         };
         let steps = (FIRST..LAST).zip(cells).map(|(step, cell)| (step, edge(&cell, step), cell));
         RollRow {
-            pitch,
+            row: pitch,
             label: "C4".to_string(),
             label_kind: LabelKind::Plain,
             steps: steps.collect(),
@@ -562,14 +576,16 @@ mod tests {
     /// A grid of four steps and pitch rows, the cursor's step on the row that has it.
     fn roll_of_rows(rows: Vec<RollRow>) -> RollGrid {
         let mut parts = vec![RollPart::Top, RollPart::StepNumbers];
-        parts.extend(rows.into_iter().map(RollPart::Pitch));
+        parts.extend(rows.into_iter().map(RollPart::Row));
         RollGrid {
             parts,
             first: FIRST,
             last: LAST,
+            cursor_step: CURSOR_STEP,
             beats: BeatSteps::default(),
             glides: Vec::new(),
-            label_width: LABEL_WIDTH,
+            note_edges: NoteEdges::Dragged,
+            widths: PatternGridWidths::with_label(LABEL_WIDTH),
         }
     }
 
@@ -675,7 +691,9 @@ mod tests {
 
     /// Empty cells, the cursor on its step.
     fn empty_cells() -> Vec<RollCell> {
-        (FIRST..LAST).map(|step| RollCell::of(CellKind::Empty, step == CURSOR_STEP)).collect()
+        let empty = RollCell::of(CellKind::Empty);
+        let cell = |step| RollCell { selected: step == CURSOR_STEP, ..empty.clone() };
+        (FIRST..LAST).map(cell).collect()
     }
 
     /// A note of a kind starting on the cursor's step and lasting into the next a part of its cell's dots, the cursor
@@ -713,6 +731,10 @@ mod tests {
         grid.columns().line_dot(step).expect("the step on screen")
     }
 
+    fn reach_of(grid: &RollGrid) -> u32 {
+        grid.drag_reach().expect("the note's edge can be dragged").dots
+    }
+
     /// A note lasting a step and a quarter is one box filling its steps, from just inside the line at its first
     /// step's left to just inside a quarter of the way into its second, across the line between them, and its row's
     /// height less a dot above and below.
@@ -748,7 +770,7 @@ mod tests {
             .collect();
         assert_eq!(handles.len(), 1);
         let area = handles[0];
-        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach().dots);
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), reach_of(&grid));
         assert_eq!(reach, grid.columns().step_dots() / QUARTERS);
         assert_eq!((area.left, area.left + area.width), (edge - reach, edge + reach));
         assert_eq!(area.height, DOTS_DOWN, "the area down the note's row");
@@ -760,7 +782,7 @@ mod tests {
         let mut grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
         grid.last = AFTER_NOTE;
         for part in &mut grid.parts {
-            if let RollPart::Pitch(row) = part {
+            if let RollPart::Row(row) = part {
                 row.steps.retain(|(step, ..)| *step < AFTER_NOTE);
             }
         }
@@ -775,7 +797,7 @@ mod tests {
     #[test]
     fn a_point_inside_a_notes_drag_area_is_its_right_edge_and_outside_it_a_cells_body() {
         let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
-        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach().dots);
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), reach_of(&grid));
         let last = AFTER_NOTE - 1;
         let spot = |x: u32| grid.cell_at(PITCH_LINE, x).map(|spot| (spot.step, spot.grip));
         assert_eq!(spot(edge + reach - 1), Some((last, RollGrip::RightEdge)), "just past the edge");

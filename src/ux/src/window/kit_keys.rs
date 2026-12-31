@@ -42,7 +42,7 @@ impl UiWindow {
     pub(crate) fn hear_voice(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
-        let sound = page.kit_row().sound;
+        let sound = page.voice_sound();
         let velocity = page.heard_velocity();
         let Some(listened) = self.session.pattern_to_hear() else { return };
         let session = &mut self.session;

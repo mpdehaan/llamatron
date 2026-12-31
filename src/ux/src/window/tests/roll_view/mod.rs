@@ -16,6 +16,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::found::track_named;
+use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Primitive, Role};
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
@@ -29,17 +30,17 @@ use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use self::constants::{BASS, BASS_PATTERNS, CHORDS_PATTERN, CHORUS, PAIR, TUNES, VERSE};
 use super::exporting::{empty_folder, export_into, files_in};
+use super::test_document;
 use crate::testing::constants::{JUMP_KEY, TEST_TRACK};
-use crate::testing::roll::UiRollShown;
-use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
+use crate::testing::roll::UiPatternGridShown;
+use crate::testing::{window_on, UiDescriptionReader};
+use crate::window::input::{UiClickCount, UiGlassRoom};
 use crate::window::tests::roll_and_sound::TALL_ROOM;
 use crate::window::tests::ARRANGE_KEY;
-use crate::window::UiWindow;
 
 /// The tune played in the tests' set's verse, and the chorus's place among its scenes.
 const VERSE_TUNE: &str = "verse tune";
@@ -51,16 +52,13 @@ const FIRST_HALF: usize = 0;
 const SECOND_HALF: usize = 4;
 /// The triads written there, by their step and their degree of the scale: a bar's two.
 const TWO_A_BAR: [(usize, i64); 2] = [(FIRST_HALF, 1), (SECOND_HALF, 4)];
-/// The lines of fields over the Roll, and the most fields one has.
-const FIELD_LINES: usize = 2;
-const FIELDS_A_LINE: usize = 5;
 /// A glass wide enough for all of a tune of eight bars of 1/16.
-const WIDE_ROOM: UiGlassRoom = UiGlassRoom { lines: TALL_ROOM.lines, columns: 840 };
+const WIDE_ROOM: UiGlassRoom = UiGlassRoom { columns: 840, ..TALL_ROOM };
 
-/// The reader on the Roll of the pattern a clip of the tests' set plays, opened from the clip in Arrange, the cursor in
-/// the drawing.
-fn on_clips_roll(window: UiWindow, track: &str, scene: &str) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::of(window);
+/// The reader on the Roll of the pattern a clip of a set plays, opened from the clip in Arrange, the cursor in the
+/// drawing.
+fn on_clips_roll(document: Document, track: &str, scene: &str) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::of(window_on(document));
     open_clips_roll(&mut reader, track, scene);
     reader
 }
@@ -69,31 +67,22 @@ fn on_clips_roll(window: UiWindow, track: &str, scene: &str) -> UiDescriptionRea
 fn open_clips_roll(reader: &mut UiDescriptionReader, track: &str, scene: &str) {
     reader.click_cell(track, scene, UiClickCount::Single);
     reader.press(JUMP_KEY);
-    go_down_into_drawing(reader);
+    assert!(reader.is_cursor_in_drawing(), "the pattern opens on its Roll");
 }
 
-/// Down until the cursor is in the drawing.
-fn go_down_into_drawing(reader: &mut UiDescriptionReader) {
-    while reader.cursor() != Some(Focus::GridCell) {
-        let before = reader.cursor();
-        reader.press(Key::Down);
-        assert_ne!(reader.cursor(), before, "Down reaches the drawing");
-    }
-}
-
-/// The reader on the tune of a scene of the tests' set, every step and three octaves on screen, the track of chords
-/// chosen in Chords from and the cursor in the drawing.
-fn on_tune_over_chords(window: UiWindow, scene: &str) -> UiDescriptionReader {
-    let mut reader = on_clips_roll(window, TUNES, scene);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+/// The reader on the tune of a scene of a set, every step and three octaves on screen, the track of chords chosen in
+/// Chords from and the cursor in the drawing.
+fn on_tune_over_chords(document: Document, scene: &str) -> UiDescriptionReader {
+    let mut reader = on_clips_roll(document, TUNES, scene);
+    reader.resize_glass(WIDE_ROOM);
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({scene})"));
-    go_down_into_drawing(&mut reader);
+    reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single);
     reader
 }
 
 /// The reader on the tune of the tests' chorus over its chords.
 fn on_chorus_tune() -> UiDescriptionReader {
-    on_tune_over_chords(test_window(), CHORUS)
+    on_tune_over_chords(test_document(), CHORUS)
 }
 
 /// The name of a row's note without its octave.
@@ -102,35 +91,13 @@ fn note_name(row: &str) -> &str {
 }
 
 /// The piano roll the page shows.
-fn roll(reader: &UiDescriptionReader) -> UiRollShown<'_> {
-    let drawing = reader.drawing().expect("the Roll's drawing");
-    UiRollShown::new(drawing).unwrap_or_else(|| panic!("no steps' numbers: {:#?}", drawing.lines))
+fn roll(reader: &UiDescriptionReader) -> UiPatternGridShown<'_> {
+    reader.pattern_grid()
 }
 
-/// The cursor taken from the drawing by Up to the fields over it, and by the arrows to one of them.
-fn go_to_field(reader: &mut UiDescriptionReader, field: &str) {
-    while reader.cursor() == Some(Focus::GridCell) {
-        reader.press(Key::Up);
-    }
-    for _ in 0..FIELD_LINES {
-        for _ in 0..FIELDS_A_LINE {
-            reader.step(Key::Left);
-        }
-        for _ in 0..FIELDS_A_LINE {
-            if reader.cursor_name().as_deref() == Some(field) {
-                return;
-            }
-            reader.step(Key::Right);
-        }
-        reader.press(Key::Up);
-    }
-    panic!("the arrows do not reach {field}");
-}
-
-/// ENTER on a field over the Roll, and a choice of its list clicked.
+/// A click on a field over the Roll, which opens its list, and one on a choice of the list.
 fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
-    go_to_field(reader, field);
-    reader.press(Key::Enter);
+    reader.click(field, UiClickCount::Single);
     reader.click_subwindow_row(choice);
 }
 
@@ -164,30 +131,28 @@ fn write_chords(pattern: &mut Pattern, chords: &[UiWrittenChord]) -> Result<(), 
 const DIATONIC_TRIAD: &str = ChordSymbol::SCALE_TRIAD;
 
 /// The tests' set, its chords' track in the chorus playing two chords a bar.
-fn window_of_written_chords() -> UiWindow {
-    window_with_triads(&TWO_A_BAR)
+fn set_of_written_chords() -> Document {
+    set_with_triads(&TWO_A_BAR)
 }
 
 /// The tests' set, its chords' track in the chorus playing triads each on a step and a degree of the scale.
-fn window_with_triads(triads: &[(usize, i64)]) -> UiWindow {
+fn set_with_triads(triads: &[(usize, i64)]) -> Document {
     let chord = |(step, degree): &(usize, i64)| (*step, *degree, DIATONIC_TRIAD);
-    window_with_chords(&triads.iter().map(chord).collect::<Vec<_>>())
+    set_with_chords(&triads.iter().map(chord).collect::<Vec<_>>())
 }
 
 /// The tests' set, its chords' track in the chorus playing a pattern of one bar of some chords.
-fn window_with_chords(chords: &[UiWrittenChord]) -> UiWindow {
-    let mut window = test_window();
-    let document = &mut window.session.document;
+fn set_with_chords(chords: &[UiWrittenChord]) -> Document {
+    let mut document = test_document();
     let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_chords(pattern, chords));
     written.expect("the chords are written");
     document.record_edit();
-    window
+    document
 }
 
 /// The tests' set, the patterns its bass plays in the verse and the chorus cut to their first bar.
-fn window_with_bass_of_a_bar() -> UiWindow {
-    let mut window = test_window();
-    let document = &mut window.session.document;
+fn set_with_bass_of_a_bar() -> Document {
+    let mut document = test_document();
     for pattern in BASS_PATTERNS {
         let cut = document.change_pattern(pattern, |bass| {
             bass.set_steps(BAR_OF_EIGHTHS as i128)?;
@@ -196,13 +161,12 @@ fn window_with_bass_of_a_bar() -> UiWindow {
         cut.expect("the pattern has a bar");
     }
     document.record_edit();
-    window
+    document
 }
 
 /// The Chords generator of the chords' clip in the chorus turned on to build chords, and its Arpeggiator to play them a
 /// note at a time.
-fn turn_on_auto_chord_and_arp(window: &mut UiWindow) {
-    let document = &mut window.session.document;
+fn turn_on_auto_chord_and_arp(document: &mut Document) {
     let track = track_named(document.song(), TEST_TRACK).expect("the track");
     let holder = GeneratorOwner::Clip(ClipRef { scene: CHORUS_INDEX, track });
     let written = document.change_whole_set(|scope, _| {

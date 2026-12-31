@@ -26,8 +26,9 @@ use crate::pattern_page::roll_behind::RollBehind;
 
 /// What a pattern's page stores while it is open: its cursor, the part of the pattern a person moved the view to, the
 /// kit's voice a hit was last put on, the section whose box is open under the piano roll and whether the cursor is in
-/// it, the pitches of the piano roll's rows as the button went down on it, until it is let go, so that no row comes or
-/// goes under the pointer, none while it is not pressed; and what the roll shows behind its notes.
+/// it, the pitches of the piano roll's rows or the sounds of the kit's as the button went down on them, until it is let
+/// go, so that no row comes or goes under the pointer, none while it is not pressed; and what the roll shows behind its
+/// notes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
@@ -47,7 +48,7 @@ pub enum CursorGrid {
     Kit,
 }
 
-/// A cell of a pattern's page: the cursor on it, and whether it is in the box open under the piano roll.
+/// A cell of a pattern's page: the cursor on it, and whether it is in the box under the grid of notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CellPlace {
     pub cursor: PatternCursor,
@@ -98,14 +99,9 @@ impl PatternView {
         self.moved
     }
 
-    /// Move the piano roll's view so that its highest row on screen is a pitch's, the cursor staying.
-    pub fn show_from_pitch(&mut self, pitch: i64) {
-        self.moved.top_pitch = Some(pitch);
-    }
-
-    /// Move the kit's view so that the first of its voices on screen is on a line from their top, the cursor staying.
-    fn show_from_voice_line(&mut self, line: usize) {
-        self.moved.top_voice_line = Some(line);
+    /// Move the view of the grid of notes so that its highest row on screen is one, by its number, the cursor staying.
+    pub fn show_from_row(&mut self, row: i64) {
+        self.moved.top_row = Some(row);
     }
 
     /// Move the view of the steps so that the first on screen is a step, the cursor staying.
@@ -166,17 +162,17 @@ impl PatternView {
         self.go_to(cell.cursor);
     }
 
-    /// The pitches of the piano roll's rows while the button is down on it; none while it is not.
+    /// The pitches or the sounds of the grid's rows while the button is down on it; none while it is not.
     pub fn fixed_rows(&self) -> Option<&[i64]> {
         self.fixed_rows.as_deref()
     }
 
-    /// Fix the piano roll's rows, as the button goes down on it.
+    /// Fix the grid's rows, as the button goes down on it.
     fn fix_rows(&mut self, rows: Vec<i64>) {
         self.fixed_rows = Some(rows);
     }
 
-    /// Let the piano roll's rows follow the pattern's notes again, as the button is let go.
+    /// Let the grid's rows follow the pattern's notes again, as the button is let go.
     pub(crate) fn free_rows(&mut self) {
         self.fixed_rows = None;
     }

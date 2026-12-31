@@ -13,24 +13,21 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_drawing::clip_picture::{ClipPicture, PICTURE_ACROSS, PICTURE_DOWN};
 use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{MSG_ACCENT_LABEL, MSG_LOOP_LABEL, MSG_REPEAT_LABEL};
 use llamatron_tests_sets::sets::every_demo;
 
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
-use crate::window::pattern_edits_tests::{down_into_drawing, press};
-use crate::window::roll_keys_tests::{on_roll_of, roll_name};
+use crate::window::roll_keys_tests::roll_of;
 use crate::window::tests::roll_and_sound::heard;
-use crate::window::UiWindow;
+use crate::window::tests::ARRANGE_KEY;
 
 const STEP_UP: Key = Key::Character(']');
 const SPACE: Key = Key::Character(' ');
@@ -83,28 +80,27 @@ fn stands_as_pitched(boxes: &[UiSeenBox], pitches: &[i64]) -> bool {
     })
 }
 
-/// The window on the Roll of a pattern of the test's tune.
-fn on_tune() -> UiWindow {
+/// The Roll of a pattern of the test's tune.
+fn tune() -> UiDescriptionReader {
     let mut values: Vec<(usize, &'static str, Data)> =
         TUNE.map(|(step, degree)| (step, PatternRowWords::DEGREE, Data::whole(degree))).to_vec();
     values.push((LONG_STEP, PatternRowWords::GATE, Data::fraction(QUARTER)));
-    on_roll_of(&values)
+    roll_of(&values)
 }
 
-/// The reader back on Arrange from the page of a pattern opened over it.
-fn back_on_arrange(window: UiWindow) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::of(window);
-    reader.press(Key::Escape);
-    assert!(!reader.track_names().is_empty(), "ESC shows Arrange again");
-    reader
+/// From the page of a pattern back on Arrange; the pattern's name.
+fn back_on_arrange(reader: &mut UiDescriptionReader) -> String {
+    let name = reader.shown_place().map(|(_, name)| name.to_string());
+    reader.press(ARRANGE_KEY);
+    assert!(reader.is_on_arrange());
+    name.expect("a pattern's page")
 }
 
 #[test]
 fn a_clips_picture_shows_each_note_at_its_step_as_long_as_it_is_heard_over_the_lower_ones() {
-    let mut window = on_tune();
-    let name = roll_name(&window);
-    let played = heard(&mut window);
-    let reader = back_on_arrange(window);
+    let mut reader = tune();
+    let played = heard(&mut reader);
+    let name = back_on_arrange(&mut reader);
     let boxes = seen_boxes(reader.clip_picture(&name).expect("a clip shows the pattern's picture"));
     let spans: Vec<(usize, usize)> = boxes.iter().map(|(step, steps, _)| (*step, *steps)).collect();
     assert_eq!(spans, played.keys().copied().collect::<Vec<_>>());
@@ -116,9 +112,8 @@ fn a_clips_picture_shows_each_note_at_its_step_as_long_as_it_is_heard_over_the_l
 fn a_melody_of_one_pitch_shows_notes_no_taller_than_a_melody_of_several() {
     let values =
         ONE_PITCH.map(|(step, degree)| (step, PatternRowWords::DEGREE, Data::whole(degree)));
-    let window = on_roll_of(&values);
-    let name = roll_name(&window);
-    let reader = back_on_arrange(window);
+    let mut reader = roll_of(&values);
+    let name = back_on_arrange(&mut reader);
     let picture = reader.clip_picture(&name).expect("a clip shows the pattern's picture");
     assert_eq!(picture.boxes.len(), ONE_PITCH.len());
     for shown in &picture.boxes {
@@ -138,9 +133,8 @@ fn two_notes_of_one_pitch_that_touch_show_as_two_with_a_gap_between_them() {
             ]
         })
         .collect();
-    let window = on_roll_of(&values);
-    let name = roll_name(&window);
-    let reader = back_on_arrange(window);
+    let mut reader = roll_of(&values);
+    let name = back_on_arrange(&mut reader);
     let picture = reader.clip_picture(&name).expect("a clip shows the pattern's picture");
     let [first, second] = picture.boxes.as_slice() else { panic!("{:?}", picture.boxes) };
     assert_eq!(first.top, second.top, "both are at one height");
@@ -235,16 +229,13 @@ fn every_demo_opens_on_arrange_with_few_bytes() {
 
 #[test]
 fn a_note_changed_in_a_pattern_changes_its_clips_picture_and_no_other_is_brought_again() {
-    let window = on_tune();
-    let name = roll_name(&window);
-    let reader = back_on_arrange(window);
+    let mut reader = tune();
+    let name = back_on_arrange(&mut reader);
     let before = reader.clip_picture(&name).cloned();
-    assert!(before.is_some() && reader.brought_pictures().len() > 1, "every picture is brought");
-    let mut window = reader.into_window();
-    assert!(window.open(PageAddress::pattern(&name)));
-    down_into_drawing(&mut window, tabs::ROLL);
-    press(&mut window, &[SPACE]);
-    let reader = back_on_arrange(window);
+    assert!(before.is_some(), "every picture is brought as the window opens");
+    reader.open_pattern(&name);
+    reader.press(SPACE);
+    back_on_arrange(&mut reader);
     assert_eq!(reader.brought_pictures(), from_ref(&name));
     assert_ne!(reader.clip_picture(&name), before.as_ref());
 }

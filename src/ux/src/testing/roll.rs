@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a pattern's piano roll shows, read from its drawing as a person reads it: its rows and its steps by their labels,
-//! the rows shaded at a step, the text over the steps, the notes, and the whole pattern drawn small over them.
+//! What a pattern's grid shows, read from its drawing as a person reads it: its rows and its steps by their labels, the
+//! rows of the box under it, the rows shaded at a step, the text over the steps, the notes, the cursor, and the whole
+//! pattern drawn small over them.
 
 use std::collections::BTreeSet;
 use std::ops::Range;
@@ -13,37 +14,86 @@ use llamatron_drawing::SPACE;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_strings::labels::MSG_STEP_HEADING;
+use llamatron_strings::marks::MSG_CHOSEN_ROW_MARK;
 
 use super::box_areas;
-use crate::window::input::UiGridCell;
+use crate::window::input::{UiGlassRoom, UiGridCell};
 
-/// A note drawn in the roll: its row's note, such as "Eb5", its first step and its last, counted from 1.
-pub type UiRollNote = (String, usize, usize);
+/// A note drawn in a grid: its row's name, such as "Eb5", its first step and its last, counted from 1.
+pub type UiShownNote = (String, usize, usize);
 
-/// A step's width in dots, its line included, and how many of the shortest notes read are as long as one: a note over less
-/// of a step is not read as on it.
-const STEP_DOTS: u32 = (CELL_WIDTH + EDGE_WIDTH) as u32 * DOTS_ACROSS;
+/// How many of the shortest notes read are as long as a step: a note over less of a step is not read as on it.
 const SHORTEST_NOTES: u32 = 4;
+/// Three of a kit's lines of text are as tall as two of the Roll's rows.
+const TEXT_LINES: u16 = 3;
+const NOTE_ROWS: u16 = 2;
 
-/// A piano roll's drawing, read.
-pub struct UiRollShown<'a> {
+/// A glass with room for so many of the Roll's rows and so many characters across.
+pub const fn glass_of(note_rows: u16, columns: u16) -> UiGlassRoom {
+    UiGlassRoom { note_rows, text_lines: note_rows * TEXT_LINES / NOTE_ROWS, columns }
+}
+
+/// The drawing of a pattern's grid, read.
+pub struct UiPatternGridShown<'a> {
     drawing: &'a Drawing,
     /// The line of the steps' numbers.
     numbers: usize,
 }
 
-impl<'a> UiRollShown<'a> {
-    /// The roll a drawing is of; none where the drawing has no line of steps' numbers.
-    pub fn new(drawing: &'a Drawing) -> Option<UiRollShown<'a>> {
+impl<'a> UiPatternGridShown<'a> {
+    /// None where the drawing has no line of steps' numbers.
+    pub fn new(drawing: &'a Drawing) -> Option<UiPatternGridShown<'a>> {
         let is_numbers = |line: &String| line.trim_start().starts_with(MSG_STEP_HEADING.trim());
         let numbers = drawing.lines.iter().position(is_numbers)?;
-        Some(UiRollShown { drawing, numbers })
+        Some(UiPatternGridShown { drawing, numbers })
     }
 
-    /// The rows on screen from the top, each by its note, such as "Eb5", and its line.
+    /// The rows on screen from the top, each by its name, such as "Eb5" or a drum's, and its line.
     pub fn rows(&self) -> Vec<(String, u32)> {
-        let lines = (0..).zip(&self.drawing.lines).skip(self.numbers + 1);
-        lines.filter_map(|(line, text)| Some((note_named_on(text)?.to_string(), line))).collect()
+        self.named_lines(self.row_lines())
+    }
+
+    /// The rows on screen of the box under the grid, each by its name and its line.
+    pub fn box_rows(&self) -> Vec<(String, u32)> {
+        self.named_lines(self.row_lines().end..self.drawing.lines.len() as u32)
+    }
+
+    /// The names of the rows of the grid and of the box.
+    pub fn cell_names(&self) -> Vec<String> {
+        self.rows().into_iter().chain(self.box_rows()).map(|(name, _)| name).collect()
+    }
+
+    /// The lines that the map beside the rows is as tall as.
+    fn row_lines(&self) -> Range<u32> {
+        let map = self.drawing.rows_map.as_ref();
+        map.map_or(0..0, |map| {
+            let first = map.top / DOTS_DOWN;
+            first..first + map.shown
+        })
+    }
+
+    fn named_lines(&self, lines: Range<u32>) -> Vec<(String, u32)> {
+        let first_step = self.steps().first().and_then(|(step, _)| self.step_middle(*step));
+        let grid_left = first_step.map_or(0, |middle| middle.saturating_sub(self.step_dots() / 2));
+        let named = lines.filter_map(|line| {
+            let text = self.drawing.lines.get(line as usize)?;
+            let label: String = text.chars().take((grid_left / DOTS_ACROSS) as usize).collect();
+            let label = label.trim().trim_start_matches(MSG_CHOSEN_ROW_MARK).trim();
+            let name = note_named_on(label).unwrap_or(label);
+            (!name.is_empty()).then(|| (name.to_string(), line))
+        });
+        named.collect()
+    }
+
+    /// A step's width in dots, its line included.
+    fn step_dots(&self) -> u32 {
+        let steps = self.steps();
+        match steps.as_slice() {
+            [(first, left), (second, right), ..] => {
+                number_middle(*second, *right) - number_middle(*first, *left)
+            }
+            _ => (CELL_WIDTH + EDGE_WIDTH) as u32 * DOTS_ACROSS,
+        }
     }
 
     /// The steps on screen, counted from 1, each with the column its number starts on.
@@ -77,10 +127,60 @@ impl<'a> UiRollShown<'a> {
         Some(number_middle(step, column))
     }
 
-    /// The character in the middle of a step's cell on the row of a note; none where either is off screen.
-    pub fn cell(&self, note: &str, step: usize) -> Option<UiGridCell> {
-        let (_, line) = self.rows().into_iter().find(|(label, _)| label == note)?;
+    /// The character in the middle of a step's cell on a row of the grid or of the box under it; none where either is off
+    /// screen.
+    pub fn cell(&self, row: &str, step: usize) -> Option<UiGridCell> {
+        let mut rows = self.rows().into_iter().chain(self.box_rows());
+        let (_, line) = rows.find(|(name, _)| name == row)?;
         Some(UiGridCell::new(line, self.step_middle(step)? / DOTS_ACROSS))
+    }
+
+    /// What a cell of the box says, such as a velocity; none where the cell is off screen.
+    pub fn cell_text(&self, row: &str, step: usize) -> Option<String> {
+        let UiGridCell { line, column, .. } = self.cell(row, step)?;
+        let width = self.step_dots() / DOTS_ACROSS - EDGE_WIDTH as u32;
+        let characters = self.drawing.lines[line as usize].chars();
+        let cell = characters.skip((column - width / 2) as usize).take(width as usize);
+        Some(cell.collect::<String>().trim().to_string())
+    }
+
+    /// The row with the mark beside its name, the drum whose hits a kit's lanes show.
+    pub fn marked_row(&self) -> Option<String> {
+        let is_marked = |(_, line): &(String, u32)| {
+            self.drawing.lines[*line as usize].trim_start().starts_with(MSG_CHOSEN_ROW_MARK)
+        };
+        self.rows().into_iter().find(is_marked).map(|(row, _)| row)
+    }
+
+    /// The rows on screen of notes of the scale, which are named with their degree.
+    pub fn scale_rows(&self) -> Vec<String> {
+        let has_degree = |(_, line): &(String, u32)| {
+            let degree = self.drawing.lines[*line as usize].split_whitespace().nth(1);
+            degree.is_some_and(|degree| Rational::parse_whole::<u8>(degree).is_ok())
+        };
+        self.rows().into_iter().filter(has_degree).map(|(row, _)| row).collect()
+    }
+
+    /// The last character of a step's cell, which is the right edge of a note that ends there.
+    pub fn right_edge(&self, row: &str, step: usize) -> Option<UiGridCell> {
+        let UiGridCell { line, column, .. } = self.cell(row, step)?;
+        let cell_width = self.step_dots() / DOTS_ACROSS - EDGE_WIDTH as u32;
+        Some(UiGridCell::new(line, column + cell_width / 2))
+    }
+
+    /// The row and the step that the cursor's outline is on, the first of the steps where it is around a longer note;
+    /// none where the cursor is off screen or not in the drawing.
+    pub fn cursor(&self) -> Option<(String, usize)> {
+        let outline = box_areas(self.drawing, Role::Cursor).into_iter().next()?;
+        let is_on = |(_, line): &(String, u32)| {
+            contains(&outline, (outline.left + outline.width / 2, line_middle(*line)))
+        };
+        let (row, _) = self.rows().into_iter().chain(self.box_rows()).find(is_on)?;
+        let is_at = |step: &usize| {
+            let middle = self.step_middle(*step).unwrap_or_default();
+            (outline.left..outline.left + outline.width).contains(&middle)
+        };
+        Some((row, self.steps().into_iter().map(|(step, _)| step).find(is_at)?))
     }
 
     /// The notes whose rows are shaded at a step as a chord's are.
@@ -142,7 +242,7 @@ impl<'a> UiRollShown<'a> {
         let characters: Vec<char> = self.line_over().chars().collect();
         let left = |step| {
             let middle = self.step_middle(step)? / DOTS_ACROSS;
-            Some((middle as usize).saturating_sub(CELL_WIDTH / 2))
+            Some(middle.saturating_sub((self.step_dots() / DOTS_ACROSS - 1) / 2) as usize)
         };
         let from = left(steps.start).unwrap_or(characters.len()).min(characters.len());
         let to = left(steps.end).unwrap_or(characters.len()).clamp(from, characters.len());
@@ -151,27 +251,31 @@ impl<'a> UiRollShown<'a> {
     }
 
     /// The notes drawn in a role, each by its row and the steps it covers.
-    pub fn notes(&self, role: Role) -> BTreeSet<UiRollNote> {
-        let steps = self.steps();
+    pub fn notes(&self, role: Role) -> BTreeSet<UiShownNote> {
+        let (steps, step_dots) = (self.steps(), self.step_dots());
         let notes = box_areas(self.drawing, role).into_iter().filter_map(|area| {
             let is_on = |(_, line): &(String, u32)| {
                 contains(&area, (area.left + area.width / 2, line_middle(*line)))
             };
             let (label, _) = self.rows().into_iter().find(is_on)?;
-            let half = STEP_DOTS / 2;
+            let half = step_dots / 2;
             let mut covered = steps.iter().map(|(step, _)| *step).filter(|step| {
                 let middle = self.step_middle(*step).unwrap_or_default();
                 let left = area.left.max(middle.saturating_sub(half));
                 let right = (area.left + area.width).min(middle + half);
-                right.saturating_sub(left) * SHORTEST_NOTES >= STEP_DOTS
+                right.saturating_sub(left) * SHORTEST_NOTES >= step_dots
             });
-            let first = covered.next()?;
+            // A bar ends a little before its note does, so the shortest covers less of its step than that.
+            let starts_in = |step: &usize| {
+                self.step_middle(*step).is_some_and(|middle| area.left <= middle + half)
+            };
+            let first = covered.next().or(steps.iter().map(|(step, _)| *step).find(starts_in))?;
             Some((label, first, covered.next_back().unwrap_or(first)))
         });
         notes.collect()
     }
 
-    /// The whole pattern drawn small over the roll; none where the glass has no room for it.
+    /// The whole pattern drawn small over the grid; none where the glass has no room for it.
     pub fn overview(&self) -> Option<UiOverviewShown<'a>> {
         let area = self.drawing.primitives.iter().find_map(|shape| match shape {
             Primitive::Notes { area, .. } => Some(*area),
@@ -214,7 +318,7 @@ fn contains(area: &DotArea, (x, y): (u32, u32)) -> bool {
     is_across && (area.top..area.top + area.height).contains(&y)
 }
 
-/// A whole pattern drawn small over its piano roll, read.
+/// A whole pattern drawn small over its grid, read.
 pub struct UiOverviewShown<'a> {
     drawing: &'a Drawing,
     /// Where its notes are drawn, as wide as all of it.

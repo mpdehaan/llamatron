@@ -62,9 +62,7 @@
   --map-line-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   --map-name-line: round(calc(14px * var(--glass-scale)), 1px);
   --map-name-gap: 0.75ch;
-  /* The light tint a drawing's cursor's row and column take, slightly lighter than the glass. */
-  --cursor-line-tint: rgb(255 255 255 / 14%);
-  /* The lighter tint of the name of the cursor's row and the number of its step on a piano roll, which are lit alone. */
+  /* The tint of the name of the cursor's row and the number of its step in a pattern's grid, lighter than the glass. */
   --cursor-label-tint: rgb(255 255 255 / 30%);
 
   /* Type: labels and headings; and numbers, values and lists, one character of which is one cell. */

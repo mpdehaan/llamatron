@@ -364,19 +364,16 @@ fn beside(
 #[cfg(test)]
 mod tests {
     use llamatron_model::commands::command::Command;
-    use llamatron_model::constants::tabs;
+    use llamatron_model::objects::pattern::kit_lanes::LANES;
     use llamatron_session::input::key::Key;
-    use llamatron_session::navigation::focus::Focus;
+    use llamatron_strings::labels::MSG_STEPS_SHORT_LABEL;
+    use llamatron_strings::text::window::MSG_WINDOW_KIT_TAB;
 
     use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
-    use crate::window::kit_keys_tests::on_kit;
-    use crate::window::pattern_edits_tests::press;
-    use crate::window::UiWindow;
-
-    /// The most presses of Up a walk from a kit's lanes to its fields takes.
-    const MOST_UPS: usize = 64;
+    use crate::window::kit_keys_tests::kit;
+    use crate::window::roll_keys_tests::cursor_cell;
 
     /// A scene's page drawn from the set keeps the tab it shows itself: Tab and Shift+Tab show the tab after and before, a
     /// click on a tab shows it, and the page stays on it while the cursor moves.
@@ -405,27 +402,18 @@ mod tests {
     /// page and shows no other tab, the page's Tab showing its next tab (3660, 3678).
     #[test]
     fn pgdn_on_a_kits_grid_goes_to_the_lanes_and_never_shows_another_tab() {
-        let mut window = on_kit();
-        let shown_tab = |window: &UiWindow| window.session.navigation.trail().top().tab;
-        let voice = window.session.navigation.trail().top().pattern.kit();
-        press(&mut window, &[Key::PageDown]);
-        let lane = window.session.navigation.trail().top().pattern.kit();
-        assert_ne!(lane, voice, "PgDn goes to the lanes");
-        assert_eq!(shown_tab(&window), Some(tabs::KIT), "the Kit tab stays shown");
-        let goes_on = window.dispatcher().command_for(Key::PageDown);
-        assert_eq!(goes_on, Some(Command::Section), "PgDn is the kit's own");
-        for _ in 0..MOST_UPS {
-            if matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))) {
-                break;
-            }
-            press(&mut window, &[Key::Up]);
-        }
-        assert!(matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))));
-        let scrolls = window.dispatcher().command_for(Key::PageDown);
-        assert_eq!(scrolls, Some(Command::Scroll), "on the fields PgDn scrolls");
-        press(&mut window, &[Key::PageDown]);
-        assert_eq!(shown_tab(&window), Some(tabs::KIT), "no other tab");
-        press(&mut window, &[Key::Tab]);
-        assert_ne!(shown_tab(&window), Some(tabs::KIT), "Tab's next tab");
+        let mut reader = kit();
+        let step = cursor_cell(&reader).1;
+        let command =
+            |reader: &UiDescriptionReader| reader.window().dispatcher().command_for(Key::PageDown);
+        reader.arrow_to(Key::PageDown, (LANES[0].label(), step));
+        assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "the Kit tab stays shown");
+        assert_eq!(command(&reader), Some(Command::Section), "PgDn is the kit's own");
+        reader.click(MSG_STEPS_SHORT_LABEL, UiClickCount::Single);
+        assert_eq!(command(&reader), Some(Command::Scroll), "on the fields PgDn scrolls");
+        reader.press(Key::PageDown);
+        assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "no other tab");
+        reader.press(Key::Tab);
+        assert_ne!(reader.chosen_tab(), Some(MSG_WINDOW_KIT_TAB), "Tab's next tab");
     }
 }

@@ -63,12 +63,14 @@ pub struct UiTopBarRoom {
     pub has_program_buttons: bool,
 }
 
-/// The room the page's glass has for a drawing, such as the piano roll, in its cells: the lines and the characters of
-/// a line that show without scrolling, measured by the page whenever they change.
+/// The room the page's glass has for a drawing, such as the piano roll, in its cells: the rows of notes and the lines of
+/// text, each a height of its own, and the characters of a line that show without scrolling, measured by the page
+/// whenever they change.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct UiGlassRoom {
-    pub lines: u16,
+    pub note_rows: u16,
+    pub text_lines: u16,
     pub columns: u16,
 }
 

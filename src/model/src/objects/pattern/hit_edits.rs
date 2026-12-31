@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit's grid's edits of the hit of one voice on one step: as operations, a hit put or taken away, put, taken away,
-//! its number in a lane typed, its accent flipped, its velocity that of a new hit again, or its chance cleared; and its
-//! number in a lane stepped.
+//! its number in a lane typed, its accent flipped, its velocity that of a new hit again, its chance cleared, or the hit
+//! moved to another step or sound; and its number in a lane stepped.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
@@ -14,6 +14,7 @@ use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use crate::objects::pattern::kit_lanes::KitLane;
+use crate::objects::pattern::Pattern;
 use crate::objects::setlist::Setlist;
 
 /// The hit a kit's grid's cursor is on: the pattern, the voice's sound and the step, the lane `[`, `]` and a typed
@@ -27,8 +28,43 @@ pub struct KitPlace {
     pub velocity: i64,
 }
 
+/// A sound's step, where a hit is dragged from or to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HitCell {
+    pub sound: i64,
+    pub step: usize,
+}
+
+/// A hit dragged by the pointer, moved on the pattern as it was when the drag began, so that each step of the drag
+/// replaces the one before and a hit passed over is left as it was.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HitDrag {
+    pub name: String,
+    pub before: Pattern,
+    pub from: HitCell,
+    pub to: HitCell,
+}
+
 /// What an edit leaves on the hit's step: a hit or none; or no change at all, such as a step of a hit not there.
 type HitChange = Option<Option<KitHit>>;
+
+pub static MOVE_HIT: Operation = Operation::on_cell(|scope, request, _| {
+    let Target::HitDrag(drag) = &request.target else { return Ok(Outcome::default()) };
+    let Some(pattern) = scope.setlist.pattern_mut(&drag.name) else {
+        return Ok(Outcome::default());
+    };
+    *pattern = drag.before.clone();
+    move_hit(pattern, drag.from, drag.to)?;
+    Ok(Outcome::default())
+});
+
+/// The hit on a cell put on another with its velocity, its accent and its chance, in place of one there.
+fn move_hit(pattern: &mut Pattern, from: HitCell, to: HitCell) -> Result<(), Refused> {
+    let Some(hit) = pattern.hits().at(from.sound, from.step) else { return Ok(()) };
+    pattern.set_hit(from.sound, from.step, None)?;
+    pattern.set_hit(to.sound, to.step, Some(hit))?;
+    Ok(())
+}
 
 /// Space or ENTER on the voices: a hit put on the step, or the hit there taken away.
 pub static PUT_OR_TAKE_HIT: Operation = Operation::on_cell(|scope, request, _| {

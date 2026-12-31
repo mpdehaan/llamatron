@@ -1,34 +1,33 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The row over a piano roll's steps: its label, each bar's number over its first step's, and the name and the notes of
+//! The row over a pattern's steps: its label, each bar's number over its first step's, and the name and the notes of
 //! the chord that sounds under the pattern, where the bar starts or the chord's name is.
 
 use std::collections::BTreeSet;
 
 use llamatron_model::objects::pattern::chord_spans::SoundingChord;
-use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_strings::labels;
 
 use crate::pattern_grid::{heading_label, StepColumns, StepSpan};
 use crate::text::{cell_width, Text};
 use crate::{Styles, ELLIPSIS, LABEL_GAP, SPACE};
 
-/// A chord as the row shows it: its name, its root's name, and its notes' names.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct ChordShown {
-    name: String,
-    root: String,
-    notes: String,
+/// A chord with its name, its root's name, and its notes' names.
+#[derive(Clone, Debug)]
+pub(super) struct LabeledChord {
+    pub(super) sounding: SoundingChord,
+    pub(super) name: String,
+    pub(super) root: String,
+    pub(super) notes: String,
 }
 
 /// A place on screen where a bar starts or a chord's name is: its step, the bar's number where a bar starts, and the chord
 /// named there.
-#[derive(Clone, Debug, PartialEq, Eq)]
 struct ChordRowPlace {
     step: usize,
     bar: Option<String>,
-    chord: Option<ChordShown>,
+    chord: Option<LabeledChord>,
 }
 
 /// The places on screen, from the left; the bar and the chord at the left edge begin there wherever they started.
@@ -55,13 +54,13 @@ struct ChordRowWord {
 pub(super) struct ChordPlace<'a> {
     pub(super) step: usize,
     pub(super) bar: Option<usize>,
-    pub(super) chord: Option<&'a SoundingChord>,
+    pub(super) chord: Option<&'a LabeledChord>,
 }
 
 /// The steps, among some, that a bar or a chord starts on, and the first of them.
-fn starting_steps(chords: &[SoundingChord], span: StepSpan<'_>) -> BTreeSet<usize> {
+fn starting_steps(chords: &[LabeledChord], span: StepSpan<'_>) -> BTreeSet<usize> {
     let bars = span.beats.bar_starts().map(|start| start.ceil() as usize);
-    let chords = chords.iter().map(|chord| chord.steps().start);
+    let chords = chords.iter().map(|chord| chord.sounding.steps().start);
     let steps = bars.chain(chords).chain([span.first]);
     steps.filter(|step| (span.first..span.last).contains(step)).collect()
 }
@@ -69,7 +68,7 @@ fn starting_steps(chords: &[SoundingChord], span: StepSpan<'_>) -> BTreeSet<usiz
 /// The places among some steps where a bar starts or one of some chords has its name, the first of the steps always one. A
 /// chord struck again in its bar with no other chord between is named once, so that its name has room.
 pub(super) fn chord_places<'a>(
-    chords: &'a [SoundingChord],
+    chords: &'a [LabeledChord],
     span: StepSpan<'_>,
 ) -> Vec<ChordPlace<'a>> {
     let mut places: Vec<ChordPlace<'a>> = Vec::new();
@@ -77,9 +76,11 @@ pub(super) fn chord_places<'a>(
     for step in starting_steps(chords, span) {
         let now = span.beats.bar(step);
         let bar = (before != Some(now)).then_some(now);
-        let chord = chords.iter().find(|chord| chord.steps().contains(&step));
+        let chord = chords.iter().find(|chord| chord.sounding.steps().contains(&step));
         let named = places.last().and_then(|place| place.chord);
-        let is_named = named.zip(chord).is_some_and(|(named, chord)| named.is_named_as(chord));
+        let is_named = named
+            .zip(chord)
+            .is_some_and(|(named, chord)| named.sounding.is_named_as(&chord.sounding));
         if bar.is_some() || !is_named {
             places.push(ChordPlace { step, bar, chord });
         }
@@ -89,14 +90,14 @@ pub(super) fn chord_places<'a>(
 }
 
 impl ChordRow {
-    /// The row over a roll's steps on screen.
-    pub fn new(roll: &Roll<'_>, span: StepSpan<'_>) -> ChordRow {
+    /// The row over a grid's steps on screen, with the chords under its pattern.
+    pub(super) fn new(chords: &[LabeledChord], span: StepSpan<'_>) -> ChordRow {
         let place = |ChordPlace { step, bar, chord }: ChordPlace<'_>| ChordRowPlace {
             step,
             bar: bar.map(|bar| (bar + 1).to_string()),
-            chord: chord.map(|chord| shown(roll, chord)),
+            chord: chord.cloned(),
         };
-        ChordRow { places: chord_places(roll.chords(), span).into_iter().map(place).collect() }
+        ChordRow { places: chord_places(chords, span).into_iter().map(place).collect() }
     }
 
     /// The words of the row's places, from the left: at each the bar's number, the chord's name and its notes, as many of
@@ -127,13 +128,7 @@ impl ChordRow {
     }
 }
 
-/// A chord as the scale of a roll's rows spells it.
-fn shown(roll: &Roll<'_>, chord: &SoundingChord) -> ChordShown {
-    let (name, root) = (roll.chord_name(chord), roll.chord_root_name(chord));
-    ChordShown { name, root, notes: roll.chord_note_names(chord) }
-}
-
-impl ChordShown {
+impl LabeledChord {
     /// The columns the name takes.
     fn name_width(&self) -> usize {
         cell_width(&self.name) + NAME_MARGIN

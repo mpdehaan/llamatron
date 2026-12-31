@@ -1328,20 +1328,10 @@
   fill: var(--outside-row-ink);
 }
 
-/* The name of the cursor's row and the number of its step on a piano roll, whose cells are not lit, so that a chord's rows
-   have one shade from end to end. */
+/* The name of the cursor's row and the number of its step in a pattern's grid, whose cells are not lit, so that a chord's
+   rows have one shade from end to end. */
 .drawing-shapes .role-CursorLabel {
   fill: var(--cursor-label-tint);
-}
-
-/* The cursor's row and column, from end to end slightly lighter than the glass, while the cursor is in the drawing. */
-.drawing-shapes .role-CursorLine {
-  display: none;
-  fill: var(--cursor-line-tint);
-}
-
-.tab-frame:has(.character-grid.cursor) .role-CursorLine {
-  display: inline;
 }
 
 /* The cursor in a drawing: a heavy outline in the ink around its cell, the glass left clear just inside it, so that it

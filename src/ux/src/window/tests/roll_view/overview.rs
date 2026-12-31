@@ -8,11 +8,13 @@ use core::time::Duration;
 
 use llamatron_model::commands::command::Command;
 use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::MSG_STEPS_SHORT_LABEL;
 
 use super::constants::OVERVIEW_WORDS;
 use super::*;
-use crate::window::tests::choose;
+use crate::testing::roll::glass_of;
+use crate::window::roll_keys_tests::cursor_cell;
 
 /// The pattern of the chorus's tune, and the degree and the name of a chord written in it, not the one under it there.
 const CHORUS_TUNE: &str = "chorus tune";
@@ -23,7 +25,7 @@ const CHORUS_BARS: usize = 8;
 const TUNE_STEPS: usize = 128;
 /// A glass on which some of the tune's steps are on screen, and shares of the way across the overview: past those, and
 /// near the overview's end.
-const NARROW_ROOM: UiGlassRoom = UiGlassRoom { lines: TALL_ROOM.lines, columns: 160 };
+const NARROW_ROOM: UiGlassRoom = UiGlassRoom { columns: 160, ..TALL_ROOM };
 const PAST_THE_FRAME: f64 = 0.5;
 const NEAR_THE_END: f64 = 0.95;
 /// How many dots the frame's ends may be from the steps they are at, as each end is on a whole dot.
@@ -40,14 +42,8 @@ const FIRST_STEPS: std::ops::Range<usize> = 1..3;
 /// The reader on the chorus's tune, some of its steps on screen.
 fn on_narrow_tune() -> UiDescriptionReader {
     let mut reader = on_chorus_tune();
-    reader.send(UiUserInput::Room(NARROW_ROOM));
+    reader.resize_glass(NARROW_ROOM);
     reader
-}
-
-/// The step the pattern's cursor is on, and its pitch.
-fn cursor(reader: &UiDescriptionReader) -> (usize, Option<i64>) {
-    let cursor = reader.window().session.navigation.trail().top().pattern.cursor();
-    (cursor.step, cursor.pitch)
 }
 
 /// The frame is around the steps on screen: as far along the overview as they are along the pattern.
@@ -83,16 +79,17 @@ fn over_the_roll_is_the_whole_pattern_small_with_its_bars_chords_and_the_part_on
 
 /// The overview names the chords written in the pattern too, and of two that start together the pattern's own.
 fn assert_own_chords_are_named_first() {
-    let mut window = test_window();
-    let written = window.session.document.change_pattern(CHORUS_TUNE, |tune| {
+    let mut document = test_document();
+    let written = document.change_pattern(CHORUS_TUNE, |tune| {
         tune.set_value(PatternRowWords::DEGREE, FIRST_HALF, Some(Data::whole(OWN_DEGREE)))?;
         tune.set_value(PatternRowWords::CHORD, FIRST_HALF, Some(Data::text(DIATONIC_TRIAD)))?;
         Ok::<_, Refused>(())
     });
     written.expect("the chord is written");
-    let mut reader = on_clips_roll(window, TUNES, CHORUS);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
-    let words = |reader: &UiDescriptionReader| roll(reader).overview().expect("it").words();
+    let mut reader = on_clips_roll(document, TUNES, CHORUS);
+    reader.resize_glass(WIDE_ROOM);
+    let words =
+        |reader: &UiDescriptionReader| roll(reader).overview().expect("the overview").words();
     let [bars, label, under @ ..] = OVERVIEW_WORDS;
     assert_eq!(words(&reader), [bars, label, OWN_CHORD], "with no track in Chords from");
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({CHORUS})"));
@@ -106,7 +103,7 @@ fn assert_own_chords_are_named_first() {
 #[test]
 fn a_click_and_a_drag_on_the_overview_move_the_view_and_a_cursor_key_brings_it_back() {
     let mut reader = on_narrow_tune();
-    let (at, set) = (cursor(&reader), reader.window().session.document.setlist().clone());
+    let ((row, step), set) = (cursor_cell(&reader), reader.saved_set());
     let cell = |reader: &UiDescriptionReader, share: f64| {
         roll(reader).overview().expect("the overview").cell_at(share)
     };
@@ -120,31 +117,28 @@ fn a_click_and_a_drag_on_the_overview_move_the_view_and_a_cursor_key_brings_it_b
     let dragged = reader.steps_on_screen().expect("the steps on screen");
     assert_eq!(dragged.end, TUNE_STEPS, "as far as the pattern goes");
     assert!(dragged.start > clicked.start);
-    assert_eq!(cursor(&reader), at, "the cursor stays");
-    assert_eq!(*reader.window().session.document.setlist(), set, "the notes stay");
-    reader.press(Key::Right);
-    let steps = reader.steps_on_screen().expect("the steps on screen");
-    assert_eq!(cursor(&reader).0, at.0 + 1, "a step on from where it was");
-    assert!(steps.contains(&(at.0 + 1)), "the view is back at the cursor: {steps:?}");
+    assert_eq!(roll(&reader).cursor(), None, "the cursor stays, off screen");
+    assert_eq!(reader.saved_set(), set, "the notes stay");
+    // On screen again, a step on from where it was.
+    reader.arrow_to(Key::Right, (row.as_str(), step + 1));
 }
 
 /// As the pattern plays by Listen, a thin line crosses the overview from its left on (11).
 #[test]
 fn a_line_crosses_the_overview_as_the_pattern_plays() {
-    let reader = on_narrow_tune();
-    let across = roll(&reader).overview().expect("the overview").across();
-    let mut window = reader.into_window();
     let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    assert_eq!(window.frame().overview_play_head, None, "no line where nothing plays");
-    window.perform(choose(Command::Listen));
+    let mut reader = UiDescriptionReader::from_document_on_clock(test_document(), &clock);
+    open_clips_roll(&mut reader, TUNES, CHORUS);
+    reader.resize_glass(NARROW_ROOM);
+    let across = roll(&reader).overview().expect("the overview").across();
+    assert_eq!(reader.frame().overview_play_head, None, "no line where nothing plays");
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
     let mut dots = Vec::new();
     for _ in 0..FRAMES {
         clock.advance(FRAME);
-        window.tick();
-        dots.extend(window.frame().overview_play_head);
+        reader.tick();
+        dots.extend(reader.frame().overview_play_head);
     }
-    window.perform(choose(Command::Stop));
     assert!(dots.len() > FRAMES / 2, "a line while it plays: {dots:?}");
     assert!(dots.windows(PAIR).all(|pair| pair[0] <= pair[1]), "from the left on: {dots:?}");
     assert!(dots.first() < dots.last(), "it moves: {dots:?}");
@@ -155,8 +149,8 @@ fn a_line_crosses_the_overview_as_the_pattern_plays() {
 /// A pattern whose steps all fit has the frame around all of it (12).
 #[test]
 fn a_pattern_that_fits_whole_has_the_frame_around_all_of_it() {
-    let mut reader = on_clips_roll(window_with_bass_of_a_bar(), BASS, CHORUS);
-    reader.send(UiUserInput::Room(NARROW_ROOM));
+    let mut reader = on_clips_roll(set_with_bass_of_a_bar(), BASS, CHORUS);
+    reader.resize_glass(NARROW_ROOM);
     let shown = roll(&reader);
     let overview = shown.overview().expect("the overview");
     assert_eq!(overview.frame(), overview.across());
@@ -171,7 +165,7 @@ fn a_low_glass_has_no_overview_where_the_roll_would_have_less_than_an_octave_of_
     let mut reader = on_narrow_tune();
     let mut heights = [0, 0];
     for lines in HEIGHTS {
-        reader.send(UiUserInput::Room(UiGlassRoom { lines, ..NARROW_ROOM }));
+        reader.resize_glass(glass_of(lines, NARROW_ROOM.columns));
         let shown = roll(&reader);
         let words = shown.words_over(FIRST_STEPS);
         assert!(

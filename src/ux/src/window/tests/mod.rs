@@ -125,6 +125,7 @@ use crate::lights::UiLightState;
 use crate::testing::constants::{
     ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
+use crate::testing::roll::glass_of;
 use crate::testing::sent::UiSentPart;
 use crate::testing::{
     held_stroke, item_names, key_stroke, subwindow_marks, subwindow_tabs, test_window, window_on,
@@ -349,7 +350,7 @@ fn the_box_stays_off_under_every_input_but_the_power_button() {
         assert_eq!(reader.press(pressed), Vec::new(), "{pressed:?} asks nothing");
         assert!(is_off(&reader), "{pressed:?} switches the box back on");
     }
-    let asked = reader.resize_glass(UiGlassRoom { lines, columns });
+    let asked = reader.resize_glass(glass_of(lines, columns));
     assert_eq!(asked, Vec::new(), "a window of another size asks nothing");
     assert!(is_off(&reader), "a window of another size switches the box back on");
     reader.click_place(&reader.corner(), UiClickCount::Single);

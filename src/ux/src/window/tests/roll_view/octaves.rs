@@ -12,7 +12,8 @@ use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::*;
-use crate::window::drum_roll_tests::{on_roll, VOICED_BEAT};
+use crate::testing::roll::glass_of;
+use crate::window::drum_roll_tests::{self, VOICED_BEAT};
 
 /// The lowest note of an octave of the tests' set's scale, G Major, the note a half step over it, and the lowest of a
 /// drum's octave.
@@ -24,7 +25,7 @@ const FIVE_NOTES: [&str; 5] = ["E", "D", "B", "A", ROOT];
 /// A step of the verse's tune without a note.
 const EMPTY_STEP: usize = 4;
 /// A glass with room for about an octave and a half of rows, and how many times the rows are then scrolled each way.
-const LOW_ROOM: UiGlassRoom = UiGlassRoom { lines: 28, columns: WIDE_ROOM.columns };
+const LOW_ROOM: UiGlassRoom = glass_of(28, WIDE_ROOM.columns);
 const TIMES_SCROLLED: usize = 3;
 
 /// An octave's line is under every row of a note on screen and under no other, and the grid's frame is under the last row
@@ -48,20 +49,20 @@ fn a_line_is_under_the_lowest_note_of_every_octave_of_the_scale() {
     assert!(roll(&reader).is_shaded(), "over the rows of the chords");
     assert!(assert_octaves_end_under(&reader, ROOT) > 1);
 
-    let mut window = test_window();
+    let mut document = test_document();
     let sharp = [
         (PatternRowWords::DEGREE, Data::whole(1)),
         (PatternRowWords::ACCIDENTAL, Data::text(Accidental::SHARP)),
     ];
-    let written = window.session.document.change_pattern(VERSE_TUNE, |pattern| {
+    let written = document.change_pattern(VERSE_TUNE, |pattern| {
         sharp
             .into_iter()
             .try_for_each(|(row, value)| pattern.set_value(row, EMPTY_STEP, Some(value)))
             .map_err(Refused::from)
     });
     written.expect("the note is written");
-    let mut reader = on_clips_roll(window, TUNES, VERSE);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let mut reader = on_clips_roll(document, TUNES, VERSE);
+    reader.resize_glass(WIDE_ROOM);
     let rows = roll(&reader).rows();
     assert!(rows.iter().any(|(note, _)| note_name(note) == SHARP_ROOT), "it has a row: {rows:?}");
     assert!(assert_octaves_end_under(&reader, ROOT) > 1);
@@ -70,16 +71,16 @@ fn a_line_is_under_the_lowest_note_of_every_octave_of_the_scale() {
 /// In a scale of five notes too.
 #[test]
 fn an_octave_of_a_scale_of_five_notes_has_its_line_under_its_lowest_note() {
-    let mut window = test_window();
-    window.session.document.change_set(|set| {
+    let mut document = test_document();
+    document.change_set(|set| {
         for name in set.names_of(SetSectionWords::SCALES) {
             let scale = set.named_scale_mut(&name).expect("a scale of the set");
             let kind = ScaleTypeWords::MAJOR_PENTATONIC.to_string();
             scale.set(&KIND, Some(kind)).expect("a scale of five notes");
         }
     });
-    let mut reader = on_clips_roll(window, TUNES, VERSE);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let mut reader = on_clips_roll(document, TUNES, VERSE);
+    reader.resize_glass(WIDE_ROOM);
     assert!(assert_octaves_end_under(&reader, ROOT) > 1);
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, MSG_NONE_SHOWN);
     assert!(assert_octaves_end_under(&reader, ROOT) > 1, "without the rows of the chords' notes");
@@ -94,12 +95,12 @@ fn an_octave_of_a_scale_of_five_notes_has_its_line_under_its_lowest_note() {
 /// lowest row on screen, a C, has the grid's own frame under it.
 #[test]
 fn an_octave_of_a_drums_roll_has_its_line_under_its_c() {
-    let mut reader = UiDescriptionReader::of(on_roll(VOICED_BEAT));
+    let mut reader = drum_roll_tests::roll(VOICED_BEAT);
     let rows = roll(&reader).rows();
     let last = rows.last().map(|(note, _)| note_name(note));
     assert_eq!(last, Some(DRUM_ROOT), "it opens with a C as its lowest row: {rows:?}");
     assert_octaves_end_under(&reader, DRUM_ROOT);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+    reader.resize_glass(WIDE_ROOM);
     assert!(assert_octaves_end_under(&reader, DRUM_ROOT) > 1);
 }
 
@@ -107,7 +108,7 @@ fn an_octave_of_a_drums_roll_has_its_line_under_its_c() {
 #[test]
 fn the_lines_between_octaves_scroll_with_their_rows() {
     let mut reader = on_chorus_tune();
-    reader.send(UiUserInput::Room(LOW_ROOM));
+    reader.resize_glass(LOW_ROOM);
     for key in [Key::PageDown, Key::PageUp, Key::Up, Key::Down] {
         for _ in 0..TIMES_SCROLLED {
             reader.press(key);

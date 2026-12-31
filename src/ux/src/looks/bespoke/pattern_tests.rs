@@ -28,6 +28,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::testing::roll::glass_of;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
 use crate::window::UiWindow;
@@ -331,7 +332,7 @@ fn views_held_to(reader: &mut UiDescriptionReader, case: &UiMeterCase) -> usize 
 }
 
 /// A glass wide enough for every view of a bar of 11/8 at 1/16 steps.
-const WIDE: UiGlassRoom = UiGlassRoom { lines: 40, columns: 200 };
+const WIDE: UiGlassRoom = glass_of(40, 200);
 
 /// The window on the wizard's song with every pattern one bar long at 1/16 steps, changed by an edit of the song and of
 /// each pattern, the first pattern open on a glass wide enough for every view of the bar.

@@ -14,6 +14,7 @@ tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/a_
 tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/listening_on_Blue.moving.png the glass in its other color, with the play head on the Kit
 tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/Manipulate_1024_wide_tab_2.png the dialog Manipulate on Random, its tab with the most edits
 tour.a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs/roll_listening.moving.png the play head on the Roll
+tour.a_patterns_roll_and_kit_are_used_as_a_person_uses_them/kit_with_its_map_least_size.png a Kit's small cells, with some of its drums and steps on screen
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_of_8_steps_least_size.png a Roll narrower than its page
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_over_its_chords_least_size.png the shades of the chords behind the notes
 tour.a_roll_shows_its_chords_a_pattern_compared_and_the_whole_pattern/roll_with_a_pattern_compared_least_size.png the notes of the pattern compared

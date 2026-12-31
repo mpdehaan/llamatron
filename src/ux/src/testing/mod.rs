@@ -10,7 +10,10 @@ mod arrows;
 mod bars;
 pub mod constants;
 mod finding;
+#[cfg(test)]
+pub(crate) mod listened;
 pub mod live_pages;
+pub mod pattern_cells;
 #[cfg(test)]
 pub(crate) mod record;
 pub mod roll;
@@ -159,7 +162,8 @@ impl UiDescriptionReader {
             brought_pictures: Vec::new(),
             part_pictures: BTreeMap::new(),
         };
-        reader.read();
+        let described = reader.window.whole_description();
+        reader.apply(described);
         reader
     }
 
@@ -177,6 +181,10 @@ impl UiDescriptionReader {
     /// Ask the window what it shows now, keeping each region it gives.
     pub fn read(&mut self) {
         let described = self.window.description();
+        self.apply(described);
+    }
+
+    fn apply(&mut self, described: UiWindowDescription) {
         self.last_sent = UiLastSent::new(&described);
         self.boot = described.boot.or(self.boot.take());
         self.top_bar = described.top_bar.or(self.top_bar.take());
@@ -430,35 +438,6 @@ impl UiDescriptionReader {
         let target = self.field(label).target;
         for input in gauge_drag_inputs(target, places, UiModifiers::default()) {
             self.send(input);
-        }
-    }
-
-    /// Press on a character of the page's drawing and drag through more of them, let go on the last.
-    #[track_caller]
-    pub fn drag_in_drawing(&mut self, from: UiGridCell, through: &[UiGridCell]) {
-        let target = self.details().and_then(|page| page.grid.as_ref()?.target);
-        let target = expect_shown(target, "drawing that takes a drag", "", || self.place_names());
-        let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
-        self.send(UiUserInput::Pointer(UiPointerPress {
-            target,
-            button,
-            clicks,
-            cell: Some(from),
-        }));
-        let mut steps = vec![(UiDragPhase::Start, from)];
-        steps.extend(through.iter().map(|cell| (UiDragPhase::Move, *cell)));
-        steps.push((UiDragPhase::End, *through.last().unwrap_or(&from)));
-        for (phase, cell) in steps {
-            let modifiers = UiModifiers::default();
-            let (fraction, over, cell) = (0.0, Some(target), Some(cell));
-            self.send(UiUserInput::Drag(UiDragStep {
-                target,
-                phase,
-                fraction,
-                over,
-                modifiers,
-                cell,
-            }));
         }
     }
 

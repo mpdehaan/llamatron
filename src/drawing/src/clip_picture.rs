@@ -135,15 +135,34 @@ impl DrawnPicture {
     }
 }
 
-/// The notes of a whole pattern as a picture's boxes, row by row from the lowest: a melody's as long as they last, and a
-/// drum's strikes on their steps.
-pub fn whole_pattern_boxes(roll: &Roll<'_>, steps_a_bar: Rational) -> Vec<PictureBox> {
-    let (kind, notes) = match roll.pattern.is_drum() {
-        true => (ClipPictureKind::Strikes, drum_strikes(roll)),
-        false => (ClipPictureKind::Notes, melody_notes(roll)),
-    };
-    let across = PictureSteps { count: roll.pattern.step_count().max(1), bar: steps_a_bar };
-    across.boxes(&notes, &PictureRows::of(&notes, across.count, kind), kind)
+/// The notes a picture shows, before they are placed on it.
+pub(crate) struct PictureNotes {
+    kind: ClipPictureKind,
+    notes: Vec<PictureNote>,
+}
+
+impl PictureNotes {
+    /// The notes of a roll: a melody's as long as they last, and a drum's strikes on their steps.
+    pub(crate) fn of_roll(roll: &Roll<'_>) -> PictureNotes {
+        match roll.pattern.is_drum() {
+            true => PictureNotes { kind: ClipPictureKind::Strikes, notes: drum_strikes(roll) },
+            false => PictureNotes { kind: ClipPictureKind::Notes, notes: melody_notes(roll) },
+        }
+    }
+
+    /// The strikes on the first steps of a kit's pattern.
+    pub(crate) fn of_kit(pattern: &Pattern, steps: usize) -> PictureNotes {
+        PictureNotes { kind: ClipPictureKind::Strikes, notes: kit_strikes(pattern, steps) }
+    }
+
+    fn rows(&self, steps: i128) -> PictureRows {
+        PictureRows::of(&self.notes, steps, self.kind)
+    }
+
+    /// The boxes of the notes on so many steps, with so many steps to a bar, row by row from the lowest.
+    pub(crate) fn whole_pattern_boxes(&self, count: i128, bar: Rational) -> Vec<PictureBox> {
+        PictureSteps { count, bar }.boxes(&self.notes, &self.rows(count), self.kind)
+    }
 }
 
 impl ClipPicture {
@@ -155,14 +174,14 @@ impl ClipPicture {
         let bar = beat * Rational::whole(signature.beats().into());
         let steps = pattern.step_count().min((bar * Rational::whole(MOST_BARS)).ceil()).max(1);
         let across = PictureSteps { count: steps, bar };
-        let roll = || Roll::within(setlist, pattern, context.clone());
-        let (kind, notes) = match pattern.get(&TRACK_TYPE) {
-            TrackType::Kit => (ClipPictureKind::Strikes, kit_strikes(pattern, steps as usize)),
-            TrackType::Drum => (ClipPictureKind::Strikes, drum_strikes(&roll())),
-            TrackType::Normal => (ClipPictureKind::Notes, melody_notes(&roll())),
+        let shown = match pattern.get(&TRACK_TYPE) {
+            TrackType::Kit => PictureNotes::of_kit(pattern, steps as usize),
+            TrackType::Drum | TrackType::Normal => {
+                PictureNotes::of_roll(&Roll::within(setlist, pattern, context.clone()))
+            }
         };
-        let rows = PictureRows::of(&notes, steps, kind);
-        let boxes = across.boxes(&notes, &rows, kind);
+        let (kind, rows) = (shown.kind, shown.rows(steps));
+        let boxes = across.boxes(&shown.notes, &rows, kind);
         let beat = across.parts(beat);
         ClipPicture { kind, steps: steps as u16, rows: rows.count, beat, boxes }
     }

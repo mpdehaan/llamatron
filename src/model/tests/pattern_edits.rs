@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_math::rational::Rational;
 use llamatron_model::addresses::addressed::SettingRows as _;
@@ -19,7 +20,8 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::{PatternRowWords, PatternWords, CHORD_SYMBOLS};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::pattern::hit_edits::{
-    KitPlace, FLIP_ACCENT, PUT_HIT, PUT_OR_TAKE_HIT, RESET_VELOCITY, TYPE_HIT_NUMBER,
+    HitCell, HitDrag, KitPlace, FLIP_ACCENT, MOVE_HIT, PUT_HIT, PUT_OR_TAKE_HIT, RESET_VELOCITY,
+    TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
@@ -192,6 +194,39 @@ fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
     step_first_hit(&mut set, KitLane::Chance, 1).expect(PUT);
     assert_eq!(first_hit(&set), Some(NEW_HIT), "a chance stepped up from always is always");
+}
+
+/// The hits of the test's kit: one with a value of its own on every lane, on the first step, and a plain one on another
+/// drum's step after it.
+const LOUD_ACCENTED: KitHit = KitHit { velocity: 110, accent: true, chance: Some(50) };
+const DRAGGED_FROM: HitCell = HitCell { sound: SOUND, step: FIRST_STEP };
+const OTHER_DRUMS_HIT: HitCell = HitCell { sound: SOUND + 2, step: FIRST_STEP + 1 };
+
+#[test]
+fn a_hit_moved_has_its_velocity_accent_and_probability_and_replaces_a_hit_there() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    let kit = set.pattern_mut(PATTERN).expect("the pattern");
+    for (cell, hit) in [(DRAGGED_FROM, LOUD_ACCENTED), (OTHER_DRUMS_HIT, PLAIN_HIT)] {
+        kit.set_hit(cell.sound, cell.step, Some(hit)).expect(PUT);
+    }
+    let before = kit.clone();
+    let cases = [
+        ("an empty step", HitCell { step: OTHER_DRUMS_HIT.step, ..DRAGGED_FROM }, PAIR),
+        ("another drum", HitCell { sound: OTHER_DRUMS_HIT.sound, ..DRAGGED_FROM }, PAIR),
+        ("a hit", OTHER_DRUMS_HIT, 1),
+    ];
+    for (onto, to, count) in cases {
+        let (name, before) = (PATTERN.to_string(), before.clone());
+        let drag = HitDrag { name, before, from: DRAGGED_FROM, to };
+        apply(&mut set, &MOVE_HIT, Target::HitDrag(Box::new(drag)), Vec::new()).expect(PUT);
+        let hits = set.pattern(PATTERN).expect("the pattern").hits();
+        assert_eq!(hits.at(to.sound, to.step), Some(LOUD_ACCENTED), "moved onto {onto}");
+        assert_eq!(hits.at(DRAGGED_FROM.sound, DRAGGED_FROM.step), None, "moved onto {onto}");
+        let every = [SOUND, OTHER_DRUMS_HIT.sound].map(|sound| {
+            (0..STEPS as usize).filter(|step| hits.at(sound, *step).is_some()).count()
+        });
+        assert_eq!(every.iter().sum::<usize>(), count, "the hits there are, moved onto {onto}");
+    }
 }
 
 /// A velocity stepped on a step with no hit puts a hit with a velocity of its own, a stride from the place's; one typed

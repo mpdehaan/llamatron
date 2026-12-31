@@ -1,47 +1,71 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a pattern's drawing scrolls to keep its cursor in sight: the steps across, and the piano roll's pitches down.
+//! How a pattern's drawing scrolls so that its cursor is in sight: the steps across, and the rows of its grid down.
 
 use std::ops::Range;
 
 use crate::viewport::ScrollingList;
 
-/// Where the piano roll's highest row on screen stands.
+/// Where the highest row on screen of a pattern's grid is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum RollTop {
-    /// Where the roll opens: its lowest row on screen the lowest of the octave a drum is played in, else its cursor's
-    /// row centered.
+pub enum TopRow {
+    /// Where the grid opens: its lowest row on screen the one it opens on, where it names one, else its cursor's row
+    /// centered.
     #[default]
     Opening,
     /// Where the cursor's row is centered.
     Centered,
-    /// On a pitch.
-    Pitch(i64),
+    At(i64),
 }
 
-impl RollTop {
-    /// The top once the rows on screen climb by a number of pitches, or go down by one below zero; the same until the
-    /// roll was first laid out.
-    pub fn moved_by(self, pitches: i64) -> RollTop {
+impl TopRow {
+    /// The top once the rows on screen climb by a number of rows, or go down by one below zero; the same until the grid
+    /// was first laid out.
+    pub fn moved_by(self, rows: i64) -> TopRow {
         match self {
-            RollTop::Pitch(top) => RollTop::Pitch(top + pitches),
-            RollTop::Opening | RollTop::Centered => self,
+            TopRow::At(top) => TopRow::At(top + rows),
+            TopRow::Opening | TopRow::Centered => self,
         }
     }
 }
 
-/// The piano roll's pitch rows, the one that stays in sight, the lines there are for them, and the lowest row on screen
-/// when the roll opens, where it opens on an octave.
-pub struct PitchSpan<'a> {
+/// A grid's rows by their numbers, highest first, the one that stays in sight, the lines there are for them, and the
+/// lowest row on screen when the grid opens, where it opens on one.
+pub struct RowSpan<'a> {
     pub rows: &'a [i64],
-    pub pitch: i64,
+    pub cursor: i64,
     pub room: usize,
     pub opening: Option<i64>,
 }
 
+impl RowSpan<'_> {
+    /// The rows on screen, by their places from the highest, once the grid scrolls only as far as shows its cursor's
+    /// row, from where it was before.
+    pub fn on_screen(&self, top: TopRow) -> Range<usize> {
+        let RowSpan { rows, cursor, room, opening } = *self;
+        // A row there was may be gone, such as that of a sharp whose last note went.
+        let first_at_or_below = |number: i64| rows.iter().position(|row| *row <= number);
+        let cursor = first_at_or_below(cursor).unwrap_or(0);
+        let centered = cursor.saturating_sub(room / 2);
+        let previous_first = match (top, opening) {
+            (TopRow::At(top), _) => first_at_or_below(top).unwrap_or(cursor),
+            (TopRow::Opening, Some(lowest)) => {
+                first_at_or_below(lowest).map_or(centered, |last| (last + 1).saturating_sub(room))
+            }
+            (TopRow::Opening | TopRow::Centered, _) => centered,
+        };
+        ScrollingList { item_count: rows.len(), visible_count: room, previous_first, cursor }
+            .visible_items()
+    }
+
+    pub fn top(&self, top: TopRow) -> i64 {
+        self.rows[self.on_screen(top).start]
+    }
+}
+
 /// The steps on screen of a count with room for a number of them, scrolled from the first shown before only as far as
-/// keeps the cursor's step in sight.
+/// shows the cursor's step.
 pub fn steps_window(
     count: usize,
     shown: usize,
@@ -50,31 +74,4 @@ pub fn steps_window(
 ) -> Range<usize> {
     ScrollingList { item_count: count, visible_count: shown, previous_first, cursor }
         .visible_items()
-}
-
-/// The highest pitch on screen once the roll scrolls to keep its cursor's row in sight, from where it stood before, a
-/// line a row.
-pub fn scroll_top_pitch(top: RollTop, span: &PitchSpan<'_>) -> i64 {
-    let PitchSpan { rows, pitch, room, opening } = *span;
-    let first_at_or_below = |pitch: i64| rows.iter().position(|row| *row <= pitch);
-    let cursor = first_at_or_below(pitch).unwrap_or(0);
-    let centered = cursor.saturating_sub(room / 2);
-    let previous_first = match (top, opening) {
-        (RollTop::Pitch(top), _) => first_at_or_below(top).unwrap_or(cursor),
-        (RollTop::Opening, Some(lowest)) => {
-            first_at_or_below(lowest).map_or(centered, |last| (last + 1).saturating_sub(room))
-        }
-        (RollTop::Opening | RollTop::Centered, _) => centered,
-    };
-    let list =
-        ScrollingList { item_count: rows.len(), visible_count: room, previous_first, cursor };
-    rows[list.visible_items().start]
-}
-
-/// The pitch rows on screen, the cursor's in sight, as many as fit the room, a line a row.
-pub fn visible_pitches(top: RollTop, span: &PitchSpan<'_>) -> Vec<i64> {
-    let PitchSpan { rows, room, .. } = *span;
-    let top_pitch = scroll_top_pitch(top, span);
-    let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
-    rows[top..(top + room).min(rows.len())].to_vec()
 }

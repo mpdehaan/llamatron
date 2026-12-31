@@ -5,8 +5,8 @@
 //! shows the row's page. Moved off a scene's or a track's header, a clip, a row of the sidebar's Patterns, Grooves or
 //! Scales, a row of a page's list, or an effect block's FX field or tile, it starts the session's drag of what it was
 //! pressed on, each step telling the session the place of the page or of the sidebar's list under the pointer, and let
-//! go, the session drops it there; called off, the drag is put back. A note of the piano roll moves or stretches with
-//! the pointer; any other drag, such as along a gauge, goes to the page.
+//! go, the session drops it there; called off, the drag is put back. A note of a pattern moves or stretches with the
+//! pointer; any other drag, such as along a gauge, goes to the page.
 
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -16,7 +16,7 @@ use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
-use crate::window::pattern_mouse::UiRollPress;
+use crate::window::pattern_mouse::UiNotePress;
 use crate::window::targets::UiTargetId;
 use crate::window::{KeyRegion, UiPageInput, UiWindow};
 
@@ -30,14 +30,14 @@ pub struct UiPress {
 }
 
 /// What a press was on: a place of the page, the FX field or the tile of an effect block, a row of the sidebar's list by
-/// its mode and name, a note of the piano roll, the whole pattern drawn small over the roll, by how many steps after the
-/// first on screen, or a step of the gauge of a setting's own editor.
+/// its mode and name, a note of a pattern, the whole pattern drawn small over its grid, by how many steps after the first
+/// on screen, or a step of the gauge of a setting's own editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
     EffectBlock { place: Focus, owner: SoundOwner, number: usize },
     Sidebar { place: Focus, mode: SidebarMode, name: String },
-    RollNote(Box<UiRollPress>),
+    Note(Box<UiNotePress>),
     Overview { offset: usize },
     GaugeStep,
 }
@@ -70,7 +70,7 @@ impl UiPressOrigin {
                 is_named_by_places.then(|| Carried::Item { mode: *mode, name: name.clone() })
             }
             UiPressOrigin::Page(_)
-            | UiPressOrigin::RollNote(_)
+            | UiPressOrigin::Note(_)
             | UiPressOrigin::Overview { .. }
             | UiPressOrigin::GaugeStep => None,
         }
@@ -162,15 +162,13 @@ impl UiWindow {
         let has_moved = press.has_moved;
         let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;
         match (&press.origin, carried) {
-            (UiPressOrigin::RollNote(press), _) if is_dragged => self.drag_roll_note(press, step),
+            (UiPressOrigin::Note(press), _) if is_dragged => self.drag_note(press, step),
             (UiPressOrigin::GaugeStep, _) if is_dragged => self.drag_on_own_editor(step),
             (UiPressOrigin::Overview { offset }, _) if is_dragged => {
                 self.drag_on_overview(*offset, step);
             }
             (
-                UiPressOrigin::RollNote(_)
-                | UiPressOrigin::Overview { .. }
-                | UiPressOrigin::GaugeStep,
+                UiPressOrigin::Note(_) | UiPressOrigin::Overview { .. } | UiPressOrigin::GaugeStep,
                 _,
             ) => {}
             _ if step.phase == UiDragPhase::End && !has_moved => self.let_go(press),

@@ -8,8 +8,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_session::dragging::LandingKind;
-use llamatron_session::navigation::focus::FieldId;
-use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_strings::labels::MSG_COMPARE_WITH_LABEL;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
@@ -17,9 +15,7 @@ use super::constants::{BORROWED_SCALE, CHOICES, COMPARED_EXPORT_FOLDER, SPARE_LE
 use super::*;
 use crate::description::drag::UiDragLook;
 use crate::testing::box_areas;
-use crate::testing::roll::UiRollNote;
-use crate::window::input::UiRowsScroll;
-use crate::window::roll_keys_tests::listened_notes;
+use crate::testing::roll::UiShownNote;
 
 /// A pattern the tests add, no clip playing it, and its name after it is renamed.
 const SPARE: &str = "spare tune";
@@ -53,52 +49,44 @@ fn write_spare_notes(pattern: &mut Pattern) -> Result<(), Refused> {
 }
 
 /// The tests' set with the pattern added.
-fn window_with_spare() -> UiWindow {
-    let mut window = test_window();
-    let document = &mut window.session.document;
+fn set_with_spare() -> Document {
+    let mut document = test_document();
     let blank = Pattern::blank_of_kind(SPARE_STEPS, None, TrackType::Normal).expect("blank steps");
     document.change_set(|set| set.add_pattern(SPARE, blank).expect("the pattern is added"));
     document.change_pattern(SPARE, write_spare_notes).expect("its notes are written");
     document.record_edit();
-    window
+    document
 }
 
 /// The reader on the verse's tune, every step on screen, the pattern added compared with it.
 fn on_tune_compared() -> UiDescriptionReader {
-    let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
+    reader.resize_glass(WIDE_ROOM);
     choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, SPARE);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     reader
 }
 
 /// The notes drawn behind the pattern's own.
-fn behind(reader: &UiDescriptionReader) -> BTreeSet<UiRollNote> {
+fn behind(reader: &UiDescriptionReader) -> BTreeSet<UiShownNote> {
     roll(reader).notes(Role::NoteBehind)
-}
-
-/// A pattern of the set.
-fn pattern<'a>(reader: &'a UiDescriptionReader, name: &str) -> &'a Pattern {
-    reader.window().session.document.setlist().pattern(name).expect("the set has the pattern")
 }
 
 /// Compare with starts on none. ENTER and a click each open the list of the set's patterns by name, none first, without
 /// the one shown and without kits'. It is searched by typing (15).
 #[test]
 fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() {
-    let mut reader = on_clips_roll(test_window(), TUNES, VERSE);
+    let mut reader = on_clips_roll(test_document(), TUNES, VERSE);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert!(behind(&reader).is_empty());
-    go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
-    reader.press(Key::Enter);
-    assert_eq!(reader.subwindow_rows(), CHOICES, "ENTER opens the list");
-    reader.press(Key::Escape);
     reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
-    assert_eq!(reader.subwindow_rows(), CHOICES, "so does a click");
-
-    let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
-    go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
+    assert_eq!(reader.subwindow_rows(), CHOICES, "a click opens the list");
+    reader.press(Key::Escape);
     reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_rows(), CHOICES, "so does ENTER");
+
+    let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
+    reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
     assert_eq!(reader.subwindow_rows().len(), CHOICES.len() + 1);
     assert!(reader.search_line().is_some(), "ten choices or more are searched");
     for letter in SPARE_LETTERS.chars() {
@@ -113,12 +101,11 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
 /// shown and a kit's land nowhere on it, and no pattern lands on Chords from (16).
 #[test]
 fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
-    let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
-    let is_unsaved = reader.window().session.document.is_dirty();
+    let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
+    let set = reader.saved_set();
     let chords_from = reader.value(MSG_CHORDS_FROM_LABEL).to_string();
-    let page = reader.window().page_address().clone();
-    let [onto, elsewhere] = [RollSource::CompareWith, RollSource::ChordsFrom]
-        .map(|source| Focus::Field(FieldId::RollSource(source)));
+    let [onto, elsewhere] = [MSG_COMPARE_WITH_LABEL, MSG_CHORDS_FROM_LABEL]
+        .map(|label| reader.field_place(None, label));
     for (name, place) in [(VERSE_TUNE, &onto), (KIT_PATTERN, &onto), (SPARE, &elsewhere)] {
         reader.carry(name, place);
         assert_eq!(reader.landing(), None, "{name} lands nowhere there");
@@ -134,8 +121,8 @@ fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
     reader.let_go();
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     assert!(!behind(&reader).is_empty(), "its notes are drawn");
-    assert_eq!(*reader.window().page_address(), page, "the page stays");
-    assert_eq!(reader.window().session.document.is_dirty(), is_unsaved, "no change of the set");
+    assert_eq!(reader.shown_place().map(|(_, name)| name), Some(VERSE_TUNE), "the page stays");
+    assert_eq!(reader.saved_set(), set, "no change of the set");
 }
 
 /// The other pattern's notes are drawn where they sound, though its steps are longer and a note is of another scale: one
@@ -166,11 +153,11 @@ fn a_shorter_pattern_is_drawn_once_and_the_end_of_a_longer_one_is_not_drawn() {
     let reader = on_tune_compared();
     let last = behind(&reader).into_iter().map(|(_, _, last)| last).max();
     assert_eq!(last, Some(SPARE_DRAWN[0].2), "once");
-    let mut reader = on_clips_roll(window_with_bass_of_a_bar(), BASS, VERSE);
+    let mut reader = on_clips_roll(set_with_bass_of_a_bar(), BASS, VERSE);
     choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, VERSE_TUNE);
     assert_eq!(roll(&reader).steps().len(), BAR_OF_EIGHTHS, "the pattern is no longer than it was");
-    reader.send(UiUserInput::Room(TALL_ROOM));
-    reader.send(UiUserInput::Rows(UiRowsScroll { first: ROWS_OVER_THE_TUNE }));
+    reader.resize_glass(TALL_ROOM);
+    reader.scroll_rows(ROWS_OVER_THE_TUNE);
     let rows = roll(&reader).rows();
     assert!(rows.iter().any(|(note, _)| note == "D5"), "the tune's rows on screen: {rows:?}");
     let first_bar = [("D5", 1), ("D5", 2), ("D5", 3), ("B3", 4), ("D5", 5), ("E5", 6), ("D5", 7)];
@@ -188,29 +175,27 @@ fn a_shorter_pattern_is_drawn_once_and_the_end_of_a_longer_one_is_not_drawn() {
 #[test]
 fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
     let mut reader = on_tune_compared();
-    let before = pattern(&reader, SPARE).clone();
+    let shared = behind(&reader);
     let (note, first, last) = SPARE_DRAWN[0];
-    let cell = roll(&reader).cell(note, first).expect("the note is on screen");
     let is_own = |reader: &UiDescriptionReader, step: usize| {
         roll(reader).notes(Role::Note).iter().any(|(row, at, _)| row == note && *at == step)
     };
     assert!(!is_own(&reader, first));
-    reader.drag_in_drawing(cell, &[cell]);
+    reader.click_step(note, first, UiClickCount::Single);
     assert!(is_own(&reader, first), "a click puts a note there, as on any empty cell");
     reader.press(Key::Backspace);
     assert!(!is_own(&reader, first), "Bksp takes the pattern's own note away");
-    let cell = roll(&reader).cell(note, last).expect("the note's end");
-    let aside = roll(&reader).cell(note, last + PAIR).expect("a cell after it");
-    reader.drag_in_drawing(cell, &[aside]);
+    assert_eq!(behind(&reader), shared, "the pattern compared stays as it is");
+    reader.drag_steps((note, last), &[(note, last + PAIR)]);
     assert!(is_own(&reader, last), "a drag draws a note from there, as on any empty cell");
-    assert_eq!(*pattern(&reader, SPARE), before, "the pattern compared stays as it is");
+    reader.press(Key::Backspace);
+    assert_eq!(behind(&reader), shared, "the pattern compared stays as it is");
 
-    let mut alone = on_clips_roll(window_with_spare(), TUNES, VERSE).into_window();
-    let mut compared = on_tune_compared().into_window();
-    assert_eq!(listened_notes(&mut compared), listened_notes(&mut alone), "heard alone");
+    let heard_alone = on_clips_roll(set_with_spare(), TUNES, VERSE).listened_notes();
+    assert_eq!(on_tune_compared().listened_notes(), heard_alone);
 
     let mut reader = on_tune_compared();
-    go_to_field(&mut reader, MSG_COMPARE_WITH_LABEL);
+    reader.move_to(MSG_COMPARE_WITH_LABEL);
     reader.press(Key::Backspace);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert!(behind(&reader).is_empty());
@@ -220,13 +205,11 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
 /// is none once that one is deleted. It is no change of the set and none of an export (20).
 #[test]
 fn the_pattern_compared_lasts_while_the_set_is_open_and_is_no_change_of_the_set() {
-    let mut reader = on_clips_roll(window_with_spare(), TUNES, VERSE);
+    let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
     let exported_before = exported(&mut reader, COMPARED_EXPORT_FOLDER);
-    let is_unsaved = reader.window().session.document.is_dirty();
-    let set = reader.window().session.document.setlist().clone();
+    let before = (reader.has_unsaved_changes(), reader.saved_set());
     choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, SPARE);
-    let document = &reader.window().session.document;
-    assert_eq!((document.is_dirty(), document.setlist()), (is_unsaved, &set), "no change");
+    assert_eq!((reader.has_unsaved_changes(), reader.saved_set()), before, "no change");
     assert_eq!(
         exported(&mut reader, COMPARED_EXPORT_FOLDER),
         exported_before,

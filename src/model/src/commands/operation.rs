@@ -22,7 +22,7 @@ use crate::file::exports::ExportOffer;
 use crate::file::file_job::WrittenFile;
 use crate::file::set_file::SetFile;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::pattern::hit_edits::KitPlace;
+use crate::objects::pattern::hit_edits::{HitDrag, KitPlace};
 use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
 use crate::objects::pattern::played_keys::PlayedKeys;
 use crate::objects::pattern::step_rows::StepWrite;
@@ -51,6 +51,7 @@ pub enum Target {
     NoteDrag(Box<NoteDrag>),
     Played(PlayedKeys),
     Hit(KitPlace),
+    HitDrag(Box<HitDrag>),
     Step(StepWrite),
     Arranged { place: ArrangePlace, is_playing: bool },
     Dropped(DropPlace),

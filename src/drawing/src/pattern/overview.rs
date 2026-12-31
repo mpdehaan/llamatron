@@ -1,34 +1,33 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The whole of a pattern drawn small over its piano roll: its notes, its bar lines and the names of its chords and of
-//! those under it, with a frame around the part on screen.
+//! The whole of a pattern drawn small over its grid: its notes, its bar lines and the names of its chords and of those
+//! under it, with a frame around the part on screen.
 
 use std::ops::Range;
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_strings::shown;
 
-use crate::clip_picture::{whole_pattern_boxes, PictureBox};
+use crate::clip_picture::PictureBox;
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::pattern::chord_row::{chord_places, ChordPlace};
+use crate::pattern::note_rows::NoteRows;
 use crate::pattern::small_map::SmallMap;
 use crate::pattern_grid::{column_middle, PatternGridWidths, StepSpan, EDGE_WIDTH};
 use crate::text::{cell_width, Text};
 use crate::{fit, Styles, SPACE};
 
-/// The lines the overview takes.
-pub const OVERVIEW_LINES: usize = 2;
 /// The dots between its notes and the line of its frame over them or under them.
 const FRAME_MARGIN: u32 = 1;
 /// The columns between the chords' names.
 const NAME_GAP: usize = 1;
 
-/// The whole pattern small: its count of steps and those on screen, where its bars start, its notes, its chords' names
-/// by the steps they and its bars start on, and the columns it is drawn between.
+/// The whole pattern small: the lines it takes, its count of steps and those on screen, where its bars start, its notes,
+/// its chords' names by the steps they and its bars start on, and the columns it is drawn between.
 pub struct Overview {
+    line_count: usize,
     steps: usize,
     on_screen: Range<usize>,
     bar_starts: Vec<Rational>,
@@ -39,24 +38,29 @@ pub struct Overview {
 }
 
 impl Overview {
-    /// The overview of a roll's pattern, its left edge over the first step's, its right edge at a column.
-    pub fn new(
-        roll: &Roll<'_>,
+    pub(super) fn line_count(&self) -> usize {
+        self.line_count
+    }
+
+    /// The overview of a grid's pattern, its left edge over the first step's, its right edge at a column.
+    pub(super) fn new(
+        rows: &dyn NoteRows,
         beats: &BeatSteps,
         on_screen: Range<usize>,
         (label_width, right_column): (usize, usize),
     ) -> Overview {
-        let steps = (roll.pattern.step_count() as usize).max(1);
+        let steps = (rows.pattern().step_count() as usize).max(1);
         let bar_starts: Vec<Rational> = beats.bar_starts().collect();
         let whole = Rational::whole(steps as i128);
         let steps_a_bar = bar_starts.get(1).copied().unwrap_or(whole);
-        let named = |place: &ChordPlace<'_>| Some((place.step, roll.chord_name(place.chord?)));
-        let chords = roll.chords_with_own();
+        let named = |place: &ChordPlace<'_>| Some((place.step, place.chord?.name.clone()));
+        let chords = rows.overview_chords();
         let places = chord_places(&chords, StepSpan { first: 0, last: steps, beats });
         Overview {
+            line_count: rows.overview_lines(),
             steps,
             on_screen,
-            notes: whole_pattern_boxes(roll, steps_a_bar),
+            notes: rows.picture_notes().whole_pattern_boxes(steps as i128, steps_a_bar),
             chords: places.iter().filter_map(named).collect(),
             bar_starts,
             label_width,
@@ -113,7 +117,7 @@ impl Overview {
             line.append(&SPACE.repeat(NAME_GAP), Styles::PLAIN);
         }
         let mut lines = vec![line];
-        lines.resize(OVERVIEW_LINES, Text::default());
+        lines.resize(self.line_count, Text::default());
         lines
     }
 
@@ -122,7 +126,7 @@ impl Overview {
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let (left, width) = self.across();
         let first = top as u32 * DOTS_DOWN;
-        let foot = first + OVERVIEW_LINES as u32 * DOTS_DOWN;
+        let foot = first + self.line_count as u32 * DOTS_DOWN;
         let notes_top = first + if self.chords.is_empty() { FRAME_MARGIN } else { DOTS_DOWN };
         let notes_foot = foot - FRAME_MARGIN;
         let bar = |start: &Rational| {

@@ -46,13 +46,12 @@ pub struct PatternCursor {
     pub kit: KitCursorRow,
 }
 
-/// The part of a pattern a person moved the view of its drawing to, the cursor staying: the piano roll's highest row on
-/// screen, by its pitch, and a kit's, by its line from the top of its voices, each none where the view shows the
-/// cursor's row; and the first step on screen, none where the view shows the cursor's step.
+/// The part of a pattern a person moved the view of its drawing to, the cursor staying: the highest row on screen, by its
+/// pitch or by its kit's voice, none where the view shows the cursor's row; and the first step on screen, none where the
+/// view shows the cursor's step.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MovedView {
-    pub top_pitch: Option<i64>,
-    pub top_voice_line: Option<usize>,
+    pub top_row: Option<i64>,
     pub first_step: Option<usize>,
 }
 

@@ -16,7 +16,7 @@ use super::constants::{
     CHORDS_EXPORT_FOLDER, FIRST_BAR, HALF_A_BAR, SECOND_BAR, THIRD_BAR, VERSE_OVERVIEW_WORDS,
 };
 use super::*;
-use crate::testing::roll::UiRollNote;
+use crate::testing::roll::UiShownNote;
 
 /// The steps of 1/16 in a bar of four beats, and in half of one.
 const BAR: usize = 16;
@@ -94,7 +94,7 @@ fn the_rows_of_the_chord_that_sounds_are_shaded_in_every_octave_and_change_where
         assert_shaded_as(&reader, steps_of(bar).start, chord);
         assert_shaded_as(&reader, steps_of(bar).end - 1, chord);
     }
-    let reader = on_tune_over_chords(window_of_written_chords(), CHORUS);
+    let reader = on_tune_over_chords(set_of_written_chords(), CHORUS);
     assert_shaded_as(&reader, 1, &["G", "B", "D"]);
     assert!(roll(&reader).shaded(HALF_BAR).is_empty(), "the first chord is over");
     assert_shaded_as(&reader, HALF_BAR + 1, &["C", "E", "G"]);
@@ -108,7 +108,7 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
     for (bar, words) in (1..).zip(CHORUS_WORDS) {
         assert_eq!(roll(&reader).words_over(steps_of(bar)), words);
     }
-    let reader = on_tune_over_chords(window_of_written_chords(), CHORUS);
+    let reader = on_tune_over_chords(set_of_written_chords(), CHORUS);
     assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
     assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
 }
@@ -119,7 +119,7 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
 fn a_bars_number_is_there_beside_a_chord_two_steps_wide_whose_name_is_cut_after_its_root() {
     for (degree, symbol, words) in NAMES_TWO_STEPS_WIDE {
         let chords = [(FIRST_HALF, degree, symbol), CHORD_TWO_STEPS_IN];
-        let reader = on_tune_over_chords(window_with_chords(&chords), CHORUS);
+        let reader = on_tune_over_chords(set_with_chords(&chords), CHORUS);
         let bar = steps_of(SECOND_BAR).start;
         assert_eq!(roll(&reader).words_over(bar..bar + PAIR), words, "{symbol} on {degree}");
     }
@@ -129,10 +129,10 @@ fn a_bars_number_is_there_beside_a_chord_two_steps_wide_whose_name_is_cut_after_
 /// its first step's, in a narrow window and in a wide one.
 #[test]
 fn each_bars_number_is_over_the_number_of_its_first_step() {
-    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
+    let mut reader = on_clips_roll(test_document(), TUNES, CHORUS);
     let narrow = UiGlassRoom { columns: WIDE_ROOM.columns / PAIR as u16, ..WIDE_ROOM };
     for room in [narrow, WIDE_ROOM] {
-        reader.send(UiUserInput::Room(room));
+        reader.resize_glass(room);
         let shown = roll(&reader);
         let is_on_screen = |bar: &usize| shown.step_middle(steps_of(*bar).start).is_some();
         assert_eq!(shown.headings(), (MSG_BAR_HEADING.trim(), MSG_STEP_HEADING.trim()));
@@ -150,14 +150,14 @@ fn each_bars_number_is_over_the_number_of_its_first_step() {
 /// degree is Bb, and the row of its root is Bb.
 #[test]
 fn the_chords_over_the_steps_are_spelled_as_the_rows_are() {
-    let mut window = test_window();
-    window.session.document.change_set(|set| {
+    let mut document = test_document();
+    document.change_set(|set| {
         for name in set.names_of(SetSectionWords::SCALES) {
             let scale = set.named_scale_mut(&name).expect("a scale of the set");
             scale.set(&ROOT, Some(ROOT_WITH_A_FLAT.to_string())).expect("a root");
         }
     });
-    let reader = on_tune_over_chords(window, VERSE);
+    let reader = on_tune_over_chords(document, VERSE);
     let shown = roll(&reader);
     let rows = shown.rows();
     let named: BTreeSet<&str> = rows.iter().map(|(note, _)| note_name(note)).collect();
@@ -173,7 +173,7 @@ fn the_chords_over_the_steps_are_spelled_as_the_rows_are() {
 /// the bar however often it is struck again. No row is shaded where nothing sounds.
 #[test]
 fn a_chord_is_named_where_it_is_struck_and_nothing_is_where_the_track_is_silent() {
-    let reader = on_tune_over_chords(test_window(), VERSE);
+    let reader = on_tune_over_chords(test_document(), VERSE);
     let silent = roll(&reader).words_over(steps_of(FIRST_BAR).start..STEPS_BEFORE_A_STAB + 1);
     assert_eq!(silent, FIRST_BAR.to_string(), "the bar's number alone");
     for (bar, words) in (1..).zip(VERSE_WORDS) {
@@ -195,16 +195,15 @@ fn a_chord_is_named_where_it_is_struck_and_nothing_is_where_the_track_is_silent(
 #[test]
 fn a_chord_that_sounds_past_a_bar_line_is_named_there_and_the_next_where_it_is_struck() {
     for (is_tied, words) in [(true, HEARD_OVER_THE_LINE), (false, SILENT_AT_THE_LINE)] {
-        let mut window = window_with_triads(&LATE_AND_TIED);
-        let tied = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
+        let mut document = set_with_triads(&LATE_AND_TIED);
+        let tied = document.change_pattern(CHORDS_PATTERN, |pattern| {
             let gate = is_tied.then(|| Data::fraction(HALF_A_BAR));
             pattern.set_value(PatternRowWords::GATE, SECOND_HALF, gate)?;
             pattern.set_value(PatternRowWords::TIE, FIRST_HALF, Some(Data::Bool(is_tied)))?;
             Ok::<_, Refused>(())
         });
         tied.expect("the chord is tied over the pattern's start");
-        window.session.document.record_edit();
-        let reader = on_tune_over_chords(window, CHORUS);
+        let reader = on_tune_over_chords(document, CHORUS);
         assert_eq!(roll(&reader).words_over(steps_of(SECOND_BAR)), words, "tied: {is_tied}");
         let first = steps_of(SECOND_BAR).start;
         assert_eq!(!roll(&reader).shaded(first).is_empty(), is_tied, "at the bar's line");
@@ -216,9 +215,10 @@ fn a_chord_that_sounds_past_a_bar_line_is_named_there_and_the_next_where_it_is_s
 /// none first (3).
 #[test]
 fn chords_from_starts_on_none_and_lists_the_scenes_other_tracks_that_play_chords() {
-    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
+    let mut reader = on_clips_roll(test_document(), TUNES, CHORUS);
     assert_no_chords(&reader, "as the pattern opens");
-    go_to_field(&mut reader, MSG_CHORDS_FROM_LABEL);
+    reader.click(MSG_CHORDS_FROM_LABEL, UiClickCount::Single);
+    reader.press(Key::Escape);
     reader.press(Key::Enter);
     assert_eq!(reader.subwindow_rows(), [MSG_NONE_SHOWN, CHORDS_OF_CHORUS]);
     assert!(reader.search_line().is_none(), "two choices are not searched");
@@ -229,23 +229,22 @@ fn chords_from_starts_on_none_and_lists_the_scenes_other_tracks_that_play_chords
 /// byte, and the set has no unsaved change. Bksp chooses none (4).
 #[test]
 fn a_track_chosen_in_chords_from_shades_its_chords_and_changes_nothing_of_the_set() {
-    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
-    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let mut reader = on_clips_roll(test_document(), TUNES, CHORUS);
+    reader.resize_glass(WIDE_ROOM);
     let before = exported(&mut reader, CHORDS_EXPORT_FOLDER);
     let notes = roll(&reader).notes(Role::Note);
-    let set = reader.window().session.document.setlist().clone();
+    let set = reader.saved_set();
     choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, CHORDS_OF_CHORUS);
     assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), CHORDS_OF_CHORUS);
     assert!(!notes.is_empty() && roll(&reader).is_shaded());
     let rows: Vec<String> = roll(&reader).rows().into_iter().map(|(note, _)| note).collect();
     let still = roll(&reader).notes(Role::Note);
-    let on_both = |(note, _, _): &&UiRollNote| rows.contains(note);
+    let on_both = |(note, _, _): &&UiShownNote| rows.contains(note);
     assert!(notes.iter().filter(on_both).all(|note| still.contains(note)), "the notes stay");
-    let document = &reader.window().session.document;
-    assert_eq!(*document.setlist(), set, "nothing of the set changed");
-    assert!(!document.is_dirty(), "no unsaved change");
+    assert_eq!(reader.saved_set(), set, "nothing of the set changed");
+    assert!(!reader.has_unsaved_changes());
     assert_eq!(exported(&mut reader, CHORDS_EXPORT_FOLDER), before, "the export is the same");
-    go_to_field(&mut reader, MSG_CHORDS_FROM_LABEL);
+    reader.move_to(MSG_CHORDS_FROM_LABEL);
     reader.press(Key::Backspace);
     assert_no_chords(&reader, "Bksp on the field");
 }
@@ -255,8 +254,8 @@ fn a_track_chosen_in_chords_from_shades_its_chords_and_changes_nothing_of_the_se
 #[test]
 fn a_track_with_a_chords_generator_gives_the_chords_it_builds_whole() {
     for is_on in [false, true] {
-        let mut window = window_of_written_chords();
-        let single = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
+        let mut document = set_of_written_chords();
+        let single = document.change_pattern(CHORDS_PATTERN, |pattern| {
             for (step, _) in TWO_A_BAR {
                 pattern.set_value(PatternRowWords::CHORD, step, None)?;
             }
@@ -264,13 +263,12 @@ fn a_track_with_a_chords_generator_gives_the_chords_it_builds_whole() {
         });
         single.expect("the pattern has single notes");
         if is_on {
-            turn_on_auto_chord_and_arp(&mut window);
-            let reader = on_tune_over_chords(window, CHORUS);
+            turn_on_auto_chord_and_arp(&mut document);
+            let reader = on_tune_over_chords(document, CHORUS);
             assert_eq!(roll(&reader).words_over(steps_of(SECOND_BAR)), "2 G G B D C C E G");
         } else {
-            let mut reader = on_clips_roll(window, TUNES, CHORUS);
-            go_to_field(&mut reader, MSG_CHORDS_FROM_LABEL);
-            reader.press(Key::Enter);
+            let mut reader = on_clips_roll(document, TUNES, CHORUS);
+            reader.click(MSG_CHORDS_FROM_LABEL, UiClickCount::Single);
             assert_eq!(reader.subwindow_rows(), [MSG_NONE_SHOWN], "single notes are no chord");
         }
     }

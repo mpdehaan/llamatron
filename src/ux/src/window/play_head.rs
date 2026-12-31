@@ -94,7 +94,7 @@ impl UiWindow {
         }
         let before = self.steps_on_screen();
         self.store_pattern_scroll(PatternScroll { play_head_step: followed, ..scroll });
-        self.lay_out_roll();
+        self.lay_out_drawing();
         self.steps_on_screen() != before
     }
 

@@ -11,7 +11,7 @@
 //! ENTER asks a number in a box. Each change is one step of the set's history, but `[` and `]` on a kit's hit and on a
 //! note of the roll, which are one step until the cursor leaves the cell or the note.
 
-use llamatron_drawing::pattern::scroll::RollTop;
+use llamatron_drawing::pattern::scroll::TopRow;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::commands::operation::{Operation, Request, Target};
@@ -35,7 +35,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::description::details::UiFieldSubject;
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
+use crate::looks::bespoke::pattern::{lay_out_drawing, shown_pattern, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
 use crate::window::UiWindow;
 
@@ -72,22 +72,22 @@ impl UiWindow {
         self.pattern_scrolls.push((shown, scroll));
     }
 
-    /// The piano roll laid out in the room the glass has, where the page on top shows it, over what is behind its notes
-    /// as the set is now, its scroll stored; only once the set, the page's visit, the room or the scroll differ from
-    /// what the last laying out left, as laying out again from that gives the same.
-    pub(crate) fn lay_out_roll(&mut self) {
+    /// The pattern's drawing laid out in the room the glass has, where the page on top shows one, a piano roll over what is
+    /// behind its notes as the set is now, its scroll stored; only once the set, the page's visit, the room or the scroll
+    /// differ from what the last laying out left, as laying out again from that gives the same.
+    pub(crate) fn lay_out_drawing(&mut self) {
         self.session.refresh_roll_behind();
         let revision = self.session.document.revision();
         let shown = self.shown_visit();
-        if self.roll_laid_from.as_ref() == Some(&(revision, shown)) {
+        if self.drawing_laid_from.as_ref() == Some(&(revision, shown)) {
             return;
         }
         let scroll = self.pattern_scroll();
         let top = self.session.navigation.trail_mut().top_mut();
-        if let Some(laid) = lay_out_roll(&self.session.document, (self.room, scroll), top) {
+        if let Some(laid) = lay_out_drawing(&self.session.document, (self.room, scroll), top) {
             self.store_pattern_scroll(laid);
         }
-        self.roll_laid_from = Some((revision, self.shown_visit()));
+        self.drawing_laid_from = Some((revision, self.shown_visit()));
     }
 
     /// The cursor put into a pattern's drawing as the page opens on its Roll or Kit tab or the tab is clicked, so that the
@@ -104,7 +104,7 @@ impl UiWindow {
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(Focus::GridCell);
-        let scroll = PatternScroll { roll_top: RollTop::Opening, ..self.pattern_scroll() };
+        let scroll = PatternScroll { top: TopRow::Opening, ..self.pattern_scroll() };
         self.store_pattern_scroll(scroll);
     }
 
@@ -125,7 +125,7 @@ impl UiWindow {
         visit.cursor = Some(Focus::GridCell);
         self.session.navigation.give_keys(KeyRegion::Page);
         if is_centered {
-            let scroll = PatternScroll { roll_top: RollTop::Centered, ..self.pattern_scroll() };
+            let scroll = PatternScroll { top: TopRow::Centered, ..self.pattern_scroll() };
             self.store_pattern_scroll(scroll);
         }
     }
@@ -211,8 +211,8 @@ impl UiWindow {
     /// cursor's row stays where it was on screen.
     fn scroll_with_cursor(&mut self, climbed: i64) {
         let scroll = self.pattern_scroll();
-        let roll_top = scroll.roll_top.moved_by(climbed);
-        self.store_pattern_scroll(PatternScroll { roll_top, ..scroll });
+        let top = scroll.top.moved_by(climbed);
+        self.store_pattern_scroll(PatternScroll { top, ..scroll });
     }
 
     /// Whether the cell under the cursor of the pattern's drawing takes a key.

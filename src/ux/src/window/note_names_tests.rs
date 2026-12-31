@@ -31,7 +31,6 @@ use llamatron_strings::{messages, named};
 use super::tests::roll_and_sound::TALL_ROOM;
 use super::tests::{choose, ARRANGE_KEY};
 use super::UiWindow;
-use crate::testing::roll::UiRollShown;
 use crate::testing::{self, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiUserInput};
 
@@ -161,12 +160,11 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_and_under_it() {
 
 /// The Roll's rows by their notes, from the highest.
 fn roll_rows(reader: &UiDescriptionReader) -> Vec<String> {
-    let roll = reader.drawing().and_then(UiRollShown::new).expect("the Roll");
-    roll.rows().into_iter().map(|(note, _)| note).collect()
+    reader.pattern_grid().rows().into_iter().map(|(note, _)| note).collect()
 }
 
 /// A note's letter with its sign, and its octave's number, such as -1.
-fn name_and_octave(note: &str) -> (&str, i64) {
+pub(super) fn name_and_octave(note: &str) -> (&str, i64) {
     let is_octave = |letter: char| letter == '-' || letter.is_ascii_digit();
     let (name, octave) = note.split_at(note.find(is_octave).expect("an octave"));
     (name, Rational::parse_whole(octave).expect("its number"))

@@ -25,12 +25,6 @@ pub struct KitRow {
     pub name: String,
 }
 
-/// The line of a kit's grid a voice is drawn on, or the voice drawn on a line, among a count of voices: the first voice
-/// is on the last line.
-pub fn voice_line(voice: usize, count: usize) -> usize {
-    count.saturating_sub(voice + 1)
-}
-
 /// What General MIDI calls a drum sound, or its number if it has no name.
 fn gm_name(sound: i64) -> String {
     lookup(MSG_DRUM_NAMES, &sound).map_or(sound.to_string(), |name| capitalized(name))
@@ -57,20 +51,41 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
     MECHADRUM_SOUNDS.iter().enumerate().map(named).collect()
 }
 
-/// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit, and after them the
-/// sounds that the pattern hits and the instrument has no voice for.
-pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<KitRow> {
-    let setlist = scope.setlist();
+/// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit.
+fn instrument_rows(
+    scope: ReadScope<'_>,
+    pattern: &str,
+    opened_track: Option<TrackId>,
+) -> Vec<KitRow> {
     let listened = listened_instrument(scope, pattern, opened_track);
-    let instrument = listened.key().and_then(|key| setlist.instrument(key));
+    let instrument = listened.key().and_then(|key| scope.setlist().instrument(key));
     let is_mechadrum = instrument.is_none_or(Instrument::is_built_in);
-    let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
-    let hit = setlist.pattern(pattern).map(|kit| kit.hits().sounds());
-    for sound in hit.unwrap_or_default() {
-        if rows.iter().all(|row| row.sound != sound) {
-            let name = gm_name(sound);
-            rows.push(KitRow { sound, name });
+    if is_mechadrum {
+        mechadrum_rows(instrument)
+    } else {
+        gm_rows()
+    }
+}
+
+/// Some rows, and after them those of the sounds that they do not have.
+fn rows_with_sounds(mut rows: Vec<KitRow>, sounds: &[i64]) -> Vec<KitRow> {
+    for sound in sounds {
+        if rows.iter().all(|row| row.sound != *sound) {
+            rows.push(KitRow { sound: *sound, name: gm_name(*sound) });
         }
     }
     rows
+}
+
+/// The voices of a kit pattern's instrument, and after them the sounds that the pattern hits and the instrument has no
+/// voice for.
+pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<KitRow> {
+    let hit = scope.setlist().pattern(pattern).map(|kit| kit.hits().sounds());
+    let rows = instrument_rows(scope, pattern, opened_track);
+    rows_with_sounds(rows, &hit.unwrap_or_default())
+}
+
+/// The rows that a kit pattern had when its sounds were these, in the same order.
+pub(super) fn fixed_kit_rows(scope: ReadScope<'_>, pattern: &str, sounds: &[i64]) -> Vec<KitRow> {
+    rows_with_sounds(instrument_rows(scope, pattern, None), sounds)
 }

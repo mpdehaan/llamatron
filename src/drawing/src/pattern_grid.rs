@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the step numbers and cells that the pattern editor's grids are made of, and the shapes they share: the rules,
-//! the frame's sides, the lines between steps, the cursor's outline and where the line of the moment playing can
-//! stand.
+//! the frame's sides, the lines between steps, the cursor's outline and where the line of the moment playing can be.
 
 use std::ops::Range;
 
@@ -12,9 +11,7 @@ use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_strings::{labels, marks};
 
-use crate::drawn::{
-    Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN,
-};
+use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::text::Text;
 use crate::theme::style_of;
 use crate::{fit, Styles, SPACE};
@@ -22,10 +19,8 @@ use crate::{fit, Styles, SPACE};
 pub const CELL_WIDTH: usize = 5;
 const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
-/// The dots of glass left clear between the cursor's frame and what its cell holds.
+/// The dots of glass left clear between the cursor's frame and what its cell contains.
 const FRAME_GAP_DOTS: u32 = 1;
-/// The dots a box filling a cell stands short of its line's top and its foot.
-const BOX_MARGIN_DOTS: u32 = 1;
 
 /// How wide a grid draws its column of labels and each step's cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +30,7 @@ pub struct PatternGridWidths {
 }
 
 impl PatternGridWidths {
+    /// The widths of a grid of the Roll's cells.
     pub fn with_label(label: usize) -> PatternGridWidths {
         PatternGridWidths { label, cell: CELL_WIDTH }
     }
@@ -95,24 +91,20 @@ impl RuledLineKind {
 pub enum LabelKind {
     Plain,
     Dim,
-    /// The row of the cursor, marked with it.
-    Cursor,
-    /// The row chosen while the cursor is in another part of the grid.
+    /// The row whose notes' settings the box under the grid shows.
     Chosen,
 }
 
 impl LabelKind {
     fn style(self) -> &'static str {
         match self {
-            LabelKind::Plain => style_of(Role::Label),
-            LabelKind::Cursor | LabelKind::Chosen => style_of(Role::Cursor),
+            LabelKind::Plain | LabelKind::Chosen => style_of(Role::Label),
             LabelKind::Dim => Styles::DIM,
         }
     }
 
     fn mark(self) -> &'static str {
         match self {
-            LabelKind::Cursor => marks::MSG_ROW_CURSOR_MARK,
             LabelKind::Chosen => marks::MSG_CHOSEN_ROW_MARK,
             LabelKind::Plain | LabelKind::Dim => SPACE,
         }
@@ -332,17 +324,6 @@ impl StepColumns<'_> {
         Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
     }
 
-    /// The area a bar in a step's cell on a line fills, a dot short of the line's top and foot, so that bars on lines
-    /// next to each other are apart; none for a step off screen.
-    pub fn cell_bar_area(&self, step: usize, line: u32) -> Option<DotArea> {
-        Some(DotArea {
-            left: self.cell_dot(step)?,
-            top: line * DOTS_DOWN + BOX_MARGIN_DOTS,
-            width: self.cell_dots(),
-            height: DOTS_DOWN - 2 * BOX_MARGIN_DOTS,
-        })
-    }
-
     /// The dots across a step's cell; none for a step off screen.
     fn cell_across(&self, step: usize) -> Option<(u32, u32)> {
         let left = self.cell_dot(step)?;
@@ -380,45 +361,25 @@ impl StepColumns<'_> {
         Primitive::Box { area, role }
     }
 
-    /// The label of the row the cursor is on, down from a dot to a dot, and the number of its step, down from another to
-    /// another, each lit from line to line; nothing for a step off screen.
+    /// The label of the cursor's row, where the cursor is in this grid, and the number of its step, where the grid has
+    /// step numbers, each between the dots it reaches down from and to; nothing for a step off screen.
     pub fn cursor_labels(
         &self,
         step: usize,
-        (row_top, row_bottom): (u32, u32),
-        (numbers_top, numbers_bottom): (u32, u32),
+        row: Option<(u32, u32)>,
+        numbers: Option<(u32, u32)>,
     ) -> Vec<Primitive> {
         let sides =
             self.line_dot(self.span.first).zip(self.cell_dot(step).and(self.line_dot(step)));
         let Some((grid_left, step_left)) = sides else { return Vec::new() };
-        let left = column_middle(0);
-        let label =
-            DotArea { left, top: row_top, width: grid_left - left, height: row_bottom - row_top };
-        let number = DotArea {
-            left: step_left,
-            top: numbers_top,
-            width: self.step_dots(),
-            height: numbers_bottom - numbers_top,
+        let lit = |(left, width): (u32, u32), (top, bottom): (u32, u32)| Primitive::Box {
+            area: DotArea { left, top, width, height: bottom - top },
+            role: Role::CursorLabel,
         };
-        [label, number].map(|area| Primitive::Box { area, role: Role::CursorLabel }).into()
-    }
-
-    /// The cursor's step's column lit down from a dot to a dot, and the row of the grid the cursor is on, where it is in
-    /// this grid, lit whole between the dots its cells reach down from and to, the column broken there so that no dot is
-    /// lit twice; nothing for a step off screen.
-    pub fn cursor_lines(
-        &self,
-        step: usize,
-        row: Option<(u32, u32)>,
-        span: (u32, u32),
-    ) -> Vec<Primitive> {
-        let Some(left) = self.cell_dot(step).and(self.line_dot(step)) else { return Vec::new() };
-        let column = spans_around(span, row.as_slice()).into_iter().map(|(top, end)| {
-            let area = DotArea { left, top, width: self.step_dots(), height: end - top };
-            Primitive::Box { area, role: Role::CursorLine }
-        });
-        let row = row.map(|down| self.row_box(down, Role::CursorLine));
-        column.chain(row).collect()
+        let left = column_middle(0);
+        let label = row.map(|down| lit((left, grid_left - left), down));
+        let number = numbers.map(|down| lit((step_left, self.step_dots()), down));
+        label.into_iter().chain(number).collect()
     }
 
     /// The dot across of the line at the left of a step, the step after the last on screen's at the grid's right edge;
@@ -503,8 +464,6 @@ pub struct StepGridRow {
     pub first: usize,
     pub selected: bool,
     pub blocked: Vec<usize>,
-    /// The steps whose cells a kit's hit fills with its bar, each with what the bar tells.
-    pub hits: Vec<(usize, NoteSettings)>,
 }
 
 /// A row's line of its label and cells, the lines at its ends and between its steps left blank for their shapes.
@@ -528,8 +487,8 @@ pub enum CellEdge {
     Covered,
 }
 
-/// What is on a cell of the piano roll: a note of the pitch, a note whose chord's root is moved or left out, one of a
-/// chord's other notes, or nothing.
+/// What is on a cell of a row: a note of the row, a note whose chord's root is moved or left out, one of a chord's other
+/// notes, or nothing.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CellKind {
     Note,
@@ -559,8 +518,8 @@ pub struct CoveringNote {
     pub repeats_in_first_step: bool,
 }
 
-/// A cell of the piano roll: what it contains, the mark on a note's first cell, the note on it, how many dots across of
-/// the cell the note fills, and whether the cursor is on it.
+/// A cell of a row: what it contains, the mark on a note's first cell, the note on it, how much of the cell the note
+/// fills, as a count of `CELL_DOTS` whatever the width the grid draws its cells at, and whether the cursor is on it.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RollCell {
     pub kind: CellKind,
@@ -574,19 +533,21 @@ pub struct RollCell {
 pub const CELL_DOTS: u32 = CELL_WIDTH as u32 * DOTS_ACROSS;
 
 impl RollCell {
-    pub fn of(kind: CellKind, selected: bool) -> RollCell {
-        RollCell { kind, mark: None, note: None, dots: CELL_DOTS, selected }
+    /// A whole cell of a kind, with no note, mark or cursor.
+    pub fn of(kind: CellKind) -> RollCell {
+        RollCell { kind, mark: None, note: None, dots: CELL_DOTS, selected: false }
     }
 
-    /// The column in the cell its mark stands at: the middle, or the last column the note fills where it ends sooner.
+    /// The column in the cell its mark is at: the middle, or the last column the note fills where it ends sooner.
     pub fn mark_column(&self) -> usize {
         let filled = (self.dots / DOTS_ACROSS) as usize;
         MARK_COLUMN.min(filled.saturating_sub(1))
     }
 }
 
+/// A row of a grid of notes, by its number: a pitch, or a kit's drum counted from the lowest.
 pub struct RollRow {
-    pub pitch: i64,
+    pub row: i64,
     pub label: String,
     pub label_kind: LabelKind,
     pub steps: Vec<(usize, CellEdge, RollCell)>,
@@ -629,18 +590,17 @@ impl RollRow {
     }
 }
 
-/// A pitch's row of the piano roll as text: its label and the marks on notes, the lines between its steps and the
-/// notes themselves drawn as shapes over it.
-pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
+/// A row of notes as text: its label and the marks on notes, the lines between its steps and the notes themselves drawn
+/// as shapes over it.
+pub fn roll_row_line(row: &RollRow, widths: PatternGridWidths) -> Text {
     let mut line = Text::plain(SPACE);
-    row.label_kind.append_label(&mut line, &row.label, label_width);
+    row.label_kind.append_label(&mut line, &row.label, widths.label);
     for (_, _, cell) in &row.steps {
         line.append(SPACE, Styles::PLAIN);
-        let mut characters = vec![SPACE.to_string(); CELL_WIDTH];
-        if let Some(mark) = &cell.mark {
-            characters[cell.mark_column()] = mark.clone();
-        }
-        line.append(&fit(&characters.concat(), CELL_WIDTH), Styles::PLAIN);
+        let before_mark = cell.mark.as_ref().map_or(0, |_| cell.mark_column());
+        let mark = cell.mark.as_deref().unwrap_or_default();
+        let shown = format!("{}{mark}", SPACE.repeat(before_mark));
+        line.append(&fit(&shown, widths.cell), Styles::PLAIN);
     }
     line.append(SPACE, Styles::PLAIN);
     line

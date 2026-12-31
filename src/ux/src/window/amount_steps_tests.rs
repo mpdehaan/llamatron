@@ -16,9 +16,9 @@ use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::arpeggio_editor_tests::on_arpeggio;
 use crate::window::draw_slots_tests::in_slots;
 use crate::window::groove_editor_tests::on_new_groove;
-use crate::window::kit_keys_tests::on_kit;
+use crate::window::kit_keys_tests::kit;
 use crate::window::offsets_editor_tests::on_offsets;
-use crate::window::roll_keys_tests::on_roll_of;
+use crate::window::roll_keys_tests::roll_of;
 
 /// The drawings with amounts, each by what a person calls it, with a reader whose cursor is on the first of two steps.
 const DRAWINGS: &[(&str, UiReaderOpening)] = &[
@@ -46,21 +46,20 @@ fn with_a_second_step(reader: UiDescriptionReader) -> UiDescriptionReader {
 
 /// A kit's grid with a hit of one voice on each of its first two steps.
 fn on_two_hits() -> UiDescriptionReader {
-    let reader = UiDescriptionReader::of(on_kit());
-    after_keys(reader, &[Key::Space, Key::Right, Key::Space, Key::Left])
+    after_keys(kit(), &[Key::Space, Key::Right, Key::Space, Key::Left])
 }
 
 /// A piano roll with the cursor on a note one step long, which another note on its row leaves room for the presses.
 fn on_two_notes() -> UiDescriptionReader {
     let note = |step| (step, PatternRowWords::DEGREE, Data::whole(DEGREE));
-    UiDescriptionReader::of(on_roll_of(&[note(0), note(PRESSES + 1)]))
+    roll_of(&[note(0), note(PRESSES + 1)])
 }
 
 /// The box Velocity open under a piano roll with a note on each of its first two steps, the cursor on the first's
 /// Velocity.
 fn on_two_velocities() -> UiDescriptionReader {
     let note = |step| (step, PatternRowWords::DEGREE, Data::whole(DEGREE));
-    let mut window = on_roll_of(&[note(0), note(1)]);
+    let mut window = roll_of(&[note(0), note(1)]).into_window();
     let visit = window.session.navigation.trail_mut().top_mut();
     visit.cursor = Some(Focus::BoxButton(RowSection::Velocity));
     after_keys(UiDescriptionReader::of(window), &[Key::Space, Key::Up, Key::Up])

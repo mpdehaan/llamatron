@@ -83,6 +83,7 @@ pub struct Roll<'a> {
     pub covering: BTreeMap<usize, usize>,
     drawn_notes: RollNotes,
     backdrop: &'a RollBackdrop,
+    fixed_rows: Option<&'a [i64]>,
 }
 
 /// Whether the instrument Listen plays a pattern through sounds a note of it for as long as the note lasts, so that the
@@ -158,9 +159,15 @@ impl<'a> Roll<'a> {
             true => covering_notes(pattern, context.step_size),
             false => notes::note_steps(pattern).into_iter().map(|start| (start, start)).collect(),
         };
-        let drawn_notes = RollNotes::default();
-        let backdrop = &EMPTY_BACKDROP;
-        let mut roll = Roll { setlist, pattern, context, covering, drawn_notes, backdrop };
+        let mut roll = Roll {
+            setlist,
+            pattern,
+            context,
+            covering,
+            drawn_notes: RollNotes::default(),
+            backdrop: &EMPTY_BACKDROP,
+            fixed_rows: None,
+        };
         roll.drawn_notes = roll.notes_on_rows(|start| roll.steps_drawn(start));
         roll
     }
@@ -168,6 +175,11 @@ impl<'a> Roll<'a> {
     /// The roll with chords and another pattern's notes behind its own.
     pub fn over(self, backdrop: &'a RollBackdrop) -> Roll<'a> {
         Roll { backdrop, ..self }
+    }
+
+    /// The roll with these rows, highest first, while a note is dragged, so that none comes or goes under the pointer.
+    pub fn with_fixed_rows(self, fixed_rows: Option<&'a [i64]>) -> Roll<'a> {
+        Roll { fixed_rows, ..self }
     }
 
     /// The chords under the pattern, in the order they sound.
@@ -464,11 +476,10 @@ impl<'a> Roll<'a> {
         )
     }
 
-    /// The pitches of the roll's rows, highest first: those fixed while a note is dragged, where they are, else every
-    /// row in every octave, and the pitches between them that the pattern, the chords under it and the pattern compared
-    /// have.
-    pub fn rows(&self, fixed: Option<&[i64]>) -> Vec<i64> {
-        if let Some(rows) = fixed {
+    /// The pitches of the roll's rows, highest first: those fixed, where they are, else every row in every octave, and
+    /// the pitches between them that the pattern, the chords under it and the pattern compared have.
+    pub fn rows(&self) -> Vec<i64> {
+        if let Some(rows) = self.fixed_rows {
             return rows.to_vec();
         }
         let mut pitches: BTreeSet<i64> = BTreeSet::new();

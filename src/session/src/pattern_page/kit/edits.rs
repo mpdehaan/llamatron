@@ -15,7 +15,7 @@ impl PatternPage<'_> {
     pub fn kit_place(&self) -> KitPlace {
         KitPlace {
             name: self.name.to_string(),
-            sound: self.kit_row().sound,
+            sound: self.voice_sound(),
             step: self.cursor_step(),
             lane: self.view.kit().stepped_lane(),
             velocity: self.document.song().get(&DEFAULT_VELOCITY),

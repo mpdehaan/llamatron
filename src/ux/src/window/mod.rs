@@ -205,7 +205,7 @@ pub struct UiWindow {
     room: Option<UiGlassRoom>,
     top_bar_room: UiTopBarRoom,
     pattern_scrolls: Vec<(VisitId, PatternScroll)>,
-    roll_laid_from: Option<(u64, UiShownVisit)>,
+    drawing_laid_from: Option<(u64, UiShownVisit)>,
     help_lists: Option<UiHelpDialog>,
     described: UiDescribedRegions,
     revision: u64,
@@ -261,7 +261,7 @@ impl UiWindow {
             room: None,
             top_bar_room: UiTopBarRoom { has_program_buttons: true },
             pattern_scrolls: Vec::new(),
-            roll_laid_from: None,
+            drawing_laid_from: None,
             help_lists: None,
             described: UiDescribedRegions::default(),
             revision: 0,
@@ -417,7 +417,7 @@ impl UiWindow {
     /// Every region but the dialog open over the page, the legend, which names the keys of either, and the system's items
     /// taken, as the person is on the page.
     fn describe_glass(&mut self) -> UiWindowDescription {
-        self.lay_out_roll();
+        self.lay_out_drawing();
         self.store_context();
         let (page, page_cursor) = self.described_page();
         let clip_pictures = self.changed_clip_pictures();

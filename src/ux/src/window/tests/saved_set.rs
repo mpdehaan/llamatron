@@ -10,4 +10,8 @@ impl UiDescriptionReader {
     pub(in crate::window) fn saved_set(&self) -> String {
         self.window().session.document.file_text()
     }
+
+    pub(in crate::window) fn has_unsaved_changes(&self) -> bool {
+        self.window().session.document.is_dirty()
+    }
 }

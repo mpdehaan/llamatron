@@ -7,25 +7,19 @@ pub mod edits;
 #[cfg(test)]
 mod hit_steps_tests;
 
+use llamatron_model::objects::pattern::kit_grid::KitGrid;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
-use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
 
 use crate::pattern_page::PatternPage;
 
-impl PatternPage<'_> {
-    pub fn kit_rows(&self) -> Vec<KitRow> {
-        kit_rows(self.document.scope(), self.name, None)
+impl<'a> PatternPage<'a> {
+    pub fn kit_grid(&self) -> KitGrid<'a> {
+        KitGrid::of(self.document.scope(), self.name, self.view.fixed_rows())
     }
 
-    pub fn voice_count(&self) -> usize {
-        self.kit_rows().len()
-    }
-
-    /// The voice under the cursor.
-    pub fn kit_row(&self) -> KitRow {
-        let mut rows = self.kit_rows();
-        let last = rows.len().saturating_sub(1);
-        rows.swap_remove(self.view.kit().voice().min(last))
+    /// The sound of the voice under the cursor.
+    pub fn voice_sound(&self) -> i64 {
+        self.kit_grid().drum(self.view.kit().voice() as i64).sound
     }
 
     /// The hit of the voice and the step under the cursor.

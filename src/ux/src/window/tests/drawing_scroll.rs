@@ -8,12 +8,13 @@ use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 
+use crate::testing::roll::glass_of;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
 use crate::window::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 
 /// A glass narrow enough that a pattern's steps do not all fit across it.
-const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 30 };
+const NARROW: UiGlassRoom = glass_of(40, 30);
 /// The key that renames the sidebar's row under the cursor, and the name the pattern is given.
 const RENAME_KEY: Key = Key::Character('n');
 const RENAMED: &str = "scrolled tune";

@@ -40,15 +40,13 @@ pub const MSG_CONFIGURE_STEPS: &str = "[configure]";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
 pub const MSG_SECTION_CLOSED_MARK: &str = "▸";
 pub const MSG_SECTION_OPEN_MARK: &str = "▾";
-/// The gap between the steps and the voices or the settings on screen, in the line over a pattern's drawing.
+/// The gap between the steps and the settings on screen, in the line over a pattern's drawing.
 pub const MSG_PLACES_GAP: &str = "   ";
 pub const MSG_STEPS_SHOWN: &str = "{before}steps {first}-{last}{after}";
-pub const MSG_VOICES_SHOWN: &str = "{before}voices {first}-{last}{after}";
 pub const MSG_SETTINGS_SHOWN: &str = "{before}settings {first}-{last}{after}";
 pub const MSG_MORE_ABOVE: &str = "▲ ";
 pub const MSG_MORE_BELOW: &str = " ▼";
-pub const MSG_ROW_CURSOR_MARK: &str = "❯";
-pub const MSG_CHOSEN_ROW_MARK: &str = "•";
+pub const MSG_CHOSEN_ROW_MARK: &str = "❯";
 pub const MSG_MORE_BEFORE: &str = "‹ ";
 pub const MSG_MORE_AFTER: &str = " ›";
 pub const MSG_SCALE_SHOWN: &str = "{name}: {notes}";

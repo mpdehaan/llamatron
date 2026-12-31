@@ -192,7 +192,7 @@ time. `Home`, `End` the first and last step; `PgUp`, `PgDn`
 in the Roll an octave up and down, the rows on screen moving with the cursor; in the Kit the first voice from the top and
 the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
 wheel, and the map at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
-moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll shows the steps there, and
+moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll or the Kit shows the steps there, and
 a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from and
 Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` chooses none; a pattern
 dragged from the sidebar onto Compare with is chosen.
@@ -221,8 +221,10 @@ dragged from the sidebar onto Compare with is chosen.
   step until the cursor leaves the hit or something else changes · `Bksp` erases · on the lanes: Accent `Space` or
   `ENTER` flips, putting an accented hit on a step with none; Velocity and Probability `Space` puts a hit on a step with
   none, `ENTER` asks the number (a velocity or a probability on a step with none putting a hit, `[` and `]` too);
-  Velocity `Bksp` gives the Default velocity, and Probability `Bksp` clears · `H` Hear voice. Mouse: a click does what `Space`
-  does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
+  Velocity `Bksp` gives the Default velocity, and Probability `Bksp` clears · `H` Hear voice. Mouse: a click on an empty cell
+  puts a hit, and one on a hit moves the cursor to it; a hit dragged moves to another step or voice, a whole drag one
+  undo step; on a lane a click does what `Space` does and a double click what `ENTER` does; a right click does what
+  `Bksp` does.
 - The legend lists its keys in this order: `ESC`; `Space` and `ENTER`; the other keys that have a name, by the alphabet;
   the signs, such as `[]`; the digits, as `1-9`; the letters by the alphabet, a letter with `Ctrl` right after the letter alone
 - A click on an entry of the legend at the foot presses its key, of two keys the one that goes on: Adjust steps up, Next

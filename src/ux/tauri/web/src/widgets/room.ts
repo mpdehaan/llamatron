@@ -8,13 +8,13 @@ import { useLayoutEffect } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import { send } from '../bridge';
 import { CHARACTER_GRID, SUBWINDOW } from '../classNames';
-import type { LineKind, UiGridCell } from '../generated/descriptions';
+import type { LineKind, UiGlassRoom, UiGridCell } from '../generated/descriptions';
 import { LineKindValues, RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { cellDots, linesClass, OVER_HANDLE_CLASS, roleClass } from './Drawing';
 import { fitAndWatch } from './fitting';
 
 /** The room last told to Rust, so that a size unchanged is told once. */
-let toldRoom = { lines: 0, columns: 0 };
+let toldRoom: UiGlassRoom = { note_rows: 0, text_lines: 0, columns: 0 };
 
 /** The size of one character of a drawing, measured by a character drawn inside the drawing, or beside it in its box as a
  * drawing with its kind of lines draws one. */
@@ -94,12 +94,15 @@ export function markPointerOverHandle(event: PointerEvent): void {
   }
 }
 
-/** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the
- * drawing in the box, such as the fields over a pattern's piano roll; each character as large as the drawing's own, but
- * measured beside it, since one inside it has the whole drawing laid out again. */
-function room(box: HTMLElement, lineKind: LineKind): { lines: number; columns: number } {
-  const cell = characterSize(box, lineKind);
-  if (cell.width === 0 || cell.height === 0) {
+/** The lines of each kind and the characters of a line of a drawing that show inside a box's padding, under whatever is
+ * above the drawing in the box, such as the fields over a pattern's grid; each character as large as the drawing's own,
+ * but measured beside it, since one inside it has the whole drawing laid out again. The lines of both kinds are measured
+ * whichever the drawing has, as Rust chooses the kind from the room. */
+function room(box: HTMLElement, lineKind: LineKind): UiGlassRoom {
+  const width = characterSize(box, lineKind).width;
+  const noteRow = characterSize(box, LineKindValues.NoteRow).height;
+  const textLine = characterSize(box, LineKindValues.Text).height;
+  if (width === 0 || noteRow === 0 || textLine === 0) {
     return toldRoom;
   }
   const drawing = box.querySelector(`:scope > .${CHARACTER_GRID}`);
@@ -108,8 +111,16 @@ function room(box: HTMLElement, lineKind: LineKind): { lines: number; columns: n
   const contentTop = box.getBoundingClientRect().top + Number.parseFloat(style.paddingTop) - box.scrollTop;
   const above = drawing ? drawing.getBoundingClientRect().top - contentTop : 0;
   const height = box.clientHeight - across(style.paddingTop, style.paddingBottom) - above;
-  const width = box.clientWidth - across(style.paddingLeft, style.paddingRight);
-  return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
+  const contentWidth = box.clientWidth - across(style.paddingLeft, style.paddingRight);
+  return {
+    note_rows: Math.floor(height / noteRow),
+    text_lines: Math.floor(height / textLine),
+    columns: Math.floor(contentWidth / width),
+  };
+}
+
+function isSameRoom(one: UiGlassRoom, other: UiGlassRoom): boolean {
+  return one.note_rows === other.note_rows && one.text_lines === other.text_lines && one.columns === other.columns;
 }
 
 /** Tells Rust the room the tab box has for a drawing whenever it changes, the drawing's kind of lines and the number of
@@ -127,7 +138,7 @@ export function useGlassRoom(
     }
     const tell = () => {
       const now = room(box, lineKind);
-      if (now.lines === toldRoom.lines && now.columns === toldRoom.columns) {
+      if (isSameRoom(now, toldRoom)) {
         return;
       }
       toldRoom = now;

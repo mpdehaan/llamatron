@@ -14,7 +14,6 @@ use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT, RESET_VELOCITY,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
-use llamatron_model::objects::pattern::kit_rows::voice_line;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE,
 };
@@ -176,7 +175,7 @@ impl<'a> RollCells<'a> {
 
     /// The roll's pitches, from the top.
     fn pitches(&self) -> Vec<i64> {
-        self.roll().rows(self.0.view.fixed_rows())
+        self.roll().rows()
     }
 
     /// A digit but 0 sets how many times the note under the cursor repeats, on the step it starts on, which stores it.
@@ -246,8 +245,7 @@ impl Grid for RollCells<'_> {
     /// A click on an empty cell puts a note as Space does; one on a note only moves the cursor, where a drag of the note
     /// may begin, and so does the second of two clicks, the first of which put the note.
     fn click(&self, _click: CellClick) -> Option<CellAct> {
-        let has_note = self.0.note_place().note_under_cursor.is_some();
-        if has_note {
+        if self.0.note_under_cursor().is_some() {
             None
         } else {
             self.act(Key::Space, "")
@@ -264,33 +262,33 @@ impl Grid for KitCells<'_> {
     }
 
     fn line_count(&self) -> usize {
-        self.0.voice_count() + LANES.len()
+        self.0.row_numbers().len() + LANES.len()
     }
 
     fn place(&self) -> GridPlace {
-        let count = self.0.voice_count();
+        let rows = self.0.row_numbers();
         let line = match self.0.view.kit() {
-            KitCursorRow::Voice(voice) => voice_line(voice.min(count - 1), count),
-            KitCursorRow::Lane { lane, .. } => count + lane.index(),
+            KitCursorRow::Voice(voice) => {
+                rows.iter().position(|row| *row <= voice as i64).unwrap_or(0)
+            }
+            KitCursorRow::Lane { lane, .. } => rows.len() + lane.index(),
         };
         GridPlace { line, step: self.0.cursor_step() }
     }
 
     fn cursor_at(&self, place: GridPlace) -> PatternCursor {
-        let count = self.0.voice_count();
-        let kit = match place.line.checked_sub(count) {
-            None => KitCursorRow::Voice(voice_line(place.line, count)),
-            Some(lane) => {
-                KitCursorRow::Lane { voice: self.0.view.lanes_voice(), lane: LANES[lane] }
-            }
+        let rows = self.0.row_numbers();
+        let cell = match place.line.checked_sub(rows.len()) {
+            None => self.0.grid_cell(rows[place.line], place.step),
+            Some(lane) => self.0.box_cell(lane, place.step),
         };
-        PatternCursor { step: place.step, kit, ..self.0.view.cursor() }
+        cell.cursor
     }
 
     /// The first line of the voices or of the lanes, before the cursor's line or after it; the last lane after both.
     fn section_line(&self, by: isize) -> Option<usize> {
         let line = self.place().line;
-        let starts = [0, self.0.voice_count()];
+        let starts = [0, self.0.row_numbers().len()];
         if by < 0 {
             starts.into_iter().rfind(|start| *start < line).or(Some(0))
         } else {
@@ -322,9 +320,14 @@ impl Grid for KitCells<'_> {
         })
     }
 
-    /// A click on a cell does what Space does there, on a voice putting a hit or taking it away (1545 A). Two clicks do
+    /// A click on an empty cell of a voice puts a hit; one on a hit only moves the cursor, where a drag of the hit may
+    /// begin, and so does the second of two clicks. A click on a lane does what Space does there, and two clicks do
     /// nothing more where the first click acted, and ask the number of a lane.
     fn click(&self, click: CellClick) -> Option<CellAct> {
+        if !self.0.is_in_box() {
+            let is_empty = self.0.note_under_cursor().is_none();
+            return if is_empty { self.act(Key::Space, "") } else { None };
+        }
         let first = self.act(Key::Space, "");
         match (click, first) {
             (CellClick::Single, first) => first,
@@ -337,7 +340,67 @@ impl Grid for KitCells<'_> {
 impl<'a> PatternPage<'a> {
     /// The pattern as the piano roll shows it, over what is behind its notes.
     pub fn roll(&self) -> Roll<'a> {
-        Roll::of(self.document.scope(), self.name).over(self.view.behind().backdrop())
+        let roll = Roll::of(self.document.scope(), self.name).over(self.view.behind().backdrop());
+        roll.with_fixed_rows(self.view.fixed_rows())
+    }
+
+    /// The numbers of the rows of the page's grid of notes, from the highest: pitches, or a kit's voices.
+    fn row_numbers(&self) -> Vec<i64> {
+        if self.is_kit() {
+            self.kit_grid().rows()
+        } else {
+            self.roll().rows()
+        }
+    }
+
+    /// What the page's grid of notes is fixed to while a note is dragged: its rows' pitches, or a kit's voices' sounds.
+    fn rows_to_fix(&self) -> Vec<i64> {
+        if self.is_kit() {
+            self.kit_grid().sounds()
+        } else {
+            self.roll().rows()
+        }
+    }
+
+    /// The cell of the grid of notes on a row, by its number, and a step.
+    pub fn grid_cell(&self, row: i64, step: usize) -> CellPlace {
+        let cursor = PatternCursor { step, ..self.view.cursor() };
+        let cursor = if self.is_kit() {
+            PatternCursor { kit: KitCursorRow::Voice(row as usize), ..cursor }
+        } else {
+            PatternCursor { pitch: Some(row), ..cursor }
+        };
+        CellPlace { cursor, is_in_box: false }
+    }
+
+    /// The cell of the box under the grid of notes on a row, by its place among the box's, and a step.
+    pub fn box_cell(&self, row: usize, step: usize) -> CellPlace {
+        let cursor = PatternCursor { step, ..self.view.cursor() };
+        let cursor = if self.is_kit() {
+            let kit = KitCursorRow::Lane { voice: self.view.lanes_voice(), lane: LANES[row] };
+            PatternCursor { kit, ..cursor }
+        } else {
+            PatternCursor { row, ..cursor }
+        };
+        CellPlace { cursor, is_in_box: true }
+    }
+
+    /// Whether the cursor is in the box under the grid of notes.
+    pub fn is_in_box(&self) -> bool {
+        match self.cursor_grid() {
+            CursorGrid::Roll => false,
+            CursorGrid::Box(_) => true,
+            CursorGrid::Kit => self.view.kit().lane().is_some(),
+        }
+    }
+
+    /// The step the note under the cursor starts on; none where no note is there.
+    pub fn note_under_cursor(&self) -> Option<usize> {
+        if self.is_kit() {
+            self.hit().map(|_| self.cursor_step())
+        } else {
+            self.note_place().note_under_cursor
+        }
     }
 
     /// The grid the cursor is in.
@@ -384,17 +447,23 @@ impl<'a> PatternPage<'a> {
         view
     }
 
-    /// The view with the rows of the roll or of the kit scrolled so that one, counted from the first, is the highest on
+    /// The view with the rows of the grid of notes scrolled so that one, counted from the first, is the highest on
     /// screen, the last where there are fewer, the cursor staying.
     pub fn scrolled_to(&self, row: usize) -> Option<PatternView> {
         let mut view = self.view.clone();
-        if self.is_kit() {
-            view.show_from_voice_line(row.min(self.voice_count().saturating_sub(1)));
-        } else {
-            let pitches = RollCells(*self).pitches();
-            view.show_from_pitch(*pitches.get(row).or(pitches.last())?);
-        }
+        let rows = self.row_numbers();
+        view.show_from_row(*rows.get(row).or(rows.last())?);
         Some(view)
+    }
+
+    /// The view with the cursor on the cell a note was dragged to, a kit's lanes showing the hits of its voice there.
+    pub fn dragged_to(&self, row: i64, step: usize) -> PatternView {
+        let mut view = self.view.clone();
+        view.go_to_cell(self.grid_cell(row, step));
+        if self.is_kit() {
+            view.note_put_voice();
+        }
+        view
     }
 
     /// What a key does on the cell under the cursor, with the digits typed on it so far; none for a key the cell takes
@@ -413,14 +482,15 @@ impl<'a> PatternPage<'a> {
     }
 
     /// A press of the pointer on a cell of the page that a front end found under the pointer: the cursor put there, and
-    /// what the press does there, wherever the cursor was before (3374 A). A click on the piano roll, from which a drag
-    /// may go on, fixes its rows as they are before the click does anything.
+    /// what the press does there, wherever the cursor was before (3374 A). A click on the grid of notes, from which a
+    /// drag may go on, fixes its rows as they are before the click does anything.
     pub fn press(&self, at: CellPlace, press: PointerPress) -> CellPress {
         let mut view = self.view.clone();
         view.go_to_cell(at);
-        let is_on_roll = PatternPage { view: &view, ..*self }.cursor_grid() == CursorGrid::Roll;
-        if press == PointerPress::Click && is_on_roll {
-            view.fix_rows(RollCells(*self).roll().rows(None));
+        if press == PointerPress::Click && !at.is_in_box {
+            view.free_rows();
+            let rows = PatternPage { view: &view, ..*self }.rows_to_fix();
+            view.fix_rows(rows);
         }
         let act = PatternPage { view: &view, ..*self }.grid().press(press, None);
         CellPress { view, act }

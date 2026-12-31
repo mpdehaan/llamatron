@@ -16,15 +16,16 @@ use llamatron_model::constants::tabs;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 
-use super::kit_keys_tests::on_kit;
+use super::kit_keys_tests::kit;
 use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern};
 use super::tests::choose;
+use crate::testing::roll::glass_of;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiGlassRoom, UiUserInput};
 use crate::window::UiWindow;
 
 /// A glass narrow enough that a pattern's steps do not all fit across it.
-const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 30 };
+const NARROW: UiGlassRoom = glass_of(40, 30);
 /// How long a frame lasts, and the most frames a test waits for the play head, six seconds in all.
 const FRAME_MILLISECONDS: u64 = 10;
 const MOST_FRAMES: usize = 600;
@@ -37,7 +38,7 @@ const FIRST_STEP: usize = 0;
 fn every_drawing() -> Vec<(TabName, UiDescriptionReader, TestClock)> {
     let mut roll = on_pattern(&melodic_pattern(&wizard_song()));
     down_into_drawing(&mut roll, tabs::ROLL);
-    [(tabs::ROLL, roll), (tabs::KIT, on_kit())]
+    [(tabs::ROLL, roll), (tabs::KIT, kit().into_window())]
         .into_iter()
         .map(|(tab, mut window)| {
             window.perform(UiUserInput::Room(NARROW));

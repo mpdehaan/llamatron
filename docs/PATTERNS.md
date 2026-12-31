@@ -90,14 +90,11 @@ fields after Scale, [Chords from](#chords-under-the-notes) and
 row of their own.
 
 The line under the fields shows which steps are in view when they do not
-fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
-the cursor.
+fit, such as `steps 1-12 ›`. The view follows the cursor.
 
 On the Roll and the Kit the cursor is a frame around its cell, which shows
-inside a long note too. On the Kit, and in the boxes under the Roll, its whole
-row and whole column are slightly lighter than the glass. On the Roll only the
-name of its row and the number of its step are, so that the rows of a chord have
-one shade from end to end.
+inside a long note too. The name of its row and the number of its step are lit,
+also where the cursor is in the rows of settings under the notes.
 
 The Roll and the Kit draw the lines between steps in four weights, from the
 pattern's time signature and grouping at its step size. A double line is at the
@@ -375,10 +372,8 @@ choice for the whole clip. `Space`, `ENTER` or a click opens the list of tracks,
 ## Kit Grid
 
 The Kit tab shows a drum kit pattern as a grid of drum hits. Each row is a
-drum, and each column is a step. Several drums can hit on one step. When the
-drums do not fit, the line over the grid shows which are in view, such as
-`voices 6-12 ▼`. Under the drums are the [lanes](#kit-lanes) of one of them,
-always shown.
+drum, and each column is a step. Several drums can hit on one step. Under the
+drums are the [lanes](#kit-lanes) of one of them, always shown.
 
 ![The Kit tab of a drum kit pattern](screenshots/pattern_kit.png)
 
@@ -392,6 +387,12 @@ marks an accent, and a box of dots a hit that does not play every time. A new
 hit copies its velocity from the song's Default velocity, as a new note of the
 roll does.
 
+The Kit has the two maps of the Roll. The one at the right shows all of the
+drums, with a dark band for each drum that has a hit. The one over the grid shows
+[the whole pattern](#the-whole-pattern), where the window is high enough for
+every drum under it. The cells are the size of the Roll's where every drum fits
+at that size, and smaller where not.
+
 | Key | What it does |
 | --- | --- |
 | Arrows | Move along the steps, and up and down the drums and the lanes |
@@ -403,10 +404,13 @@ roll does.
 | `PgUp`, `PgDn` | Move to the top drum, or to the [lanes](#kit-lanes) under the drums |
 | Mouse wheel | Scrolls the drums, as the map at their right does when you drag on it or click it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `H` | Plays the drum under the cursor |
+| Click on an empty cell | Adds a hit at the Default velocity |
+| Click on a hit | Moves the cursor to it |
+| Drag a hit | Moves it to another step or drum, with its velocity, accent and probability. It replaces a hit that is there already. |
+| Right click | Removes the hit |
 
-A click on a drum's cell does what `Space` does, and a right click what `Bksp`
-does. A click on Instrument in the line over the
-page opens the kit.
+A drag past the steps on screen scrolls the grid. One `Ctrl+Z` takes back the
+whole drag. A click on Instrument in the line over the page opens the kit.
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
 cursor came to it, on its drum or on a lane.
@@ -414,8 +418,8 @@ cursor came to it, on its drum or on a lane.
 ### Kit Lanes
 
 The lanes under the grid show the hits of one drum, the one marked with `❯`.
-It is the drum a hit was last put on, by a key or a click. Moving the cursor
-over other drums does not change it.
+It is the drum a hit was last put on, by a key, a click or a drag. Moving the
+cursor over other drums does not change it.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |

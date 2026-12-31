@@ -19,6 +19,7 @@ use llamatron_strings::text::messages::MSG_FACTORY_GROOVE_NOTE;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::constants::{ADD_KEY, GROOVES_MODE_KEY};
+use crate::testing::roll::glass_of;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiGlassRoom, UiUserInput};
 
@@ -42,7 +43,7 @@ const WORD_GAP: &str = " ";
 /// The first cell's number.
 const FIRST_CELL: usize = 1;
 /// A glass too narrow for a new groove's every cell.
-const NARROW: UiGlassRoom = UiGlassRoom { lines: 40, columns: 60 };
+const NARROW: UiGlassRoom = glass_of(40, 60);
 
 /// A cell's number as the line of the cells' numbers shows it, between spaces.
 fn shown_number(number: usize) -> String {

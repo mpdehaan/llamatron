@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
-use llamatron_drawing::geometry::Size;
+use llamatron_drawing::pattern::room::PatternRoom;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::GROUPING;
@@ -20,7 +20,7 @@ use llamatron_model::values::grouping::Grouping;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::pattern_page::{CursorGrid, PatternPage, PatternView};
+use llamatron_session::pattern_page::{PatternPage, PatternView};
 use llamatron_strings::labels;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -42,13 +42,14 @@ pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patter
 /// The room the glass has for a pattern's drawing in a window 1308 by 800, in cells, as the page measures it on a
 /// pattern's Roll in the glass's first type size, until the page has measured its own: the window's least size is
 /// wider, so this room fits every window.
-const BODY: Size = Size { width: 97, height: 14 };
+const BODY: PatternRoom = PatternRoom { width: 97, note_rows: 14, text_lines: 21 };
 
 /// The room the glass has for a pattern's drawing, in cells: as the page measured it, else in the window's least size.
-pub(crate) fn drawing_room(room: Option<UiGlassRoom>) -> Size {
-    room.map_or(BODY, |room| Size {
+pub(crate) fn drawing_room(room: Option<UiGlassRoom>) -> PatternRoom {
+    room.map_or(BODY, |room| PatternRoom {
         width: usize::from(room.columns),
-        height: usize::from(room.lines),
+        note_rows: usize::from(room.note_rows),
+        text_lines: usize::from(room.text_lines),
     })
 }
 
@@ -98,23 +99,23 @@ fn drawing_of<'a>(page: &PatternPage<'a>, scroll: PatternScroll) -> PatternDrawi
         moved: view.moved(),
         lanes_voice: view.lanes_voice(),
         open_box: page.open_box(),
-        is_in_box: matches!(page.cursor_grid(), CursorGrid::Box(_)),
+        is_in_box: page.is_in_box(),
         fixed_rows: view.fixed_rows(),
         backdrop: view.behind().backdrop(),
         scroll,
     }
 }
 
-/// The piano roll laid out in the room the glass has from how far it was scrolled, as the page draws it, its cursor's
-/// step and pitch written back to the visit, so that the roll scrolls only to keep its cursor in sight, as the text
-/// UI's does: how far it is scrolled now; none for another page or tab.
-pub(crate) fn lay_out_roll(
+/// A pattern's drawing laid out in the room the glass has from how far it was scrolled, as the page draws it, its
+/// cursor's step and row written back to the visit, so that it scrolls only as far as shows its cursor: how far it is
+/// scrolled now; none for another page or tab.
+pub(crate) fn lay_out_drawing(
     document: &Document,
     (room, scroll): (Option<UiGlassRoom>, PatternScroll),
     visit: &mut PageVisit,
 ) -> Option<PatternScroll> {
-    let shown = shown_pattern(document, visit).filter(|shown| shown.tab == tabs::ROLL)?;
-    let laid = shown.drawing(document, scroll).roll_laid_out(drawing_room(room));
+    let shown = shown_pattern(document, visit).filter(|shown| is_pattern_drawing(shown.tab))?;
+    let laid = shown.drawing(document, scroll).laid_out(drawing_room(room));
     let mut view = shown.view.clone();
     view.go_to(laid.cursor);
     visit.pattern = view;
@@ -172,15 +173,15 @@ fn describe(
     }
     let mut targets = (last_target.0 + 1..).map(UiTargetId);
     let target = targets.next()?;
-    described.grid = drawn_in(&page, shown.scroll, room)
-        .map(|drawing| UiDrawing { target: Some(target), ..drawing });
+    let drawn = UiDrawing::new(Some(target), drawing_of(&page, shown.scroll).body(room).drawing);
+    described.grid = Some(UiDrawing { height: UiDrawingHeight::Room, ..drawn });
     described.box_buttons = box_buttons(&page, targets);
     Some(described)
 }
 
 /// The room of the fields over the drawing: as wide as the drawing's, Grouping with room for the widest grouping of any
 /// time signature that Time lists.
-fn header_room(room: Size) -> UiHeaderRoom {
+fn header_room(room: PatternRoom) -> UiHeaderRoom {
     let groupings = Grouping::every_listed().map(|grouping| cells(&grouping.to_text()));
     let widest = groupings.max().unwrap_or(0);
     let least_values = vec![UiLeastValueCells { setting: GROUPING.id(), cells: widest }];
@@ -195,19 +196,6 @@ fn size_field(page: &PatternPage<'_>, tab: TabName, target: UiTargetId) -> UiFie
     let subject = UiFieldSubject::of(FieldId::Size);
     UiFieldDescription::edited(target, label.to_string(), UiFieldControl::Prompted, subject)
         .with_value(page.step_count().to_string())
-}
-
-/// The pattern's drawing in the room the glass has for it, laid out so that the cursor is in view: a kit's grid, or the
-/// piano roll with the box open under it.
-fn drawn_in(page: &PatternPage<'_>, scroll: PatternScroll, body: Size) -> Option<UiDrawing> {
-    let drawing = drawing_of(page, scroll);
-    let pattern = page.pattern()?;
-    let drawn = match page.is_kit() {
-        true => drawing.kit_laid_out(body, pattern).kit_body(pattern, body),
-        false => drawing.roll_body(body),
-    };
-    let shown = UiDrawing::new(None, drawn.drawing);
-    Some(UiDrawing { height: UiDrawingHeight::Room, ..shown })
 }
 
 /// The buttons under the piano roll, one a box of the settings that the pattern's steps have; none under a kit's grid,

@@ -49,9 +49,9 @@ use llamatron_strings::synths::{
 };
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
-use super::kit_keys_tests::on_kit;
+use super::kit_keys_tests::kit;
 use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, operated, set};
-use super::roll_keys_tests::{on_roll, AUDITION_OFF};
+use super::roll_keys_tests::roll_of;
 use super::*;
 use crate::description::details::UiFieldControl;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -71,6 +71,8 @@ const HIGHEST_B_ROW: &str = "B7";
 const LOWEST_B: u8 = 11;
 const LOWEST_B_ROW: &str = "B-2";
 const VELOCITY: u8 = 100;
+/// The global Audition notes off.
+const AUDITION_OFF: bool = false;
 /// The channel the keyboard sends on, counted from 0, and another the set may hear alone, counted from 1.
 const SENT_CHANNEL: u8 = 0;
 const OTHER_CHANNEL: i64 = 2;
@@ -218,7 +220,7 @@ fn rows_on_screen(reader: &UiDescriptionReader) -> Vec<String> {
 #[test]
 fn a_key_played_on_the_roll_scrolls_it_until_the_keys_row_is_on_screen() {
     for recording in [MidiRecording::Off, MidiRecording::Cursor, MidiRecording::StepRecording] {
-        let mut window = on_roll();
+        let mut window = roll_of(&[]).into_window();
         set_global(&mut window, &MIDI_RECORDING, recording);
         let row =
             |window: &UiWindow| window.session.navigation.trail().top().pattern.cursor().pitch;
@@ -243,7 +245,7 @@ fn a_key_played_on_the_roll_scrolls_it_until_the_keys_row_is_on_screen() {
 /// On a kit pattern a key writes nothing.
 #[test]
 fn a_key_on_a_kit_pattern_writes_nothing() {
-    let mut window = on_kit();
+    let mut window = kit().into_window();
     set_global(&mut window, &MIDI_RECORDING, MidiRecording::Cursor);
     let before = set(&window);
     play(&mut window, &[C]);
@@ -399,7 +401,7 @@ fn with_audition_notes_off_a_key_in_the_pattern_editor_sounds_nothing() {
 /// On a kit pattern a key sounds nothing.
 #[test]
 fn a_key_on_a_kit_pattern_sounds_nothing() {
-    let mut window = on_kit();
+    let mut window = kit().into_window();
     window.take_key(pressed(C));
     assert!(sounding(&window).is_empty());
 }
@@ -511,7 +513,7 @@ fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     assert!(is_key_heard(&mut reader), "after a tab change");
     step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
-    let mut from_kit = UiDescriptionReader::of(on_kit());
+    let mut from_kit = kit();
     from_kit.click_context(PageName::INSTRUMENT);
     let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
     assert!(is_heard_as(&mut from_kit, C1, kick), "from a kit pattern");
