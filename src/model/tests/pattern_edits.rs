@@ -276,6 +276,23 @@ fn a_write_of_a_step_writes_its_rows_and_is_refused_past_the_last_step() {
 }
 
 #[test]
+fn a_note_or_a_grab_written_on_a_tied_step_replaces_the_tie() {
+    let sounds = [
+        (PatternRowWords::DEGREE, Data::whole(FIRST_DEGREE)),
+        (PatternRowWords::GRAB, Data::Bool(true)),
+    ];
+    let tied = FIRST_STEP + 1;
+    for sound in sounds {
+        let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+        write_rows(&mut set, tied, vec![(PatternRowWords::TIE, Data::Bool(true))]).expect(PUT);
+        write_rows(&mut set, tied, vec![sound.clone()]).expect(PUT);
+        let pattern = set.pattern(PATTERN).expect("the pattern");
+        assert!(has_sound(pattern, tied), "{sound:?}");
+        assert_eq!(value(pattern, PatternRowWords::TIE, tied), Some(&Data::Bool(false)));
+    }
+}
+
+#[test]
 fn insert_step_adds_a_step_and_remove_step_is_refused_on_a_patterns_only_step() {
     let mut set = one_pattern(TrackType::Normal, MIN_STEPS).expect("a pattern");
     let target = |set: &Setlist| {

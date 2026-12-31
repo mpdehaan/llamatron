@@ -226,14 +226,18 @@ impl Pattern {
         let tied_notes: Vec<usize> =
             tied.into_iter().filter(|step| self.has_sound(*step)).collect();
         for step in tied_notes {
-            if let Some(Some(ties)) =
-                Self::place_of(PatternRowWords::TIE).map(|place| &mut self.rows[place])
-            {
-                ties[step] = blank(PatternRowWords::TIE);
-            }
+            self.clear_tie(step);
             self.clear_sound(step)?;
         }
         Ok(())
+    }
+
+    fn clear_tie(&mut self, step: usize) {
+        if let Some(Some(ties)) =
+            Self::place_of(PatternRowWords::TIE).map(|place| &mut self.rows[place])
+        {
+            ties[step] = blank(PatternRowWords::TIE);
+        }
     }
 
     pub fn step_count(&self) -> i128 {
@@ -396,7 +400,8 @@ impl Pattern {
         Ok(())
     }
 
-    /// Set one step's value on a row, where None makes the step blank there.
+    /// Set one step's value on a row, where None makes the step blank there. A note or a grab replaces the step's tie,
+    /// because a tied step plays nothing of its own.
     pub fn set_value(
         &mut self,
         row: &str,
@@ -413,6 +418,9 @@ impl Pattern {
         };
         if let Some(values) = self.row_mut(row) {
             values[step] = kept;
+        }
+        if row != PatternRowWords::TIE && self.has_sound(step) {
+            self.clear_tie(step);
         }
         Ok(())
     }
