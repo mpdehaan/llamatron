@@ -5,13 +5,16 @@
 //! cursor, as one undo step, a note made sharp heard once with Audition notes on, and which rows are on screen.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_model::objects::track::ACCENT;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{PageName, MSG_RATCHET_PATTERN_ROW_LABEL, MSG_TIMING_SECTION_NAME};
@@ -73,7 +76,16 @@ pub(super) fn roll_on_clock(
     values: &[UiStepValue],
     change: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
 ) -> UiDescriptionReader {
-    let mut document = wizard_song();
+    roll_in_song(wizard_song(), clock, values, change)
+}
+
+/// The same Roll, in a song given.
+fn roll_in_song(
+    mut document: Document,
+    clock: &TestClock,
+    values: &[UiStepValue],
+    change: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
+) -> UiDescriptionReader {
     let name = melodic_pattern(&document);
     let written = document.change_pattern(&name, |pattern| {
         (0..pattern.step_count() as usize).try_for_each(|step| pattern.clear_sound(step))?;
@@ -124,6 +136,30 @@ fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_not
         assert_ne!(reader.saved_set(), before, "the note is made sharp");
         assert_eq!(reader.is_heard(), auditions, "the note made sharp");
     }
+}
+
+#[test]
+fn an_accented_note_heard_on_the_roll_is_louder_by_the_accent_of_the_track_that_plays_it() {
+    let heard = |accent: i64| {
+        let mut document = wizard_song();
+        let song = document.current_song_name().to_string();
+        document.change_set(|set| {
+            let song = set.song_mut(&song).expect("the current song");
+            for track in song.track_ids() {
+                let track = song.track_mut(track).expect("a track of the song");
+                track.set(&ACCENT, Some(accent)).expect("an accent");
+            }
+        });
+        let note = [
+            (0, PatternRowWords::DEGREE, Data::whole(1)),
+            (0, PatternRowWords::ACCENT, Data::Bool(true)),
+        ];
+        let mut reader = roll_in_song(document, &TestClock::default(), &note, |_| Ok(()));
+        reader.press(SHARP_KEY);
+        reader.heard_velocity()
+    };
+    let (light, strong) = (5, 25);
+    assert_eq!(heard(strong) - heard(light), strong - light);
 }
 
 #[test]

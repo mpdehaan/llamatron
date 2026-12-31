@@ -28,7 +28,7 @@ use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::objects::clip::{ClipSlot, SCALE as CLIP_SCALE};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
-    listened_instrument, ListenInstrument,
+    listened_instrument, listened_track, ListenInstrument,
 };
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::{
@@ -42,7 +42,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song, LIVE_RESPONSIVENESS};
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{Track, ACCENT};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -587,8 +587,15 @@ fn pattern_copy(
     };
     let track = preview_track_name(document);
     let setting = instrument_setting(instrument);
-    let clip =
-        PreviewClip { track: &track, instrument: &setting, kind, pattern, scale: scale.as_deref() };
+    let heard_as = listened_track(document.scope(), pattern, listened.opened_from.track());
+    let clip = PreviewClip {
+        track: &track,
+        instrument: &setting,
+        kind,
+        pattern,
+        scale: scale.as_deref(),
+        accent: heard_as.and_then(|track| track.own(&ACCENT)),
+    };
     let (copy, track) = one_clip_set(document, setlist.clone(), &clip)?;
     Ok(OneClip { copy, track, scale })
 }
@@ -639,6 +646,7 @@ fn one_clip_copy(
         kind,
         pattern: &pattern_name,
         scale: scale.as_deref(),
+        accent: None,
     };
     let (copy, track) = one_clip_set(document, copy, &clip)?;
     Ok(OneClip { copy, track, scale })
@@ -650,14 +658,14 @@ fn preview_track_name(document: &Document) -> String {
     unique_name(names::MSG_PREVIEW_TRACK_NAME, &names)
 }
 
-/// The one clip a preview's song plays: its new track, the track's instrument, the track's kind, the pattern and its
-/// scale.
+/// The one clip a preview's song plays, and the settings of its new track, an Accent of none being a new track's.
 struct PreviewClip<'a> {
     track: &'a str,
     instrument: &'a Instrument,
     kind: TrackType,
     pattern: &'a str,
     scale: Option<&'a str>,
+    accent: Option<i64>,
 }
 
 /// The instrument of a preview's track: a use of the track that has the instrument, a new track's, or the one a MIDI
@@ -689,8 +697,11 @@ fn one_clip_set(
 /// Make a song hold one scene of a preview's clip, on a new track after its own, an edit heard at the clip's restart;
 /// the new track's id.
 fn one_clip_song(song: &mut Song, preview: &PreviewClip<'_>) -> Result<TrackId, ValueError> {
-    let PreviewClip { track, instrument, kind, pattern, scale } = *preview;
+    let PreviewClip { track, instrument, kind, pattern, scale, accent } = *preview;
     let id = song.add_track(&NewTrack { name: track, place: None, kind }, instrument.clone());
+    if let Some(added) = song.track_mut(id) {
+        added.set(&ACCENT, accent)?;
+    }
     while !song.scenes().is_empty() {
         song.remove_scene(PREVIEW_SCENE);
     }

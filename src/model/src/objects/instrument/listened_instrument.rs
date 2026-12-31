@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Finds the instrument that Listen plays a pattern through: the one of a track that plays the pattern, else the one of
-//! the song's Default Preview Instrument, else a new track's.
+//! Finds the track that Listen plays a pattern as, and the instrument it plays it through: that track's, else the one
+//! of the song's Default Preview Instrument, else a new track's.
 
 use llamatron_core::editing::described::HasSettings as _;
 
@@ -13,6 +13,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::setlist::Setlist;
 use crate::objects::song;
+use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 
 /// The instrument that Listen plays a pattern through.
@@ -80,6 +81,26 @@ pub fn listened_instrument(
     listened_among(scope, &PlayingClips::of(scope.setlist(), pattern), opened_track)
 }
 
+/// The track that Listen plays a pattern as: the one that its page was opened from, else the first that plays it; none
+/// where no track plays it.
+pub fn listened_track<'a>(
+    scope: ReadScope<'a>,
+    pattern: &str,
+    opened_track: Option<TrackId>,
+) -> Option<&'a Track> {
+    let clips = PlayingClips::of(scope.setlist(), pattern);
+    scope.song().track(track_playing(scope, &clips, opened_track)?)
+}
+
+fn track_playing(
+    scope: ReadScope<'_>,
+    clips: &PlayingClips<'_>,
+    opened_track: Option<TrackId>,
+) -> Option<TrackId> {
+    let opened = opened_track.filter(|track| scope.song().track(*track).is_some());
+    opened.or_else(|| clips.first_track(scope))
+}
+
 /// The instrument that Listen plays a pattern through, the clips that play it given.
 pub(crate) fn listened_among(
     scope: ReadScope<'_>,
@@ -87,10 +108,8 @@ pub(crate) fn listened_among(
     opened_track: Option<TrackId>,
 ) -> ListenInstrument {
     let pattern = clips.pattern();
-    let opened = opened_track.filter(|track| scope.song().track(*track).is_some());
-    let track = opened
-        .or_else(|| clips.first_track(scope))
-        .or_else(|| default_preview_track(scope, pattern));
+    let track =
+        track_playing(scope, clips, opened_track).or_else(|| default_preview_track(scope, pattern));
     let key = track.and_then(|track| instrument_key(scope.setlist(), scope.song_name(), track));
     if let Some(key) = key {
         return ListenInstrument::Held(key);
