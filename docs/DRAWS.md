@@ -59,8 +59,9 @@ from scene to scene.
 
 ## A Draw on a Step
 
-Once a draw has a number in it, a pattern's notes have three settings for it, in
-the box Draws [under the notes](PATTERNS.md#boxes-under-the-notes).
+Click Draws [under the notes](PATTERNS.md#boxes-under-the-notes) of a pattern to
+open a box with three settings for each of the eight draws. A draw with no
+numbers changes nothing until you type some on its [page](#draw-page).
 
 | Setting | What a step does |
 | --- | --- |

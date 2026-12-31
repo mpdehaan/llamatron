@@ -26,10 +26,11 @@ use crate::window::input::{UiChosenAction, UiUserInput};
 const CLOCK_STEPS: usize = 30;
 const CLOCK_STEP: Duration = Duration::from_millis(100);
 
-/// A note sent: its MIDI note, and where it starts and ends in steps from the pattern's start.
+/// A note sent: its MIDI note and its velocity, and where it starts and ends in steps from the pattern's start.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct UiSentNote {
     pub(crate) number: i64,
+    pub(crate) velocity: i64,
     pub(crate) start: f64,
     pub(crate) end: f64,
 }
@@ -63,8 +64,12 @@ impl UiDescriptionReader {
                     && event.whole > start.whole
             });
             let end = end.expect("the note ends").whole / step_size;
-            let start_step = (start.whole / step_size).to_float();
-            UiSentNote { number: start.number, start: start_step, end: end.to_float() }
+            UiSentNote {
+                number: start.number,
+                velocity: start.value,
+                start: (start.whole / step_size).to_float(),
+                end: end.to_float(),
+            }
         });
         notes.collect()
     }

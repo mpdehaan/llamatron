@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's steps edited by keys on its drawing, on the wizard's song: the cursor put in the drawing and
-//! moved, every row of a box under the notes taking its kind's key as one undo step, a number typed digit by digit and
-//! asked in a box, a step put in and taken out, the play head on the step playing, and C opening the window of a chord.
+//! moved, every row of a box under the notes taking its kind's key as one undo step, a draw added to a note and
+//! subtracted from it, a number typed digit by digit and asked in a box, a step put in and taken out, the play head on
+//! the step playing, and C opening the window of a chord.
 
 use std::collections::BTreeSet;
 
@@ -12,19 +13,23 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::Role;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
 use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::pattern::rows::DEFAULT_STEP_VELOCITY;
 use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL,
-    MSG_STEPS_SHORT_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIMING_SECTION_NAME,
-    MSG_VELOCITY_PATTERN_ROW_LABEL, MSG_VELOCITY_SECTION_NAME,
+    PageName, MSG_ACCENT_PATTERN_ROW_LABEL, MSG_AD_NOTE_PATTERN_ROW_LABEL,
+    MSG_AD_VELOCITY_PATTERN_ROW_LABEL, MSG_DRAWS_SECTION_NAME, MSG_ENTRY_SIZE_LABEL,
+    MSG_GROUPING_LABEL, MSG_HD_VELOCITY_PATTERN_ROW_LABEL, MSG_STEPS_SHORT_LABEL,
+    MSG_TIME_SHORT_LABEL, MSG_TIMING_SECTION_NAME, MSG_VELOCITY_PATTERN_ROW_LABEL,
+    MSG_VELOCITY_SECTION_NAME,
 };
+use llamatron_strings::marks::{MSG_REGISTER_ADDS, MSG_REGISTER_SUBTRACTS, MSG_TOGGLE_OFF};
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
@@ -38,7 +43,7 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::kit_keys_tests::{kit, set_default_velocity, QUIETER};
 use crate::window::legend_tests::step_count;
-use crate::window::roll_keys_tests::{cursor_cell, roll_on_clock, UiStepValue};
+use crate::window::roll_keys_tests::{cursor_cell, roll_in_song, roll_on_clock, UiStepValue};
 use crate::window::tests::roll_and_sound::TALL_ROOM;
 
 /// The keys this file presses, each by what it does here.
@@ -228,6 +233,64 @@ fn every_row_of_the_boxes_takes_space_or_its_step_key_as_one_undo_step() {
         taken.extend(rows.iter().rev().map(|(row, _)| take_key_on(&mut reader, row)));
     }
     assert!(taken.len() > 1, "the boxes have rows of both kinds: {taken:?}");
+}
+
+/// In a song whose draws have no numbers yet, a person opens the box Draws, where Space turns a draw of the cursor's
+/// step to add, then to subtract, then off, on the first draw's row and on one that the box scrolls to.
+#[test]
+fn space_on_a_draw_of_a_step_adds_it_then_subtracts_it_then_turns_it_off() {
+    let mut reader = on_box_button(MSG_DRAWS_SECTION_NAME);
+    for row in [MSG_AD_NOTE_PATTERN_ROW_LABEL, MSG_HD_VELOCITY_PATTERN_ROW_LABEL] {
+        reader.move_to_grid_row(row);
+        let step = cursor_cell(&reader).1;
+        for expected in [MSG_REGISTER_ADDS, MSG_REGISTER_SUBTRACTS, MSG_TOGGLE_OFF] {
+            reader.press(SPACE_KEY);
+            let shown = reader.pattern_grid().cell_text(row, step);
+            assert_eq!(shown.as_deref(), Some(expected.trim()), "{row}");
+        }
+    }
+}
+
+/// The number of the draw that the test's note uses, as many degrees as an octave of the song's scale has, and an
+/// octave in half steps.
+const DRAWN: i64 = 7;
+const OCTAVE: i64 = 12;
+/// A row of the draw in the box Draws, the key pressed on it, and how many half steps higher and how much louder the
+/// note then plays.
+const DRAW_CASES: [(&str, Key, (i64, i64)); 4] = [
+    (MSG_AD_NOTE_PATTERN_ROW_LABEL, MORE_KEY, (OCTAVE, 0)),
+    (MSG_AD_NOTE_PATTERN_ROW_LABEL, LESS_KEY, (-OCTAVE, 0)),
+    (MSG_AD_VELOCITY_PATTERN_ROW_LABEL, MORE_KEY, (0, DRAWN)),
+    (MSG_AD_VELOCITY_PATTERN_ROW_LABEL, LESS_KEY, (0, -DRAWN)),
+];
+
+/// The Roll of one note, in a song whose first draw has one number.
+fn on_note_in_song_with_draw() -> UiDescriptionReader {
+    let mut document = wizard_song();
+    let song = document.current_song_name().to_string();
+    document.change_set(|set| {
+        let song = set.song_mut(&song).expect("the current song");
+        let numbers = vec![Some(DRAWN)];
+        song.change_draw(DRAW_NAMES[0], |draw| draw.set(&SLOTS, Some(numbers))).expect("the draw");
+    });
+    let note: UiStepValue = (0, PatternRowWords::DEGREE, Data::whole(1));
+    roll_in_song(document, &TestClock::default(), &[note], |_| Ok(()))
+}
+
+/// A note set in the box Draws to add a draw is heard with the draw's number added to its pitch or to its velocity, and
+/// one set to subtract it with the number taken away.
+#[test]
+fn a_note_is_heard_with_its_draw_added_or_subtracted() {
+    for (row, key, (higher, louder)) in DRAW_CASES {
+        let mut reader = on_note_in_song_with_draw();
+        let plain = reader.listened_notes()[0];
+        reader.click(MSG_DRAWS_SECTION_NAME, UiClickCount::Single);
+        reader.move_to_grid_row(row);
+        reader.press(key);
+        let drawn = reader.listened_notes()[0];
+        let change = (drawn.number - plain.number, drawn.velocity - plain.velocity);
+        assert_eq!(change, (higher, louder), "{key:?} on {row}");
+    }
 }
 
 /// On a number's row, digits typed in turn make one number, one undo step; ENTER asks the number in a box, and the

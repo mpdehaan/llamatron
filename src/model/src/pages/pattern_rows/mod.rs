@@ -11,11 +11,10 @@ use std::cell::OnceCell;
 
 use llamatron_core::data::Data;
 use llamatron_strings::reprs;
-use llamatron_strings::utils::pairs::lookup;
 
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format::{
-    PatternRowWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::{
@@ -109,18 +108,6 @@ impl<'a> PatternRows<'a> {
         copied_value(row, self.scope.song())
     }
 
-    /// The rows of the draws that the song has filled in, each draw's note, then its velocity, then its reset.
-    fn draw_rows(&self) -> Vec<&'static str> {
-        let draws = self.scope.song().draws();
-        let is_filled =
-            |draw: &&str| draws.iter().any(|(name, slots)| name == draw && slots.has_filled_slot());
-        let filled: Vec<&str> = DRAW_NAMES.iter().copied().filter(is_filled).collect();
-        DRAW_ROWS
-            .iter()
-            .flat_map(|by_draw| filled.iter().filter_map(|draw| lookup(by_draw, draw).copied()))
-            .collect()
-    }
-
     /// The rows of a section's settings, by the row's word, that the pattern has.
     pub fn section_rows(&self, section: RowSection) -> Vec<&'static str> {
         let rows = match section {
@@ -135,7 +122,9 @@ impl<'a> PatternRows<'a> {
                 self.keyswitch_slots.iter().map(|slot| SLOT_ROWS[*slot]).collect()
             }
             RowSection::Ccs => CC_ROWS.iter().copied().chain([PatternRowWords::SLIDE]).collect(),
-            RowSection::Draws => self.draw_rows(),
+            RowSection::Draws => {
+                DRAW_ROWS.iter().flat_map(|by_draw| by_draw.iter().map(|(_, row)| *row)).collect()
+            }
             RowSection::Advanced => vec![PatternRowWords::PROBABILITY, PatternRowWords::GRAB],
         };
         let is_drum = self.pattern.is_drum();

@@ -14,7 +14,7 @@ use llamatron_drawing::SPACE;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_strings::labels::MSG_STEP_HEADING;
-use llamatron_strings::marks::MSG_CHOSEN_ROW_MARK;
+use llamatron_strings::marks::{MSG_CHOSEN_ROW_MARK, MSG_MORE_ABOVE, MSG_MORE_BELOW};
 
 use super::box_areas;
 use crate::window::input::{UiGlassRoom, UiGridCell};
@@ -82,7 +82,7 @@ impl<'a> UiPatternGridShown<'a> {
         let named = lines.filter_map(|line| {
             let text = self.drawing.lines.get(line as usize)?;
             let label: String = text.chars().take((grid_left / DOTS_ACROSS) as usize).collect();
-            let label = label.trim().trim_start_matches(MSG_CHOSEN_ROW_MARK).trim();
+            let label = without_mark(label.trim());
             let name = note_named_on(label).unwrap_or(label);
             (!name.is_empty()).then(|| (name.to_string(), line))
         });
@@ -300,6 +300,14 @@ impl<'a> UiPatternGridShown<'a> {
         })?;
         Some(UiOverviewShown { drawing: self.drawing, area })
     }
+}
+
+/// The marks drawn beside the names of rows: the drum whose hits a kit's lanes show, and more rows above or below.
+const ROW_MARKS: [&str; 3] = [MSG_CHOSEN_ROW_MARK, MSG_MORE_ABOVE, MSG_MORE_BELOW];
+
+/// A row's name without the mark beside it.
+fn without_mark(label: &str) -> &str {
+    ROW_MARKS.iter().find_map(|mark| label.strip_prefix(mark)).unwrap_or(label).trim()
 }
 
 /// The note a line of the roll is the row of, such as "Eb5": its first word, where that is a letter's note with its

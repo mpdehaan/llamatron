@@ -148,11 +148,6 @@ impl Draw {
         self.set(&SLOTS, slots)
     }
 
-    /// Whether any of the draw's slots holds a value.
-    pub fn has_filled_slot(&self) -> bool {
-        self.get(&SLOTS).iter().any(Option::is_some)
-    }
-
     /// Whether the draw writes no setting, every one left at what it plays when left out.
     pub fn is_empty(&self) -> bool {
         Draw::settings_layout().written(&self.settings).is_empty()

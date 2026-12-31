@@ -336,8 +336,7 @@ step. Use a box to write the same setting along many steps. One box is open at a
 and its button is dark. Open it with a click, or with `Space` or `ENTER` on its
 button, and close it the same way. A button is light when its box is closed and any
 step has a setting in it, such as a velocity other than the song's Default velocity.
-Keyswitch is there once the instrument has keyswitches, and Draws once a draw has
-numbers in it.
+Keyswitch is there once the instrument has keyswitches.
 
 Down from the roll's lowest row goes into the box, and Up from the box's top row
 goes back. Where the window is too low for all of the box's rows, they scroll with
@@ -673,7 +672,7 @@ not repeat them.
 ### Draws
 
 [Draws](DRAWS.md) are lists of numbers that change notes and velocities each
-time a step plays. The box Draws is there once a draw has numbers in it. See
+time a step plays. The box has rows for all eight, AD to HD. See
 [A Draw on a Step](DRAWS.md#a-draw-on-a-step).
 
 ### Advanced

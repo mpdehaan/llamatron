@@ -89,7 +89,7 @@ pub(super) fn roll_on_clock(
 }
 
 /// The same Roll, in a song given.
-fn roll_in_song(
+pub(super) fn roll_in_song(
     mut document: Document,
     clock: &TestClock,
     values: &[UiStepValue],
