@@ -1,7 +1,8 @@
 # Arpeggiator
 
 An arpeggiator plays a chord one note at a time, for as long as the chord
-lasts.
+lasts. It plays the chords that [Chords](CHORDS.md) and [Style](STYLE.md) make,
+where they are on.
 
 ## Applying the Generator
 

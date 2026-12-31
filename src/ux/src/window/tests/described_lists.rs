@@ -12,10 +12,9 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// Each mode of a Chords in its list's order, and what the list says beside it.
-const CHORDS_MODES: [[&str; 2]; 3] = [
+const CHORDS_MODES: [[&str; 2]; 2] = [
     [chords::MSG_AUTOCHORD_NAME, chords::MSG_AUTOCHORD_SAID],
     [chords::MSG_FOLLOW_PROGRESSION_NAME, chords::MSG_FOLLOW_PROGRESSION_SAID],
-    [chords::MSG_VOICING_NAME, chords::MSG_VOICING_SAID],
 ];
 
 /// The open list of a field, each row by its choice and the words beside it.
@@ -30,6 +29,6 @@ fn opened_list(reader: &mut UiDescriptionReader, label: &str) -> Vec<Vec<String>
 fn a_chords_mode_list_says_what_each_mode_does() {
     let mut reader = reader_on_generator(generators::CHORDS);
     assert_eq!(opened_list(&mut reader, chords::MSG_MODE_LABEL), CHORDS_MODES);
-    reader.click_subwindow_row(chords::MSG_AUTOCHORD_NAME);
-    assert_eq!(reader.value(chords::MSG_MODE_LABEL), chords::MSG_AUTOCHORD_NAME);
+    reader.click_subwindow_row(chords::MSG_FOLLOW_PROGRESSION_NAME);
+    assert_eq!(reader.value(chords::MSG_MODE_LABEL), chords::MSG_FOLLOW_PROGRESSION_NAME);
 }

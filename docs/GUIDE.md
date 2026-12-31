@@ -85,9 +85,9 @@ A generator changes how a clip plays without changing its pattern.
 | What it covers | Page |
 | --- | --- |
 | Using generators | [Generators](GENERATORS.md) |
-| Turning chords into a guitar, keyboard or band part | [Style](generators/STYLE.md) |
+| Turning chords into a guitar, keyboard or band part, and voicing them | [Style](generators/STYLE.md) |
 | Playing a chord one note at a time | [Arpeggiator](generators/ARPEGGIATOR.md) |
-| Moving a figure through chords, and voicing them | [Chords](generators/CHORDS.md) |
+| Moving a figure through chords, and building chords | [Chords](generators/CHORDS.md) |
 | Playing chosen steps early, late, short or sliding | [Timing](generators/TIMING.md) |
 
 ## Synthesizers

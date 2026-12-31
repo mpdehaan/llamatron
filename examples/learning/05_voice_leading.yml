@@ -6,13 +6,13 @@ description: |-
   Voice leading: an original piece for piano at 96 beats a minute in D major, block chords over
   a bass, where three progressions are each played three ways, back to back, so that you hear
   what voicing does: in root position, every chord jumping up from its root; with the
-  pattern's Inversion row set by hand; and through a Chords generator's Voice leading, which plays each
+  pattern's Inversion row set by hand; and through a Style in the mode voice leading, which plays each
   chord in the inversion and octave nearest the chord before.
   Run it with: llamatron examples/learning/05_voice_leading.yml
 
   The chords are triads twice a bar; the bass plays the roots, which voice leading leaves alone,
   since one note has no inversion. The voice-led scenes play the same pattern as the scenes in root
-  position, with Voice leading on the clip's Chords tab.
+  position, with the clip's Style in the mode voice leading.
 
   Scenes 1 to 3: Pop, I-V-vi-IV, in root position, by hand (V and IV inverted), and voice-led.
   Scenes 4 to 6: Pachelbel's eight chords, the same three ways.
@@ -132,17 +132,17 @@ songs:
       - [1, 2, { patterns: [{ pattern: bass }], repeat: 2 }]
       - [2, 1, { patterns: [{ pattern: chords-2 }], repeat: 2 }]
       - [2, 2, { patterns: [{ pattern: bass }], repeat: 2 }]
-      - [3, 1, { patterns: [{ pattern: chords }], repeat: 2, built_in: { chords: { enabled: true } } }]
+      - [3, 1, { patterns: [{ pattern: chords }], repeat: 2, built_in: { accompaniment: { enabled: true, mode: voice_leading } } }]
       - [3, 2, { patterns: [{ pattern: bass }], repeat: 2 }]
       - [4, 1, { patterns: [{ pattern: chords-3 }] }]
       - [4, 2, { patterns: [{ pattern: bass-2 }] }]
       - [5, 1, { patterns: [{ pattern: chords-4 }] }]
       - [5, 2, { patterns: [{ pattern: bass-2 }] }]
-      - [6, 1, { patterns: [{ pattern: chords-3 }], built_in: { chords: { enabled: true } } }]
+      - [6, 1, { patterns: [{ pattern: chords-3 }], built_in: { accompaniment: { enabled: true, mode: voice_leading } } }]
       - [6, 2, { patterns: [{ pattern: bass-2 }] }]
       - [7, 1, { patterns: [{ pattern: chords-5 }], repeat: 2 }]
       - [7, 2, { patterns: [{ pattern: bass-3 }], repeat: 2 }]
       - [8, 1, { patterns: [{ pattern: chords-6 }], repeat: 2 }]
       - [8, 2, { patterns: [{ pattern: bass-3 }], repeat: 2 }]
-      - [9, 1, { patterns: [{ pattern: chords-5 }], repeat: 2, built_in: { chords: { enabled: true, root_in_bass: true } } }]
+      - [9, 1, { patterns: [{ pattern: chords-5 }], repeat: 2, built_in: { accompaniment: { enabled: true, mode: voice_leading, root_in_bass: true } } }]
       - [9, 2, { patterns: [{ pattern: bass-3 }], repeat: 2 }]

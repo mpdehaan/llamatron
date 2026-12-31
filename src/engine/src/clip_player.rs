@@ -13,7 +13,8 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
 use llamatron_model::objects::choices::ramp::RampPair;
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::generators::chords::{self, ChordsMode};
+use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE};
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
@@ -30,10 +31,10 @@ use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{ClipFade, ClipSpan, FadePair};
 use crate::generators::accompaniment::guitar::{Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
-use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
-use crate::generators::chords::ChordsPlan;
+use crate::generators::chords::ChordsGenerator;
 use crate::generators::timing::TimingGenerator;
+use crate::generators::voicing::Voicing;
 use crate::generators::{Generator, GeneratorContext};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
@@ -295,16 +296,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
             GeneratorKind::Chords => {
-                let settings = ChordsPlan::of(&step.settings);
-                let followed = match step.settings.get(&chords::MODE) {
-                    ChordsMode::FollowProgression => self.realizer.chords_followed(
-                        self.scene,
-                        self.track,
-                        settings.chords_from(),
-                    )?,
-                    _ => None,
-                };
-                Generator::Chords(settings.make_generator(followed))
+                Generator::Chords(ChordsGenerator::from_settings(&step.settings, |chords_from| {
+                    self.realizer.chords_followed(self.scene, self.track, chords_from)
+                })?)
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index)?,
             GeneratorKind::Timing(part) => {
@@ -329,11 +323,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     fn accompaniment_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {
         let signature = self.realizer.time_signature();
-        let generator = match Technique::of(&step.settings) {
+        let generator = match step.settings.get(&MODE) {
             // The chords are strummed after every generator, at the very end.
-            Technique::Strum => Generator::Unchanged,
-            Technique::Guitar => self.guitar_of(step, index)?,
-            Technique::KeysBand => {
+            AccompanimentMode::Strum | AccompanimentMode::VoiceLeading => {
+                self.voicing_of(&step.settings)
+            }
+            AccompanimentMode::Guitar => self.guitar_of(step, index)?,
+            AccompanimentMode::KeysBand => {
                 let place = GeneratorContext {
                     bar: signature.bar_length(),
                     beat: signature.beat_length(),
@@ -343,6 +339,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
         };
         Ok(generator)
+    }
+
+    /// A drum pattern stays as it is, since moving a drum note changes the drum.
+    fn voicing_of(&self, settings: &GeneratorSettings) -> Generator {
+        Voicing::from_settings(settings)
+            .filter(|_| !self.realizer.plays_drums(self.scene, self.track))
+            .map_or(Generator::Unchanged, Generator::Voicing)
     }
 
     fn guitar_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {

@@ -9,13 +9,11 @@ mod chord_tones;
 mod hits;
 mod laid_figure;
 mod lead_in;
-mod note_limits;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::figure::{FigureVoicing, FollowBy};
-use llamatron_model::objects::generators::figures::{FigurePart, FigureStart};
-use llamatron_model::objects::generators::keys_band::VOICING;
+use llamatron_model::objects::choices::figure::FollowBy;
+use llamatron_model::objects::generators::figures::FigureStart;
 use llamatron_model::objects::generators::{GeneratorSettings, FOLLOW_BY};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -25,20 +23,21 @@ use self::chord_tones::ChordTones;
 use self::hits::{parts_of_hits, push_hit, stop_hits_at, HitNotes};
 use self::laid_figure::LaidFigure;
 use self::lead_in::LeadInSide;
-use self::note_limits::NoteLimits;
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::accompaniment::clip_parts::{clip_parts, ClipPart, PartRole};
 use crate::generators::chords::to_followed_chord;
+use crate::generators::note_limits::NoteLimits;
 use crate::generators::parts::{parts_of, ClipEvent};
+use crate::generators::voicing::Voicing;
 use crate::generators::GeneratorContext;
 use crate::sound::NoteSound;
 
 pub(crate) struct KeysBand {
     figure: LaidFigure,
     limits: NoteLimits,
-    voicing: FigureVoicing,
+    voicing: Option<Voicing>,
     follow_by: FollowBy,
     bar: Rational,
     beat: Rational,
@@ -52,7 +51,7 @@ impl KeysBand {
         KeysBand {
             figure: LaidFigure::from_settings(settings),
             limits: NoteLimits::from_settings(settings),
-            voicing: settings.get(&VOICING),
+            voicing: Voicing::from_settings(settings),
             follow_by: settings.get(&FOLLOW_BY),
             bar: place.bar,
             beat: place.beat,
@@ -116,15 +115,10 @@ impl FigurePlayer<'_> {
             }
         }
         join_same_chords(&mut stretches, parts);
-        if self.voices_nearest() {
-            voice_nearest(&mut stretches, &self.settings.limits);
+        if let Some(voicing) = &self.settings.voicing {
+            voice_nearest(&mut stretches, voicing);
         }
         stretches
-    }
-
-    fn voices_nearest(&self) -> bool {
-        self.settings.voicing == FigureVoicing::Nearest
-            && self.settings.figure.part == FigurePart::Chords
     }
 
     fn is_figured(&self, part: &ClipPart) -> bool {

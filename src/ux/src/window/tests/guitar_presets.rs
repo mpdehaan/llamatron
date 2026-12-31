@@ -321,15 +321,14 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
     }
 }
 
-/// A preset chosen while the generator is off turns it on, and the chords and the strokes with it, whatever the two
-/// switches were; the preset that plays what is written turns both of them off.
+/// A preset chosen turns the generator, the chords and the strokes on, whichever of the three a person has just changed;
+/// the preset that plays what is written turns the chords and the strokes off.
 #[test]
 fn a_preset_chosen_turns_the_style_on_with_its_chords_and_strokes_and_as_written_turns_both_off() {
     let mut reader = on_page();
-    for name in PRESETS {
-        for label in SWITCH_LABELS.into_iter().chain([MSG_ENABLED_LABEL]) {
-            change(&mut reader, label);
-        }
+    let changed = SWITCH_LABELS.into_iter().chain([MSG_ENABLED_LABEL]).cycle();
+    for (name, label) in PRESETS.into_iter().zip(changed) {
+        change(&mut reader, label);
         choose(&mut reader, name);
         assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(true), "{name}");
         let is_on = Some(name != MSG_AS_WRITTEN_BAR);

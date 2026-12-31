@@ -7,9 +7,9 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::figures::{
     MSG_CHORD_NOTES_NINTH, MSG_CHORD_NOTES_SEVENTH, MSG_CHORD_NOTES_THREE, MSG_CHORD_NOTES_TWO,
-    MSG_FOLLOW_BY_HALF_STEPS, MSG_FOLLOW_BY_SCALE_STEPS, MSG_FROM_THE_ROOT, MSG_LEAD_IN_HALF_STEP,
-    MSG_LEAD_IN_OFF, MSG_LEAD_IN_RUN, MSG_LEAD_IN_SCALE_STEP, MSG_NEAREST, MSG_SUBDIVISION_EIGHTHS,
-    MSG_SUBDIVISION_SIXTEENTHS, MSG_SUBDIVISION_TRIPLETS,
+    MSG_FOLLOW_BY_HALF_STEPS, MSG_FOLLOW_BY_SCALE_STEPS, MSG_LEAD_IN_HALF_STEP, MSG_LEAD_IN_OFF,
+    MSG_LEAD_IN_RUN, MSG_LEAD_IN_SCALE_STEP, MSG_SUBDIVISION_EIGHTHS, MSG_SUBDIVISION_SIXTEENTHS,
+    MSG_SUBDIVISION_TRIPLETS,
 };
 
 use crate::file::constants::file_format::FigureWords as Words;
@@ -94,22 +94,6 @@ pub(crate) static CHORD_NOTES_NAMES: &[(&str, &str)] = &[
     (Words::SEVENTH, MSG_CHORD_NOTES_SEVENTH),
     (Words::NINTH, MSG_CHORD_NOTES_NINTH),
 ];
-
-/// Nearest places the notes of each chord as near as it can to those of the chord before.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FigureVoicing {
-    FromRoot,
-    Nearest,
-}
-
-impl ClosedSet for FigureVoicing {
-    const ALL: &'static [FigureVoicing] = &[FigureVoicing::FromRoot, FigureVoicing::Nearest];
-    const WORDS: &'static [&'static str] = &[Words::FROM_ROOT, Words::NEAREST];
-    const ORDER: PickerOrder = PickerOrder::ByName;
-}
-
-pub(crate) static FIGURE_VOICING_NAMES: &[(&str, &str)] =
-    &[(Words::FROM_ROOT, MSG_FROM_THE_ROOT), (Words::NEAREST, MSG_NEAREST)];
 
 /// How notes move with the chords they follow: along the scale, or by the half steps between the roots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

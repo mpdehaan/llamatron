@@ -11,8 +11,8 @@ use crate::chord_source::HeardChord;
 use crate::generators::accompaniment::clip_parts::{ClipPart, PartRole};
 use crate::generators::accompaniment::keys_band::chord_tones::{ChordTones, TRIAD_NOTES};
 use crate::generators::accompaniment::keys_band::laid_figure::LaidStrike;
-use crate::generators::accompaniment::keys_band::note_limits::NoteLimits;
-use crate::generators::nearest_voicing::nearest_voicing;
+use crate::generators::note_limits::NoteLimits;
+use crate::generators::voicing::Voicing;
 use crate::sound::NoteSound;
 
 /// `part` is an index into the clip's parts, `chord_start` is when the chord began, which can be in an earlier
@@ -129,21 +129,28 @@ pub(super) fn next_stretch<'s>(
 
 /// Voices each chord nearest to the one before it. All stay within an octave of the first, so that a long clip does not
 /// climb away from where it is written.
-pub(super) fn voice_nearest(stretches: &mut [ChordSpan], limits: &NoteLimits) {
+pub(super) fn voice_nearest(stretches: &mut [ChordSpan], voicing: &Voicing) {
     let Some(first) = stretches.first() else { return };
     let written = first.tones.triad();
-    let lowest = written[0] - HALF_STEPS_PER_OCTAVE;
-    let highest = written[TRIAD_NOTES - 1] + HALF_STEPS_PER_OCTAVE;
-    let fits = |pitches: &[i64]| {
-        limits.has_all(pitches) && pitches.iter().all(|pitch| (lowest..=highest).contains(pitch))
-    };
-    let mut before = written;
+    let mut before = voiced_triad(written, &written, voicing);
+    let near_first = voicing.within_an_octave_of(&before);
     for stretch in stretches {
-        let triad = stretch.tones.triad();
-        let voiced = nearest_voicing(&triad, &before, fits)
-            .and_then(|pitches| <[i64; TRIAD_NOTES]>::try_from(pitches).ok())
-            .unwrap_or(triad);
+        let voiced = voiced_triad(stretch.tones.triad(), &before, &near_first);
         stretch.voiced = Some(voiced);
         before = voiced;
     }
+}
+
+/// A note that fits between the limits in no octave stays where it is, and is left out as it is struck.
+fn voiced_triad(
+    triad: [i64; TRIAD_NOTES],
+    before: &[i64],
+    voicing: &Voicing,
+) -> [i64; TRIAD_NOTES] {
+    let mut voiced = triad;
+    for (pitch, nearest) in voiced.iter_mut().zip(voicing.pitches_nearest(&triad, before)) {
+        *pitch = nearest.unwrap_or(*pitch);
+    }
+    voiced.sort();
+    voiced
 }

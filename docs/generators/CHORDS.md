@@ -1,16 +1,16 @@
 # Chords
 
 A Chords generator moves a part to the chords another track plays, so one bar
-can become a whole section. It can also build chords from single notes and
-voice them smoothly.
+can become a whole section. It can also build chords from single notes. To play
+the chords closer together, use a Style with
+[Voice leading](STYLE.md#voice-leading).
 
 ## Modes
 
 | Mode | What it does |
 | --- | --- |
-| Voicing | Voices chords smoothly and does not move them. This is the default. |
+| AutoChord | Turns single notes into chords. This is the default. |
 | Follow Progression | Moves the part to the chords another track plays |
-| AutoChord | Turns single notes into chords |
 
 Drum voice patterns are not changed. Drum tracks, of one drum or a kit, and
 their clips have no Chords.
@@ -20,10 +20,8 @@ their clips have no Chords.
 Turn on Chords on a clip or a track. See
 [Generators](../GENERATORS.md#using-a-generator).
 
-| Demo | What it shows |
-| --- | --- |
-| `examples/learning/05_voice_leading.yml` | The same chords in root position, inverted by hand and voice-led |
-| `examples/learning/22_follow_chords.yml` | A band following one muted chord track |
+Open `examples/learning/22_follow_chords.yml` to hear a band follow one muted
+chord track.
 
 ## Settings
 
@@ -36,9 +34,6 @@ Turn on Chords on a clip or a track. See
 | Follow by | Follow Progression | How the notes move to each chord. "scale steps" is the default and moves them along the scale. "half steps" moves every note by the same number of half steps. |
 | Chord | AutoChord | The chord to build. The default, Triad from scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
 | Note on top | AutoChord | Puts the written note at the top of the chord, so that a melody stays the same. It is off by default. |
-| Voice leading | All | Voices each chord close to the one before. See [Voice Leading](#voice-leading). It is on by default in Voicing mode only. |
-| Lowest octave, Highest octave | All | The range chords are voiced in. A chord that does not fit plays as written. |
-| Keep the root in the bass | All | Voices only the notes above the lowest one. It is off by default. |
 
 ## Follow Progression
 
@@ -61,9 +56,3 @@ seventh still change to those of the chord.
 
 Nothing moves before the first chord, or in a scene where the chord track has
 no clip. Tracks cannot follow each other.
-
-## Voice Leading
-
-Chords in root position jump. With Voice leading, the first chord plays as
-written, and each one after uses the inversion and octave that moves its notes
-least. After C, G plays with its B at the bottom. Single notes do not change.

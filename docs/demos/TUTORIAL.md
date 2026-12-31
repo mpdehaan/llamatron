@@ -104,7 +104,7 @@ sounds like. There is one scene for each, in the scale picker's order.
 
 Piano chords over a bass in D major. Each of three progressions is played in
 root position, then inverted by hand with the pattern's Inversion row, then
-with Voice leading on a Chords generator. Voice leading plays each chord as
+with a Style in voice leading mode. Voice leading plays each chord as
 close as possible to the last. The last scene leaves the root in the bass.
 
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml)

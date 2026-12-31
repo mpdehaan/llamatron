@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Accompaniment generator's settings, each declared once and reached through its declaration
-//! (`accompaniment.get(&MODE)`): the switches of a guitar's two hands; its Mode; in keys/band mode its Style; in strum
-//! mode its strum's Direction; in guitar mode its guitar's fretting, its bar of strokes, their accents and their cell,
-//! and how it lets them ring and approaches each chord; the spread, fade, loose timing and upstroke of a strum and of a
-//! stroke; and its layout, in its file's order. What reads more than one setting stays a function here: its bar's
-//! strokes and their accents, and how long each stroke lasts.
+//! (`accompaniment.get(&MODE)`): the switches of a guitar's two hands; its Mode, and how each mode voices its chords; in
+//! keys/band mode its Style; in strum mode its strum's Direction; in guitar mode its guitar's fretting, its bar of
+//! strokes, their accents and their cell, and how it lets them ring and approaches each chord; the spread, fade, loose
+//! timing and upstroke of a strum and of a stroke; and its layout, in its file's order. What reads more than one setting
+//! stays a function here: its bar's strokes and their accents, and how long each stroke lasts.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -43,9 +43,11 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::figures::STYLE_NAMES;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::hand_playing::HandPlaying;
+use crate::objects::generators::keys_band::CHORD_NOTES;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
+use crate::objects::generators::voicing::{ModeVoicing, EVERY_NOTE};
 use crate::objects::generators::{
-    enabled_entry, keys_band, GeneratorSettings, GeneratorSettingsContext, ENABLED,
+    enabled_entry, keys_band, voicing, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
@@ -68,6 +70,7 @@ pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
 pub const MSG_STRUM: &str = "strum";
 pub const MSG_KEYS_BAND: &str = "keys/band";
+pub const MSG_VOICE_LEADING: &str = "voice leading";
 pub const MSG_CHORDS_HEADING: &str = "Chords";
 pub const MSG_STROKES_HEADING: &str = "Strokes";
 pub const MSG_STYLE_LABEL: &str = "Style";
@@ -130,16 +133,49 @@ pub fn cell_lengths() -> Vec<PlainValue> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccompanimentMode {
     Guitar,
-    Strum,
     KeysBand,
+    Strum,
+    VoiceLeading,
 }
 
 impl ClosedSet for AccompanimentMode {
-    const ALL: &'static [AccompanimentMode] =
-        &[AccompanimentMode::Guitar, AccompanimentMode::Strum, AccompanimentMode::KeysBand];
+    const ALL: &'static [AccompanimentMode] = &[
+        AccompanimentMode::Guitar,
+        AccompanimentMode::KeysBand,
+        AccompanimentMode::Strum,
+        AccompanimentMode::VoiceLeading,
+    ];
     const WORDS: &'static [&'static str] =
-        &[generators::GUITAR, generators::STRUM, generators::KEYS_BAND];
+        &[generators::GUITAR, generators::KEYS_BAND, generators::STRUM, generators::VOICE_LEADING];
     const ORDER: PickerOrder = PickerOrder::ByName;
+}
+
+/// The notes that a chord is voiced between where none are set: C4 to B6.
+const VOICED_NOTES: (i64, i64) = (48, 83);
+
+impl AccompanimentMode {
+    /// How the mode voices the chords; None for a guitar, which places its chords on its strings.
+    pub(crate) fn voicing(self) -> Option<ModeVoicing> {
+        let of_chords = ModeVoicing {
+            limits: VOICED_NOTES,
+            is_optional: true,
+            limits_every_note: false,
+            plays_chords: |_| true,
+        };
+        match self {
+            AccompanimentMode::Guitar => None,
+            AccompanimentMode::KeysBand => Some(ModeVoicing {
+                limits: EVERY_NOTE,
+                limits_every_note: true,
+                plays_chords: keys_band::plays_chords,
+                ..of_chords
+            }),
+            AccompanimentMode::Strum => Some(of_chords),
+            AccompanimentMode::VoiceLeading => {
+                Some(ModeVoicing { is_optional: false, ..of_chords })
+            }
+        }
+    }
 }
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
@@ -147,6 +183,7 @@ static MODE_NAMES: &[(&str, &str)] = &[
     (generators::GUITAR, MSG_GUITAR),
     (generators::KEYS_BAND, MSG_KEYS_BAND),
     (generators::STRUM, MSG_STRUM),
+    (generators::VOICE_LEADING, MSG_VOICE_LEADING),
 ];
 
 /// The orders a strum runs across the strings, each by the name a page shows it by.
@@ -458,13 +495,14 @@ fn mode_boxes() -> Vec<Vec<PlacedColumn>> {
         LOOSE_TIMING.id().again(),
         UPSTROKE.id().again(),
     ];
+    let voicing = [CHORD_NOTES.id()].into_iter().chain(voicing::chord_settings()).collect();
     vec![
         vec![PlacedColumn::from_settings(vec![PRESET.id().again()])],
         vec![
             PlacedColumn::from_heading(MSG_CHORDS_HEADING, fretting).with_switch(&CHORDS_SWITCH),
             PlacedColumn::from_heading(MSG_STROKES_HEADING, striking).with_switch(&STROKES_SWITCH),
         ],
-        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, keys_band::chord_settings())],
+        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, voicing)],
         vec![PlacedColumn::from_heading(MSG_STYLE_LABEL, keys_band::figure_settings())],
         vec![PlacedColumn::from_heading(MSG_STROKES_HEADING, strum)],
     ]
@@ -504,6 +542,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     entries.push(ObjectSetting::of(&APPROACH).when(plays_a_guitar));
     entries.extend(strum_entries().map(|entry| entry.again().when(strums)));
     entries.extend(keys_band::entries());
+    entries.extend(voicing::entries());
     ObjectLayout::filed(entries)
         .with_tab(SettingsTab {
             switch: Some(&ENABLED),

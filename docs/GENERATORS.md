@@ -12,15 +12,15 @@ The button is lit while the generator is on. Timing contains four, Rush, Drag,
 Shorten and Glide. One on a track plays on every clip of the track, and one on
 a clip replaces the track's of the same kind.
 
-Generators run in this order: Chords, Arp, Style, Timing.
+Generators run in this order: Chords, Style, Arp, Timing.
 
 ## Generator List
 
 | Generator | What it does | Demo |
 | --- | --- | --- |
 | [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
-| [Chords](generators/CHORDS.md) | Moves a figure to another track's chords, builds chords from single notes, and voices chords | `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
-| [Style](generators/STYLE.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure | `examples/learning/21_guitarify.yml` |
+| [Chords](generators/CHORDS.md) | Moves a figure to another track's chords, or builds chords from single notes | `examples/learning/22_follow_chords.yml` |
+| [Style](generators/STYLE.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure, and voices chords | `examples/learning/21_guitarify.yml`, `examples/learning/05_voice_leading.yml` |
 | [Timing](generators/TIMING.md) | Plays chosen steps early, late, short or sliding | `examples/learning/12_acid_glide.yml` |
 
 [About Demos](DEMOS.md) shows which features every demo uses.

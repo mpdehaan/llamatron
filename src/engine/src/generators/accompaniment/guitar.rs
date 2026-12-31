@@ -21,8 +21,9 @@ use llamatron_model::objects::choices::guitar::{
 };
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    accents, bar, cell, APPROACH, CAPO, CHORDS_SWITCH, COLOR, DIRECTION, FADE, LET_RING,
-    LOOSE_TIMING, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING, UPSTROKE,
+    accents, bar, cell, AccompanimentMode, APPROACH, CAPO, CHORDS_SWITCH, COLOR, DIRECTION, FADE,
+    LET_RING, LOOSE_TIMING, MODE, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING,
+    UPSTROKE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
@@ -42,7 +43,6 @@ use llamatron_synthesis::synth::oscillators::guitar::{
 use crate::chord_source::pitch_classes;
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::accompaniment::Technique;
 use crate::positions::{notes_of, total_length};
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
@@ -915,7 +915,7 @@ pub(crate) struct StrumValues {
 
 /// How an Accompaniment strums a clip's chords, or None for one that does not strum.
 pub(crate) fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> {
-    if Technique::of(settings) != Technique::Strum {
+    if settings.get(&MODE) != AccompanimentMode::Strum {
         return None;
     }
     let upstroke = settings.get(&UPSTROKE);

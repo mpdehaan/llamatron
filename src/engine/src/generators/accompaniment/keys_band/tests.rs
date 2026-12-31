@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::accompaniment::STYLE;
+use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, STYLE};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::{
@@ -85,6 +85,7 @@ fn c_then_f_fifths() -> Vec<Playable> {
 pub(super) fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
     let mut settings =
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the Accompaniment's kind");
+    settings.set(&MODE, Some(AccompanimentMode::KeysBand)).expect("keys/band mode");
     settings.set(&STYLE, style).expect("a style");
     settings
 }

@@ -31,13 +31,13 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     },
     GeneratorEntry {
         name: generators::ARP,
-        built_in_place: 20,
+        built_in_place: 30,
         layout: arp::layout,
         hand_playing: None,
     },
     GeneratorEntry {
         name: generators::ACCOMPANIMENT,
-        built_in_place: 30,
+        built_in_place: 20,
         layout: accompaniment::layout,
         hand_playing: Some(accompaniment::HAND_PLAYING),
     },

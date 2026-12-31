@@ -5,11 +5,12 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::figure::{
-    ChordNotes, FigureVoicing, FollowBy, LeadIn, Subdivision,
-};
+use llamatron_model::objects::choices::figure::{ChordNotes, FollowBy, LeadIn, Subdivision};
 use llamatron_model::objects::generators::keys_band::{
-    CHORD_NOTES, FIGURE_BARS, HIGHEST_NOTE, LEAD_IN, LOWEST_NOTE, SUBDIVISION, VOICING,
+    CHORD_NOTES, FIGURE_BARS, LEAD_IN, SUBDIVISION,
+};
+use llamatron_model::objects::generators::voicing::{
+    HIGHEST_NOTE, LOWEST_NOTE, ROOT_IN_BASS, VOICE_LEADING,
 };
 use llamatron_model::objects::generators::{GeneratorSettings, FOLLOW_BY};
 
@@ -25,6 +26,7 @@ use crate::generators::parts::parts_of;
 const C_THEN_F: &[Written] = &[Chord(C_TRIAD, 16), Chord(F_TRIAD, 16)];
 const C_NINTH: &[i64] = &[0, 4, 7, 10, 14];
 const D_MINOR_TRIAD: &[i64] = &[2, 5, 9];
+const G_TRIAD: &[i64] = &[-5, -1, 2];
 
 /// Limits for a note, in half steps above the C of the clip.
 const D: i64 = 2;
@@ -99,11 +101,21 @@ const SETTING_ROWS: &[SettingRow] = &[
         expected: &[(0, 16, C_NINTH), (16, 16, F_TRIAD)],
     },
     SettingRow {
-        name: "the nearest voicing moves each note of a chord as little as it can",
+        name: "voice leading moves each note of a chord as little as it can",
         style: AccompanimentStyle::ChordWholeNotes,
         written: C_THEN_F,
-        set: |settings| settings.set(&VOICING, Some(FigureVoicing::Nearest)).expect("a voicing"),
+        set: |settings| settings.set(&VOICE_LEADING, Some(true)).expect("a switch"),
         expected: &[(0, 16, C_TRIAD), (16, 16, &[0, 5, 9])],
+    },
+    SettingRow {
+        name: "with the root in the bass voice leading moves only the notes above it",
+        style: AccompanimentStyle::ChordWholeNotes,
+        written: &[Chord(C_TRIAD, 16), Chord(G_TRIAD, 16)],
+        set: |settings| {
+            settings.set(&VOICE_LEADING, Some(true)).expect("a switch");
+            settings.set(&ROOT_IN_BASS, Some(true)).expect("a switch");
+        },
+        expected: &[(0, 16, C_TRIAD), (16, 16, &[-5, 2, 11])],
     },
     SettingRow {
         name: "an ostinato that follows by half steps is moved by exact half steps",

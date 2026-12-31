@@ -8,8 +8,10 @@ pub(crate) mod arp;
 pub(crate) mod auto_chord;
 pub(crate) mod chords;
 mod nearest_voicing;
+mod note_limits;
 pub mod parts;
 pub(crate) mod timing;
+pub(crate) mod voicing;
 
 use llamatron_math::Rational;
 
@@ -31,6 +33,7 @@ pub(crate) enum Generator {
     Arp(Box<arp::Arp>),
     Guitar(accompaniment::guitar::Guitar),
     KeysBand(accompaniment::keys_band::KeysBand),
+    Voicing(voicing::Voicing),
     Timing(timing::TimingGenerator),
     /// A generator whose settings change no notes in the clip's generators.
     Unchanged,
@@ -43,6 +46,7 @@ impl Generator {
             Generator::Arp(generator) => generator.generate(clip),
             Generator::Guitar(generator) => generator.generate(clip),
             Generator::KeysBand(generator) => generator.generate(clip),
+            Generator::Voicing(voicing) => voicing.generate(clip),
             Generator::Timing(generator) => generator.generate(clip),
             Generator::Unchanged => Ok(Clip { sounds: clip.resolved_sounds()?, ..clip.clone() }),
         }

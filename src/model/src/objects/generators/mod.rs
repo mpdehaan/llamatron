@@ -15,6 +15,7 @@ pub mod keys_band;
 pub mod ready_bars;
 pub mod registry;
 pub mod timing;
+pub mod voicing;
 
 use std::rc::Rc;
 
@@ -141,14 +142,12 @@ impl GeneratorSettings {
         ))
     }
 
-    /// A generator of a kind from data its track or clip has read already, read through its kind's layout; a Chords's
-    /// lowest and highest octaves both left out where they cross.
+    /// A generator of a kind from data its track or clip has read already, read through its kind's layout; a lowest and
+    /// a highest note are both left out where they cross.
     pub(crate) fn of_checked(kind: &'static str, data: &Data) -> GeneratorSettings {
         let settings = settings_layout(kind).map(|layout| layout.settings_of(data));
         let mut read = GeneratorSettings { kind, settings: settings.unwrap_or_default() };
-        if kind == generators::CHORDS {
-            chords::leave_out_crossed_voicing(&mut read);
-        }
+        voicing::leave_out_crossed_limits(&mut read);
         read
     }
 

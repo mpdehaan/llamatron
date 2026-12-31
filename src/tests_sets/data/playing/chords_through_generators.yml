@@ -1,0 +1,51 @@
+version: 1.0.591
+name: Chords through generators
+description: "a bar of C and a bar of F, as chords or as single notes, through other generators in each scene"
+
+scales:
+  - { name: C Major, root: C, type: major }
+
+patterns:
+  - name: chords
+    steps: 2
+    group: lead
+    step_size: 1
+    degree: [1, 4]
+    chord: [M, M]
+  - name: notes
+    steps: 2
+    group: lead
+    step_size: 1
+    degree: [1, 4]
+
+songs:
+  - name: song
+    tempo: 120
+    scale: C Major
+
+    tracks:
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+
+    scenes:
+      - { id: 1, name: as written }
+      - { id: 2, name: arpeggiated once }
+      - { id: 3, name: arpeggiated again }
+      - { id: 4, name: voiced nearest }
+      - { id: 5, name: voiced between limits }
+      - { id: 6, name: voiced between limits too near }
+      - { id: 7, name: strummed as written }
+      - { id: 8, name: voiced and strummed }
+      - { id: 9, name: made chords and voiced }
+      - { id: 10, name: voiced and arpeggiated }
+
+    clips:
+      - [1, 1, { patterns: [{ pattern: chords }] }]
+      - [2, 1, { patterns: [{ pattern: chords }], built_in: { arp: { enabled: true, step: 1/4, step_unit: whole_notes, order: up } } }]
+      - [3, 1, { patterns: [{ pattern: chords }], built_in: { arp: { enabled: true, step: 1/4, step_unit: whole_notes, order: up } } }]
+      - [4, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: voice_leading } } }]
+      - [5, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: voice_leading, lowest_note: 62 } } }]
+      - [6, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: voice_leading, lowest_note: 62, highest_note: 69 } } }]
+      - [7, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: strum, spread: 0 } } }]
+      - [8, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: strum, spread: 0, voice_leading: true } } }]
+      - [9, 1, { patterns: [{ pattern: notes }], built_in: { chords: { enabled: true, mode: auto_chord }, accompaniment: { enabled: true, mode: voice_leading } } }]
+      - [10, 1, { patterns: [{ pattern: chords }], built_in: { accompaniment: { enabled: true, mode: voice_leading }, arp: { enabled: true, step: 1/4, step_unit: whole_notes, order: up } } }]

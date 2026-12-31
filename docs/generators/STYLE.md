@@ -5,7 +5,8 @@ it plays chords and notes as a guitar would, with a guitarist's fingerings and
 a rhythm of strums, mutes, bass notes and picked strings. In strum mode it
 strums each chord as it is written. In keys/band mode it plays each chord in a
 style that keyboard players and bands use, such as oom-pah, stride or a
-walking bass line. Any instrument can play the result.
+walking bass line. In voice leading mode it plays each chord close to the one
+before. Any instrument can play the result.
 
 ## Applying the Generator
 
@@ -20,7 +21,9 @@ the chords of the track you follow. A Style that is on in a clip plays in place
 of the track's.
 
 Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
-in [Settings by Genre](#settings-by-genre).
+in [Settings by Genre](#settings-by-genre), and
+`examples/learning/05_voice_leading.yml` to hear the same chords in root
+position, inverted by hand and with voice leading.
 
 ## Modes
 
@@ -31,6 +34,7 @@ in [Settings by Genre](#settings-by-genre).
 | guitar | Chooses fingerings with the settings of [Chords](#guitar-chords) and plays a rhythm with those of [Strokes](#guitar-strokes). Each has its own switch, and works without the other. |
 | keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
 | strum | [Strums](#strum) each chord as it is written |
+| voice leading | Plays each chord close to the one before. See [Voice Leading](#voice-leading). |
 
 By default, the Mode is guitar. Change it with `[` and `]` on the Mode field.
 The boxes under the Mode change with it.
@@ -77,7 +81,7 @@ The box Chords sets how the chords themselves are played:
 | Setting | What it does |
 | --- | --- |
 | Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
-| Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
+| Voice leading, Keep root in bass | The same as in [Voice Leading](#voice-leading). Off, every chord starts on its root. |
 
 The box Style sets what is made of them:
 
@@ -220,7 +224,9 @@ major seventh.
 
 ## Strum
 
-In strum mode, the box Strokes sets how each chord is strummed:
+In strum mode, the box Chords has the switch and the settings of
+[Voice Leading](#voice-leading), and the box Strokes sets how each chord is
+strummed:
 
 | Setting | What it does |
 | --- | --- |
@@ -228,6 +234,20 @@ In strum mode, the box Strokes sets how each chord is strummed:
 | Spread, Fade, Loose timing, Upstroke strings | The same as for a guitar's [Strokes](#guitar-strokes) |
 
 A Style in strum mode strums a clip after every other generator has played. Single notes are not strummed.
+
+## Voice Leading
+
+Chords in root position jump. With voice leading, the first chord plays as
+written, and each one after uses the inversion and octave that moves its notes
+least. After C, G plays with its B at the bottom. Single notes do not change.
+
+The mode voice leading does only this. In the modes strum and keys/band, turn
+on Voice leading in the box Chords, which is off by default.
+
+| Setting | What it does |
+| --- | --- |
+| Lowest note, Highest note | The range that the chords are played in. A note outside it moves by an octave or more. |
+| Keep root in bass | Leaves the lowest note of each chord where it is and moves only the notes above it. It is off by default. |
 
 ## Guitar: Chords
 

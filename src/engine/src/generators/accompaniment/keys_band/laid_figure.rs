@@ -40,7 +40,6 @@ pub(super) struct LaidFigure {
     pub(super) lead_in_length: Rational,
     pub(super) landing: FigureTone,
     pub(super) tones: ToneSource,
-    pub(super) part: FigurePart,
 }
 
 impl LaidFigure {
@@ -68,7 +67,6 @@ impl LaidFigure {
             lead_in_length: ticks.length(row.lead_in.lasts),
             landing: landing_of(strikes),
             tones: row.tones,
-            part: row.part,
         }
     }
 

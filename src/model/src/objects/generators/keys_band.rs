@@ -3,29 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings of the Style generator in keys/band mode. A setting that is left out plays as the figure's row says.
 
-use std::ops::RangeInclusive;
-
-use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
-use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
-use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_strings::text::fill;
-use llamatron_strings::{figures as texts, marks, shown};
+use llamatron_strings::{figures as texts, shown};
 
 use crate::file::constants::file_format::AccompanimentWords as Words;
 use crate::objects::choices::figure::{
-    ChordNotes, FigureVoicing, LeadIn, Subdivision, CHORD_NOTES_NAMES, FIGURE_VOICING_NAMES,
-    LEAD_IN_NAMES, SUBDIVISION_NAMES,
+    ChordNotes, LeadIn, Subdivision, CHORD_NOTES_NAMES, LEAD_IN_NAMES, SUBDIVISION_NAMES,
 };
 use crate::objects::generators::accompaniment::{plays_keys_band, STYLE};
 use crate::objects::generators::figures::{figure_of, FigurePart, StyleFigure, STYLE_CHOICES};
+use crate::objects::generators::voicing::{HIGHEST_NOTE, LOWEST_NOTE};
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, FOLLOW_BY};
 
 const TWO_BARS: i64 = 2;
@@ -50,25 +43,6 @@ pub static CHORD_NOTES: Setting<ChoiceKind<ChordNotes>> = Setting::new(
     ChoiceKind::named(CHORD_NOTES_NAMES),
 )
 .defaulting_to(ChordNotes::Three);
-pub static VOICING: Setting<ChoiceKind<FigureVoicing>> = Setting::new(
-    Words::VOICING,
-    texts::MSG_FIGURE_VOICING_LABEL,
-    ChoiceKind::named(FIGURE_VOICING_NAMES),
-);
-pub static LOWEST_NOTE: Setting<WholeKind> =
-    midi_note(Words::LOWEST_NOTE, texts::MSG_LOWEST_NOTE_LABEL, MIN_MIDI_NUMBER);
-pub static HIGHEST_NOTE: Setting<WholeKind> =
-    midi_note(Words::HIGHEST_NOTE, texts::MSG_HIGHEST_NOTE_LABEL, MAX_MIDI_NUMBER);
-
-const fn midi_note(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
-    Setting::new(name, label, WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER))
-        .defaulting_to(default)
-        .drawn(ControlKind::GAUGE)
-        .formatted_as(
-            Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
-                .measured(fill::NAME, ReadoutKind::NoteName),
-        )
-}
 
 fn bars_shown(bars: i64) -> String {
     shown::bars(Rational::whole(bars.into()))
@@ -94,7 +68,7 @@ fn plays_strikes(settings: &GeneratorSettings) -> bool {
     !repeats_first_bars(settings)
 }
 
-fn plays_chords(settings: &GeneratorSettings) -> bool {
+pub(crate) fn plays_chords(settings: &GeneratorSettings) -> bool {
     plays_strikes(settings) && figure(settings).part == FigurePart::Chords
 }
 
@@ -102,33 +76,17 @@ fn repeats_first_bars(settings: &GeneratorSettings) -> bool {
     figure(settings).is_first_bars()
 }
 
-fn lowest_notes(settings: &GeneratorSettings, _: &GeneratorSettingsContext) -> RangeInclusive<i64> {
-    MIN_MIDI_NUMBER..=settings.get(&HIGHEST_NOTE)
-}
-
-fn highest_notes(
-    settings: &GeneratorSettings,
-    _: &GeneratorSettingsContext,
-) -> RangeInclusive<i64> {
-    settings.get(&LOWEST_NOTE)..=MAX_MIDI_NUMBER
-}
-
 /// The box of the figure.
 pub(crate) fn figure_settings() -> Vec<SettingId> {
     vec![
         STYLE.id(),
         FIGURE_BARS.id(),
-        LOWEST_NOTE.id(),
-        HIGHEST_NOTE.id(),
+        LOWEST_NOTE.id().again(),
+        HIGHEST_NOTE.id().again(),
         SUBDIVISION.id(),
         LEAD_IN.id(),
         FOLLOW_BY.id(),
     ]
-}
-
-/// The box of the chords.
-pub(crate) fn chord_settings() -> Vec<SettingId> {
-    vec![CHORD_NOTES.id(), VOICING.id()]
 }
 
 pub(crate) fn style_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
@@ -149,9 +107,6 @@ pub(crate) fn entries() -> Vec<ObjectSetting<GeneratorSettings, GeneratorSetting
             .used_while(plays_strikes),
         ObjectSetting::of(&FOLLOW_BY).used_while(repeats_first_bars),
         ObjectSetting::of(&CHORD_NOTES).used_while(plays_chords),
-        ObjectSetting::of(&VOICING).used_while(plays_chords),
-        ObjectSetting::of(&LOWEST_NOTE).ranged(lowest_notes),
-        ObjectSetting::of(&HIGHEST_NOTE).ranged(highest_notes),
     ];
     entries.into_iter().map(|entry| entry.when(plays_keys_band)).collect()
 }
