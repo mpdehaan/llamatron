@@ -30,13 +30,19 @@ use crate::testing::constants::{
     MANIPULATED_STEP, MANIPULATE_KEY, MANIPULATION_NUMBER, SIZED_STEPS, UNDO_KEY,
 };
 use crate::testing::{
-    click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
-    UiDescriptionReader,
+    box_input, click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target,
+    subwindow_tabs, UiDescriptionReader,
 };
-use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
+
+/// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
+pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
+    let typed = box_input(&window.subwindow(), text).expect("a dialog with a box is open");
+    window.perform(typed);
+    window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
+}
 
 /// A melodic pattern of the wizard's song that more than one clip plays, that has a note on the step the tests'
 /// cursor goes to and more steps than that, and another of its kind.

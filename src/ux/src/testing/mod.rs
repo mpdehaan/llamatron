@@ -5,6 +5,8 @@
 //! the words on the page, and presses keys and clicks and drags named things through `UiWindow::perform`, moving the
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
+mod arrange;
+mod bars;
 pub mod constants;
 mod finding;
 pub mod live_pages;
@@ -27,8 +29,9 @@ use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
+#[cfg(test)]
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -36,10 +39,8 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
-use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
-use crate::description::arrange::{UiArrangeDescription, UiClipSummary};
 use crate::description::button_bar::UiBarButton;
 use crate::description::context_bar::{UiContextBarDescription, UiContextCell};
 use crate::description::details::{
@@ -150,6 +151,17 @@ impl UiDescriptionReader {
         reader
     }
 
+    /// A reader of a window on an open set, whose song plays on a clock that the test moves on by hand.
+    #[cfg(test)]
+    pub(crate) fn from_document_on_clock(
+        document: Document,
+        clock: &TestClock,
+    ) -> UiDescriptionReader {
+        let mut session = SetSession::new(with_fixed_random(document));
+        session.playback.use_test_clock(clock);
+        UiDescriptionReader::of(UiWindow::new(session))
+    }
+
     /// Ask the window what it shows now, keeping each region it gives.
     pub fn read(&mut self) {
         let described = self.window.description();
@@ -214,6 +226,11 @@ impl UiDescriptionReader {
     /// The window read, for what the set then holds.
     pub fn window(&self) -> &UiWindow {
         &self.window
+    }
+
+    /// What moves at the screen's rate, as it is before the window's next tick.
+    pub fn lights(&self) -> UiLightReport {
+        self.window.lights()
     }
 
     /// Do something to the window that no key or click does, such as putting the cursor back where it was, and read what
@@ -296,67 +313,6 @@ impl UiDescriptionReader {
     }
 
     #[track_caller]
-    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) {
-        self.click_place(&self.cell(track, scene), clicks);
-    }
-
-    #[track_caller]
-    pub fn cell(&self, track: &str, scene: &str) -> Focus {
-        Focus::Clip { track: self.track_named(track), scene: self.scene_named(scene) }
-    }
-
-    #[track_caller]
-    pub fn track_header(&self, name: &str) -> Focus {
-        Focus::TrackHeader(self.track_named(name))
-    }
-
-    #[track_caller]
-    fn track_named(&self, name: &str) -> TrackId {
-        let mut tracks = self.arrange().into_iter().flat_map(|arrange| arrange.tracks());
-        let track = tracks.find(|header| header.name == name);
-        expect_shown(track, "track", name, || self.track_names()).id
-    }
-
-    /// Open a track's Instrument page from Arrange, by a double click on its header and a click on its instrument on the
-    /// line over the page.
-    #[track_caller]
-    pub fn open_instrument(&mut self, track: &str) {
-        self.click_place(&self.track_header(track), UiClickCount::Double);
-        self.click_context(PageName::INSTRUMENT);
-    }
-
-    /// The names of the tracks Arrange shows, in its order; none on another page.
-    pub fn track_names(&self) -> Vec<String> {
-        let tracks = self.arrange().into_iter().flat_map(|arrange| arrange.tracks());
-        tracks.map(|track| track.name.clone()).collect()
-    }
-
-    /// The names of the scenes Arrange shows, in its order; none on another page.
-    pub fn scene_names(&self) -> Vec<String> {
-        let scenes = self.arrange().into_iter().flat_map(|arrange| &arrange.scenes);
-        scenes.map(|row| row.header.name.clone()).collect()
-    }
-
-    #[track_caller]
-    pub fn scene_header(&self, name: &str) -> Focus {
-        Focus::SceneHeader(self.scene_named(name))
-    }
-
-    #[track_caller]
-    fn scene_named(&self, name: &str) -> SceneId {
-        let mut rows = self.arrange().into_iter().flat_map(|arrange| &arrange.scenes);
-        let row = rows.find(|row| row.header.name == name);
-        expect_shown(row, "scene", name, || self.scene_names()).header.id
-    }
-
-    fn arrange(&self) -> Option<&UiArrangeDescription> {
-        match self.page()? {
-            UiPageDescription::Arrange(arrange) => Some(arrange),
-            _ => None,
-        }
-    }
-
-    #[track_caller]
     pub fn click_place(&mut self, place: &Focus, clicks: UiClickCount) {
         self.click_target(self.place_target(place), clicks);
     }
@@ -401,7 +357,8 @@ impl UiDescriptionReader {
     #[track_caller]
     fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> UiUserInput {
         let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto);
-        let over = expect_shown(over, "place", &format!("{onto:?}"), || self.place_names());
+        let over =
+            expect_shown(over, "place to drop on", &format!("{onto:?}"), || self.place_names());
         self.carry_over(from, over)
     }
 
@@ -443,7 +400,7 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn drag_in_drawing(&mut self, from: UiGridCell, through: &[UiGridCell]) {
         let target = self.details().and_then(|page| page.grid.as_ref()?.target);
-        let target = expect_shown(target, "drawing", "", || self.place_names());
+        let target = expect_shown(target, "drawing that takes a drag", "", || self.place_names());
         let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
         self.send(UiUserInput::Pointer(UiPointerPress {
             target,
@@ -609,7 +566,8 @@ impl UiDescriptionReader {
         let marks = || self.details().into_iter().flat_map(|details| &details.marks);
         let titles = || marks().map(|mark| mark.title.clone()).collect();
         let mark = marks().find(|mark| mark.action == command);
-        let action = expect_shown(mark, "mark", crate::actions::title(command), titles).action;
+        let title = crate::actions::title(command);
+        let action = expect_shown(mark, "mark of the page", title, titles).action;
         self.click_button(KeyRegion::Page, action);
     }
 
@@ -859,7 +817,7 @@ impl UiDescriptionReader {
     fn tab_label(&self, title: &str) -> &UiTabLabel {
         let mut labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
         let label = labels.find(|label| label.title == title);
-        expect_shown(label, "tab", title, || self.tab_titles())
+        expect_shown(label, "tab of the page", title, || self.tab_titles())
     }
 
     /// The type of the part on a tile, by the title of the part's tab; none where the tile shows no type to choose.
@@ -878,7 +836,7 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn field(&self, label: &str) -> &UiFieldDescription {
         let found = self.tab_fields_first().find(|field| field.label == label);
-        expect_shown(found, "field", label, || self.tab_field_labels())
+        expect_shown(found, "field of the tab", label, || self.tab_field_labels())
     }
 
     #[track_caller]
@@ -938,7 +896,7 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn tab_place(&self, title: &str) -> Focus {
         let name = self.details().and_then(|details| tab_named(details, title));
-        Focus::Tab(expect_shown(name, "tab", title, || self.tab_titles()))
+        Focus::Tab(expect_shown(name, "tab of the page", title, || self.tab_titles()))
     }
 
     /// The place of the field the page shows under a column's heading, where the column has one, and a label, as a
@@ -947,19 +905,17 @@ impl UiDescriptionReader {
     pub fn field_place(&self, heading: Option<&str>, label: &str) -> Focus {
         let id = self.details().and_then(|details| field_named(details, heading, label));
         let words = heading.into_iter().chain([label]).collect::<Vec<_>>().join(": ");
-        Focus::Field(expect_shown(id, "field", &words, || self.tab_field_labels()))
-    }
-
-    /// The clip in a track's column on a scene's row of Arrange; none where the cell is empty.
-    #[track_caller]
-    pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
-        let Focus::Clip { track, scene } = self.cell(track, scene) else { return None };
-        self.arrange()?.clip_at(track, scene)
+        Focus::Field(expect_shown(id, "field of the page", &words, || self.tab_field_labels()))
     }
 
     /// What the page's cursor is on.
     pub fn cursor(&self) -> Option<Focus> {
         self.page()?.cursor_place()
+    }
+
+    /// Whether the page's cursor is in the page's drawing.
+    pub fn is_cursor_in_drawing(&self) -> bool {
+        self.cursor() == Some(Focus::GridCell)
     }
 
     /// The names of the sidebar's list's rows as they show, headings by their marked titles.
@@ -971,6 +927,18 @@ impl UiDescriptionReader {
     /// The row the sidebar's cursor is on.
     pub fn sidebar_cursor(&self) -> Option<Focus> {
         self.sidebar.as_ref()?.list.cursor_place()
+    }
+
+    /// The name of the row the sidebar's cursor is on.
+    pub fn sidebar_cursor_name(&self) -> Option<String> {
+        let list = &self.sidebar.as_ref()?.list;
+        row_at(list, list.cursor)
+    }
+
+    /// The name of the row the sidebar's list marks with its dot, the one whose page is open.
+    pub fn dotted_row(&self) -> Option<String> {
+        let list = &self.sidebar.as_ref()?.list;
+        row_at(list, list.chosen)
     }
 
     /// The drag under way, as last shown: its label, where it came from and where it would land.
@@ -1186,6 +1154,41 @@ impl UiDescriptionReader {
         self.is_cursor_on(name)
     }
 
+    /// Move the cursor of the list of the open dialog or picker by the arrows to a row by its name.
+    #[track_caller]
+    pub fn move_to_subwindow_row(&mut self, name: &str) {
+        let rows = self.subwindow_rows();
+        self.move_in_list(&rows, name, UiDescriptionReader::list_cursor);
+    }
+
+    /// Move the cursor of the sidebar's list by the arrows to a row by its name, the keys being in the list.
+    #[track_caller]
+    pub fn move_to_sidebar_row(&mut self, name: &str) {
+        let rows = self.sidebar_rows();
+        self.move_in_list(&rows, name, UiDescriptionReader::sidebar_cursor_name);
+    }
+
+    #[track_caller]
+    fn move_in_list(
+        &mut self,
+        rows: &[String],
+        name: &str,
+        cursor: fn(&UiDescriptionReader) -> Option<String>,
+    ) {
+        let place_of = |name: &str| rows.iter().position(|row| row == name);
+        let place = expect_shown(place_of(name), "row of the list", name, || rows.to_vec());
+        for _ in rows {
+            let on = cursor(self);
+            if on.as_deref() == Some(name) {
+                return;
+            }
+            let is_past = on.and_then(|on| place_of(&on)).is_some_and(|at| at > place);
+            self.press(if is_past { Key::Up } else { Key::Down });
+        }
+        let has_moved = cursor(self).filter(|on| on == name);
+        expect_shown(has_moved, "row the arrows reach", name, || rows.to_vec());
+    }
+
     /// Whether the page's cursor is on a named row.
     fn is_cursor_on(&self, name: &str) -> bool {
         self.cursor_name().as_deref() == Some(name)
@@ -1200,14 +1203,8 @@ impl UiDescriptionReader {
     /// button's title; none for the corner, a clip, a `+` cell, a drawing, or a group of settings, whose first field is
     /// found by its own.
     fn place_name(&self, place: &Focus) -> String {
-        let arrange = self.arrange();
         let shown = match place {
-            Focus::TrackHeader(track) => arrange
-                .and_then(|arrange| arrange.tracks().find(|header| header.id == *track))
-                .map(|header| header.name.as_str()),
-            Focus::SceneHeader(id) => arrange
-                .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
-                .map(|row| row.header.name.as_str()),
+            Focus::TrackHeader(_) | Focus::SceneHeader(_) => self.header_name(place),
             Focus::Tab(name) => return self.tab_title(*name),
             Focus::BoxButton(section) => return section.label().to_string(),
             Focus::Row(row) => Some(row.name()),
@@ -1284,14 +1281,14 @@ impl UiDescriptionReader {
     /// The target of a thing by its name, on the page first, then in the sidebar's list.
     #[track_caller]
     fn named_target(&self, name: &str) -> UiTargetId {
-        expect_shown(self.target(name), "thing", name, || self.place_names())
+        expect_shown(self.target(name), "thing to click", name, || self.place_names())
     }
 
     #[track_caller]
     fn place_target(&self, place: &Focus) -> UiTargetId {
         let places = self.page().map(UiPageDescription::places).unwrap_or_default();
         let target = UiTargetTable::of(places).target(place);
-        expect_shown(target, "place", &format!("{place:?}"), || self.place_names())
+        expect_shown(target, "place to click", &format!("{place:?}"), || self.place_names())
     }
 
     /// The target of a thing by its name: on the page first, its fields in the order one is looked for by its label after
@@ -1503,6 +1500,11 @@ pub fn box_input(subwindow: &UiSubwindowDescription, text: &str) -> Option<UiUse
         return None;
     };
     Some(UiUserInput::Text(UiTextEntry { target: text_box.target, text: text.to_string() }))
+}
+
+fn row_at(list: &UiListDescription, target: Option<UiTargetId>) -> Option<String> {
+    let row = list.rows.iter().find(|row| Some(row.target) == target)?;
+    Some(row.name().to_string())
 }
 
 /// The names of a list's rows that stand for an item, in order: its groups' headings and the row that adds an item

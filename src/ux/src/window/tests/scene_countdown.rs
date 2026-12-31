@@ -9,7 +9,8 @@ use core::time::Duration;
 use llamatron_math::Rational;
 
 use super::*;
-use crate::description::arrange::UiSceneHeader;
+use crate::description::arrange::{UiArrangeDescription, UiSceneHeader};
+use crate::lights::UiLightId;
 
 const LOOP_KEY: Key = Key::Character('l');
 /// The scene the tests play, by its place among the song's scenes, and the one played after it.
@@ -27,6 +28,45 @@ fn seconds(text: &str) -> i64 {
     let [minutes, seconds] =
         [minutes, seconds].map(|part| Rational::parse_whole::<i64>(part).expect("a number"));
     minutes * SECONDS_IN_MINUTE + seconds
+}
+
+/// The window on the wizard's song, which every test of playing plays silently, and Arrange as it shows it.
+pub(super) fn wizard_window() -> (UiWindow, UiArrangeDescription) {
+    let document = fixtures::wizard_song();
+    let mut window = UiWindow::new(SetSession::new(document));
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    (window, *arrange)
+}
+
+/// A light's state in the window's report now.
+pub(super) fn light_state(window: &UiWindow, light: UiLightId) -> Option<UiLightState> {
+    let report = window.lights();
+    report.lights.iter().find(|reading| reading.light == light).map(|reading| reading.state)
+}
+
+/// Tick the window, as its thread does between inputs, the clock it plays on moved on before each, until a light comes
+/// to a state; whether it came within a second.
+fn wait_for_light(
+    (window, clock): (&mut UiWindow, &TestClock),
+    light: UiLightId,
+    state: UiLightState,
+) -> bool {
+    for _ in 0..WAIT_STEPS {
+        if light_state(window, light) == Some(state) {
+            return true;
+        }
+        clock.advance(WAIT_STEP);
+        window.tick();
+    }
+    false
+}
+
+/// Where a light's box's play head is across the box in the window's report now; none where it has none.
+fn light_play_head(window: &UiWindow, light: UiLightId) -> Option<f64> {
+    let report = window.lights();
+    report.lights.iter().find(|reading| reading.light == light)?.play_head
 }
 
 /// The time a scene's header shows now.

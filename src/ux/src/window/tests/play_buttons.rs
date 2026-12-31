@@ -8,7 +8,7 @@ use core::time::Duration;
 
 use llamatron_playback::realtime::test_clock::TestClock;
 
-use super::{light_state, wizard_window};
+use super::scene_countdown::{light_state, wizard_window};
 use crate::lights::UiLightState;
 use crate::testing::click_on;
 use crate::window::input::UiClickCount;

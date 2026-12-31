@@ -9,7 +9,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::PageName;
 
-use super::{choose, is_on_arrange};
+use super::choose;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
@@ -190,7 +190,7 @@ fn a_click_on_a_place_shows_its_page_and_the_llama_shows_arrange() {
         assert_eq!(reader.shown_place().map(|(shown, _)| shown), Some(kind));
     }
     reader.click_button(KeyRegion::ContextBar, Command::BackToArrange);
-    assert!(is_on_arrange(&reader));
+    assert!(reader.is_on_arrange());
     let bar = reader.context_bar().expect("the line is shown");
     assert_eq!((bar.llama_word.as_str(), bar.is_on_arrange), ("HOME", true));
     assert!(reader.cursor().is_some(), "the keys are on Arrange, its cursor shown");
@@ -218,7 +218,7 @@ fn esc_shows_the_page_looked_at_before_each_once_and_then_arrange() {
     reader.press(Key::Escape);
     assert_eq!(reader.shown_place(), Some(OF_CLIP[0]), "the clip was looked at before");
     reader.press(Key::Escape);
-    assert!(is_on_arrange(&reader));
+    assert!(reader.is_on_arrange());
 }
 
 /// From a pattern of the sidebar a click on a second one and one ESC show the page left for the sidebar, with its line.
@@ -278,5 +278,5 @@ fn the_keys_reach_the_line_by_up_and_move_along_it() {
     }
     assert_eq!(cursor(&reader), Some(0), "on the llama");
     reader.press(Key::Enter);
-    assert!(is_on_arrange(&reader));
+    assert!(reader.is_on_arrange());
 }

@@ -6,6 +6,7 @@
 
 use llamatron_session::input::key::Key;
 
+use super::scene_countdown::wizard_window;
 use super::*;
 
 const LOOP_KEY: Key = Key::Character('l');

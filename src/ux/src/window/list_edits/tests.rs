@@ -36,7 +36,7 @@ use crate::testing::{
     box_input, click_button, click_sidebar_row, item_names, key_stroke, press_keys,
     UiDescriptionReader,
 };
-use crate::window::tests::{choose, page_buttons, ARRANGE_KEY};
+use crate::window::tests::{choose, ARRANGE_KEY};
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
@@ -58,6 +58,17 @@ const RENAMED_GROUP: &str = "group b";
 /// The window on the wizard's song.
 fn wizard_window() -> UiWindow {
     UiWindow::new(SetSession::new(fixtures::wizard_song()))
+}
+
+/// The page buttons a window describes now, by their actions.
+fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
+    window.described.page = None;
+    match window.description().page {
+        Some(UiPageDescription::Details(details)) => {
+            details.buttons.iter().map(|button| button.action).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Type a text into the box of the dialog open, as the page sends it.

@@ -33,14 +33,14 @@ use llamatron_strings::labels::{ManipulationLabel, PageName};
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set,
+    down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set, type_and_answer,
 };
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::roll::note_named_on;
 use crate::testing::{click_on, cursor_line};
 use crate::window::input::{UiGlassRoom, UiRowsScroll};
-use crate::window::tests::{choose, type_and_answer};
+use crate::window::tests::choose;
 
 /// The keys this file presses, each by what it does here.
 const MANIPULATE_KEY: Key = Key::Character('m');

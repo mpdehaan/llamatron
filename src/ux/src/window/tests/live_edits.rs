@@ -37,7 +37,7 @@ use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
 use crate::window::tests::on_a_clock::{
     edit, play_on, playing_on_clock, start_on_clock, CLOCK_STEP, FIRST, FIRST_SCENE, SECOND,
 };
-use crate::window::tests::{choose, settle, without_its_scales};
+use crate::window::tests::{choose, without_its_scales};
 use crate::window::UiWindow;
 
 /// The window on the tests' set, its song playing from Arrange.
@@ -215,6 +215,13 @@ fn a_scene_deleted_while_it_plays_stops_at_the_next_tick() {
     }
 }
 
+/// The window's ticks after the set has stayed unchanged for the settle, the clock it plays on not moving.
+fn settle(window: &mut UiWindow) {
+    window.tick();
+    std::thread::sleep(LIVE_SETTLE);
+    window.tick();
+}
+
 /// The window's ticks after the set has stayed unchanged for the settle.
 fn tick_past_settle(reader: &mut UiDescriptionReader) {
     reader.tick();
@@ -255,7 +262,7 @@ fn an_edit_that_cannot_be_heard_while_playing_says_the_plain_reason() {
     let mut window = test_window();
     window.perform(choose(Command::Play));
     assert!(window.is_playing(), "Play plays the song");
-    let reason = without_its_scales(&mut window);
+    let reason = without_its_scales(&mut window.session.document);
     settle(&mut window);
     let said = named(MSG_LIVE_EDIT_NOT_HEARD, &[(fill::PROBLEM, reason.as_str().into())]);
     assert_eq!(window.session.status().text, said);

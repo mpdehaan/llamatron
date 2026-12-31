@@ -26,7 +26,7 @@ use crate::testing::constants::{
     COPY_KEY, CUT_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, PASTE_KEY, RENAMED_SCENE, RENAMED_TRACK,
 };
 use crate::testing::{press_keys, UiDescriptionReader};
-use crate::window::tests::type_and_answer;
+use crate::window::pattern_edits_tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const INSERT_KEY: Key = Key::Character('i');

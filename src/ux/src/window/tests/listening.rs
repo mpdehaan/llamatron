@@ -15,6 +15,7 @@ use llamatron_document::testing::test_names::{NOWHERE, OTHER};
 use llamatron_model::file::constants::file_format::KEYSWITCH_SLOT_COUNT;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
@@ -115,7 +116,7 @@ impl UiPlayedPattern {
     fn open_from_sidebar(&mut self) {
         let window = &mut self.window;
         window.show_arrange();
-        click_mode(window, SidebarMode::Patterns);
+        window.perform(choose(SidebarMode::Patterns.command()));
         click_sidebar_row(window, &self.pattern);
         assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "the row opens");
     }

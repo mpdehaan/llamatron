@@ -165,6 +165,17 @@ pub(crate) const DEPENDENCIES: &str = "dependencies";
 pub(crate) const PATH: &str = "path";
 pub(crate) const BELOW: &str = "below";
 
+/// The name of a value of the window's type; and what sends an input to a window without the tests' reader, the window's
+/// own methods and the functions beside the reader.
+pub(crate) const WINDOW: &str = "window";
+pub(crate) const PERFORM: &str = "perform";
+pub(crate) const TAKE_KEY: &str = "take_key";
+pub(crate) const CHOOSE_PATH: &str = "choose_path";
+pub(crate) const CLICK_BUTTON: &str = "click_button";
+pub(crate) const CLICK_ON: &str = "click_on";
+pub(crate) const CLICK_SIDEBAR_ROW: &str = "click_sidebar_row";
+pub(crate) const PRESS_KEYS: &str = "press_keys";
+
 /// The feature a crate lends its tests' helpers to other crates' tests by.
 pub(crate) const TESTING: &str = "testing";
 /// The type of a yes or no.

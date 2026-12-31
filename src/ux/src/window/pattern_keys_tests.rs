@@ -35,7 +35,7 @@ use llamatron_strings::labels::{
 };
 
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, press, set,
+    down_into_drawing, melodic_pattern, on_pattern, operated, press, set, type_and_answer,
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
@@ -47,7 +47,6 @@ use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
 use crate::window::kit_keys_tests::{on_kit, set_default_velocity, QUIETER};
-use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const INSERT_STEP_KEY: Key = Key::Character('i');

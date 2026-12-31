@@ -5,6 +5,7 @@
 //! source or the same setting to move, and leaves with the part where it has not, one undo bringing both back; and a
 //! route's pickers offer only what the instrument's parts have.
 
+use llamatron_document::testing::found::track_named;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
@@ -13,7 +14,6 @@ use llamatron_strings::synths::{
 };
 
 use super::instrument_page::{cell_label, open_instrument_tab, table};
-use super::track_id;
 use crate::testing::constants::{MATRIX_TRACK, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -293,7 +293,8 @@ fn a_route_to_an_effects_knob_stays_with_an_effect_that_has_it_and_leaves_with_o
 /// The tests' set with a kit's track added last, its instrument made of a synth's sound that has three envelopes.
 fn with_a_kit_made_of_a_synth() -> UiWindow {
     let mut window = test_window();
-    let synth = window.session.document.song().track(track_id(&window, MATRIX_TRACK));
+    let song = window.session.document.song();
+    let synth = track_named(song, MATRIX_TRACK).and_then(|track| song.track(track));
     let synth = synth.expect("the tests' track").own_instrument().clone();
     let added = window.session.edit(|scope, _| {
         let track = NewTrack { place: None, name: MADE_KIT, kind: TrackType::Kit };

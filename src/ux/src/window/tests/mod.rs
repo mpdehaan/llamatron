@@ -1,6 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
+//! The tests of the window, a file for each subject; and here those of the window as a whole: what it sends to its page,
+//! its bars, its dialogs, the sidebar's list, the keys that go from one region to another, its launch and its lights.
 
 mod adding;
 mod adding_groups;
@@ -74,6 +76,7 @@ mod rename_titles;
 mod replacing_files;
 pub(super) mod roll_and_sound;
 mod roll_view;
+mod saved_set;
 mod saving_as;
 mod scene_countdown;
 mod scene_names;
@@ -94,46 +97,52 @@ mod typed_texts_exported;
 mod undoing_choices;
 
 use core::time::Duration;
+use std::path::Path;
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
-use llamatron_document::testing::found::{scene_named, track_named};
+use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::ids::{SceneId, TrackId};
-use llamatron_model::objects::track;
-use llamatron_model::pages::lists::{songs_by_name, ListRowId};
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::test_clock::TestClock;
-use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
-use llamatron_session::file_dialog::{FileAction, FileDialog};
 use llamatron_session::input::key::Key;
-use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::labels::MSG_NAME_LABEL;
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::errors::{
+    ERR_ADD_INSTRUMENT_FIRST, ERR_CANT_PLAY_TITLE, ERR_NO_INSTRUMENTS_TITLE,
+};
+use llamatron_strings::labels::{PageName, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON};
+use llamatron_strings::text::window::{
+    ActionTitle, MSG_ADD_SONG_BUTTON, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS,
+};
 
 use self::adding::add_song;
+use self::context_bar::{on_clip, on_clips_pattern, on_track};
 use super::*;
-use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
-use crate::lights::{UiLightId, UiLightState};
+use crate::lights::UiLightState;
 use crate::testing::constants::{
     ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
 use crate::testing::{
-    box_input, click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke,
-    press_on, subwindow_rows, test_window, topmost, UiDescriptionReader,
+    item_names, key_stroke, subwindow_marks, subwindow_tabs, test_window, window_on,
+    UiDescriptionReader,
 };
 use crate::window::input::UiChosenAction;
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
-/// The mode whose list the sidebar's walks browse, its rows standing under no heading.
-const BROWSED_MODE: SidebarMode = SidebarMode::Draws;
+const PREVIOUS_LIST_KEY: Key = Key::Character('[');
+const NEXT_LIST_KEY: Key = Key::Character(']');
+const MUTE_KEY: Key = Key::Character('m');
+const SOLO_KEY: Key = Key::Character('s');
+const LISTEN_KEY: Key = Key::Character('l');
+/// The list whose rows, under no heading, the tests go along.
+const BROWSED_LIST: &str = PageName::DRAWS;
+
+/// What the line over the page says of the page of a row of the list that the tests go along.
+fn browsed_page(name: &str) -> Option<(&str, &str)> {
+    Some((PageName::DRAW, name))
+}
 
 /// A key as the web engine sends it.
 pub(super) fn key(key: Key) -> UiUserInput {
@@ -150,12 +159,12 @@ fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
             panic!("the window shows Arrange");
         };
         let first = arrange.places().first().map(|(_, place)| place.clone());
-        assert_eq!(first, Some(Focus::Corner), "the upper-left cell is the first place");
+        assert_eq!(first, Some(reader.corner()), "the upper-left cell is the first place");
         arrange.song_name.clone()
     };
     let first = corner(&reader);
-    assert_eq!(first, reader.window().session.document.current_song_name());
-    reader.click_place(&Focus::Corner, UiClickCount::Double);
+    assert_eq!(first, reader.song_name());
+    reader.click_place(&reader.corner(), UiClickCount::Double);
     assert_eq!(reader.value(MSG_NAME_LABEL), first);
     add_song(&mut reader, NEW_SONG);
     reader.press(ARRANGE_KEY);
@@ -191,7 +200,6 @@ fn an_arrow_on_the_page_sends_only_the_cursor_where_it_now_stands_and_never_the_
 fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
     let mut window = test_window();
     window.description();
-    window.perform(key(Key::Down));
     window.perform(key(Key::Enter));
     let after = window.description();
     let page = after.page.expect("another page shows");
@@ -202,7 +210,7 @@ fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
 #[test]
 fn an_arrow_in_the_sidebars_list_sends_only_its_cursors_and_foot_where_they_now_stand() {
     let mut window = test_window();
-    click_mode(&mut window, SidebarMode::Patterns);
+    window.perform(choose(SidebarMode::Patterns.command()));
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     window.perform(key(Key::Down));
     window.description();
@@ -232,61 +240,30 @@ fn a_sidebar_mode_chosen_is_sent_whole_with_its_cursors_and_never_the_cursors_al
 fn each_description_has_a_higher_revision_than_the_last() {
     let mut window = test_window();
     let first = window.description().revision;
-    window.perform(key(Key::Down));
+    window.perform(key(Key::Enter));
     let second = window.description().revision;
     assert!(second > first);
 }
 
 #[test]
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
-    let mut window = test_window();
-    let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::TrackHeader(track));
-    window.perform(key(Key::Enter));
-    assert_eq!(
-        window.session.navigation.trail().top().address,
-        PageAddress::Track { track, half: TrackHalf::Track }
-    );
-    window.perform(key(Key::Escape));
-    assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
+    let mut reader = UiDescriptionReader::new();
+    reader.click_track(TEST_TRACK, UiClickCount::Single);
+    reader.press(Key::Enter);
+    assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)));
+    reader.press(Key::Escape);
+    assert!(reader.is_on_arrange());
 }
 
 #[test]
 fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
-    let mut window = test_window();
-    let track = track_id(&window, TEST_TRACK);
-    let scene = scene_id(&window, TEST_SCENE);
-    let clip = PageAddress::Clip { track, scene };
-    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-    window.session.navigation.open(clip.clone());
-    window.session.navigation.open(PageAddress::Scene { scene });
-    window.perform(key(Key::Escape));
-    assert_eq!(window.session.navigation.trail().top().address, clip);
-    window.perform(choose(Command::BackToArrange));
-    assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
-}
-
-/// The top bar the window describes now.
-pub(super) fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
-    window.described.top_bar = None;
-    window.description().top_bar.expect("a top bar forgotten is described again")
-}
-
-/// The standing of the top bar's button for an action; none where the bar has no such button.
-fn top_button(window: &mut UiWindow, action: Command) -> Option<Availability> {
-    let bar = top_bar(window);
-    let button = bar.buttons().find(|button| button.action == action);
-    button.map(|button| button.availability)
-}
-
-/// The id of a track of the window's song, by the name a person sees it by.
-pub(super) fn track_id(window: &UiWindow, name: &str) -> TrackId {
-    track_named(window.session.document.song(), name).expect("the song has the track")
-}
-
-/// The id of a scene of the window's song, by the name a person sees it by.
-pub(super) fn scene_id(window: &UiWindow, name: &str) -> SceneId {
-    scene_named(window.session.document.song(), name).expect("the song has the scene")
+    let mut reader = on_clip();
+    reader.click_context(PageName::TRACK);
+    reader.click_context(PageName::SCENE);
+    reader.press(Key::Escape);
+    assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)));
+    reader.click_titled(KeyRegion::ContextBar, ActionTitle::BACK_TO_ARRANGE);
+    assert!(reader.is_on_arrange());
 }
 
 /// A button pressed, or a menu item chosen.
@@ -294,180 +271,177 @@ pub(super) fn choose(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
-/// Whether the page shown is Arrange.
-fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
-    matches!(reader.page(), Some(UiPageDescription::Arrange(_)))
-}
-
 /// Up from the page's top goes on through the line to the top bar, Left and Right move along it, Down goes back by the
 /// same way, Up again to the button left, and ENTER presses it.
 #[test]
 fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
-    let mut window = test_window();
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page's top");
-    let first = Some(Command::NewSet);
-    assert_eq!(top_bar(&mut window).cursor, first, "the bar's first button first");
+    let mut reader = UiDescriptionReader::new();
+    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar), "Up from the page's top");
+    let first = Some(MSG_NEW_SET_BUTTON);
+    assert_eq!(reader.button_under_cursor(), first, "the bar's first button first");
     let after_first = [
-        Command::Open,
-        Command::Save,
-        Command::GlobalSettings,
-        Command::ImportMidi,
-        Command::Export,
-        Command::SongSettings,
-        Command::Songs,
+        ActionTitle::OPEN,
+        PageName::SAVE,
+        PageName::GLOBAL,
+        ActionTitle::IMPORT_MIDI,
+        PageName::EXPORT,
+        ActionTitle::SONG_SETTINGS,
+        PageName::SONGS,
     ];
-    for action in after_first {
-        window.perform(key(Key::Right));
-        assert_eq!(top_bar(&mut window).cursor, Some(action));
+    for title in after_first {
+        reader.press(Key::Right);
+        assert_eq!(reader.button_under_cursor(), Some(title));
     }
-    window.perform(key(Key::Down));
-    assert_eq!(top_bar(&mut window).cursor, None);
-    assert_eq!(window.session.navigation.region(), KeyRegion::ContextBar, "Down to the line");
-    window.perform(key(Key::Down));
-    assert_eq!(window.session.navigation.region(), KeyRegion::Page, "and to the page");
+    reader.press(Key::Down);
+    assert_eq!(reader.button_under_cursor(), None);
+    assert_eq!(reader.keys_region(), KeyRegion::ContextBar, "Down to the line");
+    reader.press(Key::Down);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "and to the page");
     for _ in [KeyRegion::ContextBar, KeyRegion::TopBar] {
-        window.perform(key(Key::Up));
+        reader.press(Key::Up);
     }
-    let cursor = top_bar(&mut window).cursor;
-    assert_eq!(cursor, Some(Command::Songs), "Up returns to where the keys left");
-    window.perform(key(Key::Enter));
-    assert!(window.session.songs_window().is_some(), "ENTER opens the window of the songs");
+    let on = reader.button_under_cursor();
+    assert_eq!(on, Some(PageName::SONGS), "Up returns to where the keys left");
+    reader.press(Key::Enter);
+    let opened = reader.subwindow_title();
+    assert_eq!(opened, Some(PageName::SONGS), "ENTER opens the window of the songs");
+}
+
+/// Whether the top bar shows the box's look switched off.
+fn is_off(reader: &UiDescriptionReader) -> bool {
+    reader.top_bar().is_some_and(|bar| bar.is_off)
+}
+
+/// The tests' set with a scene added by the `+` under its scenes, a change that is not saved.
+fn with_unsaved_scene() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    let before = reader.saved_set();
+    reader.click_place(&reader.add_scene_place(), UiClickCount::Single);
+    assert_ne!(reader.saved_set(), before, "the set has unsaved changes");
+    reader
 }
 
 /// The power button is only a cosmetic simulation (3402 A): on a set with unsaved changes it asks nothing and only
 /// switches the box's look off, the page playing its shutdown.
 #[test]
 fn the_power_button_with_unsaved_changes_asks_nothing_and_switches_the_box_off() {
-    let mut window = test_window();
-    window.perform(choose(Command::InsertScene));
-    assert!(window.session.document.is_dirty(), "the set has unsaved changes");
-    assert_eq!(window.perform(choose(Command::Power)), Vec::new(), "the power button asks nothing");
-    assert!(!window.has_subwindow(), "no question about saving opens");
-    assert!(top_bar(&mut window).is_off, "the box switches off");
+    let mut reader = with_unsaved_scene();
+    let asked = reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
+    assert_eq!(asked, Vec::new(), "the power button asks nothing");
+    assert!(!reader.is_subwindow_open(), "no question about saving opens");
+    assert!(is_off(&reader), "the box switches off");
 }
 
 /// While the box is off, no key, click or other input the window gets switches it back on or changes anything: it
-/// comes back only by the power button chosen again, which the page chooses on a person's key or click (the user,
-/// where the box powered back up by itself).
+/// comes back only by the power button chosen again, which the page chooses on a person's key or click.
 #[test]
 fn the_box_stays_off_under_every_input_but_the_power_button() {
-    let mut window = test_window();
-    window.perform(key(Key::Down));
-    let place = window.describe_page();
-    window.perform(choose(Command::Power));
-    let target = window.describe_page().places().first().map(|(target, _)| *target);
+    let mut reader = UiDescriptionReader::new();
+    reader.click_track(TEST_TRACK, UiClickCount::Single);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
+    let place = reader.page().cloned();
     let (lines, columns) = (40, 100);
     let room = UiGlassRoom { lines, columns };
-    let mut inputs =
-        vec![key(Key::Down), key(Key::Enter), choose(Command::Quit), UiUserInput::Room(room)];
-    inputs.extend(target.into_iter().flat_map(|target| click_inputs(target, UiClickCount::Single)));
+    let inputs = [key(Key::Space), key(Key::Enter), choose(Command::Quit), UiUserInput::Room(room)];
     for input in inputs {
-        assert_eq!(window.perform(input.clone()), Vec::new(), "{input:?} asks nothing");
-        assert!(top_bar(&mut window).is_off, "{input:?} switches the box back on");
+        assert_eq!(reader.send(input.clone()), Vec::new(), "{input:?} asks nothing");
+        assert!(is_off(&reader), "{input:?} switches the box back on");
     }
-    assert_eq!(window.describe_page(), place, "nothing changes while it is off");
+    reader.click_place(&reader.corner(), UiClickCount::Single);
+    assert!(is_off(&reader), "a click switches the box back on");
+    assert_eq!(reader.page().cloned(), place, "nothing changes while it is off");
 }
 
 /// The power button chosen while the box is off, as the page chooses it on a person's key or click, switches the box
 /// back on with nothing lost: the window as it was, the set unchanged and still unsaved.
 #[test]
 fn a_key_or_a_click_brings_the_box_back_with_the_set_unchanged_and_still_unsaved() {
-    let mut window = test_window();
-    window.perform(choose(Command::InsertScene));
-    window.perform(key(Key::Down));
-    let place = window.describe_page();
-    let set = window.session.document.setlist().clone();
-    window.perform(choose(Command::Power));
-    assert_eq!(
-        window.perform(choose(Command::Power)),
-        Vec::new(),
-        "the box comes back asking nothing"
-    );
-    assert!(!top_bar(&mut window).is_off, "the box is back on");
-    assert_eq!(window.describe_page(), place, "the window is as it was");
-    assert_eq!(window.session.document.setlist(), &set, "the set is unchanged");
-    assert!(window.session.document.is_dirty(), "the set is still unsaved");
+    let mut reader = with_unsaved_scene();
+    reader.click_track(TEST_TRACK, UiClickCount::Single);
+    let place = reader.page().cloned();
+    let set = reader.saved_set();
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
+    let asked = reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
+    assert_eq!(asked, Vec::new(), "the box comes back asking nothing");
+    assert!(!is_off(&reader), "the box is back on");
+    assert_eq!(reader.page().cloned(), place, "the window is as it was");
+    assert_eq!(reader.saved_set(), set, "the set is unchanged");
+    reader.send(UiUserInput::Closing);
+    assert!(reader.is_subwindow_open(), "closing asks about the set still unsaved");
 }
 
 /// The window's close button while the box is off closes as it always does, the box switched back on so that the
 /// question about unsaved changes is seen.
 #[test]
 fn the_close_button_while_the_box_is_off_switches_it_on_and_asks_about_unsaved_changes() {
-    let mut window = test_window();
-    window.perform(choose(Command::InsertScene));
-    window.perform(choose(Command::Power));
-    assert_eq!(window.perform(UiUserInput::Closing), Vec::new(), "unsaved changes ask first");
-    assert!(!top_bar(&mut window).is_off, "the box is on to show the question");
-    assert!(window.has_subwindow(), "the question about unsaved changes opens");
+    let mut reader = with_unsaved_scene();
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::POWER);
+    assert_eq!(reader.send(UiUserInput::Closing), Vec::new(), "unsaved changes ask first");
+    assert!(!is_off(&reader), "the box is on to show the question");
+    assert!(reader.is_subwindow_open(), "the question about unsaved changes opens");
 }
 
 #[test]
 fn the_songs_button_opens_the_songs_by_name_over_the_button_that_adds_one() {
-    let mut window = test_window();
-    window.perform(choose(Command::Songs));
-    let songs = songs_by_name(window.session.document.setlist());
-    let count = songs.len();
-    assert_eq!(subwindow_rows(&window.subwindow()), songs);
-    for _ in 0..=count {
-        window.perform(key(Key::Down));
-    }
-    window.perform(key(Key::Enter));
-    window.perform(key(Key::Enter));
-    let names = songs_by_name(window.session.document.setlist());
-    assert_eq!(names.len(), count + 1, "the button asks a song's name, OK adding it");
-    let current = window.session.document.current_song_name().to_string();
-    assert!(!songs.contains(&current), "the song added is current: {current}");
-    assert!(!window.has_subwindow(), "the window of the songs closes on the new song");
+    let mut reader = UiDescriptionReader::new();
+    let first = reader.song_name().to_string();
+    reader.click_titled(KeyRegion::TopBar, PageName::SONGS);
+    assert_eq!(reader.subwindow_rows(), [first.as_str()], "the set has one song");
+    reader.click_dialog_button(MSG_ADD_SONG_BUTTON);
+    reader.press(Key::Enter);
+    assert!(!reader.is_subwindow_open(), "the window of the songs closes on the new song");
+    let added = reader.song_name().to_string();
+    assert_ne!(added, first, "the song added is current");
+    let mut names = [first, added];
+    names.sort_by_key(|name| name.to_lowercase());
+    reader.click_titled(KeyRegion::TopBar, PageName::SONGS);
+    assert_eq!(reader.subwindow_rows(), names, "the button asks a song's name, OK adding it");
 }
 
 #[test]
 fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_file() {
-    let mut window = test_window();
-    window.perform(choose(Command::Export));
-    let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow() else {
-        panic!("Export opens a dialog");
-    };
-    let UiPageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
-    assert_eq!(list.rows.len(), ExportKind::ALL.len());
-    assert_eq!(list.chosen, None, "no export is marked chosen: only the cursor marks one");
-    let actions: Vec<Command> = buttons.iter().map(|button| button.action).collect();
-    assert_eq!(actions, [Command::ChooseInDialog, Command::Cancel]);
-    window.perform(choose(Command::Cancel));
-    assert!(!window.has_subwindow(), "Cancel closes the dialog");
-    for (ok, export) in [(Key::Enter, 0), (Key::Space, 1)] {
-        window.perform(choose(Command::Export));
-        for _ in 0..export {
-            window.perform(key(Key::Down));
-        }
-        window.perform(key(ok));
-        let asked = window.session.file_dialog().map(FileDialog::action);
-        assert_eq!(asked, Some(FileAction::Export(ExportKind::ALL[export])), "{ok:?} chooses");
-        window.perform(key(Key::Escape));
+    let mut reader = UiDescriptionReader::new();
+    reader.click_titled(KeyRegion::TopBar, PageName::EXPORT);
+    assert_eq!(reader.subwindow_rows(), ExportKind::ALL.map(ExportKind::label));
+    let chosen = reader.subwindow().and_then(|open| subwindow_marks(open).1);
+    assert_eq!(chosen, None, "no export is marked chosen: only the cursor marks one");
+    assert_eq!(reader.dialog_titles(), [ActionTitle::OK, ActionTitle::CANCEL]);
+    reader.click_dialog_button(ActionTitle::CANCEL);
+    assert!(!reader.is_subwindow_open(), "Cancel closes the dialog");
+    for (ok, export) in [Key::Enter, Key::Space].into_iter().zip(ExportKind::ALL) {
+        reader.click_titled(KeyRegion::TopBar, PageName::EXPORT);
+        reader.move_to_subwindow_row(export.label());
+        reader.press(ok);
+        assert_eq!(reader.subwindow_title(), Some(export.job().title), "{ok:?} chooses");
+        reader.press(Key::Escape);
     }
 }
 
 /// Play lights the top bar's Play and Stop puts it out; Stop is lit while nothing plays, never grayed out.
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
-    let mut window = test_window();
-    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
-    assert_eq!(top_button(&mut window, Command::Stop), Some(Availability::Enabled));
-    window.perform(choose(Command::Play));
-    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Active));
-    window.perform(choose(Command::Stop));
-    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
+    let mut reader = UiDescriptionReader::new();
+    let state = |reader: &UiDescriptionReader, title| {
+        reader.titled_button(KeyRegion::TopBar, title).availability
+    };
+    assert_eq!(state(&reader, ActionTitle::PLAY), Availability::Enabled);
+    assert_eq!(state(&reader, ActionTitle::STOP), Availability::Enabled);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    assert_eq!(state(&reader, ActionTitle::PLAY), Availability::Active);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
+    assert_eq!(state(&reader, ActionTitle::PLAY), Availability::Enabled);
 }
 
 /// Each Play draws a fresh seed, which the song's draws and its built-in synths' sound both take, so that Play, Stop
 /// and Play again sound apart: the second play's seed is another, and the sound is given each play's own.
 #[test]
 fn each_play_draws_a_fresh_seed_that_its_draws_and_its_sound_take() {
-    let mut window = test_window();
+    let mut reader = UiDescriptionReader::new();
     let mut play_and_stop = || {
-        window.perform(choose(Command::Play));
-        let transport = window.session.playback.transport();
+        reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+        let transport = reader.window().session.playback.transport();
         let seeds = (transport.play_seed(), transport.sound_play_seed());
-        window.perform(choose(Command::Stop));
+        reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
         seeds
     };
     let (first, first_sound) = play_and_stop();
@@ -525,162 +499,162 @@ fn a_recording_plays_only_once_cued() {
     assert!(!window.is_launch_waiting_for_cue(), "the lead-in has begun");
 }
 
+/// Whether something plays, as the page's lights show it.
+fn is_playing(reader: &UiDescriptionReader) -> bool {
+    reader.lights().is_moving
+}
+
 #[test]
 fn space_plays_on_arrange_and_stops_while_something_plays() {
-    let mut window = test_window();
-    window.perform(key(Key::Space));
-    assert!(window.is_playing());
-    window.perform(key(Key::Space));
-    assert!(!window.is_playing());
+    let mut reader = UiDescriptionReader::new();
+    reader.press(Key::Space);
+    assert!(is_playing(&reader));
+    reader.press(Key::Space);
+    assert!(!is_playing(&reader));
 }
 
 /// While the song plays, Space away from Arrange and a scene's page does not stop it (2568 A); Space on Arrange does.
 #[test]
 fn space_on_a_tracks_page_leaves_the_song_playing() {
-    let mut window = test_window();
-    window.perform(key(Key::Space));
-    assert!(window.is_playing());
-    let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-    window.perform(key(Key::Space));
-    assert!(window.is_playing(), "Space on a track's page leaves the song playing");
-    window.perform(choose(Command::BackToArrange));
-    window.perform(key(Key::Space));
-    assert!(!window.is_playing(), "Space on Arrange stops it");
+    let mut reader = UiDescriptionReader::new();
+    reader.press(Key::Space);
+    assert!(is_playing(&reader));
+    reader.click_track(TEST_TRACK, UiClickCount::Double);
+    reader.press(Key::Space);
+    assert!(is_playing(&reader), "Space on a track's page leaves the song playing");
+    reader.click_titled(KeyRegion::ContextBar, ActionTitle::BACK_TO_ARRANGE);
+    reader.press(Key::Space);
+    assert!(!is_playing(&reader), "Space on Arrange stops it");
 }
 
 #[test]
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
-    let mut window = test_window();
-    let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-    window.perform(key(Key::F1));
-    assert!(window.has_subwindow());
-    window.perform(key(Key::Escape));
-    assert!(!window.has_subwindow());
-    assert_ne!(window.session.navigation.trail().top().address, PageAddress::Arrange);
-    window.perform(key(Key::Escape));
-    assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
+    let mut reader = on_track();
+    reader.press(Key::F1);
+    assert!(reader.is_subwindow_open());
+    reader.press(Key::Escape);
+    assert!(!reader.is_subwindow_open());
+    assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)));
+    reader.press(Key::Escape);
+    assert!(reader.is_on_arrange());
 }
 
-/// The keys list opened from any area, by F1 or the Keys button, closes by ESC, by F1 again, by the Keys button again
-/// and by a click on the glass round it, leaving the page under it.
+fn press_f1(reader: &mut UiDescriptionReader) {
+    reader.press(Key::F1);
+}
+
+fn press_escape(reader: &mut UiDescriptionReader) {
+    reader.press(Key::Escape);
+}
+
+/// A way to close a dialog, by its words.
+type UiDialogCloser = (&'static str, fn(&mut UiDescriptionReader));
+
+/// The keys list opened from any area, by F1 or its square, closes by ESC, by F1 again, by its square again and by a
+/// click on the glass around it, leaving the page under it.
 #[test]
 fn the_keys_list_closes_every_way_from_every_area() {
-    let keys_button = || UiUserInput::Action(UiChosenAction { action: Command::KeysList });
-    let click_round = UiUserInput::Action(UiChosenAction { action: Command::Back });
-    let closers = [key(Key::Escape), key(Key::F1), keys_button(), click_round];
+    let click_square: fn(&mut UiDescriptionReader) = |reader| reader.click_help_square();
+    let closers: &[UiDialogCloser] = &[
+        ("ESC", press_escape),
+        ("F1", press_f1),
+        ("the square", click_square),
+        ("a click around it", |reader| reader.click_around_dialog()),
+    ];
     let regions = [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::ContextBar];
     for region in regions {
-        let openers = [key(Key::F1), keys_button()].into_iter().cycle();
-        for (opener, closer) in openers.zip(closers.clone()) {
-            let mut window = test_window();
-            let track = track_id(&window, TEST_TRACK);
-            window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-            window.perform(UiUserInput::Region(UiRegionClick { region }));
-            window.perform(opener);
-            assert!(window.has_subwindow(), "{region:?}");
-            window.perform(closer.clone());
-            assert!(!window.has_subwindow(), "{region:?} {closer:?}");
-            assert_ne!(window.session.navigation.trail().top().address, PageAddress::Arrange);
+        let openers = [press_f1, click_square].into_iter().cycle();
+        for (open, (name, close)) in openers.zip(closers) {
+            let mut reader = on_track();
+            reader.click_region(region);
+            open(&mut reader);
+            assert!(reader.is_subwindow_open(), "{region:?}");
+            close(&mut reader);
+            assert!(!reader.is_subwindow_open(), "{region:?} {name}");
+            assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)), "{region:?}");
         }
     }
 }
 
-/// A click on Play while the song plays stops it, as Space does; on a pattern's page, a click on Listen while it plays
-/// stops it, as L does (2713 A).
+/// A click on Play while the song plays stops it, as Space does; on a pattern's page, where Play listens to the pattern,
+/// a click on it while it listens stops it, as L does (2713 A).
 #[test]
 fn a_click_on_an_active_play_or_listen_button_stops_it() {
-    let song = test_window().session.document.song().clone();
-    let mut clips = song.scenes().iter().flat_map(|scene| scene.clip_slots());
-    let pattern = clips.next().map(|(_, clip)| clip.first_pattern_name());
-    let pattern = pattern.expect("the song plays a pattern");
-    let pages = [PageAddress::Arrange, PageAddress::pattern(&pattern)];
-    for (page, button) in pages.into_iter().zip([Command::Play, Command::Listen]) {
-        let mut window = test_window();
-        window.open(page);
-        window.perform(choose(button));
-        assert!(window.is_playing(), "{button:?} plays");
-        assert_eq!(window.availability(button), Availability::Active, "{button:?} is on");
-        window.perform(choose(button));
-        assert!(!window.is_playing(), "a click on the active {button:?} stops it");
+    for (heard, mut reader) in
+        [("the song", UiDescriptionReader::new()), ("a pattern", on_clips_pattern())]
+    {
+        reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+        assert!(is_playing(&reader), "Play plays {heard}");
+        reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+        assert!(!is_playing(&reader), "a click on Play while {heard} plays stops it");
     }
+}
+
+/// The window on a new set with every track deleted, where nothing can play.
+fn on_song_of_no_tracks() -> UiDescriptionReader {
+    let mut document = fixtures::empty_set();
+    let song = document.current_song_name().to_string();
+    let tracks = document.song().track_ids();
+    document.change_set(|setlist| {
+        let current = setlist.song_mut(&song).expect("the current song");
+        for track in tracks {
+            current.remove_track(track);
+        }
+    });
+    UiDescriptionReader::of(window_on(document))
 }
 
 /// A titled refusal shows in a dialog under its title with OK under its lines, which closes it as ESC does (2860 B),
 /// and ENTER answers it by OK, as it answers every dialog.
 #[test]
 fn a_titled_refusal_closes_by_its_ok_and_by_enter() {
-    let mut window = test_window();
-    let problem = "the folder is not there".to_string();
-    let refusal = Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem]);
-    window.session.show_refusal(refusal.clone());
-    let Some(UiSubwindowDescription::Open { buttons, .. }) = window.description().subwindow else {
-        panic!("a titled refusal opens a dialog");
-    };
-    let actions: Vec<Command> = buttons.iter().map(|button| button.action).collect();
-    assert_eq!(actions, [Command::CloseNotice], "OK alone stands under its lines");
-    window.perform(choose(Command::CloseNotice));
-    assert!(!window.has_subwindow(), "OK closes it");
-    assert_eq!(window.dispatcher().command_for(Key::Enter), None, "ENTER is not OK once it closed");
-    window.session.show_refusal(refusal);
-    assert_eq!(window.dispatcher().command_for(Key::Enter), Some(Command::CloseNotice));
-    window.perform(key(Key::Enter));
-    assert!(!window.has_subwindow(), "ENTER closes it");
-    assert!(window.session.notice().is_none(), "no notice is open");
+    let mut reader = on_song_of_no_tracks();
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    assert_eq!(reader.dialog_titles(), [ActionTitle::OK], "OK alone is under its lines");
+    reader.click_dialog_button(ActionTitle::OK);
+    assert!(!reader.is_subwindow_open(), "OK closes it");
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    assert!(reader.is_subwindow_open(), "Play is refused again");
+    reader.press(Key::Enter);
+    assert!(!reader.is_subwindow_open(), "ENTER closes it");
 }
 
 /// Help closes as ESC does by a click outside it, on a row of the sidebar's list or on the page's caption, the row's
-/// page left unshown; and by its X, the button in its upper right corner, Back's (2559).
+/// page left unshown; and by its X, the button in its upper right corner (2559).
 #[test]
 fn help_closes_by_a_click_outside_it_and_by_its_x() {
-    let outside_row = |window: &UiWindow| {
-        let row = window.sidebar().list.rows.first().map(|row| row.target);
-        press_on(row.expect("the sidebar lists a row"), UiClickCount::Single)
-    };
-    let caption = UiUserInput::Region(UiRegionClick { region: KeyRegion::Page });
-    let x = UiUserInput::Action(UiChosenAction { action: Command::Back });
-    for closer in [None, Some(caption), Some(x)] {
-        let mut window = test_window();
-        let track = track_id(&window, TEST_TRACK);
-        window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
-        window.perform(key(Key::F1));
-        let Some(UiSubwindowDescription::Open { close_button, .. }) =
-            window.description().subwindow
-        else {
-            panic!("F1 opens Help");
-        };
-        assert_eq!(close_button.map(|button| button.action), Some(Command::Back), "Help's X");
-        let closer = closer.unwrap_or_else(|| outside_row(&window));
-        window.perform(closer.clone());
-        assert!(!window.has_subwindow(), "{closer:?} closes Help");
-        assert_eq!(
-            window.session.navigation.trail().top().address,
-            PageAddress::Track { track, half: TrackHalf::Track }
-        );
+    let closers: &[UiDialogCloser] = &[
+        ("a click on a row", |reader| {
+            let row = sidebar_items(reader).swap_remove(0);
+            reader.click(&row, UiClickCount::Single);
+        }),
+        ("a click on the page", |reader| reader.click_region(KeyRegion::Page)),
+        ("the X", |reader| reader.click_dialog_x()),
+    ];
+    for (name, close) in closers {
+        let mut reader = on_track();
+        reader.click_mode(PageName::PATTERNS);
+        reader.press(Key::F1);
+        assert!(reader.is_subwindow_open(), "F1 opens Help");
+        close(&mut reader);
+        assert!(!reader.is_subwindow_open(), "{name} closes Help");
+        assert_eq!(reader.shown_place(), Some((PageName::TRACK, TEST_TRACK)), "{name}");
     }
 }
 
 /// F3 opens Help on About, Left shows the tab beside it, the keys, and F1 closes Help.
 #[test]
 fn f3_opens_help_on_about_and_f1_closes_it() {
-    let mut window = test_window();
-    window.perform(key(Key::F3));
-    let Some(UiSubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
-    else {
-        panic!("F3 opens Help");
-    };
-    assert_eq!(title, ActionTitle::HELP);
-    let chosen = tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
-    assert_eq!(chosen, Some(ABOUT));
-    window.perform(key(Key::Left));
-    let Some(UiSubwindowDescription::Open { tabs, .. }) = window.description().subwindow else {
-        panic!("Help stays open");
-    };
-    let chosen = tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
-    assert_eq!(chosen, Some(HELP_KEYS), "Left shows the keys");
-    window.perform(key(Key::F1));
-    assert!(!window.has_subwindow(), "F1 closes Help");
+    let mut reader = UiDescriptionReader::new();
+    let shown_tab =
+        |reader: &UiDescriptionReader| reader.subwindow().and_then(|open| subwindow_tabs(open).1);
+    reader.press(Key::F3);
+    assert_eq!(reader.subwindow_title(), Some(ActionTitle::HELP));
+    assert_eq!(shown_tab(&reader).as_deref(), Some(MSG_WINDOW_HELP_ABOUT));
+    reader.press(Key::Left);
+    assert_eq!(shown_tab(&reader).as_deref(), Some(MSG_WINDOW_HELP_KEYS), "Left shows the keys");
+    reader.press(Key::F1);
+    assert!(!reader.is_subwindow_open(), "F1 closes Help");
 }
 
 /// Once a set file is chosen through Open, Open shows that set's folder next, also after New.
@@ -690,7 +664,7 @@ fn open_starts_in_the_folder_of_the_set_last_opened() {
     reader.press(OPEN_KEY);
     let test_set = std::path::absolute(TEST_SET).expect("the tests' set has a path");
     reader.choose_path(&test_set);
-    reader.send(choose(Command::NewSet));
+    reader.click_titled(KeyRegion::TopBar, MSG_NEW_SET_BUTTON);
     reader.press(Key::Enter);
     reader.press(OPEN_KEY);
     let shown = reader.shown_folder().map(std::path::PathBuf::from);
@@ -698,20 +672,20 @@ fn open_starts_in_the_folder_of_the_set_last_opened() {
     assert_eq!(shown.and_then(|shown| shown.canonicalize().ok()), folder);
 }
 
-/// The same key held down: the web engine's repeat of it.
-fn held(key: Key) -> UiUserInput {
-    UiUserInput::Key(held_stroke(key))
+/// The titles of the top bar's buttons for the sidebar's lists that are lit.
+fn lit_lists(reader: &UiDescriptionReader) -> Vec<String> {
+    let buttons = reader.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
+    let lit = buttons.filter(|button| button.availability == Availability::Active);
+    lit.map(|button| button.title.clone()).collect()
 }
 
-/// Which buttons of the top bar's for the sidebar's lists are lit, by their places among them.
-fn lit_mode_buttons(window: &UiWindow) -> Vec<usize> {
-    let buttons = window.top_bar().list_buttons;
-    let states = buttons.iter().map(|button| button.availability);
-    states
-        .enumerate()
-        .filter(|(_, state)| *state == Availability::Active)
-        .map(|(at, _)| at)
-        .collect()
+fn is_sidebar_open(reader: &UiDescriptionReader) -> bool {
+    reader.sidebar().is_some_and(|sidebar| sidebar.is_open)
+}
+
+/// The title of the list the sidebar shows.
+fn shown_list(reader: &UiDescriptionReader) -> Option<&str> {
+    reader.sidebar().map(|sidebar| sidebar.title.as_str())
 }
 
 /// The sidebar is closed as the window opens. A click on the button of each list opens it, the keys going to it and its
@@ -719,22 +693,22 @@ fn lit_mode_buttons(window: &UiWindow) -> Vec<usize> {
 /// or on the page, and the page then has them.
 #[test]
 fn a_click_on_a_lists_button_opens_it_lit_and_a_click_on_the_same_button_closes_it() {
-    let mut window = test_window();
-    assert!(!window.sidebar().is_open, "the window opens with the sidebar closed");
-    for (at, mode) in SidebarMode::ALL.into_iter().enumerate() {
-        click_mode(&mut window, mode);
-        assert!(window.sidebar().is_open, "{mode:?}");
-        assert_eq!(window.sidebar().title, mode.title());
-        assert_eq!(lit_mode_buttons(&window), [at], "{mode:?}");
-        assert_eq!(window.key_scope(), KeyScope::SidebarList, "{mode:?}: the keys are in the list");
+    let mut reader = UiDescriptionReader::new();
+    assert!(!is_sidebar_open(&reader), "the window opens with the sidebar closed");
+    for title in LIST_TITLES {
+        reader.click_mode(title);
+        assert!(is_sidebar_open(&reader), "{title}");
+        assert_eq!(shown_list(&reader), Some(title));
+        assert_eq!(lit_lists(&reader), [title]);
+        assert_eq!(reader.keys_region(), KeyRegion::List, "{title}: the keys are in the list");
     }
     for region in [KeyRegion::List, KeyRegion::Page] {
-        window.session.navigation.open_sidebar(SidebarMode::Patterns);
-        window.session.navigation.give_keys(region);
-        click_mode(&mut window, SidebarMode::Patterns);
-        assert!(!window.sidebar().is_open, "the keys in {region:?}");
-        assert!(lit_mode_buttons(&window).is_empty(), "no list is open");
-        assert_eq!(window.key_scope(), KeyScope::Page, "the keys in {region:?}");
+        reader.show_mode(PageName::PATTERNS);
+        reader.click_region(region);
+        reader.click_mode(PageName::PATTERNS);
+        assert!(!is_sidebar_open(&reader), "the keys in {region:?}");
+        assert!(lit_lists(&reader).is_empty(), "no list is open");
+        assert_eq!(reader.keys_region(), KeyRegion::Page, "the keys in {region:?}");
     }
 }
 
@@ -742,42 +716,38 @@ fn a_click_on_a_lists_button_opens_it_lit_and_a_click_on_the_same_button_closes_
 /// the edge, and so does every Left while the sidebar is closed.
 #[test]
 fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open() {
-    let mut window = test_window();
-    window.perform(key(Key::Left));
-    assert_eq!(window.key_scope(), KeyScope::Page, "no list is open");
-    window.session.navigation.open_sidebar(SidebarMode::Patterns);
-    window.session.navigation.give_keys(KeyRegion::Page);
-    window.perform(held(Key::Left));
-    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the page's edge");
-    window.perform(key(Key::Left));
-    assert_eq!(window.key_scope(), KeyScope::SidebarList);
+    let mut reader = UiDescriptionReader::new();
+    reader.press(Key::Left);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "no list is open");
+    reader.click_mode(PageName::PATTERNS);
+    reader.click_region(KeyRegion::Page);
+    reader.step(Key::Left);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "a held Left stops at the page's edge");
+    reader.press(Key::Left);
+    assert_eq!(reader.keys_region(), KeyRegion::List);
 }
 
-/// The Control keys that choose the sidebar's modes, in their buttons' order, and the one that goes back to Arrange
+/// The Control keys that choose the sidebar's lists, in their buttons' order, and the one that goes back to Arrange
 /// (3104 A).
 pub(super) const MODE_KEYS: [Key; 5] =
     [Key::Control('p'), Key::Control('l'), Key::Control('m'), Key::Control('d'), Key::Control('r')];
 pub(super) const ARRANGE_KEY: Key = Key::Control('a');
+/// The sidebar's lists in their buttons' order.
+const LIST_TITLES: [&str; 5] =
+    [PageName::PATTERNS, PageName::SCALES, PageName::MIXERS, PageName::DRAWS, PageName::GROOVES];
 
 /// The sidebar's modes are Patterns first, shown as the window opens, then Scales, Mixers, Draws and Grooves last,
 /// Ctrl+P, L, M, D and R choosing them in that order.
 #[test]
 fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow_the_modes_order() {
-    let mut window = test_window();
-    let order = [
-        SidebarMode::Patterns,
-        SidebarMode::Scales,
-        SidebarMode::Mixers,
-        SidebarMode::Draws,
-        SidebarMode::Grooves,
-    ];
-    let buttons: Vec<Command> =
-        window.top_bar().list_buttons.iter().map(|button| button.action).collect();
-    assert_eq!(buttons, order.map(SidebarMode::command));
-    assert_eq!(window.shown_mode(), SidebarMode::Patterns);
-    for (pressed, mode) in MODE_KEYS.iter().zip(order).rev() {
-        window.perform(key(*pressed));
-        assert_eq!(window.shown_mode(), mode, "{pressed:?}");
+    let mut reader = UiDescriptionReader::new();
+    let buttons = reader.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
+    let titles: Vec<&str> = buttons.map(|button| button.title.as_str()).collect();
+    assert_eq!(titles, LIST_TITLES);
+    assert_eq!(shown_list(&reader), Some(PageName::PATTERNS));
+    for (pressed, title) in MODE_KEYS.iter().zip(LIST_TITLES).rev() {
+        reader.press(*pressed);
+        assert_eq!(shown_list(&reader), Some(title), "{pressed:?}");
     }
 }
 
@@ -785,157 +755,140 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow
 /// mode, stopping at the ends.
 #[test]
 fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mode() {
-    let mut window = test_window();
-    let (first, third) = (0, 2);
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    for (at, pressed) in MODE_KEYS.iter().enumerate() {
-        window.perform(key(*pressed));
-        assert_eq!(lit_mode_buttons(&window), [at], "{pressed:?} in the list");
-        assert_eq!(window.key_scope(), KeyScope::SidebarList, "{pressed:?} leaves the keys there");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_region(KeyRegion::List);
+    for (pressed, title) in MODE_KEYS.iter().zip(LIST_TITLES) {
+        reader.press(*pressed);
+        assert_eq!(lit_lists(&reader), [title], "{pressed:?} in the list");
+        assert_eq!(reader.keys_region(), KeyRegion::List, "{pressed:?} leaves the keys there");
     }
-    window.perform(key(MODE_KEYS[third]));
-    window.perform(key(Key::Character(']')));
-    assert_eq!(lit_mode_buttons(&window), [third + 1]);
-    window.perform(key(MODE_KEYS[first]));
-    window.perform(key(Key::Character('[')));
-    assert_eq!(lit_mode_buttons(&window), [first], "[ stops at the first mode");
+    reader.show_mode(PageName::MIXERS);
+    reader.press(NEXT_LIST_KEY);
+    assert_eq!(lit_lists(&reader), [PageName::DRAWS]);
+    reader.show_mode(PageName::PATTERNS);
+    reader.press(PREVIOUS_LIST_KEY);
+    assert_eq!(lit_lists(&reader), [PageName::PATTERNS], "[ stops at the first mode");
 }
 
 /// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
 /// and Ctrl+A goes back to Arrange.
 #[test]
 fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arrange() {
-    let mut window = test_window();
-    window.perform(choose(Command::SongSettings));
-    let page = window.page_address().clone();
-    assert_ne!(page, PageAddress::Arrange, "the song's settings page is open");
-    for (pressed, mode) in MODE_KEYS.iter().zip(SidebarMode::ALL) {
-        window.perform(key(*pressed));
-        assert_eq!(window.shown_mode(), mode, "{pressed:?}");
-        assert_eq!(*window.page_address(), page, "{pressed:?} leaves the page shown");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    let page = reader.chosen_tab().map(str::to_string);
+    assert!(page.is_some(), "a tab of the song's settings page is open");
+    for (pressed, title) in MODE_KEYS.iter().zip(LIST_TITLES) {
+        reader.press(*pressed);
+        assert_eq!(shown_list(&reader), Some(title), "{pressed:?}");
+        let shown = reader.chosen_tab().map(str::to_string);
+        assert_eq!(shown, page, "{pressed:?} leaves the page shown");
     }
-    window.perform(key(ARRANGE_KEY));
-    assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
+    reader.press(ARRANGE_KEY);
+    assert!(reader.is_on_arrange(), "Ctrl+A goes back to Arrange");
 }
 
+/// Undo in the menu bar is greyed on a set nobody has changed.
 #[test]
 fn a_greyed_action_chosen_does_nothing() {
-    let mut window = test_window();
-    window.perform(choose(Command::Stop));
-    window.perform(choose(Command::Play));
-    assert!(window.is_playing());
-    assert_eq!(window.perform(choose(Command::SceneView)), Vec::new());
-}
-
-/// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
-fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Command>)> {
-    let subwindow = window.subwindow();
-    let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = topmost(&subwindow)
-    else {
-        return None;
-    };
-    Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
+    let mut reader = UiDescriptionReader::new();
+    let before = reader.saved_set();
+    assert_eq!(reader.send(choose(Command::Undo)), Vec::new());
+    assert_eq!(reader.saved_set(), before);
 }
 
 /// Backspace in the window of the songs refuses the set's last song in the status, the window still open, and asks first
 /// where there are more, Cancel doing nothing.
 #[test]
 fn backspace_on_a_song_asks_first_and_refuses_the_last_song() {
-    let mut window = test_window();
-    window.perform(choose(Command::Songs));
-    window.perform(key(Key::Backspace));
-    let song_count = window.session.document.setlist().song_names().len();
-    assert_eq!(song_count, 1, "the set has one song");
-    assert!(window.session.status().is_refusal, "the last song is refused in the status");
-    assert!(window.session.songs_window().is_some(), "the window of the songs is still open");
-    window.perform(key(ADD_KEY));
-    type_and_answer(&mut window, TEST_TRACK);
-    window.perform(choose(Command::Songs));
-    let song = window.session.document.current_song_name().to_string();
-    window.perform(key(Key::Backspace));
-    let lines = subwindow_rows(topmost(&window.subwindow()));
-    assert!(lines.iter().any(|line| line.contains(&song)), "{lines:?} name the song");
-    let (_, text, cursor) = confirmation(&window).expect("Delete asks first");
-    assert_eq!((text, cursor), (None, Some(Command::Yes)));
-    window.perform(key(Key::Right));
-    assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(Command::No));
-    window.perform(key(Key::Enter));
-    assert!(window.session.status().text.is_empty(), "Cancel says nothing");
-    assert!(window.session.songs_window().is_some(), "the window of the songs is open again");
-    assert!(window.session.document.setlist().song(&song).is_some(), "the song stays");
+    let mut reader = UiDescriptionReader::new();
+    let is_refusal =
+        |reader: &UiDescriptionReader| reader.status().is_some_and(|status| status.is_refusal);
+    reader.click_titled(KeyRegion::TopBar, PageName::SONGS);
+    reader.press(Key::Backspace);
+    assert_eq!(reader.subwindow_rows().len(), 1, "the set has one song");
+    assert!(is_refusal(&reader), "the last song is refused in the status");
+    let shown = reader.subwindow_title();
+    assert_eq!(shown, Some(PageName::SONGS), "the window of the songs is still open");
+    reader.press(ADD_KEY);
+    reader.type_in_box(NEW_SONG);
+    reader.press(Key::Enter);
+    reader.click_titled(KeyRegion::TopBar, PageName::SONGS);
+    reader.press(Key::Backspace);
+    let lines = reader.subwindow_rows();
+    assert!(lines.iter().any(|line| line.contains(NEW_SONG)), "{lines:?} name the song");
+    assert_eq!(reader.box_text(), None);
+    assert_eq!(reader.dialog_button_under_cursor(), Some(ActionTitle::DELETE));
+    reader.click_dialog_button(ActionTitle::CANCEL);
+    assert!(reader.status().is_none_or(|status| status.text.is_empty()), "Cancel says nothing");
+    let shown = reader.subwindow_title();
+    assert_eq!(shown, Some(PageName::SONGS), "the window of the songs is open again");
+    assert!(reader.subwindow_rows().iter().any(|row| row == NEW_SONG), "the song stays");
 }
 
 /// The program's window opens on the set named, Arrange showing its song's scenes, and on a new set where none is
 /// named; a set that is not there is refused with its path.
 #[test]
 fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER).join(WIZARD_SET);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER).join(WIZARD_SET);
     let mut saved = fixtures::wizard_song();
     saved.save(&path).expect("the set saves");
-    for (path, held) in [(Some(path.as_path()), saved), (None, fixtures::empty_set())] {
-        let mut window = UiWindow::on_set(path).expect("the set opens");
-        let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-            panic!("the window opens on Arrange");
-        };
-        let names: Vec<String> = arrange.scenes.iter().map(|row| row.header.name.clone()).collect();
-        let song = held.song();
-        let held: Vec<String> = (0..song.scenes().len()).map(|at| song.scene_name(at)).collect();
-        assert_eq!(names, held);
+    for (path, opened) in [(Some(path.as_path()), saved), (None, fixtures::empty_set())] {
+        let reader = UiDescriptionReader::of(UiWindow::on_set(path).expect("the set opens"));
+        assert!(reader.is_on_arrange(), "the window opens on Arrange");
+        let song = opened.song();
+        let scenes: Vec<String> = (0..song.scenes().len()).map(|at| song.scene_name(at)).collect();
+        assert_eq!(reader.scene_names(), scenes);
     }
-    let missing = std::path::Path::new(WIZARD_SET);
+    let missing = Path::new(WIZARD_SET);
     let opened = UiWindow::on_set(Some(missing));
     assert!(opened.is_err_and(|refusal| refusal.to_string().contains(WIZARD_SET)));
 }
 
-/// The window on the wizard's song, which every test of playing plays silently, and Arrange as it shows it.
-fn wizard_window() -> (UiWindow, UiArrangeDescription) {
-    let document = fixtures::wizard_song();
-    let mut window = UiWindow::new(SetSession::new(document));
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window opens on Arrange");
-    };
-    (window, *arrange)
-}
-
-/// A light's state in the window's report now.
-fn light_state(window: &UiWindow, light: UiLightId) -> Option<UiLightState> {
-    let report = window.lights();
-    report.lights.iter().find(|reading| reading.light == light).map(|reading| reading.state)
+/// The window on the wizard's song, which every test of playing plays silently, on a clock moved on by hand.
+fn on_wizard_song() -> (UiDescriptionReader, TestClock) {
+    let clock = TestClock::default();
+    (UiDescriptionReader::from_document_on_clock(fixtures::wizard_song(), &clock), clock)
 }
 
 /// How long a test of playing waits for a light, step by step on its clock: a second in all.
 pub(super) const WAIT_STEP: Duration = Duration::from_millis(10);
 pub(super) const WAIT_STEPS: usize = 100;
 
-/// Tick the window, as its thread does between inputs, the clock it plays on moved on before each, until a light comes
-/// to a state; whether it came within a second.
-fn wait_for_light(
-    (window, clock): (&mut UiWindow, &TestClock),
-    light: UiLightId,
-    state: UiLightState,
+/// Tick the window, as its thread does between inputs, the clock it plays on moved on before each, until the light of a
+/// box of Arrange comes to play; whether it came within a second.
+fn wait_until_playing(
+    (reader, clock): (&mut UiDescriptionReader, &TestClock),
+    place: &Focus,
 ) -> bool {
     for _ in 0..WAIT_STEPS {
-        if light_state(window, light) == Some(state) {
+        if reader.light(place).state == UiLightState::Playing {
             return true;
         }
         clock.advance(WAIT_STEP);
-        window.tick();
+        reader.tick();
     }
     false
 }
 
-/// The window's ticks after the set has stayed unchanged for the settle, the clock it plays on standing still.
-pub(super) fn settle(window: &mut UiWindow) {
-    window.tick();
-    std::thread::sleep(LIVE_SETTLE);
-    window.tick();
+/// The clips on a scene's row of Arrange.
+fn clip_places(reader: &UiDescriptionReader, scene: &str) -> Vec<Focus> {
+    let tracks = reader.track_names();
+    let with_clip = tracks.iter().filter(|track| reader.clip(track, scene).is_some());
+    with_clip.map(|track| reader.cell(track, scene)).collect()
 }
 
-/// The lights of a row of Arrange: its scene's, then each clip's.
-fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
-    let clips = row.cells.iter().filter_map(|cell| cell.clip.as_ref()).map(|clip| clip.light);
-    std::iter::once(row.header.light).chain(clips).collect()
+/// The boxes of a scene's row of Arrange that have a light: its header, then each clip.
+fn row_places(reader: &UiDescriptionReader, scene: &str) -> Vec<Focus> {
+    std::iter::once(reader.scene_header(scene)).chain(clip_places(reader, scene)).collect()
+}
+
+/// The names of the wizard's song's first two scenes, as Arrange shows them.
+fn first_scenes(reader: &UiDescriptionReader) -> (String, String) {
+    match reader.scene_names().as_slice() {
+        [first, second, ..] => (first.clone(), second.clone()),
+        names => panic!("the song has two scenes, not only {names:?}"),
+    }
 }
 
 /// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
@@ -943,76 +896,60 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 /// out, the clock at the length of the song and the status saying so.
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
-    let (mut window, arrange) = wizard_window();
-    let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    let row = &arrange.scenes[1];
-    let lit = row_lights(row);
-    let song_length = window.lights().clock;
-    assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    window.session.navigation.trail_mut().top_mut().cursor =
-        Some(Focus::SceneHeader(row.header.id));
-    window.perform(key(Key::Space));
-    assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
-    assert!(
-        window.session.status().text.is_empty(),
-        "the strip says nothing of a scene started at once"
-    );
-    assert!(window.is_playing());
-    let starting = [UiLightState::QueuedToStart, UiLightState::Playing].map(Some);
-    assert!(starting.contains(&light_state(&window, row.header.light)));
-    assert!(wait_for_light((&mut window, &clock), row.header.light, UiLightState::Playing));
-    let playing =
-        lit.iter().filter(|light| light_state(&window, **light) == Some(UiLightState::Playing));
+    let (mut reader, clock) = on_wizard_song();
+    let (first, second) = first_scenes(&reader);
+    let header = reader.scene_header(&second);
+    let lit = row_places(&reader, &second);
+    let are_all_stopped = |reader: &UiDescriptionReader| {
+        lit.iter().all(|place| reader.light(place).state == UiLightState::Stopped)
+    };
+    let song_length = reader.lights().clock;
+    assert!(are_all_stopped(&reader));
+    reader.click_scene(&second, UiClickCount::Single);
+    reader.press(Key::Space);
+    let status = reader.status().cloned().unwrap_or_default();
+    assert!(!status.is_refusal, "{}", status.text);
+    assert!(status.text.is_empty(), "the strip says nothing of a scene started at once");
+    assert!(is_playing(&reader));
+    let starting = [UiLightState::QueuedToStart, UiLightState::Playing];
+    assert!(starting.contains(&reader.light(&header).state));
+    assert!(wait_until_playing((&mut reader, &clock), &header));
+    let playing = lit.iter().filter(|place| reader.light(place).state == UiLightState::Playing);
     assert!(playing.count() > 1, "the scene's clips play with it");
-    let first = arrange.scenes[0].header.light;
-    assert_eq!(light_state(&window, first), Some(UiLightState::Stopped));
-    assert_ne!(window.lights().clock, song_length, "the clock shows the time");
-    window.perform(key(Key::Space));
-    assert!(!window.is_playing());
-    assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    assert_eq!(window.lights().clock, song_length, "the clock shows the length of the song");
+    let other = reader.light(&reader.scene_header(&first)).state;
+    assert_eq!(other, UiLightState::Stopped);
+    assert_ne!(reader.lights().clock, song_length, "the clock shows the time");
+    reader.press(Key::Space);
+    assert!(!is_playing(&reader));
+    assert!(are_all_stopped(&reader));
+    assert_eq!(reader.lights().clock, song_length, "the clock shows the length of the song");
 }
 
-/// Where a light's box's play head stands across the box in the window's report now, if it stands anywhere.
-fn light_play_head(window: &UiWindow, light: UiLightId) -> Option<f64> {
-    let report = window.lights();
-    report
-        .lights
-        .iter()
-        .find(|reading| reading.light == light)
-        .and_then(|reading| reading.play_head)
-}
-
-/// The play head sweeps across the playing scene's header and each playing clip, standing between a box's left edge
-/// and its right, and stands nowhere on a scene that does not play; Stop takes every play head away.
+/// The play head sweeps across the playing scene's header and each playing clip, between a box's left edge and its
+/// right, and is nowhere on a scene that does not play; Stop takes every play head away.
 #[test]
 fn a_playing_scene_and_its_playing_clips_carry_a_play_head_across_their_boxes() {
-    let (mut window, arrange) = wizard_window();
-    let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    let row = &arrange.scenes[1];
-    let lit = row_lights(row);
-    window.session.navigation.trail_mut().top_mut().cursor =
-        Some(Focus::SceneHeader(row.header.id));
-    window.perform(key(Key::Space));
-    assert!(wait_for_light((&mut window, &clock), row.header.light, UiLightState::Playing));
+    let (mut reader, clock) = on_wizard_song();
+    let (first, second) = first_scenes(&reader);
+    let lit = row_places(&reader, &second);
+    reader.click_scene(&second, UiClickCount::Single);
+    reader.press(Key::Space);
+    let header = reader.scene_header(&second);
+    assert!(wait_until_playing((&mut reader, &clock), &header));
     let across = 0.0..=1.0;
-    let playing: Vec<UiLightId> = lit
-        .iter()
-        .copied()
-        .filter(|light| light_state(&window, *light) == Some(UiLightState::Playing))
-        .collect();
+    let readings = lit.iter().map(|place| reader.light(place));
+    let playing: Vec<_> =
+        readings.filter(|reading| reading.state == UiLightState::Playing).collect();
     assert!(playing.len() > 1, "the scene's clips play with it");
-    for light in playing {
-        let at = light_play_head(&window, light).expect("a playing box's play head");
+    for reading in playing {
+        let at = reading.play_head.expect("a playing box's play head");
         assert!(across.contains(&at), "{at} lies across its box");
     }
-    let first = arrange.scenes[0].header.light;
-    assert_eq!(light_play_head(&window, first), None, "a scene that does not play has none");
-    window.perform(key(Key::Space));
+    let other = reader.light(&reader.scene_header(&first)).play_head;
+    assert_eq!(other, None, "a scene that does not play has none");
+    reader.press(Key::Space);
     assert!(
-        lit.iter().all(|light| light_play_head(&window, *light).is_none()),
+        lit.iter().all(|place| reader.light(place).play_head.is_none()),
         "Stop takes them away"
     );
 }
@@ -1021,86 +958,61 @@ fn a_playing_scene_and_its_playing_clips_carry_a_play_head_across_their_boxes() 
 /// playing with it; Silence stops it.
 #[test]
 fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
-    let (mut window, arrange) = wizard_window();
-    let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    let row = &arrange.scenes[0];
-    let (header, clip) = arrange
-        .tracks()
-        .zip(&row.cells)
-        .find_map(|(header, cell)| Some((header, cell.clip.as_ref()?)))
-        .expect("the first scene holds a clip");
-    let place = Focus::Clip { track: header.id, scene: row.header.id };
-    window.session.navigation.trail_mut().top_mut().cursor = Some(place);
-    window.perform(choose(Command::Play));
-    assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
-    assert!(wait_for_light((&mut window, &clock), clip.light, UiLightState::Playing));
-    let mut others = row_lights(row).into_iter().skip(1).filter(|light| *light != clip.light);
-    assert!(others.all(|light| light_state(&window, light) == Some(UiLightState::Stopped)));
-    window.perform(choose(Command::Silence));
-    assert!(!window.is_playing());
-    assert!(!window.session.status().text.is_empty(), "Silence says what it silenced");
+    let (mut reader, clock) = on_wizard_song();
+    let (scene, _) = first_scenes(&reader);
+    let clips = clip_places(&reader, &scene);
+    let (clip, others) = clips.split_first().expect("the first scene has a clip");
+    reader.click_place(clip, UiClickCount::Single);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    let status = reader.status().cloned().unwrap_or_default();
+    assert!(!status.is_refusal, "{}", status.text);
+    assert!(wait_until_playing((&mut reader, &clock), clip));
+    assert!(others.iter().all(|other| reader.light(other).state == UiLightState::Stopped));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SILENCE);
+    assert!(!is_playing(&reader));
+    let is_said = reader.status().is_some_and(|status| !status.text.is_empty());
+    assert!(is_said, "Silence says what it silenced");
 }
 
 /// A muted track's light is muted and a soloed one's soloed, whether or not anything plays.
 #[test]
 fn a_muted_track_and_a_soloed_track_light_so() {
-    let mut document = fixtures::wizard_song();
-    let song = document.current_song_name().to_string();
-    let tracks = document.song().track_ids();
-    let (muted, soloed) = (tracks[0], tracks[1]);
-    document.change_set(|setlist| {
-        let held = setlist.song_mut(&song).expect("the current song");
-        for (track, setting) in [(muted, &track::MUTE), (soloed, &track::SOLO)] {
-            let changed = held.track_mut(track).map(|track| track.set(setting, Some(true)));
-            assert!(changed.is_some_and(|changed| changed.is_ok()));
-        }
-    });
-    let mut window = UiWindow::new(SetSession::new(document));
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window opens on Arrange");
-    };
-    let light =
-        |id: TrackId| arrange.tracks().find(|track| track.id == id).map(|track| track.light);
-    let state = |id: TrackId| light(id).and_then(|light| light_state(&window, light));
-    assert_eq!(state(muted), Some(UiLightState::Muted));
-    assert_eq!(state(soloed), Some(UiLightState::Soloed));
+    let mut reader = UiDescriptionReader::new();
+    let switched =
+        [("bass", MUTE_KEY, UiLightState::Muted), (TEST_TRACK, SOLO_KEY, UiLightState::Soloed)];
+    for (track, pressed, _) in switched {
+        reader.click_track(track, UiClickCount::Single);
+        reader.press(pressed);
+    }
+    for (track, _, state) in switched {
+        assert_eq!(reader.light(&reader.track_header(track)).state, state, "{track}");
+    }
 }
 
 /// Where nothing can play, Play is refused in a dialog under the refusal's title, its reason a line of it (1810 A), and
 /// nothing plays.
 #[test]
 fn play_where_nothing_can_play_is_refused_in_a_dialog() {
-    let mut document = fixtures::empty_set();
-    let song = document.current_song_name().to_string();
-    let tracks = document.song().track_ids();
-    document.change_set(|setlist| {
-        let held = setlist.song_mut(&song).expect("the current song");
-        for track in tracks {
-            held.remove_track(track);
-        }
-    });
-    let mut window = UiWindow::new(SetSession::new(document));
-    window.perform(choose(Command::Play));
-    let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
-        panic!("a dialog says why nothing plays");
-    };
-    assert_eq!(title, llamatron_strings::text::errors::ERR_NO_INSTRUMENTS_TITLE);
-    let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
-    assert_eq!(subwindow_rows(&window.subwindow()), vec![reason.to_string()]);
-    assert!(!window.is_playing());
+    let mut reader = on_song_of_no_tracks();
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    assert_eq!(reader.subwindow_title(), Some(ERR_NO_INSTRUMENTS_TITLE));
+    assert_eq!(reader.subwindow_rows(), [ERR_ADD_INSTRUMENT_FIRST]);
+    assert!(!is_playing(&reader));
 }
 
-/// The window's set with every scale taken out of it, the song and its scenes left naming theirs, so that the song
-/// cannot be played into clips; the plain reason its render gives, as WAV export says it.
-pub(super) fn without_its_scales(window: &mut UiWindow) -> String {
-    let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
-    window.session.document.change_set(|set| {
+fn test_document() -> Document {
+    Document::open(Path::new(TEST_SET)).expect("the tests' set opens")
+}
+
+/// Every scale taken out of a set, the song and its scenes left naming theirs, so that the song cannot be played into
+/// clips; the plain reason its render gives, as WAV export says it.
+pub(super) fn without_its_scales(document: &mut Document) -> String {
+    let scales = document.setlist().names_of(SetSectionWords::SCALES);
+    document.change_set(|set| {
         for scale in &scales {
             set.remove_item(SetSectionWords::SCALES, scale).expect("a scale of the set");
         }
     });
-    let document = &window.session.document;
     let render = SongRealizer::new(document.setlist(), document.song(), None).render();
     render.err().expect("a song whose clip has no pattern is refused").to_string()
 }
@@ -1109,170 +1021,128 @@ pub(super) fn without_its_scales(window: &mut UiWindow) -> String {
 /// reason, as WAV export gives it, never the error's own form (3916 A); nothing plays.
 #[test]
 fn play_where_the_song_cannot_be_played_shows_the_plain_reason() {
-    let mut window = test_window();
-    let reason = without_its_scales(&mut window);
-    window.perform(choose(Command::Play));
-    let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
-        panic!("a dialog says why the song cannot play");
-    };
-    assert_eq!(title, llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE);
-    assert_eq!(subwindow_rows(&window.subwindow()), vec![reason]);
-    assert!(!window.is_playing());
+    let mut document = test_document();
+    let reason = without_its_scales(&mut document);
+    let mut reader = UiDescriptionReader::of(window_on(document));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::PLAY);
+    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_PLAY_TITLE));
+    assert_eq!(reader.subwindow_rows(), [reason]);
+    assert!(!is_playing(&reader));
 }
 
-/// The sidebar's mode chosen by a click on its button.
-fn click_mode(window: &mut UiWindow, mode: SidebarMode) {
-    window.perform(choose(mode.command()));
-}
-
-/// A single click with the main button on a target.
-fn click(window: &mut UiWindow, target: UiTargetId) {
-    click_on(window, target, UiClickCount::Single);
-}
-
-/// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
-pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let typed = box_input(&window.subwindow(), text).expect("a dialog with a box is open");
-    window.perform(typed);
-    window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
-}
-
-/// The mode the browsing tests walk shown, and its rows' names: a list of rows alone, no group heading among them.
-fn browsed_rows(window: &mut UiWindow) -> Vec<String> {
-    click_mode(window, BROWSED_MODE);
-    item_names(&window.sidebar().list)
-}
-
-/// The Patterns mode shown, and its patterns' names.
-fn pattern_rows(window: &mut UiWindow) -> Vec<String> {
-    click_mode(window, SidebarMode::Patterns);
-    item_names(&window.sidebar().list)
-}
-
-/// The name of the row the sidebar's list draws chosen, as the page shows it; none where it draws none.
-fn drawn_row(window: &mut UiWindow) -> Option<String> {
-    window.described.sidebar = None;
-    let list = window.description().sidebar?.list;
-    let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
-    Some(row.name().to_string())
-}
-
-fn pattern_page(name: &str) -> PageAddress {
-    PageAddress::Item { mode: SidebarMode::Patterns, name: name.to_string() }
-}
-
-/// The page a row of the mode the browsing tests walk opens.
-fn browsed_page(name: &str) -> PageAddress {
-    PageAddress::Item { mode: BROWSED_MODE, name: name.to_string() }
+/// The names of the items the sidebar's list shows, its groups' headings left out.
+fn sidebar_items(reader: &UiDescriptionReader) -> Vec<String> {
+    reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default()
 }
 
 #[test]
 fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_on_the_list() {
-    let mut window = test_window();
-    let rows = pattern_rows(&mut window);
-    let second = &rows[1];
-    click_sidebar_row(&mut window, second);
-    assert_eq!(window.session.navigation.trail().top().address, pattern_page(second));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
-    assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(PageName::PATTERNS);
+    let second = sidebar_items(&reader).swap_remove(1);
+    reader.click(&second, UiClickCount::Single);
+    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, second.as_str())));
+    assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(&second));
+    assert_eq!(reader.keys_region(), KeyRegion::List, "the keys stay on the list");
 }
 
-/// The name of the row the sidebar's list marks with its dot as the one whose page is open; none where it marks none.
-fn dotted_row(window: &mut UiWindow) -> Option<String> {
-    window.described.sidebar = None;
-    let list = window.description().sidebar?.list;
-    let row = list.rows.iter().find(|row| Some(row.target) == list.chosen)?;
-    Some(row.name().to_string())
-}
-
-/// The dot marks the pattern open on the page while the list's cursor stands on its row, and still marks it when the
-/// cursor stands on another row, the page left as it is.
+/// The dot marks the pattern open on the page while the list's cursor is on its row, and still marks it when the cursor
+/// is on another row, the page left as it is.
 #[test]
 fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
-    let mut window = test_window();
-    let rows = pattern_rows(&mut window);
-    let last = rows.last().expect("the tests' set has patterns");
-    click_sidebar_row(&mut window, last);
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(last), "the cursor is on the open pattern");
-    assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "its dot marks it");
-    let first = rows.first().expect("the tests' set has patterns");
-    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(first)));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "the cursor is on another row");
-    assert_eq!(window.session.navigation.trail().top().address, pattern_page(last));
-    assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "the open pattern keeps its dot");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(PageName::PATTERNS);
+    let rows = sidebar_items(&reader);
+    let (first, last) = (&rows[0], &rows[rows.len() - 1]);
+    reader.click(last, UiClickCount::Single);
+    let on = reader.sidebar_cursor_name();
+    assert_eq!(on.as_ref(), Some(last), "the cursor is on the open pattern");
+    assert_eq!(reader.dotted_row().as_ref(), Some(last), "its dot marks it");
+    reader.click_region(KeyRegion::Page);
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::List), "Left goes to the list");
+    reader.move_to_sidebar_row(first);
+    let on = reader.sidebar_cursor_name();
+    assert_eq!(on.as_ref(), Some(first), "the cursor is on another row");
+    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, last.as_str())));
+    assert_eq!(reader.dotted_row().as_ref(), Some(last), "the dot stays on the open pattern");
 }
 
 /// On Arrange a list opens with no row chosen. While a row's page shows, another list shows its first item in place of it,
 /// and a list a person comes back to shows the item last opened from it, its row chosen.
 #[test]
 fn another_list_shows_the_item_last_opened_from_it_or_its_first_in_place_of_a_rows_page() {
-    let mut window = test_window();
-    let rows = browsed_rows(&mut window);
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    assert_eq!(drawn_row(&mut window), None, "a list opened on Arrange draws no row chosen");
-    let shown = |window: &UiWindow| window.session.navigation.trail().top().address.clone();
-    let second = &rows[1];
-    window.perform(key(Key::Down));
-    window.perform(key(Key::Down));
-    assert_eq!(shown(&window), browsed_page(second));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
-    click_mode(&mut window, SidebarMode::Scales);
-    let first = item_names(&window.sidebar().list).swap_remove(0);
-    let page = PageAddress::Item { mode: SidebarMode::Scales, name: first.clone() };
-    assert_eq!(shown(&window), page, "a list nothing was opened from shows its first");
-    assert_eq!(drawn_row(&mut window), Some(first));
-    click_mode(&mut window, BROWSED_MODE);
-    assert_eq!(shown(&window), browsed_page(second), "the item last opened from the list");
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(BROWSED_LIST);
+    let second = sidebar_items(&reader).swap_remove(1);
+    let on = reader.sidebar_cursor_name();
+    assert_eq!(on, None, "a list opened on Arrange draws no row chosen");
+    reader.click(&second, UiClickCount::Single);
+    assert_eq!(reader.shown_place(), browsed_page(&second));
+    assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(&second));
+    reader.click_mode(PageName::SCALES);
+    let first = sidebar_items(&reader).swap_remove(0);
+    let shown = reader.shown_place();
+    let page = Some((PageName::SCALE, first.as_str()));
+    assert_eq!(shown, page, "a list nothing was opened from shows its first");
+    assert_eq!(reader.sidebar_cursor_name(), Some(first));
+    reader.click_mode(BROWSED_LIST);
+    let shown = reader.shown_place();
+    assert_eq!(shown, browsed_page(&second), "the item last opened from the list");
+    assert_eq!(reader.sidebar_cursor_name(), Some(second));
 }
 
 #[test]
 fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
-    let mut window = test_window();
-    let rows = browsed_rows(&mut window);
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(BROWSED_LIST);
+    reader.click_region(KeyRegion::List);
+    let rows = sidebar_items(&reader);
     let walked = 3;
     for row in &rows[..walked] {
-        window.perform(key(Key::Down));
-        assert_eq!(window.session.navigation.trail().top().address, browsed_page(row));
-        assert_eq!(drawn_row(&mut window).as_ref(), Some(row));
+        reader.press(Key::Down);
+        assert_eq!(reader.shown_place(), browsed_page(row));
+        assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(row));
     }
-    window.perform(key(Key::Up));
-    assert_eq!(window.session.navigation.trail().top().address, browsed_page(&rows[1]));
-    assert_eq!(window.key_scope(), KeyScope::SidebarList);
-    window.perform(key(Key::Escape));
-    assert_eq!(
-        window.session.navigation.trail().top().address,
-        PageAddress::Arrange,
-        "browsing leaves one page open"
-    );
+    reader.press(Key::Up);
+    assert_eq!(reader.shown_place(), browsed_page(&rows[1]));
+    assert_eq!(reader.keys_region(), KeyRegion::List);
+    reader.press(Key::Escape);
+    assert!(reader.is_on_arrange(), "browsing leaves one page open");
 }
 
 /// The most presses any walk below takes to reach an edge.
 const PRESSES_TO_AN_EDGE: usize = 60;
 
 /// Press a key until the keys reach a region, at most to an edge's presses; whether they did.
-fn press_until(window: &mut UiWindow, pressed: Key, region: KeyRegion) -> bool {
+fn press_until(reader: &mut UiDescriptionReader, pressed: Key, region: KeyRegion) -> bool {
     for _ in 0..PRESSES_TO_AN_EDGE {
-        if window.session.navigation.region() == region {
+        if reader.keys_region() == region {
             return true;
         }
-        window.perform(key(pressed));
+        reader.press(pressed);
     }
-    window.session.navigation.region() == region
+    reader.keys_region() == region
 }
 
-/// The bar's buttons the cursor is on, pressing Left to the bar's first and then Right to its last.
-fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        window.perform(key(Key::Left));
+/// Press a key along a bar until the keys' cursor is on the button of a title.
+fn press_to_button(reader: &mut UiDescriptionReader, pressed: Key, title: &str) {
+    while reader.button_under_cursor() != Some(title) {
+        let before = reader.button_under_cursor().map(str::to_string);
+        reader.press(pressed);
+        let after = reader.button_under_cursor().map(str::to_string);
+        assert_ne!(after, before, "{pressed:?} reaches the button {title}");
     }
-    let mut walked = Vec::new();
-    for _ in 0..window.bar_actions(region).len() {
-        walked.extend(window.bar_action(region));
-        if walked.len() < window.bar_actions(region).len() {
-            window.perform(key(Key::Right));
-        }
+}
+
+/// The titles of the bar's buttons the cursor is on, pressing Left to the bar's first and then Right to its last.
+fn walked_along(reader: &mut UiDescriptionReader, region: KeyRegion) -> Vec<String> {
+    let titles = reader.button_titles(region);
+    let first = titles.first().expect("the bar has a button");
+    press_to_button(reader, Key::Left, first);
+    let mut walked = vec![first.clone()];
+    for _ in 1..titles.len() {
+        reader.press(Key::Right);
+        walked.extend(reader.button_under_cursor().map(str::to_string));
     }
     walked
 }
@@ -1283,29 +1153,25 @@ fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
 /// foot goes back to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
-    let mut window = test_window();
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the page");
-    let along = walked_along(&mut window, KeyRegion::TopBar);
-    let every = window.bar_actions(KeyRegion::TopBar);
+    let mut reader = UiDescriptionReader::new();
+    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar), "Up from the page");
+    let along = walked_along(&mut reader, KeyRegion::TopBar);
+    let every = reader.button_titles(KeyRegion::TopBar);
     assert_eq!(along, every, "Left and Right reach every top-bar button");
-    assert_eq!(along.last(), Some(&Command::Silence), "Silence is the bar's last");
-    assert!(press_until(&mut window, Key::Down, KeyRegion::Page), "Down from the bar");
+    let last = along.last().map(String::as_str);
+    assert_eq!(last, Some(ActionTitle::SILENCE), "Silence is the bar's last");
+    assert!(press_until(&mut reader, Key::Down, KeyRegion::Page), "Down from the bar");
 
-    window.session.navigation.open_sidebar(SidebarMode::Patterns);
-    assert!(press_until(&mut window, Key::Down, KeyRegion::Foot), "Down off the list's end");
-    let foot = walked_along(&mut window, KeyRegion::Foot);
-    assert_eq!(foot, window.bar_actions(KeyRegion::Foot), "Left and Right reach every foot button");
-    let described = window.description().sidebar.and_then(|sidebar| sidebar.foot_cursor);
-    assert_eq!(described, foot.last().copied(), "the foot's cursor is described");
-    window.perform(key(Key::Right));
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::Page,
-        "Right from the foot's last button"
-    );
-    assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
-    window.perform(key(Key::Up));
-    assert_eq!(window.session.navigation.region(), KeyRegion::List, "Up from the foot");
+    reader.click_mode(PageName::PATTERNS);
+    assert!(press_until(&mut reader, Key::Down, KeyRegion::Foot), "Down off the list's end");
+    let foot = walked_along(&mut reader, KeyRegion::Foot);
+    let every = reader.button_titles(KeyRegion::Foot);
+    assert_eq!(foot, every, "Left and Right reach every foot button");
+    reader.press(Key::Right);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "Right from the foot's last button");
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
+    reader.press(Key::Up);
+    assert_eq!(reader.keys_region(), KeyRegion::List, "Up from the foot");
 }
 
 /// A mode's list of no rows, such as Grooves where a search finds none, never has the keys: Left from the glass lands on
@@ -1313,20 +1179,19 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
 #[test]
 fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode("Grooves");
+    reader.click_mode(PageName::GROOVES);
     reader.type_in_filter("no such groove");
-    let mut window = reader.into_window();
-    assert!(window.sidebar().list.rows.is_empty(), "the search finds no groove");
-    window.session.navigation.give_keys(KeyRegion::Page);
-    assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
-    assert_eq!(window.bar_action(KeyRegion::Foot), Some(Command::Add), "the foot's first button");
-    window.perform(key(Key::Up));
-    assert_eq!(window.session.navigation.region(), KeyRegion::Filter, "Up from the foot");
+    assert!(reader.sidebar_rows().is_empty(), "the search finds no groove");
+    reader.click_region(KeyRegion::Page);
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
+    let on = reader.button_under_cursor();
+    assert_eq!(on, Some(ActionTitle::ADD), "the foot's first button");
+    reader.press(Key::Up);
+    assert_eq!(reader.keys_region(), KeyRegion::Filter, "Up from the foot");
 }
 
 /// The top bar's buttons that sound, or ask the system for a file or switch the box off, which have walks of their own.
-const NOT_PRESSED_BY_ENTER: [Command; 4] =
-    [Command::PreviewPattern, Command::Play, Command::Open, Command::Power];
+const NOT_PRESSED_BY_ENTER: [&str; 3] = [ActionTitle::PLAY, ActionTitle::OPEN, ActionTitle::POWER];
 
 /// What a subwindow is, by its title: a dialog's, or a dropdown's anchor; none where none is open. Help's keys list
 /// lists the keys where the keys are, the top bar's by keys and the page's by a click, so only its title is compared.
@@ -1342,30 +1207,20 @@ fn subwindow_kind(subwindow: &UiSubwindowDescription) -> Option<String> {
 /// subwindow and the same words in the status.
 #[test]
 fn enter_on_every_top_bar_button_does_what_a_click_does() {
-    let actions = test_window().bar_actions(KeyRegion::TopBar);
-    for (at, id) in actions.iter().enumerate().filter(|(_, id)| !NOT_PRESSED_BY_ENTER.contains(id))
-    {
-        let mut by_keys = test_window();
+    let titles = UiDescriptionReader::new().button_titles(KeyRegion::TopBar);
+    for title in titles.iter().filter(|title| !NOT_PRESSED_BY_ENTER.contains(&title.as_str())) {
+        let mut by_keys = UiDescriptionReader::new();
         assert!(press_until(&mut by_keys, Key::Up, KeyRegion::TopBar));
-        by_keys.session.navigation.set_bar_cursor(KeyRegion::TopBar, at);
-        by_keys.perform(key(Key::Enter));
-        let mut clicked = test_window();
-        clicked.perform(choose(*id));
-        assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
-        let kinds = (subwindow_kind(&by_keys.subwindow()), subwindow_kind(&clicked.subwindow()));
-        assert_eq!(kinds.0, kinds.1, "{id:?}");
-        assert_eq!(by_keys.session.status(), clicked.session.status(), "{id:?}");
-    }
-}
-
-/// The page buttons a window describes now, by their actions.
-pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
-    window.described.page = None;
-    match window.description().page {
-        Some(UiPageDescription::Details(details)) => {
-            details.buttons.iter().map(|button| button.action).collect()
-        }
-        _ => Vec::new(),
+        press_to_button(&mut by_keys, Key::Right, title);
+        by_keys.press(Key::Enter);
+        let mut clicked = UiDescriptionReader::new();
+        clicked.click_titled(KeyRegion::TopBar, title);
+        let pages =
+            [&by_keys, &clicked].map(|reader| (reader.is_on_arrange(), reader.shown_place()));
+        assert_eq!(pages[0], pages[1], "{title}");
+        let kinds = [&by_keys, &clicked].map(|reader| reader.subwindow().and_then(subwindow_kind));
+        assert_eq!(kinds[0], kinds[1], "{title}");
+        assert_eq!(by_keys.status(), clicked.status(), "{title}");
     }
 }
 
@@ -1374,24 +1229,19 @@ pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
 /// Stop stops it.
 #[test]
 fn the_light_report_says_listen_plays_from_the_moment_it_is_pressed() {
-    let mut window = test_window();
-    let pattern = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
-    let pattern = pattern.into_iter().next().expect("the tests' set has a pattern");
-    assert!(window.open(PageAddress::Item { mode: SidebarMode::Patterns, name: pattern }));
-    assert!(!window.lights().is_moving, "nothing plays");
-    window.perform(choose(Command::Listen));
-    assert!(window.lights().is_moving, "Listen plays at once");
-    window.perform(choose(Command::Stop));
-    assert!(!window.lights().is_moving, "Stop stops it");
+    let mut reader = on_clips_pattern();
+    assert!(!reader.lights().is_moving, "nothing plays");
+    reader.press(LISTEN_KEY);
+    assert!(reader.lights().is_moving, "Listen plays at once");
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::STOP);
+    assert!(!reader.lights().is_moving, "Stop stops it");
 }
 
-/// What shows the keys' cursor in the window's whole description: the page, the sidebar's list, the top bar.
-fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<Command>) {
-    window.described = UiDescribedRegions::default();
-    let shown = window.description();
-    let page = shown.page.and_then(|page| page.cursor()).is_some();
-    let list = shown.sidebar.and_then(|sidebar| sidebar.list.cursor).is_some();
-    (page, list, shown.top_bar.and_then(|bar| bar.cursor))
+/// What shows the keys' cursor in the window: the page, the sidebar's list, the button of the top bar.
+fn shown_cursors(reader: &UiDescriptionReader) -> (bool, bool, Option<&str>) {
+    let on_top_bar = reader.keys_region() == KeyRegion::TopBar;
+    let button = reader.button_under_cursor().filter(|_| on_top_bar);
+    (reader.cursor().is_some(), reader.sidebar_cursor().is_some(), button)
 }
 
 /// One thing at a time shows the keys' cursor, where the keys are: from a scene's header, Left gives the keys to the
@@ -1399,31 +1249,19 @@ fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<Command>) {
 /// cursor; Down and Right back to the page light the header again.
 #[test]
 fn only_where_the_keys_are_does_the_window_show_their_cursor() {
-    let mut window = test_window();
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window opens on Arrange");
-    };
-    click_mode(&mut window, SidebarMode::Patterns);
-    click(&mut window, arrange.scenes[0].header.target);
-    assert_eq!(shown_cursors(&mut window), (true, false, None), "on the scene's header");
-    window.perform(key(Key::Left));
-    let (page, _, top) = shown_cursors(&mut window);
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(PageName::PATTERNS);
+    reader.click_scene(TEST_SCENE, UiClickCount::Single);
+    assert_eq!(shown_cursors(&reader), (true, false, None), "on the scene's header");
+    reader.press(Key::Left);
+    let (page, _, top) = shown_cursors(&reader);
     assert!(!page && top.is_none(), "the keys in the sidebar leave the header dark");
-    assert!(press_until(&mut window, Key::Right, KeyRegion::Page));
-    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar));
-    while shown_cursors(&mut window).2 != Some(Command::Power) {
-        let before = shown_cursors(&mut window).2;
-        window.perform(key(Key::Right));
-        assert_ne!(shown_cursors(&mut window).2, before, "Right reaches the power button");
-    }
-    assert_eq!(shown_cursors(&mut window), (false, false, Some(Command::Power)));
-    assert!(press_until(&mut window, Key::Down, KeyRegion::Page));
-    assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
-}
-
-/// The names of the rows the sidebar's list shows.
-fn listed(window: &UiWindow) -> Vec<String> {
-    window.sidebar().list.rows.iter().map(|row| row.name().to_string()).collect()
+    assert!(press_until(&mut reader, Key::Right, KeyRegion::Page));
+    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar));
+    press_to_button(&mut reader, Key::Right, ActionTitle::POWER);
+    assert_eq!(shown_cursors(&reader), (false, false, Some(ActionTitle::POWER)));
+    assert!(press_until(&mut reader, Key::Down, KeyRegion::Page));
+    assert_eq!(shown_cursors(&reader), (true, false, None), "back on the page");
 }
 
 /// A groove added from the sidebar's Grooves list, on a new set and on the wizard's, is a row like any other: a click on
@@ -1431,27 +1269,28 @@ fn listed(window: &UiWindow) -> Vec<String> {
 #[test]
 fn a_groove_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows() {
     for fixture in &fixtures::FIXTURES {
-        let mut window = UiWindow::new(SetSession::new((fixture.build)()));
-        click_mode(&mut window, SidebarMode::Grooves);
-        let before = listed(&window);
-        window.perform(choose(Command::Add));
-        while window.has_subwindow() {
-            window.perform(key(Key::Enter));
+        let window = UiWindow::new(SetSession::new((fixture.build)()));
+        let mut reader = UiDescriptionReader::of(window);
+        reader.click_mode(PageName::GROOVES);
+        let before = reader.sidebar_rows();
+        reader.click_titled(KeyRegion::Foot, ActionTitle::ADD);
+        while reader.is_subwindow_open() {
+            reader.press(Key::Enter);
         }
-        let added = listed(&window).into_iter().find(|name| !before.contains(name));
-        let added = added.unwrap_or_else(|| panic!("{}: Add adds no groove", fixture.name));
-        let page = PageAddress::Item { mode: SidebarMode::Grooves, name: added.clone() };
-        window.show_arrange();
-        let rows = window.sidebar().list.rows.clone();
-        let row = rows.iter().find(|row| row.name() == added).expect("the new groove's row");
-        click(&mut window, row.target);
-        assert_eq!(*window.page_address(), page, "{}: a click shows its page", fixture.name);
-        assert!(window.live_page().is_some(), "{}: {added} is drawn from the set", fixture.name);
-        assert_eq!(drawn_row(&mut window).as_deref(), Some(added.as_str()), "{}", fixture.name);
-        window.perform(key(Key::Up));
-        window.perform(key(Key::Down));
-        assert_eq!(drawn_row(&mut window).as_deref(), Some(added.as_str()), "{}", fixture.name);
-        assert_eq!(*window.page_address(), page, "{}: the arrows show its page", fixture.name);
+        let rows = reader.sidebar_rows();
+        let at = rows.iter().position(|name| !before.contains(name));
+        let at = at.unwrap_or_else(|| panic!("{}: Add adds no groove", fixture.name));
+        let (above, added) = (&rows[at - 1], &rows[at]);
+        let page = Some((PageName::GROOVE, added.as_str()));
+        reader.press(ARRANGE_KEY);
+        reader.click(added, UiClickCount::Single);
+        assert_eq!(reader.shown_place(), page, "{}: a click shows its page", fixture.name);
+        assert!(reader.details().is_some(), "{}: {added} is drawn from the set", fixture.name);
+        assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(added), "{}", fixture.name);
+        reader.move_to_sidebar_row(above);
+        reader.move_to_sidebar_row(added);
+        assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(added), "{}", fixture.name);
+        assert_eq!(reader.shown_place(), page, "{}: the arrows show its page", fixture.name);
     }
 }
 
@@ -1459,19 +1298,14 @@ fn a_groove_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows()
 /// it; a scene's button plays the song from that scene, and a clip's plays the clip, and each stops it the same way.
 #[test]
 fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
-    let mut window = test_window();
-    window.session.playback.use_test_clock(&TestClock::default());
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window opens on Arrange");
-    };
-    let row = &arrange.scenes[0];
-    let clip =
-        row.cells.iter().find_map(|cell| cell.clip.as_ref()).expect("the first scene has a clip");
-    for target in [arrange.corner.play, row.header.play, clip.play] {
-        click(&mut window, target);
-        assert!(window.is_playing(), "a click on the play button plays");
-        click(&mut window, target);
-        assert!(!window.is_playing(), "a click on its stop stops");
+    let mut reader =
+        UiDescriptionReader::from_document_on_clock(test_document(), &TestClock::default());
+    let clip = clip_places(&reader, TEST_SCENE).swap_remove(0);
+    for place in [reader.corner(), reader.scene_header(TEST_SCENE), clip] {
+        reader.click_play_button(&place);
+        assert!(is_playing(&reader), "a click on the play button of {place:?} plays");
+        reader.click_play_button(&place);
+        assert!(!is_playing(&reader), "a click on the stop of {place:?} stops");
     }
 }
 
@@ -1479,20 +1313,20 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
 /// the foot past a list of no rows.
 #[test]
 fn left_from_the_page_lands_in_the_sidebar_just_opened() {
-    let mut window = test_window();
-    for mode in SidebarMode::ALL {
-        click_mode(&mut window, mode);
-        window.show_arrange();
-        window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
+    let mut reader = UiDescriptionReader::new();
+    for title in LIST_TITLES {
+        reader.click_mode(title);
+        reader.press(ARRANGE_KEY);
+        reader.click_region(KeyRegion::Page);
         for _ in 0..PRESSES_TO_AN_EDGE {
-            if window.session.navigation.region().is_in_sidebar() {
+            if reader.keys_region().is_in_sidebar() {
                 break;
             }
-            window.perform(key(Key::Left));
+            reader.press(Key::Left);
         }
-        let is_empty = window.sidebar().list.rows.is_empty();
+        let is_empty = reader.sidebar_rows().is_empty();
         let expected = if is_empty { KeyRegion::Foot } else { KeyRegion::List };
-        assert_eq!(window.session.navigation.region(), expected, "{mode:?}: Left from the glass");
+        assert_eq!(reader.keys_region(), expected, "{title}: Left from the glass");
     }
 }
 
@@ -1500,34 +1334,26 @@ fn left_from_the_page_lands_in_the_sidebar_just_opened() {
 /// put the sidebar's cursor on the list's first row, the track's page staying.
 #[test]
 fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
-    let mut window = test_window();
-    let page = PageAddress::Track { track: track_id(&window, TEST_TRACK), half: TrackHalf::Track };
-    assert!(window.open(page.clone()));
-    click_mode(&mut window, SidebarMode::Patterns);
-    let field = shown_details(&mut window).and_then(|details| details.fields().next().cloned());
-    click(&mut window, field.expect("the track's page has a field").target);
-    if window.has_subwindow() {
-        window.perform(key(Key::Escape));
+    let mut reader = on_track();
+    reader.click_mode(PageName::PATTERNS);
+    reader.click(MSG_NAME_LABEL, UiClickCount::Single);
+    if reader.is_subwindow_open() {
+        reader.press(Key::Escape);
     }
-    window.perform(key(Key::Left));
-    assert_eq!(window.session.navigation.region(), KeyRegion::List, "Left from the field");
-    let first = window.sidebar().list.places().into_iter().next().map(|(_, place)| place);
-    assert_eq!(window.sidebar().list.cursor_place(), first, "the cursor is on the first row");
-    assert_eq!(*window.page_address(), page, "the track's page stays");
+    reader.press(Key::Left);
+    assert_eq!(reader.keys_region(), KeyRegion::List, "Left from the field");
+    let first = reader.sidebar_rows().into_iter().next();
+    assert_eq!(reader.sidebar_cursor_name(), first, "the cursor is on the first row");
+    let shown = reader.shown_place();
+    assert_eq!(shown, Some((PageName::TRACK, TEST_TRACK)), "the track's page stays");
 }
 
-/// The page's details as the window describes them now; none on a page of no details.
-fn shown_details(window: &mut UiWindow) -> Option<UiDetailsDescription> {
-    window.described.page = None;
-    match window.description().page {
-        Some(UiPageDescription::Details(details)) => Some(*details),
-        _ => None,
-    }
-}
-
-/// The action of the page's button the keys' cursor is on, as the window describes it.
-fn button_cursor(window: &mut UiWindow) -> Option<Command> {
-    shown_details(window).and_then(|page| page.button_cursor)
+/// The page of a scale opened from the sidebar's list, the keys on the first of the buttons under its settings.
+fn on_scales_buttons(reader: &mut UiDescriptionReader, scale: &str) {
+    reader.show_mode(PageName::SCALES);
+    reader.click(scale, UiClickCount::Single);
+    reader.press(Key::Enter);
+    assert!(press_until(reader, Key::Down, KeyRegion::PageButtons));
 }
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
@@ -1535,73 +1361,63 @@ fn button_cursor(window: &mut UiWindow) -> Option<Command> {
 /// a scale of the set.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
-    let mut window = test_window();
-    let scales =
-        |window: &UiWindow| window.session.document.setlist().names_of(SetSectionWords::SCALES);
-    let before = scales(&window);
-    let scale = PageAddress::Item { mode: SidebarMode::Scales, name: before[0].clone() };
-    assert!(window.open(scale.clone()), "the scale's page opens");
-    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
-    assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
-    let buttons = window.bar_actions(KeyRegion::PageButtons);
-    window.perform(key(Key::Left));
-    assert_eq!(button_cursor(&mut window), Some(Command::Copy), "Left stops at the first");
-    for button in buttons.iter().skip(1).chain(buttons.last()) {
-        window.perform(key(Key::Right));
-        assert_eq!(button_cursor(&mut window), Some(*button), "Right stops at the last");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(PageName::SCALES);
+    let before = sidebar_items(&reader);
+    let scale = &before[0];
+    on_scales_buttons(&mut reader, scale);
+    assert_eq!(reader.cursor(), None, "one cursor");
+    let buttons = reader.button_titles(KeyRegion::PageButtons);
+    reader.press(Key::Left);
+    let on = reader.button_under_cursor();
+    assert_eq!(on, Some(ActionTitle::COPY), "Left stops at the first");
+    for title in buttons.iter().skip(1).chain(buttons.last()) {
+        reader.press(Key::Right);
+        let on = reader.button_under_cursor();
+        assert_eq!(on, Some(title.as_str()), "Right stops at the last");
     }
-    window.perform(key(Key::Up));
-    assert_eq!(window.session.navigation.region(), KeyRegion::Page, "Up goes back to the page");
-    let cursor = shown_details(&mut window).and_then(|page| page.cursor);
-    assert!(cursor.is_some(), "the page shows its cursor again");
-    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
-    while button_cursor(&mut window) != Some(Command::Copy) {
-        window.perform(key(Key::Left));
-    }
-    window.perform(key(Key::Enter));
-    assert_eq!(scales(&window).len(), before.len() + 1, "ENTER on the first copies the scale");
-    assert!(window.open(scale), "the scale's page opens");
-    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
-    window.perform(choose(Command::BackToArrange));
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::Page,
-        "Back to Arrange from a button"
-    );
+    reader.press(Key::Up);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "Up goes back to the page");
+    assert!(reader.cursor().is_some(), "the page shows its cursor again");
+    assert!(press_until(&mut reader, Key::Down, KeyRegion::PageButtons));
+    press_to_button(&mut reader, Key::Left, ActionTitle::COPY);
+    reader.press(Key::Enter);
+    let count = sidebar_items(&reader).len();
+    assert_eq!(count, before.len() + 1, "ENTER on the first copies the scale");
+    on_scales_buttons(&mut reader, scale);
+    reader.press(ARRANGE_KEY);
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "Back to Arrange from a button");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER
 /// opens the row's page and gives the keys to it. A click on a row shows its page, and then Up and Down show each row's
-/// page, until the keys go back to the glass (the user, 2026-12-14).
+/// page, until the keys go back to the glass.
 #[test]
 fn the_sidebars_rows_open_only_after_a_click_or_enter() {
-    let mut window = test_window();
-    let rows = browsed_rows(&mut window);
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(BROWSED_LIST);
+    let rows = sidebar_items(&reader);
     let [first, second, third, fourth, ..] = rows.as_slice() else {
         panic!("the browsed mode has four rows: {rows:?}");
     };
-    window.show_arrange();
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
-    assert!(press_until(&mut window, Key::Left, KeyRegion::List));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Left lands on the first row");
-    assert_eq!(*window.page_address(), PageAddress::Arrange, "the page worked on stays");
-    window.perform(key(Key::Enter));
-    assert_eq!(*window.page_address(), browsed_page(first), "ENTER opens the row's page");
-    assert_eq!(
-        window.session.navigation.region(),
-        KeyRegion::Page,
-        "ENTER gives the keys to the page"
-    );
-    assert!(press_until(&mut window, Key::Left, KeyRegion::List));
-    window.perform(key(Key::Down));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
-    assert_eq!(*window.page_address(), browsed_page(first), "the opened page stays");
-    click_sidebar_row(&mut window, third);
-    assert_eq!(*window.page_address(), browsed_page(third), "a click shows the row's page");
-    window.perform(key(Key::Down));
-    assert_eq!(*window.page_address(), browsed_page(fourth), "after a click, Down browses");
-    assert!(press_until(&mut window, Key::Right, KeyRegion::Page));
-    assert!(press_until(&mut window, Key::Left, KeyRegion::List));
-    window.perform(key(Key::Up));
-    assert_eq!(*window.page_address(), browsed_page(fourth), "back from the glass, no browsing");
+    reader.click_region(KeyRegion::Page);
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
+    let on = reader.sidebar_cursor_name();
+    assert_eq!(on.as_ref(), Some(first), "Left lands on the first row");
+    assert!(reader.is_on_arrange(), "the page worked on stays");
+    reader.press(Key::Enter);
+    assert_eq!(reader.shown_place(), browsed_page(first), "ENTER opens the row's page");
+    assert_eq!(reader.keys_region(), KeyRegion::Page, "ENTER gives the keys to the page");
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
+    reader.press(Key::Down);
+    assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(second));
+    assert_eq!(reader.shown_place(), browsed_page(first), "the opened page stays");
+    reader.click(third, UiClickCount::Single);
+    assert_eq!(reader.shown_place(), browsed_page(third), "a click shows the row's page");
+    reader.press(Key::Down);
+    assert_eq!(reader.shown_place(), browsed_page(fourth), "after a click, Down browses");
+    assert!(press_until(&mut reader, Key::Right, KeyRegion::Page));
+    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
+    reader.press(Key::Up);
+    assert_eq!(reader.shown_place(), browsed_page(fourth), "back from the glass, no browsing");
 }

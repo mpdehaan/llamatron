@@ -50,13 +50,12 @@ use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests;
 use crate::window::input::{UiDragPhase, UiGlassRoom, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
-use crate::window::pattern_edits_tests::{down_into_drawing, press, set};
+use crate::window::pattern_edits_tests::{down_into_drawing, press, set, type_and_answer};
 use crate::window::pattern_keys_tests::{cursor_row, in_box};
 use crate::window::roll_keys_tests::{
     is_heard, listened_notes, on_empty_roll, on_roll_of, roll_name, UiSentNote, UiStepValue,
 };
 use crate::window::tests::roll_and_sound::{drawn, heard, TALL_ROOM};
-use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 const LISTEN_KEY: Key = Key::Character('l');

@@ -33,9 +33,7 @@ const READER_FOLDER: &str = "src/ux/src/testing/";
 const WALKS_FOLDER: &str = "src/ux/tauri/tests/end_to_end/";
 /// The one test of the arrows on every page, which has to name them.
 const ARROWS_FILE: &str = "src/ux/src/window/tests/page_walk/arrows.rs";
-/// The window's type, and the name of a value of it.
 const WINDOW_TYPE: &str = "UiWindow";
-const WINDOW: &str = "window";
 /// The types of a place that the cursor can be on, and the type of a target of a click.
 const PLACE_TYPES: [&str; 2] = ["Focus", "FieldId"];
 const TARGET_TYPE: &str = "UiTargetId";
@@ -44,13 +42,13 @@ const KEY_TYPE: &str = "Key";
 const ARROW_KEYS: [&str; 4] = ["Up", "Down", "Left", "Right"];
 const WALK_ARROWS: [&str; 4] = ["UP", "DOWN", "LEFT", "RIGHT"];
 /// What sends an input to a window without the reader: the window's own methods, and the functions beside the reader.
-const INPUT_METHODS: [&str; 2] = ["perform", "take_key"];
+const INPUT_METHODS: [&str; 2] = [rust_names::PERFORM, rust_names::TAKE_KEY];
 const INPUT_FUNCTIONS: [&str; 5] = [
-    "choose_path",
-    "click_button",
-    "click_on",
-    "click_sidebar_row",
-    "press_keys",
+    rust_names::CHOOSE_PATH,
+    rust_names::CLICK_BUTTON,
+    rust_names::CLICK_ON,
+    rust_names::CLICK_SIDEBAR_ROW,
+    rust_names::PRESS_KEYS,
 ];
 const ASSERTIONS: [&str; 3] = [
     rust_names::ASSERT,
@@ -149,8 +147,8 @@ impl<'tree> Visit<'tree> for WindowTestFinder {
 /// Whether an expression is the window: a value named for it, or what a method named for it gives.
 fn is_window(expression: &Expr) -> bool {
     match expression {
-        Expr::Path(value) => value.path.is_ident(WINDOW),
-        Expr::MethodCall(call) => call.method == WINDOW,
+        Expr::Path(value) => value.path.is_ident(rust_names::WINDOW),
+        Expr::MethodCall(call) => call.method == rust_names::WINDOW,
         _ => false,
     }
 }

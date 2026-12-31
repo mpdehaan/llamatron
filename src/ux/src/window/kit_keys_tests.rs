@@ -18,12 +18,11 @@ use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 
 use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
-use super::pattern_edits_tests::{down_into_drawing, operated, press, set};
+use super::pattern_edits_tests::{down_into_drawing, operated, press, set, type_and_answer};
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::box_areas;
-use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const HEAR_VOICE_KEY: Key = Key::Character('h');
