@@ -22,8 +22,7 @@ use crate::constants::worktrees::{
 use crate::program_output::git;
 use crate::shell_command::repository;
 use crate::text::{
-    MSG_LANE_CLOSED, MSG_LANE_NOT_A_NAME, MSG_LANE_OPEN, MSG_LANE_OTHER_NAME, MSG_LANE_UNMADE,
-    MSG_LANE_UNMERGED,
+    MSG_LANE_CLOSED, MSG_LANE_OPEN, MSG_LANE_OTHER_NAME, MSG_LANE_UNMADE, MSG_LANE_UNMERGED,
 };
 
 /// The file git leaves at the top of each worktree.
@@ -85,8 +84,6 @@ impl CommitsApart {
 pub(crate) enum LaneError {
     /// The open lane, whose worktree has this many commits that main has not, and this many files not committed.
     Unmerged(String, usize, usize),
-    NotAName,
-    /// It has no worktree, and its name is not the one that a new one has.
     OtherName,
     Unmade(String),
     Unwritten(std::io::Error),
@@ -106,7 +103,6 @@ impl LaneError {
                     (fill::MORE, (*files).into()),
                 ],
             ),
-            LaneError::NotAName => named(MSG_LANE_NOT_A_NAME, &[name]),
             LaneError::OtherName => named(MSG_LANE_OTHER_NAME, &[name]),
             LaneError::Unmade(said) => named(
                 MSG_LANE_UNMADE,
@@ -183,12 +179,11 @@ impl WorkLanes {
         fs::read_to_string(self.record()).ok()
     }
 
-    /// Open a lane named as one folder, making its worktree where it has none, in the place of the one that is open,
-    /// which is refused where main has not all of that one's work. A branch with no work of its own is moved forward to
-    /// main; one with work of its own is left as it is.
+    /// The worktree of any other lane is never opened, also where it is there already, so that all work is on one
+    /// branch. A branch with work that main has not is left as it is.
     pub(crate) fn open(&self, lane: &str) -> Result<(), LaneError> {
-        if !is_lane_name(lane) {
-            return Err(LaneError::NotAName);
+        if lane != LANE {
+            return Err(LaneError::OtherName);
         }
         if let Some(open) = self.open_name().filter(|open| self.has_worktree(open)) {
             self.refuse_unmerged(&open)?;
@@ -227,12 +222,7 @@ impl WorkLanes {
             && self.worktrees().join(lane).join(GIT_FILE).exists()
     }
 
-    /// Make the worktree of the one lane that has a name for it, in scratch/worktrees/, on the lane's branch where it is
-    /// there already, or else on a new branch of the lane's name, made from main.
     fn make_worktree(&self, lane: &str) -> Result<(), LaneError> {
-        if lane != LANE {
-            return Err(LaneError::OtherName);
-        }
         let place = self.worktree(lane);
         let branch = format!("{BRANCHES}{lane}");
         let mut arguments: Vec<&OsStr> = vec![WORKTREE.as_ref(), ADD.as_ref(), QUIET.as_ref()];
@@ -275,11 +265,6 @@ fn main_checkout(top: &Path) -> PathBuf {
     main.unwrap_or(top).to_path_buf()
 }
 
-/// Whether a lane's name is the name of one folder: never empty, `..`, or a path of several folders.
-fn is_lane_name(lane: &str) -> bool {
-    Path::new(lane).file_name().is_some_and(|name| name == lane)
-}
-
 /// The names of what a folder contains, in order; none where the folder is not there.
 fn names_in(folder: &Path) -> Vec<String> {
     let entries = fs::read_dir(folder).into_iter().flatten().flatten();
@@ -295,37 +280,37 @@ mod tests {
     use super::*;
     use crate::shell_command::testing::{commit_once, run_git, test_repository};
 
-    const NEXT_LANE: &str = testing::LANES[1];
+    const OTHER_LANE: &str = testing::LANES[1];
     const ADDED: &str = "added.txt";
 
-    /// A repository with the lane open, and beside it the worktree of another lane that can be opened.
-    fn open_lane_and_next(name: &str) -> WorkLanes {
+    fn open_lane_beside_other(name: &str) -> WorkLanes {
         let main = test_repository(name);
         commit_once(&main);
         let lanes = WorkLanes::new(main);
-        lanes.open(LANE).expect("the first lane opens");
-        let next = lanes.worktree(NEXT_LANE);
-        let place = next.to_string_lossy();
-        let add_worktree = [WORKTREE, ADD, QUIET, NEW_BRANCH, NEXT_LANE, &place];
+        lanes.open(LANE).expect("the lane opens");
+        let other = lanes.worktree(OTHER_LANE);
+        let place = other.to_string_lossy();
+        let add_worktree = [WORKTREE, ADD, QUIET, NEW_BRANCH, OTHER_LANE, &place];
         run_git(lanes.main(), &add_worktree);
         lanes
     }
 
     #[test]
-    fn a_lane_with_work_that_main_has_not_stays_open_until_main_has_it() {
-        let lanes = open_lane_and_next("lanes-opened");
+    fn the_one_lane_opens_again_once_main_has_its_work_and_no_other_opens() {
+        let lanes = open_lane_beside_other("lanes-opened");
         let worktree = lanes.worktree(LANE);
         fs::write(worktree.join(ADDED), LANE).expect("the file is written");
-        let not_committed = lanes.open(NEXT_LANE);
+        let not_committed = lanes.open(LANE);
         assert!(matches!(not_committed, Err(LaneError::Unmerged(_, 0, 1))));
         run_git(&worktree, &[ADD, ADDED]);
         commit_once(&worktree);
-        let not_merged = lanes.open(NEXT_LANE);
+        let not_merged = lanes.open(LANE);
         assert!(matches!(not_merged, Err(LaneError::Unmerged(_, 1, 0))));
-        assert!(lanes.is_open(LANE));
         run_git(lanes.main(), &[&MOVE_FORWARD[..], &[LANE]].concat());
-        lanes.open(NEXT_LANE).expect("the next lane opens");
-        assert!(lanes.is_open(NEXT_LANE));
+        let other = lanes.open(OTHER_LANE);
+        assert!(matches!(other, Err(LaneError::OtherName)));
+        lanes.open(LANE).expect("the lane opens for the next work");
+        assert!(lanes.is_open(LANE));
     }
 }
 

@@ -126,12 +126,13 @@ where the Rust changed, builds the release, commits the architecture diagram
 where it changed, builds the website from the documents, pushes `main` as it is
 and publishes the website. It stops where one of these fails.
 
-Claude's work on code runs in the work lane, a git worktree at
+Claude's work on code runs in the one work lane, a git worktree at
 `scratch/worktrees/lane`. `make -f Makefile.dev open-lane ARGUMENTS=lane` opens
-it, making its worktree where it has none, and moves a branch that has no work of
-its own forward to `main`. It closes the lane that was open, and is refused where
-that one has files not committed or commits that `main` has not. It makes no
-worktree with another name. `make -f Makefile.dev close-lane ARGUMENTS=lane`
+it for the next work, making its worktree where it has none, and moves a branch
+that has no work of its own forward to `main`. It is refused while the open lane
+has files not committed or commits that `main` has not, so that no work is left
+behind on another branch. It opens no lane of another name, also where a worktree
+of that name is there. `make -f Makefile.dev close-lane ARGUMENTS=lane`
 closes the lane and leaves its worktree and its branch as they are.
 
 `make -f Makefile.dev show-lane` says the state of the open lane and of the main

@@ -260,7 +260,7 @@ check-window-tests:  ## list where a test of the window does not act and find th
 show-lane:  ## say the state of the open lane and of main, and what may be done now; it changes nothing
 	@$(MAIN_CHECKOUT)$(HELPER) $@
 
-open-lane:  ## open the work lane in the place of the open one, making its worktree where it has none; ARGUMENTS=lane
+open-lane:  ## open the one work lane for the next work, making its worktree where it has none; ARGUMENTS=lane
 close-lane:  ## close a work lane; ARGUMENTS= its name
 
 # Every trial is compiled into one folder of the main checkout, so that what they share is compiled once. A copy of

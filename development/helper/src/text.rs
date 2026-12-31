@@ -216,11 +216,10 @@ pub(crate) const MSG_LANE_NOT_OPEN: &str =
     "{name} is not open for work on code, so its run hands back to the coordinator";
 
 pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
-pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
-scratch/worktrees/, making its worktree there (branch lane, from main, or the branch lane where it is there \
-already) where it has none, and moving a branch with no work of its own forward to main; makes no worktree with a name \
-other than lane. It closes the lane that is open, and refuses where that one has files not committed or commits that \
-main has not.";
+pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens the one work lane, scratch/worktrees/lane, for the next work on \
+code, making its worktree (branch lane, from main, or the branch lane where it is there already) where it has none, and \
+moving a branch with no work of its own forward to main. It refuses every other name, and refuses while the lane that is \
+open has files not committed or commits that main has not.";
 pub(crate) const MSG_CLOSE_LANE_HELP: &str =
     "Closes a work lane, whose builds, tests, checks, comparisons and \
 landings the hook before every shell command then refuses.";
@@ -258,12 +257,10 @@ it and checks it again, and stops at a conflict";
 pub(crate) const MSG_CHECK_FIRST: &str =
     "to check: make -f Makefile.dev check has not passed on these files";
 pub(crate) const MSG_READY_TO_MERGE: &str = "ready to merge: make -f Makefile.dev land";
-pub(crate) const MSG_LANE_NOT_A_NAME: &str =
-    "{name} is not opened: a lane is named as one folder in scratch/worktrees/";
 pub(crate) const MSG_LANE_UNMADE: &str =
     "{name} is not opened: its worktree in scratch/worktrees/ is not made: {error}";
 pub(crate) const MSG_LANE_OTHER_NAME: &str =
-    "{name} is not opened: it has no worktree, and a new one is named lane: open-lane lane";
+    "{name} is not opened: all work is in one lane, scratch/worktrees/lane: open-lane lane";
 pub(crate) const MSG_GIT_WORKTREE: &str =
     "git worktree only adds, moves and removes a throwaway worktree here, in \
 scratch/throwaway/ of the lane's worktree: make -f Makefile.dev show-lane says the state of the open lane, and make -f \
