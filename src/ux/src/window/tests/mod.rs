@@ -817,7 +817,8 @@ fn backspace_on_a_song_asks_first_and_refuses_the_last_song() {
     assert!(lines.iter().any(|line| line.contains(NEW_SONG)), "{lines:?} name the song");
     assert_eq!(reader.box_text(), None);
     assert_eq!(reader.dialog_button_under_cursor(), Some(ActionTitle::DELETE));
-    reader.click_dialog_button(ActionTitle::CANCEL);
+    reader.arrow_to(Key::Right, ActionTitle::CANCEL);
+    reader.press(Key::Enter);
     assert!(reader.status().is_none_or(|status| status.text.is_empty()), "Cancel says nothing");
     let shown = reader.subwindow_title();
     assert_eq!(shown, Some(PageName::SONGS), "the window of the songs is open again");
