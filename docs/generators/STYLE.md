@@ -51,7 +51,7 @@ The preset as written plays the notes and the chords as you wrote them, with
 the switches of Chords and Strokes off. Every other preset turns both on. A
 preset chosen while Enabled is off turns it on.
 
-A preset writes the Bar. Most also set Tuning, Chord position, Strings played,
+A preset writes the Bar. Many also set Tuning, Chord position, Strings played,
 Single notes, Let ring, Spread and Fade to what suits the bar. The others, such
 as chug, half notes and full scratch, leave these as you set them, so a bar can
 be tried with the sound you already have. No preset changes any other setting,
@@ -59,10 +59,10 @@ so a Capo stays.
 
 Change any of the settings afterward to make the part your own. Preset is then
 blank, and names the preset again when the settings are back. The settings of
-most presets are listed in [Settings by Genre](#settings-by-genre). DADGAD
-strum and open D strum are open G strum in those tunings.
+many presets are listed in [Settings by Genre](#settings-by-genre). The presets
+dadgad strum and open d strum are open g strum in those tunings.
 
-On the track of a Guitar, a preset with a tuning, such as open G strum, tunes
+On the track of a Guitar, a preset with a tuning, such as open g strum, tunes
 the Guitar itself, and one `Ctrl+Z` takes back the preset and the tuning. A
 preset without a tuning of its own leaves the Guitar in the tuning it is in. A
 Guitar in Bass mode is not offered the presets of open tunings.
@@ -122,7 +122,7 @@ Lowest note to move its low notes up an octave or more.
 | arpeggio up and down | The chord's notes rising to the tenth and falling back, in eighths |
 | beat 1 | A short triad on 1, then silence |
 | boom-chick | The low root on 1, the triad on 2, the low fifth on 3, the triad on 4 |
-| Charleston | The triad on 1 for a beat and a half, then short on the and of 2 |
+| charleston | The triad on 1 for a beat and a half, then short on the and of 2 |
 | chord and echo | The triad on 1, and softly again on the and of 3 |
 | fifths and sixths | Root and fifth twice, root and sixth twice, in eighths |
 | fourth to third | The chord on 1 with a fourth in place of its third, and with its third on 3 |
@@ -361,7 +361,7 @@ listed are at their defaults.
 | country | thumb and fingers | steel | 92 | travis pick | | Bar: travis pick, 8 cells of 1/8<br>Let ring: on |
 | bluegrass | crosspick | steel | 121 | crosspick | | Bar: crosspick, 8 cells of 1/8<br>Let ring: on |
 | jazz | four to the bar | jazz | 127 | four to the bar | Chord position: fret 3<br>Strings played: 4 | Bar: four to the bar, 4 cells of 1/4<br>Spread: 4 ms |
-| blues | open g | steel | 81 | open G strum | Tuning: open G | Bar: folk strum, 8 cells of 1/8<br>Let ring: on<br>Spread: 14 ms |
+| blues | open g | steel | 81 | open g strum | Tuning: open G | Bar: folk strum, 8 cells of 1/8<br>Let ring: on<br>Spread: 14 ms |
 | rock and roll | backbeat eighths | clean | 146 | backbeat eighths | Single notes: power chord | Bar: backbeat eighths, 8 cells of 1/8<br>Spread: 2 ms |
 | surf | tremolo | clean | 144 | tremolo | Chord position: fret 5 | Bar: tremolo, 16 cells of 1/16 |
 | folk | campfire | steel | 92 | folk strum | | Bar: folk strum, 8 cells of 1/8 |
