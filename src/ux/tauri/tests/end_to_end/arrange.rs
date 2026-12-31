@@ -24,6 +24,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LEFT, PICTURES_WINDOW, RENAME, RIGHT, UNDO, UP};
+use crate::lists::{choose_mode, close_list, PATTERNS};
 use crate::tour::UiTour;
 use crate::{arrange_in_use, least_window, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
 
@@ -434,14 +435,16 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
     tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
 }
 
-/// The song given a name of the most characters a name has, from the page its tile opens: the tile then ends it in "…",
-/// the whole name under the pointer; Undo gives the song its name back.
+/// The song given a name of the most characters a name has, from the page its tile opens: beside an open list the tile
+/// then ends it in "…", the whole name under the pointer; Undo gives the song its name back.
 pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour) {
     let song = crate::current_song();
     let _: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.press(&[RENAME]);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: LONGEST_NAME.to_string() });
     tour.press(&[ENTER, ARRANGE_KEY]);
+    choose_mode(tour, PATTERNS);
+    tour.press(&[RIGHT]);
     let mut at_size = |size: (u32, u32)| {
         tour.at_size(size, |tour| {
             let tile = named_tile(tour, LONGEST_NAME);
@@ -452,6 +455,7 @@ pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour
     };
     at_size(PICTURES_WINDOW);
     at_size(least_window());
+    close_list(tour);
     tour.press(&[UNDO]);
     let tile = named_tile(tour, &song);
     tour.expect(tile.is_some_and(|name| !name.is_cut), format!("no tile shows {song} whole"));
