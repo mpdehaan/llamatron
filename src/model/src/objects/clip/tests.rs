@@ -50,7 +50,7 @@ fn a_rename_is_followed_through_every_name_the_clip_holds() {
         clip
     };
     let patterns = renamed(SetSectionWords::PATTERNS, TUNE);
-    assert_eq!(patterns.get(&PATTERNS), vec![RENAMED.to_string()]);
+    assert_eq!(patterns.pattern_names(), vec![RENAMED.to_string()]);
     let target = renamed(SetSectionWords::PATTERNS, ANSWER);
     assert_eq!(target.own(&MORPH_TO).as_deref(), Some(RENAMED));
     let scale = renamed(SetSectionWords::SCALES, MINOR);

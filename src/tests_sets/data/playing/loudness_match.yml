@@ -48,7 +48,7 @@ songs:
       - { id: 4, name: synth chord }
 
     clips:
-      - [1, 1, { patterns: [tune] }]
-      - [2, 1, { patterns: [chord] }]
-      - [3, 2, { patterns: [tune] }]
-      - [4, 2, { patterns: [chord] }]
+      - [1, 1, { patterns: [{ pattern: tune }] }]
+      - [2, 1, { patterns: [{ pattern: chord }] }]
+      - [3, 2, { patterns: [{ pattern: tune }] }]
+      - [4, 2, { patterns: [{ pattern: chord }] }]

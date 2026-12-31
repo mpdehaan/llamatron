@@ -345,7 +345,7 @@ impl SetSession {
         let cell = self.shown_clip_list()?;
         let ArrangePlace::Cell { scene, track } = cell else { return None };
         let song = self.document.song();
-        let names = ClipRef { scene: song.scene_index(scene)?, track }.patterns(song)?;
+        let names = ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song)?;
         Some((cell, names))
     }
 

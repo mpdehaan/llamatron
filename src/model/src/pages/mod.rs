@@ -256,5 +256,5 @@ fn pattern_kind(object: &PageObject, scope: ReadScope<'_>) -> Option<TrackType> 
 /// The patterns a clip plays, in its list's order; none for another object.
 fn clip_patterns(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
     let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return Vec::new() };
-    clip.patterns(scope.song()).unwrap_or_default()
+    clip.pattern_names(scope.song()).unwrap_or_default()
 }

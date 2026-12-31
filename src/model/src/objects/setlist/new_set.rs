@@ -10,8 +10,8 @@ use llamatron_strings::{named, names};
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
-    SetlistWords, SongWords, TrackWords,
+    ClipPatternWords, ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords,
+    SetSectionWords, SetlistWords, SongWords, TrackWords,
 };
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::Instrument;
@@ -81,7 +81,10 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
                 MAIN_TRACK.to_data(),
                 Data::map_of(vec![(
                     ClipSlotWords::PATTERNS,
-                    Data::List(vec![Data::text(pattern)]),
+                    Data::List(vec![Data::map_of(vec![(
+                        ClipPatternWords::PATTERN,
+                        Data::text(pattern),
+                    )])]),
                 )]),
             ])]),
         ),

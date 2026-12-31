@@ -24,7 +24,8 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::fields::field_edits::copy_values_above;
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::clip::{ClipContext, ClipSlot};
+use crate::objects::clip::clip_pattern::{ClipPattern, PATTERN};
+use crate::objects::clip::{ClipContext, ClipSlot, PATTERNS};
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::scene::new_scene::add_named_scene;
 use crate::objects::setlist::pattern_groups::add_new_pattern;
@@ -79,27 +80,26 @@ pub static INSERT_CLIP_PATTERN: Operation = Operation::on_cell(insert_clip_patte
 /// from 0, the rows between closing up behind it; the cursor then on its row.
 pub static MOVE_CLIP_PATTERN: Operation = Operation::on_cell(move_clip_pattern);
 
-/// A row of a clip's Patterns a request acts on: the clip's cell, by its scene's place and its track, the patterns the
-/// clip plays, and the row's place among them.
+/// A row of a clip's Patterns a request acts on: the clip's cell, by its scene's place and its track, the entries of
+/// the clip's list, and the row's place among them.
 struct ClipRow {
     index: usize,
     track: TrackId,
-    names: Vec<String>,
+    entries: Vec<ClipPattern>,
     row: usize,
 }
 
 impl ClipRow {
-    /// The row of the clip's list a request's target names, with the set read as it stands; none for another target.
+    /// The row of the clip's list a request's target names, with the set read as it is now; none for another target.
     fn of(scope: &EditScope<'_>, request: &Request) -> Option<ClipRow> {
         let Target::Row { list, row } = &request.target else { return None };
         let (index, track) = placed_cell(scope, list)?;
-        let names = clip_patterns(scope.read_scope()?, index, track);
-        Some(ClipRow { index, track, names, row: *row })
+        let entries = clip_patterns(scope.read_scope()?, index, track);
+        Some(ClipRow { index, track, entries, row: *row })
     }
 
-    /// Writes the patterns the clip plays as the row's list now holds them; refused for none.
     fn write(self, scope: &mut EditScope<'_>) -> Result<(), Refused> {
-        write_clip_patterns(scope, self.index, self.track, self.names)
+        write_clip_patterns(scope, self.index, self.track, self.entries)
     }
 }
 
@@ -127,9 +127,10 @@ pub fn patterns_for_track(scope: ReadScope<'_>, track: TrackId) -> Vec<String> {
     sorted_names(&names)
 }
 
-/// The patterns a clip of a cell plays, by name; none where the cell holds no clip.
-fn clip_patterns(scope: ReadScope<'_>, index: usize, track: TrackId) -> Vec<String> {
-    ClipRef { scene: index, track }.patterns(scope.song()).unwrap_or_default()
+/// The entries of the list of the clip in a cell, by its scene's place; none where the cell has no clip.
+fn clip_patterns(scope: ReadScope<'_>, index: usize, track: TrackId) -> Vec<ClipPattern> {
+    let clip = ClipRef { scene: index, track }.clip_in(scope.song());
+    clip.map(|clip| clip.get(&PATTERNS)).unwrap_or_default()
 }
 
 /// Puts a new clip of a pattern in a cell, by its scene's place, with the values that a new clip copies from its song;
@@ -160,11 +161,11 @@ fn remove_clip_pattern(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Some(mut clip) = ClipRow::of(scope, request) else { return Ok(Outcome::default()) };
-    if clip.names.len() <= 1 {
+    if clip.entries.len() <= 1 {
         return Err(Refused::said(errors::ERR_CLIP_NEEDS_A_PATTERN.to_string()));
     }
-    if clip.row < clip.names.len() {
-        clip.names.remove(clip.row);
+    if clip.row < clip.entries.len() {
+        clip.entries.remove(clip.row);
     }
     clip.write(scope)?;
     Ok(Outcome::default())
@@ -184,9 +185,9 @@ fn insert_clip_pattern(
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     read.song().check_clip_kind(read.setlist(), &ClipSlot::playing(pattern)?, clip.track)?;
-    let at = clip.row.min(clip.names.len());
-    clip.names.insert(at, pattern.clone());
-    let outcome = on_row(&clip.names, at);
+    let at = clip.row.min(clip.entries.len());
+    clip.entries.insert(at, ClipPattern::new(pattern)?);
+    let outcome = on_row(&clip.entries, at);
     clip.write(scope)?;
     Ok(outcome)
 }
@@ -202,13 +203,13 @@ fn move_clip_pattern(
     else {
         return Ok(Outcome::default());
     };
-    if clip.row >= clip.names.len() {
+    if clip.row >= clip.entries.len() {
         return Ok(Outcome::default());
     }
-    let moved = clip.names.remove(clip.row);
-    let to = usize::try_from(to).unwrap_or_default().min(clip.names.len());
-    clip.names.insert(to, moved);
-    let outcome = on_row(&clip.names, to);
+    let moved = clip.entries.remove(clip.row);
+    let to = usize::try_from(to).unwrap_or_default().min(clip.entries.len());
+    clip.entries.insert(to, moved);
+    let outcome = on_row(&clip.entries, to);
     clip.write(scope)?;
     Ok(outcome)
 }
@@ -249,23 +250,23 @@ fn drop_pattern(
     if clip_patterns(read, index, track).is_empty() {
         put_new_clip(scope, index, track, pattern)?;
     } else {
-        write_clip_patterns(scope, index, track, vec![pattern.clone()])?;
+        write_clip_patterns(scope, index, track, vec![ClipPattern::new(pattern)?])?;
     }
     Ok(Outcome::at(FocusAfter::Clip { scene, track }))
 }
 
-/// Writes the patterns the clip of a cell, by its scene's place, plays; refused for none.
+/// Writes the list of the clip in a cell, by its scene's place; refused for an empty list.
 fn write_clip_patterns(
     scope: &mut EditScope<'_>,
     index: usize,
     track: TrackId,
-    names: Vec<String>,
+    entries: Vec<ClipPattern>,
 ) -> Result<(), Refused> {
     let song = scope.song();
     let clip =
         song.and_then(|song| song.scene_mut(index)).and_then(|scene| scene.clip_slot_mut(track));
     match clip {
-        Some(clip) => Ok(clip.set_patterns(Some(names))?),
+        Some(clip) => Ok(clip.set_patterns(Some(entries))?),
         None => Ok(()),
     }
 }
@@ -367,12 +368,13 @@ fn add_to_clip(
         return Ok(Outcome::default());
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
-    let mut names = clip_patterns(read, index, track);
+    let mut entries = clip_patterns(read, index, track);
     let name = match request.answers.as_slice() {
         [_, Answer::Name(name)] => name.clone(),
         [_, Answer::Text(typed)] => {
             let name = typed.trim().to_string();
-            let first = names.first().and_then(|first| read.setlist().pattern(first));
+            let first =
+                entries.first().and_then(|first| read.setlist().pattern(&first.get(&PATTERN)));
             let Some(first) = first else { return Ok(Outcome::default()) };
             let kind = first.get(&TRACK_TYPE);
             let group = read.song().track_own_name(track);
@@ -381,15 +383,16 @@ fn add_to_clip(
         }
         _ => return Ok(Outcome::default()),
     };
-    names.push(name);
-    let outcome = on_row(&names, names.len() - 1);
-    write_clip_patterns(scope, index, track, names)?;
+    entries.push(ClipPattern::new(&name)?);
+    let outcome = on_row(&entries, entries.len() - 1);
+    write_clip_patterns(scope, index, track, entries)?;
     Ok(outcome)
 }
 
 /// The cursor put on the row at a place of a clip's list of patterns, counted from 0, by the row's identity, so that
-/// it stands on that row where the list names its pattern on another row too.
-fn on_row(names: &[String], index: usize) -> Outcome {
+/// it is on that row where the list names its pattern on another row too.
+fn on_row(entries: &[ClipPattern], index: usize) -> Outcome {
+    let names: Vec<String> = entries.iter().map(|entry| entry.get(&PATTERN)).collect();
     let row = ListRowId::from_index(names.iter().map(String::as_str), index);
     row.map_or_else(Outcome::default, |row| Outcome::at(FocusAfter::PageRow(row)))
 }

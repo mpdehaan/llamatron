@@ -26,9 +26,12 @@ use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 
+use super::clip_pattern::ClipPatternsKind;
 use super::ClipSlot;
 use crate::constants::tabs;
-use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionWords};
+use crate::file::constants::file_format::{
+    ClipPatternWords, ClipSlotWords, FileLayout, SetSectionWords,
+};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
@@ -63,11 +66,8 @@ pub struct ClipContext<'a> {
 pub static NAME: Setting<CheckedKind<String>> =
     Setting::optional(ClipSlotWords::NAME, labels::MSG_NAME_LABEL, CheckedKind::by(check_name));
 /// The patterns it plays, in order, all of one kind; never none.
-pub static PATTERNS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
-    ClipSlotWords::PATTERNS,
-    labels::MSG_PATTERNS_LABEL,
-    CheckedKind::by(check_patterns),
-);
+pub static PATTERNS: Setting<ClipPatternsKind> =
+    Setting::optional(ClipSlotWords::PATTERNS, labels::MSG_PATTERNS_LABEL, ClipPatternsKind);
 pub static LOOP: Setting<FlagKind> =
     Setting::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
         .defaulting_to(false)
@@ -83,7 +83,7 @@ pub static REPEAT: Setting<WholeKind> = Setting::new(
 pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::MORPH_TO,
     labels::MSG_MORPH_TO_LABEL,
-    CheckedKind::by(check_morph_to),
+    CheckedKind::by(check_pattern_name),
 )
 .drawn(ControlKind::Chosen);
 /// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
@@ -214,7 +214,7 @@ fn plays_pitches(_: &ClipSlot, around: &ClipContext<'_>) -> bool {
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
 /// order.
 fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
-    let own = clip.get(&PATTERNS);
+    let own = clip.pattern_names();
     let kind = own.first().and_then(|name| around.set.pattern_type(name));
     let kind = kind.unwrap_or(TrackType::Normal);
     let mut names = Vec::new();
@@ -262,16 +262,25 @@ fn check_name(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), Neare
     })
 }
 
-/// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
-fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
+/// The name of the pattern that an entry of a clip's list plays, as the entry's data writes it.
+pub(super) fn entry_pattern_name(entry: &Data) -> Option<&str> {
+    entry.get(ClipPatternWords::PATTERN)?.as_str()
+}
+
+/// A clip's patterns: entries, at least one, each of a pattern the song has, all of one kind.
+pub(super) fn check_patterns(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), NearestValueError> {
     // Read without collecting the names, as every clip's patterns are checked each time a pattern's clips are found.
-    let is_names =
-        |items: &&[Data]| !items.is_empty() && items.iter().all(|item| item.as_str().is_some());
-    let Some(items) = value.as_list().filter(is_names) else {
+    let is_named = |entries: &&[Data]| {
+        !entries.is_empty() && entries.iter().all(|entry| entry_pattern_name(entry).is_some())
+    };
+    let Some(entries) = value.as_list().filter(is_named) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
     };
     let Some(song) = names else { return Ok(()) };
-    let mut patterns = items.iter().filter_map(Data::as_str);
+    let mut patterns = entries.iter().filter_map(entry_pattern_name);
     if let Some(missing) = patterns.clone().find(|name| !song.has_pattern(name)) {
         return refused(
             errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
@@ -285,8 +294,11 @@ fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), Ne
     Ok(())
 }
 
-/// The pattern a clip morphs into: a pattern the song has.
-fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
+/// The pattern a clip plays or morphs into: a pattern the song has.
+pub(super) fn check_pattern_name(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), NearestValueError> {
     let lookup = Lookup {
         blank: Blank::Refused,
         has: |song, name| song.has_pattern(name),

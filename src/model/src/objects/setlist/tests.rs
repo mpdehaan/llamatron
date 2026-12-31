@@ -5,6 +5,7 @@
 //! refused.
 
 use super::*;
+use crate::objects::clip::clip_pattern::ClipPattern;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
@@ -64,8 +65,9 @@ fn a_clip_whose_track_or_pattern_is_missing_is_refused_as_reading_the_set_refuse
     const MISSING_TRACK: i64 = 9;
     let playing = |names: &'static [&'static str]| {
         set_of_clip(None, |clip| {
-            let names = names.iter().map(|name| name.to_string()).collect();
-            clip.set_patterns(Some(names)).expect("a list of names");
+            let entry = |name: &&str| ClipPattern::new(name).expect("a pattern's name");
+            let entries = names.iter().map(entry).collect();
+            clip.set_patterns(Some(entries)).expect("a list of patterns");
         })
     };
     let missing = TrackId::new(MISSING_TRACK);

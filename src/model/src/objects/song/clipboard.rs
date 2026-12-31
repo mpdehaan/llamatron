@@ -437,7 +437,7 @@ impl Paste<'_> {
         let mut copies: Vec<(String, String)> = Vec::new();
         for (index, track) in cells {
             let Some(clip) = self.clip_at(*index, *track) else { continue };
-            for name in clip.get(&clip::PATTERNS) {
+            for name in clip.pattern_names() {
                 if !copies.iter().any(|(old, _)| *old == name) {
                     let new = self.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;
                     copies.push((name, new));

@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::clip::PATTERNS;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track::{Track, VELOCITY};
 use llamatron_strings::named;
@@ -101,7 +101,7 @@ fn patterns_in<'d>(document: &'d Document, track: &Track, scene: &str) -> Vec<&'
     for (index, played) in song.scenes().iter().enumerate() {
         if song.scene_name(index) == scene {
             let slot = played.clip_slot(track.id());
-            names.extend(slot.into_iter().flat_map(|slot| slot.get(&PATTERNS)));
+            names.extend(slot.into_iter().flat_map(ClipSlot::pattern_names));
         }
     }
     let pattern = |name: &_| document.setlist().pattern(AsRef::as_ref(name));

@@ -19,4 +19,4 @@ songs:
       - { name: beaten, id: 1 }
 
     clips:
-      - [1, 1, { patterns: [beat, beat, beat, beat] }]
+      - [1, 1, { patterns: [{ pattern: beat, count: 4 }] }]

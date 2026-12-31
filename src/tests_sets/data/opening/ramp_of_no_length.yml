@@ -18,4 +18,4 @@ songs:
       - { id: 1, name: one, tempo_fade: true, tempo_in_start: 90, tempo_in_over: "(whole)" }
 
     clips:
-      - [1, 1, { patterns: [tune] }]
+      - [1, 1, { patterns: [{ pattern: tune }] }]

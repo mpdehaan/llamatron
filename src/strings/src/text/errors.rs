@@ -17,7 +17,9 @@ pub const ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE: &str =
     "launch_together must be true or false, got {value!r}";
 pub const ERR_NEEDS_PATTERN: &str = "needs a pattern";
 pub const ERR_NOT_PATTERN_NAMES: &str =
-    "patterns must be a list of at least 1 pattern name, got {value!r}";
+    "patterns must be a list of at least 1 pattern with its name, got {value!r}";
+pub const ERR_BAD_PATTERN_COUNT: &str =
+    "count must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_PATTERNS_DRUMS_AND_NOTES: &str = "patterns of different kinds cannot share a clip";
 pub const ERR_CLIP_SLOT_NO_SUCH_PATTERN: &str = "no pattern called ({name})";
 pub const ERR_MORPH_NEEDS_BOTH: &str = "a morph needs both morph_to and morph_style";

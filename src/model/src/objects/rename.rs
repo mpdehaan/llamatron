@@ -52,12 +52,6 @@ impl NamesItems for String {
     }
 }
 
-impl NamesItems for Vec<String> {
-    fn renamed(self, rename: &Rename<'_>) -> Vec<String> {
-        self.into_iter().map(|name| name.renamed(rename)).collect()
-    }
-}
-
 /// Renames the key of a list of items by name, keeping its place.
 pub(crate) fn rename_named<T>(items: &mut [(String, T)], old: &str, new: &str) {
     if let Some(pair) = items.iter_mut().find(|(name, _)| name == old) {

@@ -37,10 +37,10 @@ const TRACK_TYPE: &str = "track_type: normal";
 const PIANO: &str = "name: piano,";
 const PIANO_MUTED: &str = "name: piano, mute: true,";
 /// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
-const SYNTH_TUNE: &str = "[3, 2, { patterns: [tune] }]";
-const SYNTH_CHORD: &str = "[4, 2, { patterns: [chord] }]";
+const SYNTH_TUNE: &str = "[3, 2, { patterns: [{ pattern: tune }] }]";
+const SYNTH_CHORD: &str = "[4, 2, { patterns: [{ pattern: chord }] }]";
 const SYNTH_GROOVES: (&str, &str) =
-    ("[3, 2, { patterns: [groove] }]", "[4, 2, { patterns: [groove] }]");
+    ("[3, 2, { patterns: [{ pattern: groove }] }]", "[4, 2, { patterns: [{ pattern: groove }] }]");
 /// The set's patterns of pitches.
 const PITCHED_PATTERNS: [&str; 2] = [TUNE, CHORD];
 /// Each scene's seconds, and how many scenes the piano plays before an engine plays as many.

@@ -12,7 +12,8 @@ use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Status};
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip;
+use llamatron_model::objects::clip::clip_pattern::COUNT;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -117,7 +118,7 @@ fn clip_patterns(set: &Setlist, scene: SceneId, track: TrackId) -> Vec<String> {
     let song = set.song(SONG);
     let found = song.and_then(|song| song.scene(song.scene_index(scene)?));
     let clip = found.and_then(|scene| scene.clip_slot(track));
-    clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
+    clip.map(ClipSlot::pattern_names).unwrap_or_default()
 }
 
 /// A pattern dragged onto the cell of a scene and a track; whether it was taken.
@@ -359,18 +360,33 @@ fn a_pattern_dropped_on_a_clips_patterns_goes_in_at_the_rows_place_or_after_the_
     assert_eq!(clip_patterns(&set, scene, track), [RIFF, THIRD_RIFF, SECOND_RIFF, THIRD_RIFF]);
 }
 
+fn play_first_pattern_twice(set: &mut Setlist, track: TrackId) -> Option<()> {
+    const TWICE: i64 = 2;
+    let clip = set.song_mut(SONG)?.scene_mut(FIRST_PLACE)?.clip_slot_mut(track)?;
+    let mut entries = clip.get(&clip::PATTERNS);
+    entries.first_mut()?.set(&COUNT, Some(TWICE)).ok()?;
+    clip.set_patterns(Some(entries)).ok()
+}
+
 #[test]
-fn a_row_of_a_clips_patterns_moved_down_or_up_takes_the_place_answered() {
+fn a_row_of_a_clips_patterns_moved_down_or_up_takes_the_place_answered_and_its_count_with_it() {
     let (mut set, cell) = clip_of_two_patterns().expect("a clip of two patterns");
     let (scene, track) = first_cell(&set).expect("the first cell");
     add_pattern(&mut set, THIRD_RIFF).expect("a third riff");
     let third = vec![Answer::Name(THIRD_RIFF.to_string())];
     apply(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, THIRD_PLACE), third).expect("a third row");
+    play_first_pattern_twice(&mut set, track).expect("a count it takes");
+    let played = |set: &Setlist| {
+        let scene = set.song(SONG).and_then(|song| song.scene(FIRST_PLACE));
+        scene.and_then(|scene| scene.clip_slot(track)).map(ClipSlot::pass_pattern_names)
+    };
     let to = |place: usize| vec![Answer::Number(i64::try_from(place).expect("a small place"))];
     let down =
         focus_after(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, FIRST_PLACE), to(THIRD_PLACE));
     assert_eq!(down, Some(FocusAfter::PageRow(ListRowId::new(RIFF))), "the cursor on its row");
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF, THIRD_RIFF, RIFF]);
+    let moved_with_its_count = [SECOND_RIFF, THIRD_RIFF, RIFF, RIFF].map(String::from);
+    assert_eq!(played(&set), Some(moved_with_its_count.to_vec()));
     apply(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, THIRD_PLACE), to(FIRST_PLACE))
         .expect("moved up");
     assert_eq!(clip_patterns(&set, scene, track), [RIFF, SECOND_RIFF, THIRD_RIFF]);

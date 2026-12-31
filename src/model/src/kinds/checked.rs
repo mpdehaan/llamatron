@@ -149,20 +149,6 @@ impl ValueKind for CheckedDataKind {
     }
 }
 
-/// Whether a checked setting's value is one its check takes in a set, for a check that looks a name up there, such as a
-/// clip's patterns.
-pub(crate) fn is_taken_in<V>(
-    settings: &Settings,
-    key: &Setting<CheckedKind<V>>,
-    set: &dyn KnownNames,
-) -> bool
-where
-    V: AsPlain + Clone + PartialEq + Default + 'static,
-{
-    let value = key.kind().written(&settings.get(key));
-    (key.kind().check)(&value, Some(set)).is_ok()
-}
-
 /// The settings with a checked setting left out where a name it has is none the set it is read in has, for a check
 /// that looks a name up there, such as a scene's scale.
 pub(crate) fn leave_out_unnamed<V>(
@@ -172,35 +158,8 @@ pub(crate) fn leave_out_unnamed<V>(
 ) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
-    if !is_taken_in(settings, key, set) {
+    let value = key.kind().written(&settings.get(key));
+    if (key.kind().check)(&value, Some(set)).is_err() {
         settings.unset(key);
-    }
-}
-
-/// The settings with a name taken out of a checked list of names, the list left out where none is left, such as a
-/// generator taken out of a scene's generators.
-pub(crate) fn leave_out_listed(
-    settings: &mut Settings,
-    key: &Setting<CheckedKind<Vec<String>>>,
-    name: &str,
-) -> Result<(), ValueError> {
-    let mut names = settings.get(key);
-    names.retain(|each| each != name);
-    settings.set(key, Some(names).filter(|names| !names.is_empty()))
-}
-
-/// Whether a checked list of names holds a name, as `get` reads the list, without copying the names where the store
-/// holds them as the check takes them, as a clip's patterns are asked of every clip for each pattern shown.
-pub(crate) fn is_listed(
-    settings: &Settings,
-    key: &Setting<CheckedKind<Vec<String>>>,
-    name: &str,
-) -> bool {
-    let held = settings.written(key).filter(|held| (key.kind().check)(held, None).is_ok());
-    let is_name =
-        |item: &Data| item.as_str().map_or_else(|| item.as_written() == name, |text| text == name);
-    match held.and_then(Data::as_list) {
-        Some(items) => items.iter().any(is_name),
-        None => settings.get(key).iter().any(|each| each == name),
     }
 }

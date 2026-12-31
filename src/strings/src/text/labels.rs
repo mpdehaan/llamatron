@@ -49,6 +49,8 @@ pub const MSG_VELOCITY_OUT_END_LABEL: &str = "Velocity out end";
 pub const MSG_VELOCITY_OUT_OVER_LABEL: &str = "Velocity out over";
 pub const MSG_REPEAT_LABEL: &str = "Repeat";
 pub const MSG_PATTERNS_LABEL: &str = "Patterns";
+/// How many times in a row a clip plays one of its patterns.
+pub const MSG_COUNT_LABEL: &str = "Count";
 pub const MSG_ADD_PATTERN_TITLE: &str = "Add Pattern";
 pub const MSG_EXISTING_PATTERN_CHOICE: &str = "Choose an existing pattern";
 pub const MSG_NEW_PATTERN_SOURCE_CHOICE: &str = "New pattern";

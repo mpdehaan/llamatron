@@ -29,4 +29,4 @@ songs:
       - { id: 1, name: one }
 
     clips:
-      - [1, 1, { patterns: [tune, hook] }]
+      - [1, 1, { patterns: [{ pattern: tune }, { pattern: hook }] }]

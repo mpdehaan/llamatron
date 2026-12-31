@@ -5,11 +5,10 @@
 //! play a pattern no clip outside plays keeps it, and every other plays a copy, named as a duplicate is. The set makes
 //! the copies once every clip has its names.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::commands::operation::Target;
-use crate::objects::clip::{ClipSlot, PATTERNS};
+use crate::objects::clip::ClipSlot;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::copy_name;
 use crate::objects::song::clipboard::ArrangePlace;
@@ -68,7 +67,7 @@ impl PatternCopies {
     /// Marks the patterns a clip that keeps its own plays as played, so that every clip given patterns of its own plays
     /// copies of them.
     pub(crate) fn keep_patterns(&mut self, clip: &ClipSlot) {
-        self.seen.extend(clip.get(&PATTERNS));
+        self.seen.extend(clip.pattern_names());
     }
 
     /// The patterns a clip given patterns of its own plays in place of those it names, each the pattern it names and
@@ -76,7 +75,7 @@ impl PatternCopies {
     /// staying one; none where the clip keeps every pattern it names.
     pub(crate) fn own_patterns(&mut self, clip: &ClipSlot) -> Vec<(String, String)> {
         let mut own: Vec<(String, String)> = Vec::new();
-        for name in clip.get(&PATTERNS) {
+        for name in clip.pattern_names() {
             if own.iter().any(|(old, _)| *old == name) {
                 continue;
             }

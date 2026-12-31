@@ -18,6 +18,13 @@ impl ClipSlotWords {
     pub const BUILT_IN: &'static str = "built_in";
 }
 
+pub struct ClipPatternWords;
+
+impl ClipPatternWords {
+    pub const PATTERN: &'static str = "pattern";
+    pub const COUNT: &'static str = "count";
+}
+
 pub struct FollowActionWords;
 
 impl FollowActionWords {

@@ -450,7 +450,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let starts = self.realizer.order_places(self.scene, self.track)?;
         let choices = |template| SeededRandom::new(self.order_seed(template, starts.round));
         let mut places = StepPlaces::new(choices(STEP_ORDER_SEED), starts.played.clone());
-        let names = self.clip_slot.get(&clip::PATTERNS);
+        let names = self.clip_slot.pass_pattern_names();
         let mut target_places =
             StepPlaces::new(choices(MORPH_STEP_ORDER_SEED), starts.aimed.clone());
         let repeat = self.clip_slot.get(&clip::REPEAT);

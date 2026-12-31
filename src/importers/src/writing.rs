@@ -18,7 +18,7 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, PatternWords, SetSectionWords, TrackTypeWords,
 };
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::clip::PATTERNS;
+use llamatron_model::objects::clip::clip_pattern::MAX_COUNT;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::naming::{new_name, unique_name};
@@ -317,16 +317,24 @@ fn track_data(place: usize, name: &str, voice: &ImportedLine, instrument: Data) 
     Data::map_of(data)
 }
 
-/// A clip's data: its pattern, or its patterns where it plays several, by the names the import gave them, and its
-/// repeats where it has any.
+/// A clip's list of patterns by the names the import gave them, a pattern played several times in a row as one entry
+/// with its count.
+fn clip_patterns_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
+    let runs = clip.patterns.chunk_by(|before, after| before == after);
+    let entries = runs.flat_map(|run| run.chunks(MAX_COUNT as usize)).map(|played| {
+        let name = lookup(pattern_names, &played[0]).cloned().unwrap_or_default();
+        let mut entry = vec![(file_format::ClipPatternWords::PATTERN, text(&name))];
+        if played.len() > 1 {
+            entry.push((file_format::ClipPatternWords::COUNT, Data::whole(played.len() as i64)));
+        }
+        Data::map_of(entry)
+    });
+    Data::List(entries.collect())
+}
+
 fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
-    let named: Vec<String> = clip
-        .patterns
-        .iter()
-        .map(|pattern| lookup(pattern_names, pattern).cloned().unwrap_or_default())
-        .collect();
-    let patterns = named.iter().map(|name| text(name)).collect();
-    let mut data = vec![(file_format::ClipSlotWords::PATTERNS, Data::List(patterns))];
+    let patterns = clip_patterns_data(clip, pattern_names);
+    let mut data = vec![(file_format::ClipSlotWords::PATTERNS, patterns)];
     if clip.repeats > 1 {
         data.push((file_format::SceneWords::REPEAT, Data::whole(clip.repeats)));
     }
@@ -644,7 +652,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
             let Some(clip) = scene.clip_slot(track.id()) else {
                 continue;
             };
-            let mut names = clip.get(&PATTERNS);
+            let mut names = clip.pattern_names();
             names.retain(|name| is_ungrouped(setlist, name));
             for name in names {
                 put_first(&mut groups, name, track.name());

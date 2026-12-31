@@ -25,5 +25,5 @@ songs:
       - { id: 3, name: after }
 
     clips:
-      - [1, 1, { patterns: [tune] }]
-      - [3, 1, { patterns: [tune] }]
+      - [1, 1, { patterns: [{ pattern: tune }] }]
+      - [3, 1, { patterns: [{ pattern: tune }] }]

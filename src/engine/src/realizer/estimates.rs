@@ -47,7 +47,7 @@ impl<'a> SongRealizer<'a> {
     /// How long one pass through a clip's patterns lasts, in whole notes.
     pub fn pass_length(&self, clip_slot: &ClipSlot) -> Rendered<Rational> {
         let mut one_pass = Rational::ZERO;
-        for name in clip_slot.get(&clip::PATTERNS) {
+        for name in clip_slot.pass_pattern_names() {
             let pattern = self.setlist.pattern(&name).ok_or_else(|| {
                 refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)])
             })?;
@@ -76,7 +76,7 @@ impl<'a> SongRealizer<'a> {
             let Some(clip) = scene.scene.clip_slot(track) else {
                 continue;
             };
-            let mut names = clip.get(&clip::PATTERNS);
+            let mut names = clip.pattern_names();
             names.extend(clip.own(&clip::MORPH_TO));
             let has_scale = clip.own(&clip::SCALE).is_some() || scene.scale_name.is_some();
             for name in names {

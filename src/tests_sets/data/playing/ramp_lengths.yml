@@ -21,4 +21,4 @@ songs:
       - { id: 1, name: one, velocity_fade: true, velocity_in_start: 50, velocity_in_over: 1/2 }
 
     clips:
-      - [1, 1, { patterns: [tune] }]
+      - [1, 1, { patterns: [{ pattern: tune }] }]

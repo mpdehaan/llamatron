@@ -109,7 +109,7 @@ impl Read {
                 Some(tracks.into_iter().map(|track| song.track_name(track.id())).collect())
             }
             Read::Rows(_) => shown_rows(session),
-            Read::Clip(track, scene, _) => cell(session, track, scene)?.patterns(song),
+            Read::Clip(track, scene, _) => cell(session, track, scene)?.pattern_names(song),
             Read::Effects(_) => {
                 let effects = effect_owner(session)?.sound_in(scope)?.synth().items(EFFECTS);
                 let name = |slot: &Data| slot.get(EFFECT).map(text).unwrap_or_default();

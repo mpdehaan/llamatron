@@ -162,7 +162,8 @@ fn the_scene(written: &PlacedSettings<'_>) -> Data {
 
 /// The clip, playing the pattern, and through the generator, switched on, where the setting is a generator's.
 fn the_clip(written: &PlacedSettings<'_>) -> Data {
-    let patterns = Data::List(vec![Data::text(test_names::TUNE)]);
+    let tune = (file_format::ClipPatternWords::PATTERN, Data::text(test_names::TUNE));
+    let patterns = Data::List(vec![Data::map_of(vec![tune])]);
     let mut pairs = vec![(file_format::ClipSlotWords::PATTERNS, patterns)];
     if let SettingLevel::Generator(kind) = written.place {
         let new = GeneratorSettings::of_kind(kind).expect("a registered generator");

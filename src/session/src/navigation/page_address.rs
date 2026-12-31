@@ -101,7 +101,7 @@ impl PageAddress {
     /// list of patterns, else its first. None from any other place.
     pub fn jump_target(&self, song: &Song, cursor: Option<&Focus>) -> Option<PageAddress> {
         let patterns =
-            |track, scene| ClipRef { scene: song.scene_index(scene)?, track }.patterns(song);
+            |track, scene| ClipRef { scene: song.scene_index(scene)?, track }.pattern_names(song);
         match (self, cursor) {
             (PageAddress::Arrange, Some(&Focus::Clip { track, scene })) => {
                 match patterns(track, scene)?.as_slice() {

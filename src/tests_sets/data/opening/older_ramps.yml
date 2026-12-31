@@ -24,4 +24,4 @@ songs:
       - { id: 1, name: one, tempo_in_start: 90, tempo_in_over: 8, velocity_in_start: 50, velocity_in_over: 8 }
 
     clips:
-      - [1, 1, { patterns: [tune], velocity_out_end: 50, velocity_out_over: 2 bars }]
+      - [1, 1, { patterns: [{ pattern: tune }], velocity_out_end: 50, velocity_out_over: 2 bars }]

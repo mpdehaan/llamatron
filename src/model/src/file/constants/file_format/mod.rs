@@ -22,7 +22,7 @@ pub use chords::{
     BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS,
     INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
-pub use clip::{ClipSlotWords, FollowActionWords, MorphStyleWords};
+pub use clip::{ClipPatternWords, ClipSlotWords, FollowActionWords, MorphStyleWords};
 pub use draws::{
     DrawDirectionWords, DrawUse, DrawWords, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,

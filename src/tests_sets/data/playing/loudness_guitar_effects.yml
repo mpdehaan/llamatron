@@ -28,5 +28,5 @@ songs:
       - { id: 2, name: wet }
 
     clips:
-      - [1, 1, { patterns: [open_chords], built_in: { accompaniment: { chords: true, strokes: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]
-      - [2, 2, { patterns: [open_chords], built_in: { accompaniment: { chords: true, strokes: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]
+      - [1, 1, { patterns: [{ pattern: open_chords }], built_in: { accompaniment: { chords: true, strokes: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]
+      - [2, 2, { patterns: [{ pattern: open_chords }], built_in: { accompaniment: { chords: true, strokes: true, bar: [down, nothing, down, up], accents: [true, false, false, false], cell: 1/8, cell_unit: whole_notes, let_ring: true } } }]

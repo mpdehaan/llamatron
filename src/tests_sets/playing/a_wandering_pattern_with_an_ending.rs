@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip that lists a brownian pattern three times and then a forward one wanders through the first for three passes
-//! and ends with the second in order, as each pattern plays in its own Step order.
+//! A clip that lists a brownian pattern with a count of 3 and then a forward one wanders through the first for three
+//! passes and ends with the second in order, as each pattern plays in its own Step order.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
+use llamatron_model::objects::clip::clip_pattern::{ClipPattern, COUNT};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::STEP_ORDER;
 use llamatron_model::objects::setlist::Item;
@@ -26,7 +27,7 @@ const ENDING_NOTES: [i64; STEPS] = [60, 62, 64, 65];
 const PAIR: usize = 2;
 
 #[test]
-fn a_brownian_pattern_listed_three_times_wanders_and_a_forward_one_after_it_ends_in_order() {
+fn a_brownian_pattern_with_a_count_of_three_wanders_and_a_forward_one_after_it_ends_in_order() {
     let mut wandering = pattern_of(&WANDERING_DEGREES, &[]);
     wandering.set(&STEP_ORDER, Some(StepOrder::Brownian)).expect("an order it takes");
     let mut set = song_of_pattern(wandering, TrackType::Normal, Instrument::off());
@@ -35,9 +36,10 @@ fn a_brownian_pattern_listed_three_times_wanders_and_a_forward_one_after_it_ends
     let song = set.song_mut(spec::SONG).expect("the song");
     let lead = track_id(song, test_names::LEAD);
     let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(lead)).expect("the clip");
-    let mut listed = vec![test_names::LEAD.to_string(); WANDERING_PASSES];
-    listed.push(test_names::AFTER.to_string());
-    clip.set_patterns(Some(listed)).expect("patterns of one kind");
+    let mut wandering = ClipPattern::new(test_names::LEAD).expect("a pattern's name");
+    wandering.set(&COUNT, Some(WANDERING_PASSES as i64)).expect("a count it takes");
+    let ending = ClipPattern::new(test_names::AFTER).expect("a pattern's name");
+    clip.set_patterns(Some(vec![wandering, ending])).expect("patterns of one kind");
 
     let heard = heard_chords(&first_clip(&set, test_names::LEAD));
     let notes: Vec<i64> = heard.into_iter().flat_map(|(_, pitches)| pitches).collect();

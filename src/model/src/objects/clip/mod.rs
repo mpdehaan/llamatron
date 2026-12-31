@@ -5,6 +5,7 @@
 //! (`clip.get(&REPEAT)`, `clip.set(&LOOP, value)`), which checks a value and refuses a bad one with its text. Its
 //! patterns, its repeats and its morph are stored through methods of their own, which keep them playable together.
 
+pub mod clip_pattern;
 pub mod settings;
 #[cfg(test)]
 mod tests;
@@ -17,19 +18,20 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, marks, named, shown};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
-use self::settings::DEFAULT_REPEAT;
+use self::clip_pattern::{ClipPattern, COUNT, PATTERN};
+use self::settings::{check_patterns, entry_pattern_name, DEFAULT_REPEAT};
 pub use self::settings::{
     ClipContext, BUILT_IN, FOLLOW_ACTION, GRAB_TRACK, LOOP, MORPH_STYLE, MORPH_TO, NAME, PATTERNS,
     REPEAT, SCALE, VELOCITY, VELOCITY_FADE, VOLUME_FADE,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
-use crate::kinds::checked::{is_listed, is_taken_in, leave_out_listed, leave_out_unnamed};
+use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::TrackId;
-use crate::objects::rename::Rename;
+use crate::objects::rename::{NamesItems as _, Rename};
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
 use crate::schema::validation::{refused_unless, KnownNames};
@@ -71,9 +73,9 @@ impl ClipSlot {
         Ok(clip)
     }
 
-    /// Refused where the clip plays no pattern, or where its patterns are not all in the set and of one kind.
     pub(crate) fn check_patterns(&self, names: &dyn KnownNames) -> Result<(), NearestValueError> {
-        let plays = is_taken_in(&self.settings, &PATTERNS, names);
+        let entries = self.settings.written(&PATTERNS);
+        let plays = entries.is_some_and(|entries| check_patterns(entries, Some(names)).is_ok());
         refused_unless(plays, errors::ERR_NEEDS_PATTERN, Vec::new)
     }
 
@@ -85,7 +87,7 @@ impl ClipSlot {
     /// A new clip playing one pattern once.
     pub fn playing(pattern: &str) -> Result<ClipSlot, ValueError> {
         let mut clip = ClipSlot { settings: Settings::default() };
-        clip.set_patterns(Some(vec![pattern.to_string()]))?;
+        clip.set_patterns(Some(vec![ClipPattern::new(pattern)?]))?;
         Ok(clip)
     }
 
@@ -94,11 +96,28 @@ impl ClipSlot {
         &mut self,
         renamed: &dyn Fn(&str) -> String,
     ) -> Result<(), ValueError> {
-        self.change(&PATTERNS, |names| names.iter().map(|name| renamed(name)).collect())
+        let Some(mut entries) = self.own(&PATTERNS) else { return Ok(()) };
+        for entry in &mut entries {
+            entry.change(&PATTERN, |name| renamed(&name))?;
+        }
+        self.set(&PATTERNS, Some(entries))
+    }
+
+    /// The name of the pattern of each entry of its list, in order.
+    pub fn pattern_names(&self) -> Vec<String> {
+        self.get(&PATTERNS).iter().map(|entry| entry.get(&PATTERN)).collect()
+    }
+
+    /// The name of each pattern that one pass through its list plays, in order, an entry's as many times as its count.
+    pub fn pass_pattern_names(&self) -> Vec<String> {
+        let counted = |entry: &ClipPattern| {
+            std::iter::repeat_n(entry.get(&PATTERN), entry.get(&COUNT) as usize)
+        };
+        self.get(&PATTERNS).iter().flat_map(counted).collect()
     }
 
     pub fn first_pattern_name(&self) -> String {
-        self.get(&PATTERNS).into_iter().next().unwrap_or_default()
+        self.pattern_names().into_iter().next().unwrap_or_default()
     }
 
     /// The built-in generators the clip plays through on its track, in the order they run, each its kind and
@@ -184,7 +203,7 @@ impl ClipSlot {
     }
 
     /// Refuses to leave the clip with no pattern, as the file reader does.
-    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), ValueError> {
+    pub fn set_patterns(&mut self, patterns: Option<Vec<ClipPattern>>) -> Result<(), ValueError> {
         if patterns.as_ref().is_none_or(Vec::is_empty) {
             return Err(ValueError::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
@@ -270,7 +289,9 @@ impl ClipSlot {
 
     /// Takes a pattern that goes out of the clip's patterns, with the morph into it.
     pub(crate) fn forget_pattern(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &PATTERNS, name)?;
+        let mut entries = self.get(&PATTERNS);
+        entries.retain(|entry| entry.get(&PATTERN) != name);
+        self.set(&PATTERNS, Some(entries).filter(|entries| !entries.is_empty()))?;
         if self.own(&MORPH_TO).as_deref() == Some(name) {
             self.set_morph_to(None)?;
         }
@@ -292,7 +313,7 @@ impl ClipSlot {
     /// Follows a rename through the clip: its patterns and the one it morphs into, and its scale.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::PATTERNS) {
-            rename.follow_in(self, &PATTERNS)?;
+            self.play_renamed_patterns(&|name| name.to_string().renamed(rename))?;
             rename.follow_in(self, &MORPH_TO)?;
         }
         if rename.is_in(SetSectionWords::SCALES) {
@@ -304,7 +325,7 @@ impl ClipSlot {
     /// Every pattern the clip plays, each once: its own, then the one it morphs into.
     pub fn played_patterns(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
-        for name in self.get(&PATTERNS).into_iter().chain(self.own(&MORPH_TO)) {
+        for name in self.pattern_names().into_iter().chain(self.own(&MORPH_TO)) {
             if !names.contains(&name) {
                 names.push(name);
             }
@@ -314,7 +335,10 @@ impl ClipSlot {
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.
     pub fn plays_pattern(&self, name: &str) -> bool {
-        is_listed(&self.settings, &PATTERNS, name) || self.own(&MORPH_TO).as_deref() == Some(name)
+        // Read without copying the names, as every clip is asked for each pattern shown.
+        let entries = self.settings.written(&PATTERNS).map(Data::items).unwrap_or_default();
+        entries.iter().any(|entry| entry_pattern_name(entry) == Some(name))
+            || self.own(&MORPH_TO).as_deref() == Some(name)
     }
 
     /// The settings of the generator of a kind built into the clip; None where the clip builds in none.

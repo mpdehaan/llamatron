@@ -165,7 +165,7 @@ fn c_copies_a_scene_and_v_pastes_it_asking_whether_its_clips_play_the_same_patte
     let before = set(&window);
     let patterns = |window: &UiWindow, scene: usize| -> Vec<Vec<String>> {
         let clips = song(window).scenes()[scene].clip_slots();
-        clips.iter().map(|(_, clip)| clip.get(&clip::PATTERNS)).collect()
+        clips.iter().map(|(_, clip)| clip.pattern_names()).collect()
     };
     let labels: Vec<String> = CopiedPatterns::ALL.map(|copies| copies.label().to_string()).to_vec();
     let count = song(&window).scenes().len();
@@ -393,7 +393,7 @@ fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_on
     assert_eq!(picker_rows(&window), rows);
     press_keys(&mut window, &[Key::Down, Key::Enter]);
     let clip = song(&window).scenes()[empty].clip_slot(track).cloned();
-    assert_eq!(clip.map(|clip| clip.get(&clip::PATTERNS)), Some(vec![patterns[0].clone()]));
+    assert_eq!(clip.map(|clip| clip.pattern_names()), Some(vec![patterns[0].clone()]));
     undo_to(&mut window, &before);
     let place = cell(&window, empty, track);
     put(&mut window, place);

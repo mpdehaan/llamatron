@@ -10,6 +10,7 @@ use std::any::type_name;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::setting::SettingId;
 use llamatron_importers::import_choices::ImportChoices;
+use llamatron_model::objects::clip::clip_pattern::ClipPattern;
 use llamatron_model::objects::clip::settings::ClipContext;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
@@ -80,6 +81,7 @@ fn every_tab_places_only_settings_its_object_lists() {
         unlisted_in::<Track, TrackContext<'static>>(),
         unlisted_in::<Scene, SceneContext<'static>>(),
         unlisted_in::<ClipSlot, ClipContext<'static>>(),
+        unlisted_in::<ClipPattern, ()>(),
         unlisted_in::<Pattern, PatternContext<'static>>(),
         unlisted_in::<Instrument, InstrumentContext<'static>>(),
         unlisted_in::<NamedScale, ()>(),

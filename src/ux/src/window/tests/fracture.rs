@@ -5,10 +5,8 @@
 //! once, a scene's after a question), every clip outside playing its patterns as before; the status says how many
 //! patterns were copied, and Ctrl+Z undoes it.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
@@ -66,7 +64,7 @@ fn clips(song: &Song) -> Vec<UiPlayedClip> {
     let in_scene = |scene: &Scene| {
         let id = scene.id();
         let played = tracks.iter().filter_map(move |track| {
-            let mut patterns = scene.clip_slot(*track)?.get(&clip::PATTERNS);
+            let mut patterns = scene.clip_slot(*track)?.pattern_names();
             patterns.sort();
             patterns.dedup();
             Some(UiPlayedClip { scene: id, track: *track, patterns })

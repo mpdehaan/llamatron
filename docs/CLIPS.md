@@ -75,9 +75,10 @@ fades.
 
 ## Pattern Lists
 
-A clip can play several patterns one after another, such as a riff three times
-and then an answer. A pattern can be listed more than once. Repeat counts the
-whole list. Patterns of different kinds cannot be mixed in one clip.
+A clip can play several patterns one after another. Each has a count from 1 to
+99, the times it plays in a row, such as a riff with a count of 3 and then an
+answer. A pattern can be listed more than once. Repeat counts the whole list.
+Patterns of different kinds cannot be mixed in one clip.
 
 Arrange shows the first pattern and how many others there are, such as
 `riff-a +3`.
