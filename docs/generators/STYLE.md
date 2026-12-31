@@ -1,92 +1,151 @@
 # Style
 
-Style turns written chords into a part under the tune. In guitar mode
-it plays chords and notes as a guitar would, with a guitarist's fingerings and
-a rhythm of strums, mutes, bass notes and picked strings. In strum mode it
-strums each chord as it is written. In keys/band mode it plays each chord in a
-style that keyboard players and bands use, such as oom-pah, stride or a
-walking bass line. In voice leading mode it plays each chord close to the one
-before. Any instrument can play the result.
+Style is the generator that plays chords the way a player would. On paper a
+chord progression is only a row of block chords, and what makes it sound like
+music is how it is played: a guitarist strums it or picks through it, a
+pianist splits it into a bass note and an answering chord, a bassist walks
+from one root to the next. Style does the same. The pattern has only the
+chords, one where each should start, the Style has a way of playing them, and
+when a chord is changed later the whole played part changes with it.
 
-## Applying the Generator
-
-Open [Style](../GENERATORS.md#using-a-generator) on a clip or a track, turn on
-Enabled and choose a [Mode](#modes). In guitar mode, the boxes Chords and
-Strokes each have a switch of their own, and choosing one of the
-[Presets](#presets) turns on Enabled and both of them. Everything is off by
-default. Write the chords in the clip, or let [Chords](CHORDS.md)
-make them: Style plays what comes out of Chords, so with AutoChord on it plays
-the chords made from your single notes, and with Follow Progression on it plays
-the chords of the track you follow. A Style that is on in a clip plays in place
-of the track's.
-
-Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
-in [Settings by Genre](#settings-by-genre), and
-`examples/learning/05_voice_leading.yml` to hear the same chords in root
-position, inverted by hand and with voice leading.
-
-## Modes
+Style works on notes and not on sound, so any instrument can play the result:
+a guitar strum on an electric piano, or a walking bass on a synth.
 
 ![The window Style of a track](../screenshots/style.png)
 
+## Using Style
+
+1. Write the chords in the clip, one chord where each should start. Single
+   notes work too, with [Chords](CHORDS.md) turned on to make chords of them.
+2. Open Style on the clip or on its track
+   ([Generators](../GENERATORS.md#using-a-generator)), and turn on Enabled.
+3. Choose a Mode.
+
 | Mode | What it does |
 | --- | --- |
-| guitar | Chooses fingerings with the settings of [Chords](#guitar-chords) and plays a rhythm with those of [Strokes](#guitar-strokes). Each has its own switch, and works without the other. |
-| keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
-| strum | [Strums](#strum) each chord as it is written |
-| voice leading | Plays each chord close to the one before. See [Voice Leading](#voice-leading). |
+| guitar | Fingers each chord as a guitarist would, and plays it in a rhythm of strums, bass notes and picked strings. See [Guitar](#guitar). |
+| keys/band | Plays each chord as a figure, such as stride or a walking bass. See [Keys/Band Styles](#keysband-styles). |
+| strum | Strums each chord as it is written. See [Strum](#strum). |
+| voice leading | Plays each chord in the inversion and octave nearest to the chord before. See [Voice Leading](#voice-leading). |
 
-By default, the Mode is guitar. Change it with `[` and `]` on the Mode field.
-The boxes under the Mode change with it.
+Style plays the chords that reach it from [Chords](CHORDS.md), which runs
+before it. With Chords in the mode Follow Progression, a part therefore
+follows another track's chords and is then strummed or played as a figure.
 
-## Presets
+Single notes between the chords play as written, so a lick or a fill can stand
+between chords in any mode.
 
-In guitar mode, Preset under the Mode sets the guitar up for a way of playing,
-such as travis pick, gallop or four to the bar. Press `ENTER` on it to choose
-one by name, type part of the name to narrow the list, or step through the
-presets with `[` and `]`. `Ctrl+Z` takes back all of the presets stepped
-through together.
+`examples/learning/21_guitarify.yml` has twenty guitar styles, which
+[Settings by Genre](#settings-by-genre) lists.
 
-The preset as written plays the notes and the chords as you wrote them, with
-the switches of Chords and Strokes off. Every other preset turns both on. A
-preset chosen while Enabled is off turns it on.
+## Guitar
 
-A preset writes the Bar. Many also set Tuning, Chord position, Strings played,
-Single notes, Let ring, Spread and Fade to what suits the bar. The others, such
-as chug, half notes and full scratch, do not change these, so a bar can be
-tried with the sound that is already set. No preset changes any other setting,
-so a Capo stays.
+A chord played on a guitar is not the chord as a keyboard plays it. The notes
+are spread over six strings in whatever shape the hand can reach, and they are
+sounded by a strumming or picking hand that has a rhythm of its own. The mode
+guitar does both halves of this. Its box **Chords** turns each written chord
+into a shape that a guitarist could finger, and its box **Strokes** plays that
+shape in a repeating bar of strums, bass notes and picked strings. Each box
+can be on without the other, for a fingered chord that is simply held, or for
+a hand-written voicing played in a guitar's rhythm.
 
-Change any of the settings afterward to make the part your own. Preset is then
-blank, and names the preset again when the settings are back. The settings of
-many presets are listed in [Settings by Genre](#settings-by-genre). The presets
-dadgad strum and open d strum are open g strum in those tunings.
+<a id="presets"></a>
+The quickest way in is a **Preset**, such as travis pick, gallop or four to
+the bar, which sets up the bar and, for many presets, the tuning, the chord
+position and the other settings that suit it. Let the clip play and step
+through the presets with `[` and `]` until one suits the song. Any setting can
+then be changed to fit the part. The preset as written is the exception: it
+turns both boxes off, and the chords play exactly as they are written.
 
-On the track of a Guitar, a preset with a tuning, such as open g strum, tunes
-the Guitar itself, and one `Ctrl+Z` takes back the preset and the tuning. A
-preset without a tuning of its own leaves the Guitar in the tuning it is in. A
-Guitar in Bass mode is not offered the presets of open tunings.
+On the track of a built-in [Guitar](../synths/oscillators/GUITAR.md), Style
+goes further and tells the Guitar how each string is played, not only which
+notes sound, and a preset that has a tuning, such as open g strum, retunes the
+Guitar itself.
+
+## Guitar: Chords
+
+These settings choose the shape, one note to a string. With them, the three
+notes C, E and G become the open C chord that every guitarist learns first: C,
+E, G, C and E across five strings.
+
+| Setting | What it does |
+| --- | --- |
+| Tuning | Standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. See [Tuning on a Guitar](#tuning-on-a-guitar). |
+| Capo | The fret of a capo |
+| Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
+| Strings played | How many strings are played, from 3 to 6, counted from the highest |
+| Single notes | What to do with a step of one note. "leave", "power chord", "scale chord", "octave", "third above" or "double stop", which adds the note a fourth below. |
+| Color | How chords are voiced. "as written", "add 9", "sus 2", "sus 4" or "no third". |
+
+With too few strings for a chord, the fifth is left out first.
+
+A track of the built-in Guitar has two positions. Chord position is the hand's
+place for the chords that the Style shapes, and the Guitar's own
+[Position](../synths/oscillators/GUITAR.md#where-each-note-is-played) is its
+place for the notes that are written by hand. So a guitar can strum open
+chords and play a tune around the fifth fret between them.
+
+### Tuning on a Guitar
+
+On a track of the Guitar, the track's Style has no Tuning of its own. It plays
+in the Tuning of the Guitar's Hardware tab, and its shapes change with it.
+
+A clip's own Style does have a Tuning, which is the Guitar's until another is
+chosen. The clip is then played on strings tuned that way, its chords and the
+tune written in it alike, so that one section of a song can be in drop D while
+the rest stays in standard tuning.
+
+## Guitar: Strokes
+
+These settings do the work of the strumming hand. They have one bar of
+strokes, which plays over and over on whatever chord the clip has reached, the
+way a guitarist keeps one strumming pattern going through the changes.
+
+Two things keep the changes of chord clear. Where a new chord starts on a
+muted bass stroke of the bar, the whole chord is struck there instead, so that
+every change is heard: C to F in a gallop is the C chord, muted notes, the F
+chord, muted notes. And a bar that only picks single strings begins again at
+each new chord, so that the chord's bass note comes first, as it does when a
+guitarist fingerpicks.
+
+Single notes between the chords are not strummed. Each plays where it is
+written, with the accent and the direction of the stroke it falls on, so a
+tune, a fill or a riff can stand between chords while the chord rings on under
+it.
+
+| Setting | What it does |
+| --- | --- |
+| Bar | The rhythm, written in the [bar editor](#bar-editor) |
+| Let ring | Lets strings ring until they are played again or the chord ends. When it is off, every string stops at the next stroke. |
+| Spread | The time between strings in a strum, in milliseconds |
+| Fade | How much quieter the last string is, up to 50% |
+| Loose timing | How much the timing varies, up to 50% |
+| Upstroke strings | How many strings an upstroke plays, or "all" |
+| Approach | Slides into each new chord. "off", "from below" or "from above". |
 
 ## Keys/Band Styles
 
-Choose a Style, then change any of the other settings to fit it to your song.
-The list of styles has four parts: Keyboard, Bass, Horns and strings, and
-Lead. Type part of a name to shorten it.
+The mode keys/band covers what the rest of a band does with a chord chart.
+Each chord of the clip becomes a figure that lasts as long as the chord does:
+stride or an Alberti bass on a keyboard, a walking line or pumping eighths on
+a bass, stabs for a horn section. With one track of chords and a few clips
+that [follow](CHORDS.md#follow-progression) it, each in a different style,
+four bars of chords become a whole rhythm section.
 
-Figure length, Subdivision and Lead-in show what the chosen style does until
-you set them. Settings that the chosen style does not use are gray.
+A figure starts again at each bar line and at each change of chord, and it
+plays around the register in which the chord is written, so moving the chord
+up an octave moves the figure too. Where a style strikes a chord, it plays
+every note that the chord has and no other, so a chord written as C E G A is
+played with its A.
 
-Where a style strikes a chord, it plays every note that the chord has and no
-other, so a chord written as C E G A is played with its A. A few styles, such as
-shell voicing and funk stabs, play their own notes of the chord.
-
-The box Chords sets how the chords themselves are played:
+The box Chords sets how the chords themselves are voiced before the figure is
+made of them:
 
 | Setting | What it does |
 | --- | --- |
 | Voice leading, Keep root in bass | The same as in [Voice Leading](#voice-leading). Off, every chord starts on its root. |
 
-The box Style sets what is made of them:
+The box Style chooses the figure and how it is played:
 
 | Setting | What it does |
 | --- | --- |
@@ -97,20 +156,15 @@ The box Style sets what is made of them:
 | Lead-in | What the figure plays just before the root of the next chord: nothing, one note a half step or a scale step from it, or a run of two or three notes of the scale. |
 | Follow by | For ostinato, how the first bars move to each chord. See [Follow Progression](CHORDS.md#follow-progression). |
 
-Each chord of the clip becomes the figure, for as long as it lasts. A single
-note plays as you wrote it, so you can put a lick between the chords: write a
-bass's chord for three beats and a run on the fourth, and the walking bass
-walks until your run and starts again with the next chord. Where the same
-chord comes back after a lick, the figure continues from its place in the bar.
+A single note plays as it is written, so a lick can stand between the chords.
+With a bass's chord written for three beats and a run on the fourth, the
+walking bass walks until the run and starts again with the next chord.
 
-The figure sounds around the register of the written notes and as loud as the
-loudest of them. It starts again at each bar line and at each change of chord.
-
-The walking bass, the two-feel, the pumping eighths and the roots with runs
-lead into the next chord's root, so they sound best over chords that change.
-Low figures turn muddy below the C an octave under middle C. A keyboard figure
-with a low root, such as stride or oom-pah, can clash with a bass part. Raise
-Lowest note to move its low notes up an octave or more.
+> [!TIP]
+> The walking bass, the two-feel, the pumping eighths and the roots with runs
+> lead into the next chord's root, so they sound best over chords that change.
+> A keyboard figure with a low root, such as stride or oom-pah, can clash with
+> a bass part: raise Lowest note.
 
 ### Keyboard
 
@@ -227,115 +281,59 @@ major seventh.
 
 ## Strum
 
-In strum mode, the box Chords has the switch and the settings of
-[Voice Leading](#voice-leading), and the box Strokes sets how each chord is
-strummed:
+The mode strum plays each chord with exactly its written notes, strummed
+across them in place of all at once. Use it when the voicing is already right
+and only the hand should be a guitarist's. Single notes are not strummed. The
+box Strokes sets how the strum goes:
 
 | Setting | What it does |
 | --- | --- |
-| Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
-| Spread, Fade, Loose timing, Upstroke strings | The same as for a guitar's [Strokes](#guitar-strokes) |
+| Direction | "by the beat" strums down on beats and up between them. The others are "down", "up" and "down up". |
+| Spread, Fade, Loose timing, Upstroke strings | As for a guitar's [Strokes](#guitar-strokes) |
 
-A Style in strum mode strums a clip after every other generator has played. Single notes are not strummed.
+The box Chords of this mode has the switch and the settings of
+[Voice Leading](#voice-leading), for chords that should also move smoothly.
 
 ## Voice Leading
 
-Chords in root position jump. With voice leading, the first chord plays as
-written, and each one after uses the inversion and octave that moves its notes
-least. After C, G plays with its B at the bottom. Single notes do not change.
+When every chord is written from its root upward, each change of chord makes
+all of its notes leap together, which sounds more like a row of separate
+chords than a progression. A keyboard player avoids this by choosing, for each
+chord, the inversion that lies closest under the hand. Voice leading does the
+same: each chord plays in the inversion and octave that moves its notes the
+least from the chord before. After a C chord, for example, G plays with its B
+at the bottom, a half step under the C that was just there. Single notes do
+not change.
 
-The mode voice leading does only this. In the modes strum and keys/band, turn
-on Voice leading in the box Chords, which is off by default.
+The mode voice leading does this and nothing else. The modes strum and
+keys/band can do it too, with the switch Voice leading in their box Chords.
 
 | Setting | What it does |
 | --- | --- |
 | Lowest note, Highest note | The range that the chords are played in. A note outside it moves by an octave or more. |
-| Keep root in bass | Leaves the lowest note of each chord where it is and moves only the notes above it. It is off by default. |
+| Keep root in bass | Leaves the lowest note of each chord where it is and moves only the notes above it |
 
-## Guitar: Chords
-
-These settings choose notes that a hand can play, one on each string. C, E and
-G become the open C chord, C E G C E. With this box off, the chords have the
-notes that you wrote.
-
-| Setting | What it does |
-| --- | --- |
-| Tuning | Standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. See [Tuning on a Guitar](#tuning-on-a-guitar). |
-| Capo | The fret of a capo |
-| Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
-| Strings played | How many strings are played, from 3 to 6, counted from the highest |
-| Single notes | What to do with a step of one note. "leave", "power chord", "scale chord", "octave", "third above" or "double stop", which adds the note a fourth below. |
-| Color | How chords are voiced. "as written", "add 9", "sus 2", "sus 4" or "no third". |
-
-With too few strings for a chord, the fifth is left out first.
-
-On a track of the built-in Guitar there are two positions. Chord position is
-the hand's place for the chords that the style shapes. The Guitar's own
-[Position](../synths/oscillators/GUITAR.md#where-each-note-is-played) is its
-place for the notes that you write by hand. So a guitar can strum open chords
-and play a tune around the fifth fret between them.
-
-### Tuning on a Guitar
-
-The track's Style has no Tuning on a track of the Guitar: it plays in
-the Tuning of the Guitar's Hardware tab, and its shapes change with it.
-
-A clip's own Style has a Tuning, which shows the Guitar's, such as
-"standard (from Guitar)", until you choose another. The clip is then played on
-strings tuned that way, its chords and the tune written in it alike: in drop D
-the lowest string sounds an open D. The next clip is in the Guitar's tuning
-again. A string that still rings where one clip ends rings on at its pitch.
-
-## Guitar: Strokes
-
-These settings play a bar of strokes over and over on the chords of the clip. A
-chord that no stroke falls on is struck once, where it starts, with the bar's
-next stroke. Where the bar has a muted bass as a new chord starts, the whole
-chord is struck there, so that every change of chord is heard. C to F in a
-gallop is the C chord, muted notes, the F chord, muted notes. A bar that only
-picks single strings begins again on each new chord, so that its bass note is
-heard. With this box off, each chord sounds once, for as long as it was written.
-
-Single notes between the chords are not strummed. Each plays where you wrote
-it, for as long as you wrote it, so you can write a tune, a fill or a riff
-between chords. The cell that a note starts in sets its accent, whether it is
-picked down or up, and whether it is muted. While a single note sounds, a
-chord ringing under it is strummed on the other strings. Single notes under
-[Chords](#guitar-chords) makes chords of them, which are strummed.
-
-| Setting | What it does |
-| --- | --- |
-| Bar | The rhythm, written in the [bar editor](#bar-editor) |
-| Let ring | Lets strings ring until they are played again or the chord ends. When it is off, every string stops at the next stroke. |
-| Spread | The time between strings in a strum, in milliseconds |
-| Fade | How much quieter the last string is, up to 50% |
-| Loose timing | How much the timing varies, up to 50% |
-| Upstroke strings | How many strings an upstroke plays, or "all" |
-| Approach | Slides into each new chord. "off", "from below" or "from above". |
+`examples/learning/05_voice_leading.yml` plays the same chords three ways, in
+root position, inverted by hand and with voice leading, to make the difference
+plain to hear.
 
 ## Bar Editor
 
-A bar is a row of 1 to 32 cells, each with its stroke and an accent, all of
-one length. Cells without an accent play softer than accented ones. An upstroke
-is played a little lighter than a downstroke.
+When no preset has the right rhythm, the bar of the strumming hand can be
+written by hand. A bar is a row of up to 32 cells of equal length, and each
+cell has one stroke, such as a downstroke, a muted strum or a single bass
+note, and may have an accent. Accented cells play louder than the others, and
+an upstroke is always a little lighter than a downstroke, as it is under a
+real hand, so even a bar of plain down and up strokes does not sound
+mechanical.
 
-Press `ENTER` on Bar, or double click it, to edit the bar on a page of its
-own. It opens on the bar the Style plays, which by default is a folk
-strum. The page names the cells' length, and the line under it the cursor's
-cell, such as `cell 3: down, accented`. The cells' numbers stand over a Stroke
-row of the strokes' marks and an Accent row. `ESC` goes back.
+Press `ENTER` on Bar to open the bar on a page of its own. There `[` and `]`
+change the stroke of a cell, `Space` gives it an accent or takes it away, `S`
+changes the length of the cells, for a bar in eighths, sixteenths or triplets,
+and `R` starts from the bar of one of the [presets](#presets), which is often
+quicker than starting from nothing.
 
-| Key | What it does |
-| --- | --- |
-| Left, Right, `Home`, `End` | Move along the cells |
-| `[`, `]` | Step the cell's stroke through the strokes below |
-| `Space` or `ENTER` | Accents the cell, or takes its accent off. A click on the cursor's cell does the same. |
-| `I` | Inserts a cell that plays nothing |
-| `D` | Removes a cell, never the last |
-| `S` | Cell length: makes the cells the next length of 1/4, 1/8, 1/16, 1/12 and 1/32, after the last the first |
-| `R` | Ready-made bar: chooses a ready-made bar from a list, marked on the one the bar plays, and writes its strokes, accents and length |
-
-Each edit is one undo step.
+These are the strokes a cell can have:
 
 | Stroke | Drawn | What plays |
 | --- | :---: | --- |
@@ -351,9 +349,9 @@ Each edit is one undo step.
 | string 1 to string 6 | `1` to `6` | One string, counted from the highest |
 | sixth | `S` | Every string, low to high, the chord's fifth raised to its sixth |
 
-The ready-made bars are the bars of the [presets](#presets), by name. Choosing
-one replaces the bar and changes no other setting. For a rolled chord, use roll
-up or roll down with Let ring on.
+Choosing a ready-made bar with `R` replaces the bar and changes no other
+setting, unlike a preset. For a rolled chord, use the bar roll up or roll down
+with Let ring on.
 
 ## Settings by Genre
 
