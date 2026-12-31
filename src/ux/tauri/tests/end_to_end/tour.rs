@@ -408,7 +408,10 @@ impl UiTour {
     /// Nothing found wrong on the way, and every picture that the tables ask of the test shown.
     fn finish(mut self) {
         let awaited = self.door.awaited_pictures();
-        self.expect(awaited.is_empty(), format!("no stop has the names of the pictures {awaited:?}"));
+        self.expect(
+            awaited.is_empty(),
+            format!("no stop has the names of the pictures {awaited:?}"),
+        );
         assert!(self.problems.is_empty(), "{:#?}", self.problems);
     }
 }

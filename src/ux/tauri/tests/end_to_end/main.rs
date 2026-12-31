@@ -104,11 +104,11 @@ use serde_json::{json, Value};
 use tauri::test::MockRuntime;
 use tauri::{App, Manager, WebviewWindow};
 
-#[cfg(test)]
-use crate::constants::{LIGHTS_CALL, MOST_ANSWERS_TO_SILENCE};
 use crate::constants::{
     BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE, PICTURES_WINDOW,
 };
+#[cfg(test)]
+use crate::constants::{LIGHTS_CALL, MOST_ANSWERS_TO_SILENCE};
 #[cfg(test)]
 use crate::pictures::{UiAwaitedPicture, UiMotion, UiPictures};
 
