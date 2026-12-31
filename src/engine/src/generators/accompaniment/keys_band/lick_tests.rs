@@ -16,7 +16,7 @@ use crate::generators::accompaniment::testing::{
 };
 
 /// A strike: its start and its length in sixteenths, and its notes in half steps above a C.
-type Struck = (i128, i128, &'static [i64]);
+pub(super) type Struck = (i128, i128, &'static [i64]);
 
 /// A clip that a style plays: what is written in it, the clip that Chords from follows, if it follows one, and what two
 /// styles play of it.
@@ -223,12 +223,12 @@ fn played_parts(
 ) -> Vec<ClipEvent> {
     let chords =
         followed.map(|clip| ChordSource::of(&clip_written(clip)).expect("the followed clip's"));
-    let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), chords);
+    let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place(), chords);
     let clip = keys_band.generate(&clip_written(written)).expect("the clip plays");
     parts_of(&clip.sounds)
 }
 
-fn above_middle_c(struck: &[Struck]) -> Vec<Heard> {
+pub(super) fn above_middle_c(struck: &[Struck]) -> Vec<Heard> {
     let c = c_in(MIDDLE_OCTAVE).midi;
     let pitches = |above: &[i64]| above.iter().map(|steps| c + steps).collect();
     struck.iter().map(|(start, lasts, above)| (*start, *lasts, pitches(above))).collect()

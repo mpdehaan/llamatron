@@ -24,7 +24,7 @@ use crate::kinds::octave::octave;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
-    ENABLED,
+    ENABLED, FOLLOW_BY,
 };
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
@@ -205,6 +205,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         enabled_entry(),
         ObjectSetting::of(&MODE).described_by::<ChordsMode>(),
         followed_track_entry(&CHORDS_FROM).when(follows_a_progression),
+        ObjectSetting::of(&FOLLOW_BY).when(follows_a_progression),
         ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),
         ObjectSetting::of(&NOTE_ON_TOP).when(builds_auto_chords),
         ObjectSetting::of(&VOICE_LEADING).defaulting_by(voices_left_out),
@@ -219,7 +220,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
             tabs::CHORDS,
             vec![
                 (MSG_VOICING_HEADING, voicing),
-                (MSG_FOLLOW_HEADING, vec![CHORDS_FROM.id()]),
+                (MSG_FOLLOW_HEADING, vec![CHORDS_FROM.id(), FOLLOW_BY.id()]),
                 (MSG_AUTOCHORD_HEADING, vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
             ],
         )

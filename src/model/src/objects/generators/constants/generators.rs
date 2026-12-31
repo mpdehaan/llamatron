@@ -16,6 +16,7 @@ pub const DRAG: &str = "drag";
 pub(crate) const DRAG_AMOUNT: &str = "drag_amount";
 pub(crate) const DRAG_STEP: &str = "drag_step";
 pub(crate) const DRAG_STEPS: &str = "drag_steps";
+pub(crate) const FOLLOW_BY: &str = "follow_by";
 pub(crate) const FOLLOW_PROGRESSION: &str = "follow_progression";
 pub const FROM_SCALE: &str = "from_scale";
 pub const GLIDE: &str = "glide";

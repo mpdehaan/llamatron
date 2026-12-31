@@ -73,7 +73,8 @@ impl UiTriedGauge {
         format!("{:?} {:?} {:?}", self.setting, self.row.gauge(), self.row.range)
     }
 
-    /// What is wrong with it stepped from each of the values it is tried at.
+    /// What is wrong with it stepped from each of the values it is tried at. It gets its own value back at the end, since
+    /// the range of another gauge can depend on it.
     fn faults(&self, session: &mut SetSession) -> Vec<String> {
         let mut faults = Vec::new();
         for value in self.tried_values() {
@@ -83,6 +84,7 @@ impl UiTriedGauge {
                 Some(format!("{keys} on {:?}: {change}", self.setting))
             }));
         }
+        self.store(session, self.row.own.clone().into_data());
         faults
     }
 

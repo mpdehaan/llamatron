@@ -73,10 +73,27 @@ Guitar in Bass mode is not offered the presets of open tunings.
 
 ## Keys/Band Styles
 
+Choose a Style, then change any of the other settings to fit it to your song.
+The list of styles has four parts: Keyboard, Bass, Horns and strings, and
+Lead. Type part of a name to shorten it.
+
+Figure length, Subdivision and Lead-in show what the chosen style does until
+you set them. Settings that the chosen style does not use are gray.
+
 | Setting | What it does |
 | --- | --- |
 | Style | The figure each chord becomes. Short beat chords is the default. |
+| Figure length | How many bars the figure plays before it starts over: 1, 2 or 4. A figure of two or four bars can be cut short. For ostinato, this is how many of the clip's first bars repeat. |
+| Lowest note, Highest note | The range of the figure. A note outside it moves by an octave or more. |
+| Subdivision | The steps the figure plays in: eighths, sixteenths or triplets. In sixteenths, a figure of eighths plays twice as fast. |
+| Lead-in | What the figure plays just before the root of the next chord: nothing, one note a half step or a scale step from it, or a run of two or three notes of the scale. |
+| Low notes | "left out" plays nothing below the C an octave under middle C. Use it for a keyboard that plays with a bass. |
 | Chords from | A track whose chords the figure follows. With none, the figure follows the clip's own chords. |
+| Follows | "chord" plays the figure on each chord. "key" plays the chord of the key under every chord, like a drone. |
+| Lowest third | The lowest note that a third of a chord can be. A lower third moves up an octave, since low thirds sound muddy. |
+| Chord notes | How many notes a chord has: two, three, or also its seventh or ninth if you wrote one |
+| Voicing | "from the root" starts every chord on its root. "nearest" plays the inversion closest to the chord before. |
+| Follow by | For ostinato, how the first bars move to each chord. See [Follow Progression](CHORDS.md#follow-progression). |
 
 Each chord of the clip becomes the figure, for as long as it lasts. A single
 note plays as you wrote it, so you can put a lick between the chords: write a
@@ -89,30 +106,124 @@ figure comes back on the next beat after each.
 The figure sounds around the register of the written notes and as loud as the
 loudest of them. It starts again at each bar line and at each change of chord.
 
+The walking bass, the two-feel, the pumping eighths and the roots with runs
+lead into the next chord's root, so they sound best over chords that change.
+Low figures turn muddy below the C an octave under middle C. A keyboard figure
+with a low root, such as stride or oom-pah, can clash with a bass part. Set Low
+notes to "left out" to play only its upper notes.
+
+### Keyboard
+
 | Style | What is heard |
 | --- | --- |
+| 3+3+2 | The triad on 1, the and of 2, and 4 |
+| accented eighths | The triad on every eighth, loudest on 1 and 3, with soft offbeats |
 | alberti bass | Lowest, highest, middle, highest note of the chord, in eighths |
+| anticipated | The triad on 1 and on the and of 3 |
 | arpeggio down | The chord's notes falling from the octave to the root, in eighths |
 | arpeggio up | The chord's notes rising from the root to the octave, in eighths |
 | arpeggio up and down | The chord's notes rising to the tenth and falling back, in eighths |
+| beat 1 | A short triad on 1, then silence |
 | boom-chick | The low root on 1, the triad on 2, the low fifth on 3, the triad on 4 |
+| Charleston | The triad on 1 for a beat and a half, then short on the and of 2 |
+| chord and echo | The triad on 1, and softly again on the and of 3 |
+| fifths and sixths | Root and fifth twice, root and sixth twice, in eighths |
+| fourth to third | The chord on 1 with a fourth in place of its third, and with its third on 3 |
+| funk stabs | The third and seventh together, very short, on three sixteenths of the bar |
+| half notes | The triad on 1 and 3 |
 | hammered eighths | The triad with the root doubled on top, struck on every eighth |
-| octave bass | The root on each beat and its octave, short, on each offbeat |
+| high eighths | The triad an octave up on every eighth, louder on the beats |
+| high whole notes | The triad an octave up, held for the bar |
+| low beats, high offbeats | A soft root and third on every beat, and a short triad an octave up between the beats |
+| neighbor chord | Over a low root, the triad on 1, the fourth and sixth in place of its third and fifth on the and of 2, and the triad again on 4 |
+| octave walk | A two-bar bass walk in eighths, each note low and then an octave up |
+| offbeat stabs | A short triad on the and of every beat |
 | oom-pah | The low root on 1, the low fifth on 3, a short triad on every offbeat |
 | ostinato | The clip's first bar, repeated under every later chord and moved onto it |
-| pumping eighths | The root on every eighth, the last before a new chord a half step from its root |
+| quarter notes | The triad on every beat, louder on 1 and 3 |
 | quarter-note chords | The triad on every beat, held, with the root an octave lower on 1 and 3 |
 | rocking broken chord | The triad's lower two notes, then its fifth, in eighths, over a low root and fifth |
+| rolling sixteenths | Lowest, middle, highest, middle note of the chord, in sixteenths |
 | shell voicing | Root, third and seventh, held for the bar. The seventh is the one the key gives. |
 | short beat chords | The triad and its octave together, short, on every beat |
+| single notes | A riff of the root, its octave, the root, the third and the fifth, with a gap after beat 1 |
+| sixteenth stabs | Short triads in sixteenths, grouped 3+3+2, twice a bar |
+| split hands | The low root on 1 and 3, and the triad on 1, the and of 2, and 4 |
 | stride | Low roots in octaves on 1, the triad on 2, low fifths in octaves on 3, the triad on 4, played straight |
-| two-feel | The root on 1 and the fifth below on 3 in half notes, with a pickup on 4 into the next root |
-| walking bass | Root, third, fifth and sixth in quarters, the last beat before a new chord a half step from its root |
+| triplet chords | The triad on every triplet, louder on 2 and 4 |
+| whole notes | The triad, held for the bar |
+| wide arpeggio | Root, fifth, octave, tenth and back, in triplets |
+| with chord answer | A riff of the root and its octave, and the triad on the and of 4 |
 
-The walking bass, the two-feel and the pumping eighths lead into the next
-chord's root, so they sound best over chords that change. Low figures turn
-muddy below the C an octave under middle C. A keyboard figure with a low root,
-such as stride or oom-pah, can clash with a bass part playing something else.
+### Bass
+
+| Style | What is heard |
+| --- | --- |
+| 3+3+2 | The root on 1, the fifth on the and of 2 and on 4 |
+| accented eighths | The root on every eighth, louder on 1 and 3 |
+| after the kick | The root on the three sixteenths after each beat, and nothing on the beat |
+| anticipated bass | Nothing on 1, the fifth on the and of 2, and the octave on 4 |
+| ascending quarters | Root, third, fifth, sixth |
+| ballad | The root on 1 and 3, then the third and the fifth in eighths |
+| descending quarters | Octave, lowered seventh, sixth, fifth |
+| dotted quarters | The root on 1 and the fifth on 3, each a beat and a half long |
+| eighths up and down | Root, third, fifth, sixth, octave and back, in eighths |
+| eighths with octave | The root on every eighth, but its octave on 4 |
+| even octaves | The root and its octave by turns, in even eighths |
+| funk | The root on 1 and the and of 2, its octave on 3, the fifth on the and of 4 |
+| gallop | An eighth and two sixteenths on the root, on every beat |
+| half notes | The root on 1, the fifth on 3 |
+| locked to kick | The root on 1, the and of 2, and 3 |
+| low whole notes | The root an octave lower, held for the bar |
+| octave bass | The root on each beat and its octave, short, on each offbeat |
+| octave riff | The root on 1, its octave on the and of 2, the lowered seventh on 3, the fifth on 4 |
+| offbeat eighths | The root, short, on the and of every beat |
+| pumping eighths | The root on every eighth, the last before a new chord a half step from its root |
+| quarter notes | The root on every beat, louder on 1 and 3 |
+| rising to octave | The root, then the fifth on 3 and 4, then the octave on the and of 4 |
+| root, fifth, sixth | The root, the fifth on 3, the sixth on 4, then the fifth |
+| roots with runs | The root held, then a run along the scale into the next chord |
+| run in bar 4 | The half notes for three bars, then root, third, fifth and sixth in the fourth |
+| sixteenths | The root on every sixteenth, louder on the beats |
+| sixteenths with octaves | Sixteenths on the root, an octave up for the second half of 2 and of 4 |
+| triplet walk | Root, third, fifth and sixth, each struck again on the last triplet of its beat |
+| two-bar funk | The root on 1, then octave, lowered seventh and fifth late in the bar, with soft roots in the second bar |
+| two-bar walk | Root, third, fifth, sixth, then lowered seventh, sixth, fifth, third, in quarters |
+| two-bar walk in eighths | The two-bar walk with every note struck twice |
+| two-feel | The root on 1 and the fifth below on 3 in half notes, with a pickup on 4 into the next root |
+| up to fifth | The root twice, the third, the fifth on 3, the sixth, the fifth |
+| up to octave | The root, the fifth, the sixth, the octave on 3, the sixth, the fifth |
+| walking bass | Root, third, fifth and sixth in quarters, the last beat before a new chord a half step from its root |
+| whole notes | The root, held for the bar |
+| with pickups | The dotted quarters, with a soft repeat on the and of 2 and of 4 |
+
+In a line, the sixth or the lowered seventh changes to a note of the chord
+where it would clash with one. Over a major seventh chord, a line plays the
+major seventh.
+
+### Horns and Strings
+
+| Style | What is heard |
+| --- | --- |
+| background riff | The triad on the and of 1, then held from 2 |
+| call and response | Nothing for two beats, then the triad on 3, the and of 3, and 4 |
+| high note | The root alone, two octaves up, held for the bar |
+| high octaves | The root and its octave, an octave above the chord, held for the bar |
+| into beat 3 | The triad on the and of 2 and on 3 |
+| into beat 4 | The triad an octave up on the and of 3 and on 4 |
+| repeated 3+3+2 | The triad in short eighths, louder on 1, the and of 2, and 4 |
+| root and fifth | The root and its fifth, held for the bar |
+| two-bar riff | Fifth, sixth and octave, then sixth and fifth in the second bar |
+| two-bar stabs | The triad short on 1 and the and of 2, then on the and of 2 and of 4 in the second bar |
+
+### Lead
+
+| Style | What is heard |
+| --- | --- |
+| end of phrase | The octave on 4 |
+| falling | The octave on 3, the fifth on 4 |
+| rising | The fifth on 3, the octave on 4 |
+| short pickup | The fifth and the sixth in eighths from 3, the octave on 4 |
 
 ## Style: Strum
 

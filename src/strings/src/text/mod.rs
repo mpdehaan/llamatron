@@ -32,6 +32,8 @@ pub mod reprs;
 pub mod synths;
 #[rustfmt::skip]
 pub mod window;
+pub mod figures;
 pub mod files;
 pub mod fill;
 pub(crate) mod label_keys;
+pub mod rhythms;

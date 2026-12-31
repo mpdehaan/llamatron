@@ -6,6 +6,8 @@
 
 use crate::template::{named, split_after, TemplateValue};
 
+const CLOSING_BRACKET: char = ')';
+
 /// A value's text: its number, such as "750" or "+3.5", with whatever its text writes before it; and what its text writes
 /// after it, such as " ms" or "%", empty where it writes nothing. A value shown by a word, such as "off", is all number.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -20,13 +22,17 @@ impl ValueText {
         ValueText { number: word.into(), unit: String::new() }
     }
 
-    /// A template filled, its number the text up to the end of one of its fields and its unit the text after that.
+    /// A template filled, its number the text up to the end of one of its fields and its unit the text after that. A
+    /// number in brackets, such as "C1 (36)", has no unit.
     pub fn from_template(
         template: &str,
         number_field: &str,
         fields: &[(&str, TemplateValue)],
     ) -> ValueText {
         let (number, unit) = split_after(template, number_field);
+        if unit.starts_with(CLOSING_BRACKET) {
+            return ValueText::from_word(named(template, fields));
+        }
         ValueText { number: named(number, fields), unit: named(unit, fields) }
     }
 

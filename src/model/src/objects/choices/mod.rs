@@ -7,6 +7,7 @@
 pub mod accidental_sign;
 pub mod chord_quality;
 pub mod constants;
+pub mod figure;
 pub mod follow_action;
 pub mod guitar;
 pub mod guitar_stroke;

@@ -3,9 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators: their kinds, their shared settings, and each kind's own settings and the values they take.
 
-use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::word::ClosedSet;
-
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::timing::TimingPart;
 
@@ -127,9 +124,43 @@ impl AccompanimentWords {
     pub(crate) const LOOSE_TIMING: &'static str = "loose_timing";
     pub(crate) const UPSTROKE: &'static str = "upstroke";
     pub(crate) const APPROACH: &'static str = "approach";
+    pub(crate) const FIGURE_BARS: &'static str = "figure_bars";
+    pub(crate) const SUBDIVISION: &'static str = "subdivision";
+    pub(crate) const LEAD_IN: &'static str = "lead_in";
+    pub(crate) const CHORD_NOTES: &'static str = "chord_notes";
+    pub(crate) const VOICING: &'static str = "voicing";
+    pub(crate) const FOLLOWS: &'static str = "follows";
+    pub(crate) const LOW_NOTES: &'static str = "low_notes";
+    pub(crate) const LOWEST_NOTE: &'static str = "lowest_note";
+    pub(crate) const HIGHEST_NOTE: &'static str = "highest_note";
+    pub(crate) const LOWEST_THIRD: &'static str = "lowest_third";
 }
 
-/// How an Accompaniment in keys/band mode plays each chord, a closed set of figures players build from a chord.
+pub(crate) struct FigureWords;
+
+impl FigureWords {
+    pub(crate) const EIGHTHS: &'static str = "eighths";
+    pub(crate) const SIXTEENTHS: &'static str = "sixteenths";
+    pub(crate) const TRIPLETS: &'static str = "triplets";
+    pub(crate) const OFF: &'static str = "off";
+    pub(crate) const HALF_STEP: &'static str = "half_step";
+    pub(crate) const SCALE_STEP: &'static str = "scale_step";
+    pub(crate) const RUN: &'static str = "run";
+    pub(crate) const TWO: &'static str = "two";
+    pub(crate) const THREE: &'static str = "three";
+    pub(crate) const SEVENTH: &'static str = "seventh";
+    pub(crate) const NINTH: &'static str = "ninth";
+    pub(crate) const FROM_ROOT: &'static str = "from_root";
+    pub(crate) const NEAREST: &'static str = "nearest";
+    pub(crate) const CHORD: &'static str = "chord";
+    pub(crate) const KEY: &'static str = "key";
+    pub(crate) const PLAYED: &'static str = "played";
+    pub(crate) const LEFT_OUT: &'static str = "left_out";
+    pub(crate) const SCALE_STEPS: &'static str = "scale_steps";
+    pub(crate) const HALF_STEPS: &'static str = "half_steps";
+}
+
+/// Each style's word, name and figure are its row in `objects/generators/figures`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccompanimentStyle {
     AlbertiBass,
@@ -140,80 +171,87 @@ pub enum AccompanimentStyle {
     ShortBeatChords,
     BoomChick,
     HammeredEighths,
-    OctaveBass,
     OomPah,
     Ostinato,
-    PumpingEighths,
     RockingBrokenChord,
     ShellVoicing,
     Stride,
+    ChordWholeNotes,
+    ChordHalfNotes,
+    ChordHighWholeNotes,
+    ChordQuarterNotes,
+    ChordAccentedEighths,
+    ChordHighEighths,
+    Chord332,
+    ChordAnticipated,
+    ChordBeat1,
+    ChordOffbeatStabs,
+    RiffSingleNotes,
+    RiffWithChordAnswer,
+    TripletChords,
+    SixteenthStabs,
+    ChordAndEcho,
+    FifthsAndSixths,
+    OctaveWalk,
+    Charleston,
+    WideArpeggio,
+    SplitHands,
+    LowBeatsHighOffbeats,
+    FourthToThird,
+    NeighborChord,
+    FunkStabs,
+    RollingSixteenths,
+    OctaveBass,
+    PumpingEighths,
     TwoFeel,
     WalkingBass,
-}
-
-impl ClosedSet for AccompanimentStyle {
-    const ALL: &'static [AccompanimentStyle] = &[
-        AccompanimentStyle::AlbertiBass,
-        AccompanimentStyle::ArpeggioDown,
-        AccompanimentStyle::ArpeggioUp,
-        AccompanimentStyle::ArpeggioUpAndDown,
-        AccompanimentStyle::QuarterNoteChords,
-        AccompanimentStyle::ShortBeatChords,
-        AccompanimentStyle::BoomChick,
-        AccompanimentStyle::HammeredEighths,
-        AccompanimentStyle::OctaveBass,
-        AccompanimentStyle::OomPah,
-        AccompanimentStyle::Ostinato,
-        AccompanimentStyle::PumpingEighths,
-        AccompanimentStyle::RockingBrokenChord,
-        AccompanimentStyle::ShellVoicing,
-        AccompanimentStyle::Stride,
-        AccompanimentStyle::TwoFeel,
-        AccompanimentStyle::WalkingBass,
-    ];
-
-    const WORDS: &'static [&'static str] = &[
-        AccompanimentStyleWords::ALBERTI_BASS,
-        AccompanimentStyleWords::ARPEGGIO_DOWN,
-        AccompanimentStyleWords::ARPEGGIO_UP,
-        AccompanimentStyleWords::ARPEGGIO_UP_AND_DOWN,
-        AccompanimentStyleWords::QUARTER_NOTE_CHORDS,
-        AccompanimentStyleWords::SHORT_BEAT_CHORDS,
-        AccompanimentStyleWords::BOOM_CHICK,
-        AccompanimentStyleWords::HAMMERED_EIGHTHS,
-        AccompanimentStyleWords::OCTAVE_BASS,
-        AccompanimentStyleWords::OOM_PAH,
-        AccompanimentStyleWords::OSTINATO,
-        AccompanimentStyleWords::PUMPING_EIGHTHS,
-        AccompanimentStyleWords::ROCKING_BROKEN_CHORD,
-        AccompanimentStyleWords::SHELL_VOICING,
-        AccompanimentStyleWords::STRIDE,
-        AccompanimentStyleWords::TWO_FEEL,
-        AccompanimentStyleWords::WALKING_BASS,
-    ];
-    const ORDER: PickerOrder = PickerOrder::ByName;
-}
-
-pub(crate) struct AccompanimentStyleWords;
-
-impl AccompanimentStyleWords {
-    pub(crate) const ALBERTI_BASS: &'static str = "alberti_bass";
-    pub(crate) const ARPEGGIO_DOWN: &'static str = "arpeggio_down";
-    pub(crate) const ARPEGGIO_UP: &'static str = "arpeggio_up";
-    pub(crate) const ARPEGGIO_UP_AND_DOWN: &'static str = "arpeggio_up_and_down";
-    pub(crate) const QUARTER_NOTE_CHORDS: &'static str = "quarter_note_chords";
-    pub(crate) const SHORT_BEAT_CHORDS: &'static str = "short_beat_chords";
-    pub(crate) const BOOM_CHICK: &'static str = "boom_chick";
-    pub(crate) const HAMMERED_EIGHTHS: &'static str = "hammered_eighths";
-    pub(crate) const OCTAVE_BASS: &'static str = "octave_bass";
-    pub(crate) const OOM_PAH: &'static str = "oom_pah";
-    pub(crate) const OSTINATO: &'static str = "ostinato";
-    pub(crate) const PUMPING_EIGHTHS: &'static str = "pumping_eighths";
-    pub(crate) const ROCKING_BROKEN_CHORD: &'static str = "rocking_broken_chord";
-    pub(crate) const SHELL_VOICING: &'static str = "shell_voicing";
-    pub(crate) const STRIDE: &'static str = "stride";
-    pub(crate) const TWO_FEEL: &'static str = "two_feel";
-    pub(crate) const WALKING_BASS: &'static str = "walking_bass";
+    BassWholeNotes,
+    BassHalfNotes,
+    BassDottedQuarters,
+    BassWithPickups,
+    BassRisingToOctave,
+    BassRootFifthSixth,
+    BassQuarterNotes,
+    BassAscendingQuarters,
+    BassDescendingQuarters,
+    BassAccentedEighths,
+    BassEighthsWithOctave,
+    BassEvenOctaves,
+    BassEighthsUpAndDown,
+    BassUpToFifth,
+    BassUpToOctave,
+    BassLockedToKick,
+    BassFunk,
+    BassBallad,
+    AnticipatedBass,
+    BassSixteenths,
+    BassSixteenthsWithOctaves,
+    BassGallop,
+    BassOffbeatEighths,
+    BassAfterKick,
+    BassLowWholeNotes,
+    Bass332,
+    TwoBarWalk,
+    TwoBarWalkInEighths,
+    TripletWalk,
+    RootsWithRuns,
+    RunInBar4,
+    OctaveRiff,
+    TwoBarFunk,
+    HornsIntoBeat3,
+    HornsIntoBeat4,
+    BackgroundRiff,
+    CallAndResponse,
+    TwoBarStabs,
+    TwoBarRiff,
+    Repeated332,
+    HighOctaves,
+    HighNote,
+    RootAndFifth,
+    LeadEndOfPhrase,
+    LeadRising,
+    LeadFalling,
+    LeadShortPickup,
 }
 
 pub struct ChordQualityWords;

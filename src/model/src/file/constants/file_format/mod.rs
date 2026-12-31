@@ -32,7 +32,7 @@ pub use generators::{
     GENERATOR_ENABLED,
 };
 pub(crate) use generators::{
-    AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
+    ApproachWords, ChordColorWords, FigureWords, SingleNotesWords, StrumDirectionWords,
 };
 pub use global::{GlassColorWords, GlobalWords, MidiRecordingWords};
 pub use instrument::{

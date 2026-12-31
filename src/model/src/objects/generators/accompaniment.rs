@@ -33,18 +33,19 @@ use llamatron_synthesis::synth::oscillators::TuningSetting;
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
-    AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
-    ChordColorWords, SingleNotesWords, StrumDirectionWords,
+    AccompanimentStyle, AccompanimentWords, ApproachWords, ChordColorWords, SingleNotesWords,
+    StrumDirectionWords,
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar::{Approach, ChordColor, SingleNotes, StrumDirection};
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::figures::STYLE_NAMES;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::hand_playing::HandPlaying;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
-    followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    followed_track_entry, keys_band, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
 };
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
@@ -71,23 +72,6 @@ pub const MSG_KEYS_BAND_HEADING: &str = "Style: Keys/Band";
 pub const MSG_CHORDS_HEADING: &str = "Style: Chords";
 pub const MSG_STROKES_HEADING: &str = "Style: Strokes";
 pub const MSG_STYLE_LABEL: &str = "Style";
-pub const MSG_ALBERTI_BASS: &str = "alberti bass";
-pub const MSG_ARPEGGIO_DOWN: &str = "arpeggio down";
-pub const MSG_ARPEGGIO_UP: &str = "arpeggio up";
-pub const MSG_ARPEGGIO_UP_AND_DOWN: &str = "arpeggio up and down";
-pub const MSG_QUARTER_NOTE_CHORDS: &str = "quarter-note chords";
-pub const MSG_SHORT_BEAT_CHORDS: &str = "short beat chords";
-pub const MSG_BOOM_CHICK: &str = "boom-chick";
-pub const MSG_HAMMERED_EIGHTHS: &str = "hammered eighths";
-pub const MSG_OCTAVE_BASS: &str = "octave bass";
-pub const MSG_OOM_PAH: &str = "oom-pah";
-pub const MSG_OSTINATO: &str = "ostinato";
-pub const MSG_PUMPING_EIGHTHS: &str = "pumping eighths";
-pub const MSG_ROCKING_BROKEN_CHORD: &str = "rocking broken chord";
-pub const MSG_SHELL_VOICING: &str = "shell voicing";
-pub const MSG_STRIDE: &str = "stride";
-pub const MSG_TWO_FEEL: &str = "two-feel";
-pub const MSG_WALKING_BASS: &str = "walking bass";
 pub const MSG_STRUM_HEADING: &str = "Style: Strum";
 pub const MSG_SPREAD_LABEL: &str = "Spread";
 pub const MSG_NUMBER_MS_SHOWN: &str = "{number} ms";
@@ -165,27 +149,6 @@ static MODE_NAMES: &[(&str, &str)] = &[
     (generators::GUITAR, MSG_GUITAR),
     (generators::KEYS_BAND, MSG_KEYS_BAND),
     (generators::STRUM, MSG_STRUM),
-];
-
-/// Each keys/band style's word and the name a page shows it by.
-static STYLE_NAMES: &[(&str, &str)] = &[
-    (Styles::ALBERTI_BASS, MSG_ALBERTI_BASS),
-    (Styles::ARPEGGIO_DOWN, MSG_ARPEGGIO_DOWN),
-    (Styles::ARPEGGIO_UP, MSG_ARPEGGIO_UP),
-    (Styles::ARPEGGIO_UP_AND_DOWN, MSG_ARPEGGIO_UP_AND_DOWN),
-    (Styles::QUARTER_NOTE_CHORDS, MSG_QUARTER_NOTE_CHORDS),
-    (Styles::SHORT_BEAT_CHORDS, MSG_SHORT_BEAT_CHORDS),
-    (Styles::BOOM_CHICK, MSG_BOOM_CHICK),
-    (Styles::HAMMERED_EIGHTHS, MSG_HAMMERED_EIGHTHS),
-    (Styles::OCTAVE_BASS, MSG_OCTAVE_BASS),
-    (Styles::OOM_PAH, MSG_OOM_PAH),
-    (Styles::OSTINATO, MSG_OSTINATO),
-    (Styles::PUMPING_EIGHTHS, MSG_PUMPING_EIGHTHS),
-    (Styles::ROCKING_BROKEN_CHORD, MSG_ROCKING_BROKEN_CHORD),
-    (Styles::SHELL_VOICING, MSG_SHELL_VOICING),
-    (Styles::STRIDE, MSG_STRIDE),
-    (Styles::TWO_FEEL, MSG_TWO_FEEL),
-    (Styles::WALKING_BASS, MSG_WALKING_BASS),
 ];
 
 /// The orders a strum runs across the strings, each by the name a page shows it by.
@@ -405,8 +368,7 @@ fn strums(accompaniment: &GeneratorSettings) -> bool {
     accompaniment.get(&MODE) == AccompanimentMode::Strum
 }
 
-/// Whether it plays a keys/band style's figure.
-fn plays_keys_band(accompaniment: &GeneratorSettings) -> bool {
+pub(crate) fn plays_keys_band(accompaniment: &GeneratorSettings) -> bool {
     accompaniment.get(&MODE) == AccompanimentMode::KeysBand
 }
 
@@ -492,9 +454,8 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<Time, NearestValueError
     Ok(accompaniment.get(&CELL))
 }
 
-/// The boxes of the modes, each with its switch: keys/band's figure, a strum, and a guitar's chords beside its strokes.
+/// The boxes of the modes. Keys/band has one switch for its two boxes, in the first.
 fn mode_boxes() -> Vec<PlacedColumn> {
-    let keys_band = vec![STYLE.id(), CHORDS_FROM.id()];
     let strum = vec![DIRECTION.id(), SPREAD.id(), FADE.id(), LOOSE_TIMING.id(), UPSTROKE.id()];
     let chords = vec![
         CHORDS_FROM.id(),
@@ -518,13 +479,17 @@ fn mode_boxes() -> Vec<PlacedColumn> {
         let heading = ColumnHeading::Own(switch.label().to_string());
         PlacedColumn::new(heading, settings).with_switch(switch)
     };
-    let boxes = [
-        (&KEYS_BAND_SWITCH, keys_band),
-        (&STRUM_SWITCH, strum),
-        (&CHORDS_SWITCH, chords),
-        (&STROKES_SWITCH, strokes),
-    ];
-    boxes.into_iter().map(placed).collect()
+    let keys_band_chords = PlacedColumn::new(
+        ColumnHeading::Own(MSG_CHORDS_HEADING.to_string()),
+        keys_band::chord_settings(),
+    );
+    vec![
+        placed((&KEYS_BAND_SWITCH, keys_band::figure_settings())),
+        keys_band_chords,
+        placed((&STRUM_SWITCH, strum)),
+        placed((&CHORDS_SWITCH, chords)),
+        placed((&STROKES_SWITCH, strokes)),
+    ]
 }
 
 /// Preset is in a box of its own, since only a guitar has presets.
@@ -534,13 +499,13 @@ fn mode_and_preset_boxes() -> Vec<PlacedColumn> {
 }
 
 pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectLayout::filed(vec![
+    let mut entries = vec![
         ObjectSetting::of(&CHORDS_SWITCH).when(plays_a_guitar),
         ObjectSetting::of(&STROKES_SWITCH).when(plays_a_guitar),
         ObjectSetting::of(&STRUM_SWITCH).when(strums),
         ObjectSetting::of(&KEYS_BAND_SWITCH).when(plays_keys_band),
         ObjectSetting::of(&MODE),
-        ObjectSetting::of(&STYLE).when(plays_keys_band),
+        keys_band::style_entry(),
         followed_track_entry(&CHORDS_FROM).when(follows_chords),
         ObjectSetting::of(&DIRECTION).when(strums),
         ObjectSetting::of(&BAR).when(plays_a_guitar).shown_by(|bar, _| bar_name(bar).to_string()),
@@ -563,10 +528,13 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&LOOSE_TIMING).when(plays_strings),
         ObjectSetting::of(&UPSTROKE).when(plays_strings),
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
-    ])
-    .with_tab(SettingsTab {
-        column_groups: vec![mode_and_preset_boxes(), mode_boxes()],
-        ..SettingsTab::new(tabs::ACCOMPANIMENT, Vec::new())
-    })
-    .switched_by(&STROKES_SWITCH, &[ACCENTS.id(), CELL.id()])
+    ];
+    entries.extend(keys_band::entries());
+    ObjectLayout::filed(entries)
+        .with_tab(SettingsTab {
+            column_groups: vec![mode_and_preset_boxes(), mode_boxes()],
+            ..SettingsTab::new(tabs::ACCOMPANIMENT, Vec::new())
+        })
+        .switched_by(&STROKES_SWITCH, &[ACCENTS.id(), CELL.id()])
+        .switched_by(&KEYS_BAND_SWITCH, &keys_band::chord_settings())
 }

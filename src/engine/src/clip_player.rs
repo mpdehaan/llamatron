@@ -344,7 +344,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     seed: None,
                 };
                 let chords = self.chords_named_by(step)?;
-                Generator::KeysBand(KeysBand::of(&step.settings, &place, chords))
+                Generator::KeysBand(KeysBand::from_settings(&step.settings, &place, chords))
             }
         };
         Ok(generator)

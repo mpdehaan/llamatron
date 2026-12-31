@@ -8,8 +8,10 @@ pub mod accompaniment;
 pub mod arp;
 pub mod chords;
 pub mod constants;
+pub mod figures;
 pub mod guitar_presets;
 pub(crate) mod hand_playing;
+pub mod keys_band;
 pub mod ready_bars;
 pub mod registry;
 pub mod timing;
@@ -20,17 +22,19 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::settings_layout::SettingsLayout;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_strings::{errors, labels, marks};
+use llamatron_strings::{errors, figures as figures_texts, labels, marks};
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::file::constants::file_format::GENERATOR_ENABLED;
 use crate::kinds::checked::CheckedKind;
+use crate::objects::choices::figure::{FollowBy, FOLLOW_BY_NAMES};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::ids::TrackId;
@@ -44,6 +48,11 @@ pub static ENABLED: Setting<FlagKind> =
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: Setting<CheckedKind<TrackId>> =
     followed_track(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL);
+pub static FOLLOW_BY: Setting<ChoiceKind<FollowBy>> = Setting::new(
+    generators::FOLLOW_BY,
+    figures_texts::MSG_FOLLOW_BY_LABEL,
+    ChoiceKind::named(FOLLOW_BY_NAMES),
+);
 
 /// A setting naming the track, by its id, that a generator follows, such as the one whose chords it plays; left out,
 /// none.

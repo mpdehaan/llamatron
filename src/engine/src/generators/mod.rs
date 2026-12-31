@@ -7,6 +7,7 @@ pub(crate) mod accompaniment;
 pub(crate) mod arp;
 pub(crate) mod auto_chord;
 pub(crate) mod chords;
+mod nearest_voicing;
 pub mod parts;
 pub(crate) mod timing;
 

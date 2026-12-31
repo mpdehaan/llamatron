@@ -33,6 +33,7 @@ Turn on Chords on a clip or a track. See
 | --- | --- | --- |
 | Mode | All | How chords are chosen |
 | Chords from | Follow Progression | The track to follow |
+| Follow by | Follow Progression | How the notes move to each chord. "scale steps" is the default and moves them along the scale. "half steps" moves every note by the same number of half steps. |
 | Chord | AutoChord | The chord to build. The default, Triad from scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
 | Note on top | AutoChord | Puts the written note at the top of the chord, so that a melody stays the same. It is off by default. |
 | Voice leading | All | Voices each chord close to the one before. See [Voice Leading](#voice-leading). It is on by default in Voicing mode only. |
@@ -53,6 +54,10 @@ Use this to write a song's chords once and have every part follow them.
 Each note moves to the chord that started most recently. If that chord is
 outside the scale, such as E major in A minor, the figure's third, fifth and
 seventh change to match it.
+
+With Follow by set to "half steps", a riff has the same shape on every chord,
+even where some of its notes are then outside the scale. Its third, fifth and
+seventh still change to those of the chord.
 
 Nothing moves before the first chord, or in a scene where the chord track has
 no clip. Tracks cannot follow each other.

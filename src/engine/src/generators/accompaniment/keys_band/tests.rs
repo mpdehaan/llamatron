@@ -10,14 +10,27 @@ use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-
-use super::figures::{
-    EIGHTHS_IN_A_BAR, FOUR, FOUR_AND, HALF, ONE, ONE_AND, QUARTER, SIXTEENTH, THREE, THREE_AND,
-    TWO, TWO_AND, WHOLE,
+use llamatron_music_theory::constants::units::{
+    MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, PERFECT_FIFTH,
 };
+
 use super::*;
-use crate::generators::accompaniment::testing::{c_in, chord_above, clip_of, MIDDLE_OCTAVE};
+use crate::generators::accompaniment::testing::{
+    c_in, chord_above, clip_of, MIDDLE_OCTAVE, SIXTEENTHS as SIXTEENTHS_A_WHOLE_NOTE,
+};
 use crate::positions::total_length;
+use crate::sound::Playable;
+
+/// The eighths of a bar of four beats, counted as players count them.
+const ONE: i64 = 0;
+const ONE_AND: i64 = 1;
+const TWO: i64 = 2;
+const TWO_AND: i64 = 3;
+const THREE: i64 = 4;
+const THREE_AND: i64 = 5;
+const FOUR: i64 = 6;
+const FOUR_AND: i64 = 7;
+const EIGHTHS_IN_A_BAR: usize = 8;
 
 /// The octave the bass notes are written in, two below the chords'.
 const BASS_OCTAVE: i64 = 2;
@@ -35,9 +48,11 @@ const TRIAD_STEPS: &[i64] = &[0, MAJOR_THIRD, PERFECT_FIFTH];
 const TRIAD_AND_OCTAVE_STEPS: &[i64] = &[0, MAJOR_THIRD, PERFECT_FIFTH, OCTAVE_STEPS];
 const PAIR_STEPS: &[i64] = &[0, MAJOR_THIRD];
 /// The lengths of strikes, in sixteenths.
-const S: i128 = SIXTEENTH as i128;
-const E: i128 = EIGHTH as i128;
-const Q: i128 = QUARTER as i128;
+const S: i128 = 1;
+const E: i128 = 2;
+const Q: i128 = 4;
+const HALF: i128 = 8;
+const WHOLE: i128 = 16;
 
 /// A struck note's or chord's start and length in sixteenths from the clip's start, and the MIDI numbers it sounds.
 pub(super) type Heard = (i128, i128, Vec<i64>);
@@ -76,7 +91,7 @@ pub(super) fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSett
 
 /// What a keys/band Accompaniment in a style plays over a clip of sounds, its chords the clip's own.
 fn played(style: AccompanimentStyle, sounds: Vec<Playable>) -> Vec<Heard> {
-    let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
+    let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place(), None);
     let clip = keys_band.generate(&clip_of(sounds)).expect("the figure plays");
     heard(&parts_of(&clip.sounds))
 }
@@ -248,23 +263,21 @@ fn rocking_broken_chord_rocks_the_lower_pair_against_the_fifth() {
 
 #[test]
 fn shell_voicing_holds_root_third_and_the_keys_seventh_for_the_bar() {
-    let whole = i128::from(WHOLE);
     let c = c_in(MIDDLE_OCTAVE).midi;
     let c_shell: &[i64] = &[0, MAJOR_THIRD, MAJOR_SEVENTH];
     assert_eq!(
         played(AccompanimentStyle::ShellVoicing, c_then_f_triads()),
-        over_both_bars(c, &[(ONE, whole, c_shell)])
+        over_both_bars(c, &[(ONE, WHOLE, c_shell)])
     );
 }
 
 #[test]
 fn shell_voicing_takes_the_keys_flat_seventh_over_the_fifth_degree() {
-    let whole = i128::from(WHOLE);
     let c = c_in(MIDDLE_OCTAVE);
     let g_to_c = PERFECT_FIFTH;
     let g_triad = [g_to_c, g_to_c + MAJOR_THIRD, g_to_c + PERFECT_FIFTH];
     let g = c.midi + g_to_c;
-    let expected = vec![(0, whole, vec![g, g + MAJOR_THIRD, g + MINOR_SEVENTH])];
+    let expected = vec![(0, WHOLE, vec![g, g + MAJOR_THIRD, g + MINOR_SEVENTH])];
     let played_over_g =
         played(AccompanimentStyle::ShellVoicing, vec![chord_above(c, &g_triad, bar())]);
     assert_eq!(played_over_g, expected);
@@ -338,14 +351,13 @@ fn octave_bass_plays_the_root_on_the_beat_and_its_octave_short_between() {
 fn two_feel_plays_root_and_low_fifth_with_a_pickup_on_four_into_the_next_root() {
     let c = c_in(BASS_OCTAVE).midi;
     let f = c + C_TO_F;
-    let half = i128::from(HALF);
     let low_fifth = PERFECT_FIFTH - OCTAVE_STEPS;
     let next_bar = SIXTEENTHS_A_WHOLE_NOTE;
     let expected = vec![
-        (at(ONE), half, c),
+        (at(ONE), HALF, c),
         (at(THREE), Q, c + low_fifth),
         (at(FOUR), Q, f - 1),
-        (next_bar + at(ONE), half, f),
+        (next_bar + at(ONE), HALF, f),
         (next_bar + at(THREE), Q, f + low_fifth),
         (next_bar + at(FOUR), Q, c - 1),
     ];
@@ -418,7 +430,7 @@ fn boom_chick_plays_its_low_fifth_on_three_under_a_chord_struck_again_there() {
 #[test]
 fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
     let c = c_in(MIDDLE_OCTAVE);
-    let eighth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE / i128::from(EIGHTH));
+    let eighth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE / E);
     let quarter = eighth + eighth;
     let note = |steps: i64, length: Rational| chord_above(c, &[steps], length);
     let sounds = vec![
@@ -444,7 +456,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
 #[test]
 fn every_figure_fills_each_written_chord_exactly() {
     for &style in AccompanimentStyle::ALL {
-        let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
+        let keys_band = KeysBand::from_settings(&style_settings(Some(style)), &place(), None);
         let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
         assert_eq!(total_length(&clip.sounds), bar() + bar(), "{style:?}");
     }
@@ -452,7 +464,7 @@ fn every_figure_fills_each_written_chord_exactly() {
 
 #[test]
 fn a_style_left_out_plays_short_beat_chords() {
-    let keys_band = KeysBand::of(&style_settings(None), &place(), None);
+    let keys_band = KeysBand::from_settings(&style_settings(None), &place(), None);
     let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
     assert_eq!(
         heard(&parts_of(&clip.sounds)),
