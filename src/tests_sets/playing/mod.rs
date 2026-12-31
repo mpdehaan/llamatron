@@ -50,6 +50,7 @@ mod shared_names;
 mod song_starts;
 mod step_orders_through_rounds;
 mod step_size;
+mod ties_across_repeats;
 #[cfg(target_os = "macos")]
 mod use_from_other_track;
 mod wav_levels;

@@ -11,6 +11,7 @@ use crate::keyswitch::SwitchedSlots;
 use crate::order::SeededRandom;
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::tied;
+use crate::positions::total_length;
 use crate::registers::{DrawAccess, StepDraws, Values};
 use crate::sound::Playable;
 use crate::units::DRAW_COUNT;
@@ -153,6 +154,18 @@ impl<'r> PassSoFar<'r> {
         self.sounding[place] = tied(&self.sounding[place], end);
         if let Some(switch) = self.switch_tied_to {
             self.keyswitches[switch].end = end;
+        }
+    }
+
+    /// The silence from the end of the note a tie would lengthen to where the pass ends; zero where it sounds to there,
+    /// and where a tie would lengthen nothing, since the last step was a rest or its note was dropped.
+    pub(super) fn silence_after_gate(&self, end: Rational) -> Rational {
+        let last = self.tied_to.map(|place| &self.sounding[place]);
+        match last {
+            Some((start, pieces)) if !pieces.last().is_none_or(Playable::is_rest) => {
+                (end - (*start + total_length(pieces))).max(Rational::ZERO)
+            }
+            _ => Rational::ZERO,
         }
     }
 

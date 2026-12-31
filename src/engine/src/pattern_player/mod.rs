@@ -69,6 +69,9 @@ pub(crate) struct Pass {
     pub(crate) sounds: Vec<Playable>,
     pub(crate) tied_from_before: Rational,
     pub(crate) length: Rational,
+    /// The silence a short Gate leaves between its last step's note and its end, which ties that follow fill; zero where
+    /// the note sounds to the end or no note plays there.
+    pub(crate) silence_after_gate: Rational,
     pub(crate) controls: Vec<ControlChange>,
     /// The keyswitch slots its steps' notes are played with, in time order, which no morph or generator touches.
     pub(crate) keyswitches: Vec<SwitchedSlots>,
@@ -331,6 +334,7 @@ impl<'a> PatternPlayer<'a> {
             sounds: in_sequence(&so_far.sounding, pass_length, step_length),
             tied_from_before: step_length * Rational::whole(so_far.leading_ties as i128),
             length: pass_length,
+            silence_after_gate: so_far.silence_after_gate(pass_length),
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
             steps: played_steps(&steps, step_length),

@@ -584,6 +584,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             sounds: so_far.sounds,
             tied_from_before,
             length: so_far.length,
+            silence_after_gate: so_far.silence_after_gate,
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
             steps: Vec::new(),
@@ -624,22 +625,24 @@ struct MorphPosition {
 }
 
 /// What the passes played so far add up to: their sounds end to end, their controls and keyswitches each moved to
-/// where its pass starts, and their length.
+/// where its pass starts, their length, and the silence a short Gate leaves at the end of the last.
 #[derive(Default)]
 struct ClipSoFar {
     sounds: Vec<Playable>,
     controls: Vec<ControlChange>,
     keyswitches: Vec<SwitchedSlots>,
     length: Rational,
+    silence_after_gate: Rational,
 }
 
 impl ClipSoFar {
-    /// The note still sounding where the passes end, and a keyswitch held there, last for the ties a new pass starts
-    /// with; a pass that starts with none changes nothing.
+    /// The note of the last step before the passes end, whatever its Gate, and its keyswitch, last for the ties a new
+    /// pass starts with; a pass that starts with none changes nothing.
     fn hold_ties(&mut self, tied: Rational) {
         if tied > Rational::ZERO {
-            self.sounds = tied_on(std::mem::take(&mut self.sounds), tied);
-            held_on(&mut self.keyswitches, self.length, tied);
+            let silence = self.silence_after_gate;
+            self.sounds = tied_on(std::mem::take(&mut self.sounds), tied, silence);
+            held_on(&mut self.keyswitches, self.length - silence, tied + silence);
         }
     }
 
@@ -652,6 +655,7 @@ impl ClipSoFar {
         let keyswitches = played.keyswitches.iter();
         self.keyswitches.extend(keyswitches.map(|slots| slots.moved_by(start)));
         self.length = start + played.length;
+        self.silence_after_gate = played.silence_after_gate;
     }
 }
 
@@ -670,8 +674,9 @@ fn finished_sounds(clip: &Clip, fill: Option<Rational>) -> Rendered<Vec<Playable
 }
 
 /// A clip's sounds with the note still sounding at their end held for extra longer, for ties that follow; a rest at the end
-/// means nothing sounds, unless it is the rest of a pass of ties after a held note that sounds through it.
-fn tied_on(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
+/// means nothing sounds, unless it is the silence the last note's short Gate leaves, or the rest of a pass of ties after
+/// a held note that sounds through it.
+fn tied_on(mut sounds: Vec<Playable>, extra: Rational, silence: Rational) -> Vec<Playable> {
     let Some(last) = sounds.last().cloned() else {
         return sounds;
     };
@@ -683,7 +688,7 @@ fn tied_on(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
         Playable::Held { sound, .. } if place <= sound.place() => {
             Playable::held(sound.lasting(Some(sound.place() + extra)), place)
         }
-        Playable::Rest(_) => return held_through_rests(sounds, extra),
+        Playable::Rest(_) => return held_through_rests(sounds, extra, silence),
         _ => return sounds,
     };
     let end = sounds.len() - 1;
@@ -691,7 +696,13 @@ fn tied_on(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
     sounds
 }
 
-fn held_through_rests(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
+/// A clip's sounds that end in rests with the note before the rests lasting through them and for extra longer, where the
+/// rests are the silence its short Gate leaves, or where it sounds through them already.
+fn held_through_rests(
+    mut sounds: Vec<Playable>,
+    extra: Rational,
+    silence: Rational,
+) -> Vec<Playable> {
     let mut first_rest = sounds.len();
     let mut resting = Rational::ZERO;
     while first_rest > 0 && sounds[first_rest - 1].is_rest() {
@@ -701,13 +712,16 @@ fn held_through_rests(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playabl
     if first_rest == 0 {
         return sounds;
     }
-    let Playable::Held { length, sound } = &sounds[first_rest - 1] else {
-        return sounds;
+    let lengthened = match &sounds[first_rest - 1] {
+        Playable::Held { length, sound } if sound.place() == *length + resting => {
+            Playable::held(sound.lasting(Some(sound.place() + extra)), *length)
+        }
+        last @ (Playable::Note(_) | Playable::Chord { .. }) if resting == silence => {
+            Playable::held(last.lasting(Some(last.place() + silence + extra)), last.place())
+        }
+        _ => return sounds,
     };
-    if sound.place() != *length + resting {
-        return sounds;
-    }
-    sounds[first_rest - 1] = Playable::held(sound.lasting(Some(sound.place() + extra)), *length);
+    sounds[first_rest - 1] = lengthened;
     sounds
 }
 
