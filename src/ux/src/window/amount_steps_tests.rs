@@ -34,8 +34,8 @@ const DRAWINGS: &[(&str, UiReaderOpening)] = &[
 const STEP_UP: Key = Key::Character(']');
 const STEP_DOWN: Key = Key::Character('[');
 const PRESSES: usize = 5;
-/// The key that makes a note of the piano roll sharp or flat.
-const SHARP_OR_FLAT_KEY: Key = Key::Character('.');
+/// The key that makes a note of the piano roll sharp.
+const SHARP_KEY: Key = Key::Character('s');
 /// The degree of the notes on the piano roll.
 const DEGREE: i64 = 1;
 
@@ -111,7 +111,7 @@ fn ctrl_z_takes_back_each_time_a_notes_length_was_changed_as_one_step() {
         ("longer and shorter", &[&[STEP_UP, STEP_UP, STEP_DOWN]]),
         ("along the note", &[&[STEP_UP, STEP_UP, Key::Right, STEP_UP, Key::Left, STEP_UP]]),
         ("a press, off the note and back, a press", &[&[STEP_UP, Key::Up, Key::Down], &[STEP_UP]]),
-        ("a press, another edit, a press", &[&[STEP_UP], &[SHARP_OR_FLAT_KEY], &[STEP_UP]]),
+        ("a press, another edit, a press", &[&[STEP_UP], &[SHARP_KEY], &[STEP_UP]]),
     ];
     for (case, steps) in cases {
         assert_undone_step_by_step(case, on_two_notes(), steps);

@@ -220,7 +220,8 @@ The choice lasts while the set is open and is not saved in it.
 | `I` | Inserts a step before the cursor |
 | `D` | Removes the cursor's step |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
-| `.` | Makes the note sharp, flat or natural |
+| `S` | Makes the note sharp, or natural again if it is sharp |
+| `F` | Makes the note flat, or natural again if it is flat |
 | `1` to `9` | Sets how many times the note repeats, its [Ratchet](#timing). `1` turns the repeats off. |
 | `X` | Splits the note at the cursor |
 | `Bksp` | Erases the note |

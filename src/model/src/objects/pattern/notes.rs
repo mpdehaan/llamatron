@@ -15,7 +15,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::file::constants::file_format::{Accidental, PatternRowWords, PATTERN_ROWS};
+use crate::file::constants::file_format::{PatternRowWords, PATTERN_ROWS};
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
 use crate::kinds::step_length::SHORTEST_LENGTH;
 use crate::objects::choices::step_dot::StepDot;
@@ -227,7 +227,6 @@ pub(crate) const DEGREE_LIMIT_WITHOUT_A_SCALE: usize = 7;
 /// The rows a placed note's pitch is written to.
 const PLACED_ROWS: [&str; 3] =
     [PatternRowWords::DEGREE, PatternRowWords::OCTAVE, PatternRowWords::ACCIDENTAL];
-const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some(Accidental::SHARP), Some(Accidental::FLAT)];
 
 type EditResult = Result<(), Refused>;
 
@@ -532,14 +531,10 @@ fn length_in_step(start: usize, end: NoteEnd, step_size: Rational) -> Rational {
     lengths_in_step(step_size).rev().min_by_key(nearest).unwrap_or(step_size)
 }
 
-pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
-    let current = value(pattern, PatternRowWords::ACCIDENTAL, start)
-        .and_then(Data::as_str)
-        .map(str::to_string);
-    let index =
-        ACCIDENTAL_CYCLE.iter().position(|each| each.map(str::to_string) == current).unwrap_or(0);
-    let following = ACCIDENTAL_CYCLE[(index + 1) % ACCIDENTAL_CYCLE.len()];
-    set_step_value(pattern, PatternRowWords::ACCIDENTAL, start, following.map(Data::text))
+pub fn toggle_accidental(pattern: &mut Pattern, start: usize, accidental: &str) -> EditResult {
+    let current = value(pattern, PatternRowWords::ACCIDENTAL, start).and_then(Data::as_str);
+    let toggled = (current != Some(accidental)).then(|| Data::text(accidental));
+    set_step_value(pattern, PatternRowWords::ACCIDENTAL, start, toggled)
 }
 
 pub fn shown_pattern_name(setlist: &Setlist, name: &str) -> String {

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll's commands, on a pattern's Roll tab (what a key does on the
 //! roll's cell is the session's): a note put of the entry size where the cursor is, `[` and `]` shorten and lengthen
-//! it by a step, X splits it at the cursor, and the period steps it sharp or flat, the cursor following it. Each change
+//! it by a step, X splits it at the cursor, and S and F make it sharp or flat, the cursor following it. Each change
 //! is the model's operation, one step of the set's history, all of a note's `[` and `]` until the cursor leaves it one
 //! step, a note whose pitch it wrote heard as its outcome says; a refusal is shown as every refusal is.
 
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE, SHARP_OR_FLAT};
+use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE};
 use llamatron_model::objects::pattern::roll::Roll;
 
 use crate::window::UiWindow;
@@ -37,9 +37,9 @@ impl UiWindow {
         self.act_on_roll(&PLACE_NOTE);
     }
 
-    /// Sharp or flat: the note under the cursor stepped sharp or flat, the cursor following it to its new pitch.
-    pub(crate) fn step_sharp_or_flat(&mut self) {
-        let Some(place) = self.act_on_roll(&SHARP_OR_FLAT) else { return };
+    /// Makes the note under the cursor sharp, flat or natural, the cursor following it to its new pitch.
+    pub(crate) fn toggle_accidental(&mut self, toggle: &'static Operation) {
+        let Some(place) = self.act_on_roll(toggle) else { return };
         let roll = Roll::of(self.session.document.scope(), &place.name);
         let pitch = place.note_under_cursor.and_then(|start| roll.pitch_of(start));
         self.session.navigation.trail_mut().top_mut().pattern.go_to_pitch(pitch);

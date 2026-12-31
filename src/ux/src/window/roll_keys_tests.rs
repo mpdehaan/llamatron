@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll by keys on a melodic pattern's Roll tab, on the wizard's song: each act's key leaves the set as the
-//! session's own act there does, as one undo step, and the period's sharp or flat heard once with Audition notes on.
+//! session's own act there does, as one undo step, and a note made sharp heard once with Audition notes on.
 
 use core::time::Duration;
 
@@ -17,7 +17,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::note_edits::{
-    ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
+    ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE, SPLIT_NOTE, TOGGLE_FLAT, TOGGLE_SHARP,
 };
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
@@ -49,7 +49,8 @@ const RIGHT_KEY: Key = Key::Right;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 const SPLIT_KEY: Key = Key::Character('x');
-const SHARP_OR_FLAT_KEY: Key = Key::Character('.');
+const SHARP_KEY: Key = Key::Character('s');
+const FLAT_KEY: Key = Key::Character('f');
 /// Audition notes on and off, as the Set page's toggle and the headphones turn it.
 const AUDITION_ON: bool = true;
 pub(super) const AUDITION_OFF: bool = false;
@@ -57,12 +58,13 @@ pub(super) const AUDITION_OFF: bool = false;
 const STEPS_A_BEAT: usize = 4;
 
 /// Each act of the piano roll, by the key that makes it, in an order that leaves a note to act on: put, lengthened,
-/// shortened, made sharp or flat, split inside it, taken away.
-const ROLL_KEYS: [(Key, &Operation); 6] = [
+/// shortened, made sharp, made flat, split inside it, taken away.
+const ROLL_KEYS: [(Key, &Operation); 7] = [
     (SPACE_KEY, &PLACE_NOTE),
     (Key::Character(']'), &LENGTHEN_NOTE),
     (Key::Character('['), &SHORTEN_NOTE),
-    (SHARP_OR_FLAT_KEY, &SHARP_OR_FLAT),
+    (SHARP_KEY, &TOGGLE_SHARP),
+    (FLAT_KEY, &TOGGLE_FLAT),
     (SPLIT_KEY, &SPLIT_NOTE),
     (BACKSPACE_KEY, &ERASE_NOTE),
 ];
@@ -186,8 +188,6 @@ pub(super) fn is_heard(window: &mut UiWindow) -> bool {
     is_heard
 }
 
-/// The period on a note of the Roll steps it sharp or flat, which is heard once while Audition notes is on and made
-/// silently while it is off (3484 A).
 #[test]
 fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_notes_on() {
     let is_stepped_heard = |auditions: bool| {
@@ -195,8 +195,8 @@ fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_not
         press(&mut window, &[SPACE_KEY]);
         assert_eq!(is_heard(&mut window), auditions, "the note put");
         let before = set(&window);
-        press(&mut window, &[SHARP_OR_FLAT_KEY]);
-        assert_ne!(set(&window), before, "the note is stepped sharp or flat");
+        press(&mut window, &[SHARP_KEY]);
+        assert_ne!(set(&window), before, "the note is made sharp");
         is_heard(&mut window)
     };
     assert!(is_stepped_heard(AUDITION_ON), "heard with Audition notes on");

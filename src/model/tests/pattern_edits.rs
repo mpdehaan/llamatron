@@ -25,7 +25,8 @@ use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::manipulation_table::MANIPULATIONS;
 use llamatron_model::objects::pattern::note_edits::{
-    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
+    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE, SPLIT_NOTE, TOGGLE_FLAT,
+    TOGGLE_SHARP,
 };
 use llamatron_model::objects::pattern::notes::{has_sound, note_span, note_steps, value, StepNote};
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
@@ -127,7 +128,7 @@ fn place_puts_a_note_where_none_is_and_takes_away_the_one_there() {
 #[test]
 fn every_edit_of_the_note_under_the_cursor_is_refused_off_a_note() {
     let rest = 3;
-    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &SHARP_OR_FLAT] {
+    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &TOGGLE_SHARP, &TOGGLE_FLAT] {
         let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
         let refused = apply(&mut set, operation, note_at(rest, None), Vec::new());
         assert!(refused.is_err(), "{:?} is refused off a note", operation.title);

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
-//! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, or dragged by the pointer.
+//! lengthened or shortened by a step, split at the cursor, made sharp, flat or natural, or dragged by the pointer.
 
 use std::ops::Range;
 
@@ -17,7 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
-use crate::file::constants::file_format::PatternRowWords;
+use crate::file::constants::file_format::{Accidental, PatternRowWords};
 use crate::objects::pattern::notes::{self, NewNote, NoteEnd, NoteMove, StepNote};
 use crate::objects::pattern::roll::{self, Roll};
 use crate::objects::pattern::rows::copied_value;
@@ -112,14 +112,14 @@ pub static SPLIT_NOTE: Operation = Operation::immediate(
     }),
 );
 
-/// Sharp or flat: the note the cursor is on stepped to its next accidental.
-pub static SHARP_OR_FLAT: Operation = Operation::immediate(
-    ActionTitle::SHARP_OR_FLAT,
-    Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, _| {
-            notes::cycle_accidental(pattern, note_start(place)?)
-        })
-    }),
+pub static TOGGLE_SHARP: Operation = Operation::immediate(
+    ActionTitle::SHARP,
+    Change::Edit(|scope, request, _| toggle_accidental(scope, request, Accidental::SHARP)),
+);
+
+pub static TOGGLE_FLAT: Operation = Operation::immediate(
+    ActionTitle::FLAT,
+    Change::Edit(|scope, request, _| toggle_accidental(scope, request, Accidental::FLAT)),
 );
 
 /// A note dragged by the pointer; refused, the pattern as it was, where the note cannot go there.
@@ -227,6 +227,16 @@ fn stretch_note(
 fn note_room(scope: &EditScope<'_>, name: &str, start: usize) -> Option<Range<usize>> {
     scope.setlist.pattern(name)?;
     Some(Roll::of(scope.read_scope()?, name).note_room(start))
+}
+
+fn toggle_accidental(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    accidental: &str,
+) -> Result<Outcome, Refused> {
+    on_note(scope, request, |pattern, place, _| {
+        notes::toggle_accidental(pattern, note_start(place)?, accidental)
+    })
 }
 
 /// The start of the note the cursor is on; refused where it is on none.
