@@ -158,20 +158,24 @@ pub fn pattern_chord_scale(setlist: &Setlist, song: &Song, name: &str) -> Option
     setlist.named_scale(&first)?.chord_scale()
 }
 
-/// The scale a pattern's editor writes a played key in: that of the clip the editor was opened from, where it still plays
-/// the pattern, else of the song's first clip that plays it, in Arrange's order, else the song's; None where none is
-/// found, as C major spells it (3482 A).
+/// The name of the scale that a pattern's page plays it in, by Listen and by a key: that of the clip the page was opened
+/// from, where it still plays the pattern, else of the song's first clip that plays it, in Arrange's order, else the
+/// song's.
+pub fn played_scale_name(song: &Song, name: &str, opened: Option<ClipId>) -> Option<String> {
+    opened
+        .and_then(|clip| opened_clip_scale(song, name, clip))
+        .or_else(|| scales_in_song(song, name).into_iter().next())
+        .or_else(|| song.own(&song::SCALE))
+}
+
+/// The scale a pattern's page writes a played key in; none where the pattern plays in none, as C major spells it.
 pub fn played_scale(
     setlist: &Setlist,
     song: &Song,
     name: &str,
     opened: Option<ClipId>,
 ) -> Option<ChordScale> {
-    let scale = opened
-        .and_then(|clip| opened_clip_scale(song, name, clip))
-        .or_else(|| scales_in_song(song, name).into_iter().next())
-        .or_else(|| song.own(&song::SCALE))?;
-    setlist.named_scale(&scale)?.chord_scale()
+    setlist.named_scale(&played_scale_name(song, name, opened)?)?.chord_scale()
 }
 
 pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {

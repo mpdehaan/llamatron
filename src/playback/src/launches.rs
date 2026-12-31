@@ -1009,6 +1009,7 @@ mod tests {
     use llamatron_model::objects::instrument::owner::InstrumentOwner;
     use llamatron_model::objects::instrument::SOUND_ENGINE;
     use llamatron_model::objects::track::{MUTE, SOLO};
+    use llamatron_model::pages::opened_from::OpenedFrom;
 
     use super::Playback;
     use crate::offline::fluidsynth_installed;
@@ -1108,7 +1109,10 @@ mod tests {
         let lead = track_named(document.song(), LEAD).expect("the lead");
         let mut playback = Playback::default();
         playback.play_from_scene(&document, LEAD_SCENE).expect("the song plays");
-        let heard = PatternToHear { pattern: LEAD_PATTERN.to_string(), opened_track: Some(lead) };
+        let heard = PatternToHear {
+            pattern: LEAD_PATTERN.to_string(),
+            opened_from: OpenedFrom::Track(lead),
+        };
         playback.hear_note(&document, &heard, 0).expect("the note is heard");
         let is_listens = |event: &&TimelineEvent| {
             is_plugin_port(&event.port)

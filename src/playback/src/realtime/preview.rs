@@ -7,8 +7,8 @@
 //! from Arrange and is heard over it.
 //!
 //! What it plays is a copy of the set whose current song has one scene: the pattern's clip, on a track made for it, in
-//! the scale of the first clip that uses the pattern, or the song's. It sounds through the instrument that
-//! `listened_instrument` finds for the pattern.
+//! the scale that `played_scale_name` finds for the pattern. It sounds through the instrument that `listened_instrument`
+//! finds for it.
 
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::data::Data;
@@ -37,13 +37,14 @@ use llamatron_model::objects::instrument::previews::{
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::unique_name;
-use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
+use llamatron_model::objects::pattern::notes::{played_scale_name, scale_run};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song, LIVE_RESPONSIVENESS};
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
@@ -110,17 +111,15 @@ impl PreviewSource {
     }
 }
 
-/// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PatternToHear {
     pub pattern: String,
-    pub opened_track: Option<TrackId>,
+    pub opened_from: OpenedFrom,
 }
 
 impl PatternToHear {
-    /// The instrument the pattern is listened to on.
     pub(crate) fn instrument(&self, document: &Document) -> ListenInstrument {
-        listened_instrument(document.scope(), &self.pattern, self.opened_track)
+        listened_instrument(document.scope(), &self.pattern, self.opened_from.track())
     }
 }
 
@@ -571,9 +570,8 @@ pub(crate) fn trial_instrument() -> Instrument {
     }
 }
 
-/// A copy of the set whose current song has one scene, the pattern's clip on a track made for it, in the scale of the
-/// first clip that uses it or the song's, at the Default velocity of the track its page was opened from, else the
-/// song's; with the track's name and the scale.
+/// A copy of the set whose current song has one scene, the pattern's clip on a track made for it, in the scale its page
+/// plays it in, a drum pattern in none.
 fn pattern_copy(
     document: &Document,
     listened: &PatternToHear,
@@ -583,12 +581,10 @@ fn pattern_copy(
     let setlist = document.setlist();
     let held = setlist.pattern(pattern).ok_or_else(|| PlaybackError::not_found(pattern))?;
     let kind = held.get(&TRACK_TYPE);
-    let scales = if kind.is_drum() {
-        Vec::new()
-    } else {
-        scales_of_pattern(setlist, document.song(), pattern)
+    let scale = match kind.is_drum() {
+        true => None,
+        false => played_scale_name(document.song(), pattern, listened.opened_from.clip()),
     };
-    let scale = scales.first().cloned();
     let track = preview_track_name(document);
     let setting = instrument_setting(instrument);
     let clip =
@@ -871,7 +867,7 @@ mod tests {
     }
 
     fn listened(pattern: &str) -> PatternToHear {
-        PatternToHear { pattern: pattern.to_string(), opened_track: None }
+        PatternToHear { pattern: pattern.to_string(), opened_from: OpenedFrom::Elsewhere }
     }
 
     #[test]
@@ -1007,7 +1003,8 @@ mod tests {
                 continue;
             };
             let heard = |route: &TrackOutput| route.sound.clone().unwrap_or(route.port.clone());
-            let listened = PatternToHear { pattern: pattern.to_string(), opened_track: Some(lead) };
+            let listened =
+                PatternToHear { opened_from: OpenedFrom::Track(lead), ..listened(pattern) };
             let instrument = listened.instrument(&document);
             let OneClip { copy, track, .. } =
                 pattern_copy(&document, &listened, &instrument).expect("the pattern is in the set");

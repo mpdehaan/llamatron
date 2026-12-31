@@ -220,8 +220,8 @@ The choice lasts while the set is open and is not saved in it.
 | Mouse wheel | Scrolls the rows, as the map at their right does when you drag on it or click it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `C` | Opens the [Chord window](#chord-window) for the note under the cursor. On an empty step, it draws a note there first. |
-| `I` | Inserts a step before the cursor. Inside a long note, the note gets one step longer. |
-| `D` | Removes the cursor's step. On a long note, the note gets one step shorter. |
+| `I` | Inserts a step before the cursor. Inside a long note, this makes the note one step longer. |
+| `D` | Removes the cursor's step. On a long note, this makes the note one step shorter. |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step. A note of one step is shortened to a half and then a quarter of it, never under 1/64. |
 | `S` | Makes the note sharp, or natural again if it is sharp |
 | `F` | Makes the note flat, or natural again if it is flat |
@@ -459,7 +459,8 @@ the play head again, so it scrolls away from the cursor once more.
 | Played by a track in the song | The first such track on Arrange, from the left |
 | Not played by any track | The [Default Preview Instrument](MODEL.md#song-settings), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
-It plays in the scale of the first clip that uses it, or in the song's. If the
+A pattern opened from a clip plays in that clip's scale. Any other plays in the
+scale of the first clip on Arrange that uses it, or in the song's. If the
 instrument cannot sound, a message over the page says why.
 
 ## Manipulate
@@ -470,8 +471,7 @@ part of a name to search every tab. `Ctrl+Z` undoes the change.
 
 `(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E
-F G H and the cursor is on C. A choice that moves steps moves a long note
-whole.
+F G H and the cursor is on C.
 
 | Tab | Choice | What it does |
 | --- | --- | --- |
@@ -495,7 +495,7 @@ whole.
 | Reverse | reverse all | Reverses the pattern |
 | Reverse | reverse pitches | Reverses the pitches and keeps the rhythm |
 | Roll | roll left (at cursor), roll right (at cursor) | Rotates the steps up to the cursor left, so A B C becomes B C A. Rotates those from it right, so C D E F G H becomes H C D E F G. |
-| Roll | roll left (N), roll right (N) | Rotates the pattern by N steps. A long note that passes the end continues at the start. |
+| Roll | roll left (N), roll right (N) | Rotates the pattern by N steps |
 | Shape | apply voice leading (no octave shift) | Inverts each chord so that its notes move as little as possible from the one before |
 | Shape | apply voice leading (octave shift) | The same, and chords can also move by an octave |
 | Shape | divide long notes | Repeats a long note on every step it covered |

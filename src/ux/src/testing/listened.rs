@@ -72,9 +72,20 @@ impl UiDescriptionReader {
     /// The velocity of the last note heard by itself, such as a kit's drum by H.
     #[track_caller]
     pub(crate) fn heard_velocity(&mut self) -> i64 {
+        self.last_heard().value
+    }
+
+    /// The MIDI note of the last note heard by itself, such as one made sharp.
+    #[track_caller]
+    pub(crate) fn heard_midi_note(&mut self) -> i64 {
+        self.last_heard().number
+    }
+
+    #[track_caller]
+    fn last_heard(&mut self) -> TimelineEvent {
         let sent = self.previewed_events();
-        let last = sent.iter().rfind(|event| event.kind == i64::from(NOTE_ON));
-        last.expect("a note is heard").value
+        let last = sent.into_iter().rfind(|event| event.kind == i64::from(NOTE_ON));
+        last.expect("a note is heard")
     }
 
     /// The step, counted from 1, of the pattern shown that a person hears now; none while it does not play.

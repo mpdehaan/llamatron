@@ -48,7 +48,7 @@ use super::arpeggio_editor_tests::on_arpeggio_field;
 use super::kit_keys_tests::kit;
 use super::legend_tests::step_count;
 use super::pattern_edits_tests::melodic_pattern;
-use super::roll_keys_tests::{cursor_cell, roll_of, roll_with};
+use super::roll_keys_tests::{cursor_cell, roll_of, roll_with, SHARP_KEY};
 use crate::description::details::UiFieldControl;
 use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK, UNDO_KEY};
 use crate::testing::{window_on, UiDescriptionReader};
@@ -318,11 +318,16 @@ const C_IN_C_MAJOR: &str = "oct3 1";
 const C_IN_E_MAJOR: &str = "oct2 6";
 
 #[test]
-fn a_key_is_written_in_the_scale_of_the_clip_whose_page_shows_the_pattern() {
+fn a_key_is_written_and_its_note_heard_in_the_scale_of_the_clip_whose_page_shows_the_pattern() {
     let (document, _, (track, scene)) = played_in_two_scales();
     let mut reader = UiDescriptionReader::of(window_on(document));
     reader.click_cell(&track, &scene, UiClickCount::Double);
     assert_c_written_on(&mut reader, C_IN_C_MAJOR);
+    let step = cursor_step(&reader);
+    reader.click_step(C_IN_C_MAJOR, step, UiClickCount::Single);
+    reader.press(SHARP_KEY);
+    let c_sharp = i64::from(C) + 1;
+    assert_eq!(reader.heard_midi_note(), c_sharp, "the note made sharp");
 }
 
 /// A pattern's editor opened from the sidebar writes a key in the scale of the first clip playing the pattern in

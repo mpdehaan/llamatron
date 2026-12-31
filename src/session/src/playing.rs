@@ -17,6 +17,7 @@ use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
@@ -228,7 +229,7 @@ impl SetSession {
         match self.navigation.trail().on_glass().context.clone() {
             PageContext::Clip(clip) => self.listen_to_clip(clip),
             PageContext::Row { mode: SidebarMode::Patterns, name: pattern } => {
-                let listened = PatternToHear { pattern, opened_track: Some(track) };
+                let listened = PatternToHear { pattern, opened_from: OpenedFrom::Track(track) };
                 Some(self.playback.listen_to_pattern(&self.document, &listened))
             }
             _ => self.listen_to_instrument_of(track),
@@ -293,12 +294,10 @@ impl SetSession {
         }
     }
 
-    /// The pattern whose notes are shown, heard through the instrument of the track of the clip or of the page it was
-    /// opened from; none where the page shows no pattern's notes.
     pub fn pattern_to_hear(&self) -> Option<PatternToHear> {
         let visit = self.navigation.trail().on_glass();
         let pattern = visit.shown_pattern(self.document.scope())?;
-        Some(PatternToHear { pattern, opened_track: visit.opened_track() })
+        Some(PatternToHear { pattern, opened_from: visit.context.opened_from() })
     }
 
     /// A note an edit just wrote on the pattern shown, heard once by the step it starts on (1008 A, 1546 A, MIDI-1.7,

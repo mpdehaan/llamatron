@@ -27,7 +27,7 @@ use crate::window::tests::roll_and_sound::{drawn, TALL_ROOM};
 const LONGER_KEY: Key = Key::Character(']');
 const SHORTER_KEY: Key = Key::Character('[');
 const SPLIT_KEY: Key = Key::Character('x');
-const SHARP_KEY: Key = Key::Character('s');
+pub(super) const SHARP_KEY: Key = Key::Character('s');
 const FLAT_KEY: Key = Key::Character('f');
 /// The steps of a roll, counted from 1: the first two, and the new set's second note's, a beat on from its first.
 const FIRST: usize = 1;
