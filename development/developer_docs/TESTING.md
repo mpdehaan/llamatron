@@ -14,8 +14,9 @@ make -f Makefile.dev land                                  # the only way onto m
 ```
 
 The first is the one way to test, and there is nothing to choose: it finds by
-itself what the changes can affect. It stops at the first failure and says which
-test failed, what it printed, and the command that runs that test alone. Started
+itself what the changes can affect. A step that fails prevents only the steps that
+need it. The run shows the last lines that each failed step printed, and its last
+lines name every failure of every step and every step that did not run. Started
 again with nothing changed, it says that everything has passed, in about a second.
 Started twice in one folder, the second waits for the first. Stopped by Ctrl+C or
 by a computer that shuts down, it leaves nothing to clean up: the next one uses the

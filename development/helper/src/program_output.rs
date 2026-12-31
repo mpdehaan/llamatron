@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Another program run: what it prints, or, where it fails, what it says of its failure; whether one still runs; and
-//! the end of those this one started.
+//! Another program run: what it prints, or, where it fails, what it says of its failure; and whether one still runs.
 
 use std::ffi::OsStr;
 use std::path::Path;
-use std::process::{self, Command};
+use std::process::Command;
 
 use crate::constants::shell_command::{FOLDER_OPTION, GIT};
-use crate::constants::test_plan::{END_PROCESSES, EVERY_PROCESS_AND_PARENT, LIST_PROCESSES};
+use crate::constants::test_plan::LIST_PROCESSES;
 use crate::test_times::problem_at;
 use crate::text::ERR_PROGRAM_FAILED;
 
@@ -24,27 +23,6 @@ pub(crate) fn run_shown(command: &mut Command) -> Result<(), String> {
 /// Whether a process still runs, by its number.
 pub(crate) fn is_running(process: &str) -> bool {
     output_of(Command::new(LIST_PROCESSES).args(["-p", process])).is_ok()
-}
-
-/// Ask every process that this one started, and those that they started, to end.
-pub(crate) fn end_started_processes() -> Result<(), String> {
-    let listed = output_of(Command::new(LIST_PROCESSES).args(EVERY_PROCESS_AND_PARENT))?;
-    let pairs: Vec<(&str, &str)> = listed
-        .lines()
-        .filter_map(|line| line.trim().split_once(' '))
-        .map(|(process, parent)| (process, parent.trim()))
-        .collect();
-    let own = process::id().to_string();
-    let mut started = vec![own.as_str()];
-    let mut read = 0;
-    while let Some(parent) = started.get(read).copied() {
-        let children = pairs.iter().filter(|(_, other)| *other == parent);
-        started.extend(children.map(|(process, _)| *process));
-        read += 1;
-    }
-    // One that has ended by itself meanwhile is no problem, and `kill` still ends the others.
-    let _ = output_of(Command::new(END_PROCESSES).args(&started[1..]));
-    Ok(())
 }
 
 /// What a program prints, without the space around it; where it cannot be started or fails, what it says of it: its

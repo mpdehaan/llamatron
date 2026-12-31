@@ -90,9 +90,6 @@ pub(crate) const MAKE: &str = "make";
 pub(crate) const RUST_COMPILER: &str = "rustc";
 pub(crate) const DATE: &str = "date";
 pub(crate) const LIST_PROCESSES: &str = "ps";
-/// How the list of processes is asked for each one's number and its parent's, and what ends some of them.
-pub(crate) const EVERY_PROCESS_AND_PARENT: [&str; 3] = ["-A", "-o", "pid=,ppid="];
-pub(crate) const END_PROCESSES: &str = "kill";
 /// How cargo is asked for the workspace's own crates.
 pub(crate) const LIST_CRATES: [&str; 5] = [
     "metadata",

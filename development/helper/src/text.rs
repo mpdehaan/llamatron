@@ -477,9 +477,8 @@ pub(crate) const MSG_STEP_OVER_LIMIT: &str = "over its limit of ";
 pub(crate) const MSG_STEP_NOT_JUDGED: &str = ": not judged, the computer was busy";
 pub(crate) const MSG_STEP_COMPILED: &str = "it compiled what the build should have: ";
 pub(crate) const MSG_STEP_OUTPUT: &str = "all that it printed: ";
-pub(crate) const MSG_TESTS_AGAIN: &str = "again, alone: make -f Makefile.dev check TESTS='{name}'";
 pub(crate) const MSG_SLOWEST_STEPS: &str = "slowest: ";
-pub(crate) const MSG_STEPS_NOT_FINISHED: &str = "not finished: ";
+pub(crate) const MSG_STEP_NOT_RUN: &str = "not run: {name}, which needs {other}";
 pub(crate) const MSG_RUN_PASSED: &str = "passed in {count} s";
 pub(crate) const MSG_RUN_FAILED: &str = "failed after {count} s";
 /// What is wrong with a word of tests' names, and with a test that is run by hand.

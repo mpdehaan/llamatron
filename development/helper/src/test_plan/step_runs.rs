@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The steps of the test plan as they run: each started once the steps it waits for have passed, beside the others that
-//! can run, its output saved in the run's folder, and judged by what the plan asks of it, until the first one fails.
+//! can run, its output saved in the run's folder, and judged by what the plan asks of it.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -17,12 +17,10 @@ use llamatron_strings::text::fill;
 use super::plan::PlanStep;
 use crate::constants::shell_command::SHELL;
 use crate::constants::test_plan::TIMES_FILE;
-use crate::program_output::end_started_processes;
 use crate::test_times::{problem_at, take_times, RunTimes, TIME, TIMES_INTO};
 use crate::text::{
-    MSG_RUN_FAILED, MSG_RUN_PASSED, MSG_SLOWEST_STEPS, MSG_STEPS_NOT_FINISHED, MSG_STEP_COMPILED,
-    MSG_STEP_EXIT_CODE, MSG_STEP_FAILED, MSG_STEP_NOT_JUDGED, MSG_STEP_OUTPUT, MSG_STEP_OVER_LIMIT,
-    MSG_TESTS_AGAIN,
+    MSG_RUN_FAILED, MSG_RUN_PASSED, MSG_SLOWEST_STEPS, MSG_STEP_COMPILED, MSG_STEP_EXIT_CODE,
+    MSG_STEP_FAILED, MSG_STEP_NOT_JUDGED, MSG_STEP_NOT_RUN, MSG_STEP_OUTPUT, MSG_STEP_OVER_LIMIT,
 };
 
 /// How often a step is asked whether it has ended.
@@ -54,36 +52,55 @@ struct StepTimes {
     processor: u64,
 }
 
-/// A step that ended by itself: how long it took, what it printed, and why it failed, where it did.
+/// A step that ended: how long it took, what it printed, and why it failed, where it did.
 struct Ended {
     name: String,
-    group: String,
     times: StepTimes,
     output: String,
     problem: Option<String>,
 }
 
-/// How a run went: the steps that ended by themselves, and the names of those that its end stopped or never started.
+impl Ended {
+    /// What failed, a line for each: every failed test that the step's output names, or else what is wrong with the step.
+    fn failures(&self) -> Vec<String> {
+        let Some(problem) = &self.problem else {
+            return Vec::new();
+        };
+        let mut failures = failed_tests(&self.output);
+        if failures.is_empty() {
+            failures.push(problem);
+        }
+        let failure = |what: &&str| format!("{MSG_STEP_FAILED}{}: {what}", self.name);
+        failures.iter().map(failure).collect()
+    }
+}
+
+/// A step that never started, and those that it needs and that did not pass.
+struct NotRun {
+    name: String,
+    needs: Vec<String>,
+}
+
+/// How a run went: the steps that ended, and those that a failure of another prevented.
 pub(super) struct RunEnd {
     ended: Vec<Ended>,
-    unfinished: Vec<String>,
+    not_run: Vec<NotRun>,
     clock: Duration,
 }
 
 impl RunEnd {
     /// Whether every step passed.
     pub(super) fn has_passed(&self) -> bool {
-        self.unfinished.is_empty() && self.ended.iter().all(|step| step.problem.is_none())
+        self.not_run.is_empty() && self.ended.iter().all(|step| step.problem.is_none())
     }
 
     /// Whether a step ran and passed.
     pub(super) fn is_passed(&self, step: &str) -> bool {
-        self.ended
-            .iter()
-            .any(|ended| ended.name == step && ended.problem.is_none())
+        has_passed(step, &self.ended)
     }
 
-    /// Say which steps took the longest, which did not finish, and how the run ended after how long.
+    /// Say which steps took the longest and how the run ended after how long; and, last, every step that did not run and
+    /// every failure of every step.
     pub(super) fn report(&self) {
         let mut slowest: Vec<&Ended> = self.ended.iter().collect();
         slowest.sort_by_key(|step| std::cmp::Reverse(step.times.clock));
@@ -93,9 +110,6 @@ impl RunEnd {
             .map(|step| format!("{} {} s", step.name, step.times.clock))
             .collect();
         println!("{MSG_SLOWEST_STEPS}{}", slowest.join(" · "));
-        if !self.unfinished.is_empty() {
-            println!("{MSG_STEPS_NOT_FINISHED}{}", self.unfinished.join(", "));
-        }
         let ended = if self.has_passed() {
             MSG_RUN_PASSED
         } else {
@@ -103,65 +117,62 @@ impl RunEnd {
         };
         let seconds = [(fill::COUNT, self.clock.as_secs().to_string().into())];
         println!("{}", named(ended, &seconds));
+        for step in &self.not_run {
+            let words = [
+                (fill::NAME, step.name.as_str().into()),
+                (fill::OTHER, step.needs.join(", ").into()),
+            ];
+            println!("{}", named(MSG_STEP_NOT_RUN, &words));
+        }
+        for failure in self.ended.iter().flat_map(Ended::failures) {
+            println!("{failure}");
+        }
     }
 }
 
 impl StepRuns<'_> {
-    /// Run some steps, each with its command, until all have passed or one fails, which is shown.
+    /// Run some steps, each with its command, and show what each that failed printed.
     pub(super) fn run(&self, steps: &[(&PlanStep, String)]) -> Result<RunEnd, String> {
         fs::create_dir_all(&self.folder).map_err(problem_at(self.folder.display()))?;
         let started = Instant::now();
-        let (ended, unfinished) = self.run_all(steps);
-        for step in &ended {
-            self.show_problem(step);
+        let ended = self.run_all(steps);
+        for step in ended.iter().filter(|step| step.problem.is_some()) {
+            self.show_output(step);
         }
+        let not_run = steps_not_run(steps, &ended);
         Ok(RunEnd {
             ended,
-            unfinished,
+            not_run,
             clock: started.elapsed(),
         })
     }
 
-    /// Show why a step failed: the tests that did, or what is wrong with it, the last lines it printed, and the command
-    /// that runs those tests again.
-    fn show_problem(&self, ended: &Ended) {
-        let Some(problem) = &ended.problem else {
+    /// Show the last lines that a step printed, where the run did not show them as they came, and the file that contains
+    /// them all.
+    fn show_output(&self, ended: &Ended) {
+        if self.shows_output {
             return;
-        };
-        let tests = failed_tests(&ended.output);
-        let what = if tests.is_empty() {
-            problem.clone()
-        } else {
-            tests.join(", ")
-        };
-        println!("{MSG_STEP_FAILED}{}: {what}", ended.name);
-        if !self.shows_output {
-            let lines: Vec<&str> = ended.output.lines().collect();
-            for line in &lines[lines.len().saturating_sub(LAST_LINES)..] {
-                println!("  {line}");
-            }
-            let file = self.folder.join(&ended.name);
-            println!("  {MSG_STEP_OUTPUT}{}", file.display());
         }
-        if !tests.is_empty() {
-            let words = [(fill::NAME, tests.join(" ").into())];
-            println!("  {}", named(MSG_TESTS_AGAIN, &words));
+        println!("{}:", ended.name);
+        let lines: Vec<&str> = ended.output.lines().collect();
+        for line in &lines[lines.len().saturating_sub(LAST_LINES)..] {
+            println!("  {line}");
         }
+        let file = self.folder.join(&ended.name);
+        println!("  {MSG_STEP_OUTPUT}{}", file.display());
     }
 
-    /// Run each step once every step it waits for has passed and none in turn with it runs. The first one that fails
-    /// ends the run: those that still run are stopped, and no other starts.
-    fn run_all(&self, steps: &[(&PlanStep, String)]) -> (Vec<Ended>, Vec<String>) {
+    /// Run each step once every step it waits for has passed and none in turn with it runs; those that ended. A step
+    /// that fails prevents only those that wait for it.
+    fn run_all(&self, steps: &[(&PlanStep, String)]) -> Vec<Ended> {
         let mut waiting: Vec<&(&PlanStep, String)> = steps.iter().collect();
         let mut running: Vec<&PlanStep> = Vec::new();
         let mut done: Vec<Ended> = Vec::new();
-        let mut unfinished = Vec::new();
-        let mut has_failed = false;
         let (sender, ends) = mpsc::channel();
         thread::scope(|scope| loop {
             while let Some(place) = waiting
                 .iter()
-                .position(|(step, _)| !has_failed && can_start(step, steps, &running, &done))
+                .position(|(step, _)| can_start(step, steps, &running, &done))
             {
                 let (step, command) = waiting.remove(place);
                 running.push(step);
@@ -175,20 +186,9 @@ impl StepRuns<'_> {
                 break;
             };
             running.retain(|step| step.name != ended.name);
-            if has_failed && ended.problem.is_some() {
-                unfinished.push(ended.name);
-                continue;
-            }
-            if ended.problem.is_some() {
-                has_failed = true;
-                if let Err(problem) = end_started_processes() {
-                    eprintln!("{problem}");
-                }
-            }
             done.push(ended);
         });
-        unfinished.extend(waiting.into_iter().map(|(step, _)| step.name.clone()));
-        (done, unfinished)
+        done
     }
 
     /// Run a step to its end and judge it.
@@ -216,7 +216,6 @@ impl StepRuns<'_> {
         };
         Ended {
             name: step.name.clone(),
-            group: step.group.clone(),
             times,
             output,
             problem,
@@ -266,19 +265,34 @@ fn can_start(
     running: &[&PlanStep],
     done: &[Ended],
 ) -> bool {
-    let has_passed = |name: &String| {
-        let passed = |ended: &&Ended| {
-            ended.problem.is_none() && (ended.name == *name || ended.group == *name)
-        };
-        steps
-            .iter()
-            .filter(|(other, _)| other.is_named(name))
-            .count()
-            == done.iter().filter(passed).count()
-    };
     let is_its_turn =
         step.in_turn.is_none() || running.iter().all(|other| other.in_turn != step.in_turn);
-    is_its_turn && step.after.iter().all(has_passed)
+    is_its_turn && needs_not_passed(step, steps, done).is_empty()
+}
+
+/// The names of the steps of a run that a step waits for and that have not passed.
+fn needs_not_passed(step: &PlanStep, steps: &[(&PlanStep, String)], done: &[Ended]) -> Vec<String> {
+    let mut needs: Vec<&PlanStep> = steps.iter().map(|(other, _)| *other).collect();
+    needs.retain(|other| step.after.iter().any(|name| other.is_named(name)));
+    needs.retain(|other| !has_passed(&other.name, done));
+    needs.into_iter().map(|other| other.name.clone()).collect()
+}
+
+/// Whether a step is among those that ended, and passed.
+fn has_passed(step: &str, done: &[Ended]) -> bool {
+    let passed = |ended: &Ended| ended.name == step && ended.problem.is_none();
+    done.iter().any(passed)
+}
+
+/// The steps of a run that are not among those that ended.
+fn steps_not_run(steps: &[(&PlanStep, String)], done: &[Ended]) -> Vec<NotRun> {
+    let mut left: Vec<&PlanStep> = steps.iter().map(|(step, _)| *step).collect();
+    left.retain(|step| done.iter().all(|ended| ended.name != step.name));
+    let not_run = left.into_iter().map(|step| NotRun {
+        name: step.name.clone(),
+        needs: needs_not_passed(step, steps, done),
+    });
+    not_run.collect()
 }
 
 /// The names of the tests that a step's output says failed, each once.
@@ -394,28 +408,25 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_step_fails_the_run_and_stops_what_runs_and_what_waits() {
+    fn a_failed_step_fails_the_run_and_prevents_only_the_steps_that_wait_for_it() {
         let steps = [
+            (step("failing-step", &[], Some(TURN)), "exit 3"),
             (
-                step("passing-step", &[], None),
-                "echo passes >> written.txt",
+                step("waiting-step", &["failing-step"], None),
+                "echo waited >> written.txt",
             ),
             (
-                step("failing-step", &["passing-step"], Some(TURN)),
-                "exit 3",
+                step("last-step", &["waiting-step"], None),
+                "echo last >> written.txt",
             ),
             (
-                step("running-step", &["passing-step"], None),
-                "sleep 60; echo ran >> written.txt",
-            ),
-            (
-                step("next-step", &["passing-step"], Some(TURN)),
-                "echo next >> written.txt",
+                step("other-step", &[], Some(TURN)),
+                "echo other >> written.txt",
             ),
         ];
         assert_eq!(
             run("step-runs-failure", &steps),
-            (false, "passes\n".to_string())
+            (false, "other\n".to_string())
         );
     }
 
