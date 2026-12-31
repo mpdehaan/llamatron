@@ -25,7 +25,7 @@ use super::*;
 use crate::testing::constants::{
     COPY_KEY, CUT_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, PASTE_KEY, RENAMED_SCENE, RENAMED_TRACK,
 };
-use crate::testing::press_keys;
+use crate::testing::{press_keys, UiDescriptionReader};
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
@@ -36,6 +36,8 @@ const SOLO_KEY: Key = Key::Character('s');
 /// The keys that put a new blank pattern in an empty cell: ENTER asks the clip's pattern, a new one first.
 pub(super) const BLANK_PATTERN_KEYS: [Key; 2] = [Key::Enter, Key::Enter];
 
+const RENAMED_CLIP: &str = "a renamed clip";
+const RENAMED_SONG: &str = "a renamed song";
 /// The scene a cut scene is pasted after.
 const PASTED_AFTER: usize = 2;
 
@@ -400,6 +402,11 @@ fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_on
     assert!(window.page_address().is_pattern(), "the new pattern's page opens");
     window.show_arrange();
     undo_to(&mut window, &before);
+    let place = cell(&window, empty, track);
+    put(&mut window, place.clone());
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.click_place(&place, UiClickCount::Single));
+    assert_eq!(picker_rows(reader.window()), rows, "a click where the cursor is asks it too");
 }
 
 /// The names of the tabs of the page shown, in order, and the one chosen; none on a page of no tabs.
@@ -474,7 +481,7 @@ fn m_mutes_and_s_solos_one_track_at_a_time_each_an_undo_step() {
 }
 
 #[test]
-fn n_renames_a_track_or_a_scene_and_tracks_sharing_a_name_show_apart() {
+fn n_renames_what_the_cursor_is_on_and_tracks_sharing_a_name_show_apart() {
     let mut window = wizard_window();
     let before = set(&window);
     let tracks = shown_tracks(&window);
@@ -506,5 +513,18 @@ fn n_renames_a_track_or_a_scene_and_tracks_sharing_a_name_show_apart() {
     press_keys(&mut window, &[RENAME_KEY]);
     type_and_answer(&mut window, RENAMED_SCENE);
     assert_eq!(song(&window).scene_name(0), RENAMED_SCENE);
+    undo_to(&mut window, &before);
+    let (track, with_clip, _) = clip_and_empty_cell(&window);
+    let place = cell(&window, with_clip, track);
+    put(&mut window, place);
+    press_keys(&mut window, &[RENAME_KEY]);
+    type_and_answer(&mut window, RENAMED_CLIP);
+    let clip = song(&window).scenes()[with_clip].clip_slot(track);
+    assert_eq!(clip.and_then(|clip| clip.own(&clip::NAME)).as_deref(), Some(RENAMED_CLIP));
+    undo_to(&mut window, &before);
+    put(&mut window, Focus::Corner);
+    press_keys(&mut window, &[RENAME_KEY]);
+    type_and_answer(&mut window, RENAMED_SONG);
+    assert_eq!(window.session.document.current_song_name(), RENAMED_SONG);
     undo_to(&mut window, &before);
 }

@@ -17,8 +17,10 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::note_edits::{
-    ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE, SPLIT_NOTE, TOGGLE_FLAT, TOGGLE_SHARP,
+    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHORTEN_NOTE, SPLIT_NOTE, TOGGLE_FLAT,
+    TOGGLE_SHARP,
 };
+use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
@@ -68,6 +70,9 @@ const ROLL_KEYS: [(Key, &Operation); 7] = [
     (SPLIT_KEY, &SPLIT_NOTE),
     (BACKSPACE_KEY, &ERASE_NOTE),
 ];
+/// Digits on a note, each with the Ratchet it sets, 1 last, which turns the repeats off.
+const RATCHET_KEYS: [(Key, i64); 3] =
+    [(Key::Character('3'), 3), (Key::Character('9'), 9), (Key::Character('1'), 1)];
 
 /// The clock's steps while a pattern is heard, enough for its first bar, and how far apart they are.
 const CLOCK_STEPS: usize = 30;
@@ -227,6 +232,23 @@ fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
             window.session.step_history(HistoryDirection::Redo);
         }
     }
+    let before = set(&window);
+    press(&mut window, &[RATCHET_KEYS[0].0]);
+    assert_eq!(set(&window), before, "a digit on an empty cell does nothing");
+    press(&mut window, &[SPACE_KEY]);
+    for (key, ratchet) in RATCHET_KEYS {
+        press(&mut window, &[key]);
+        assert_eq!(ratchet_at_cursor(&window), Some(ratchet), "{key:?}");
+    }
+}
+
+/// How many times the note under the cursor repeats; none on an empty cell.
+fn ratchet_at_cursor(window: &UiWindow) -> Option<i64> {
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.session.navigation.trail().top())?;
+    let NotePlace { name, note_under_cursor, .. } = shown.page(document).note_place();
+    let roll = Roll::of(document.scope(), &name);
+    Some(NoteSettings::from_step(&roll, note_under_cursor?).ratchet)
 }
 
 /// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Chord, and
