@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the tests read of the page once it has painted: its regions, bars, lists, fields, drawings and cursors as the
 // person sees them.
+import { lastAnswer } from '../bridge';
 import {
   ABOVE_TABS,
   CHARACTER_GRID,
@@ -74,6 +75,19 @@ function regions(): object {
     boxOf(document.querySelector(selector)),
   ]);
   return { ...Object.fromEntries(named), glass: boxOf(shownGlass()) };
+}
+
+/** The last answer that the page has painted. */
+let paintedAnswer = lastAnswer;
+
+/** Resolves once the last answer is painted, one that the page asked for as it drew the answer before it included, such
+ * as after it measured the room for a drawing. */
+export async function answersPainted(): Promise<void> {
+  while (paintedAnswer !== lastAnswer) {
+    paintedAnswer = lastAnswer;
+    await paintedAnswer;
+    await painted();
+  }
 }
 
 /** The next frame: when its callback ran, before style, layout and paint, and when a message posted from it ran,

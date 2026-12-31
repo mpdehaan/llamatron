@@ -1,17 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chords that sound under a pattern where a clip plays it, read from another track of its scene as that track plays
-//! them, its generators included; and the track of the scene a person expects them from.
+//! The chords that sound under a pattern where a clip plays it, read from another track of its scene, and the tracks of
+//! the scene that play any. A track is read as its Chords generator leaves it, so that a chord which its Style or its
+//! Arpeggiator plays a note at a time is read whole.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::file::constants::file_format::GeneratorKind;
-use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::ids::{ClipId, TrackId};
-use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::chord_spans::SoundingChord;
 use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_model::objects::track::Track;
@@ -46,46 +43,29 @@ impl<'a> ClipSurroundings<'a> {
         &self.realizer.scenes[self.scene]
     }
 
-    /// The chords a track plays in the scene; None where it plays nothing there or cannot be played.
-    fn chords_of(&self, track: TrackId) -> Option<ChordSource> {
-        let clip = self.realizer.realized_clip(self.scene(), track).ok()??;
+    /// What a track strikes in the scene; None where it plays nothing there or cannot be played.
+    fn struck_by(&self, track: TrackId) -> Option<ChordSource> {
+        let clip = self.realizer.clip_after_chords(self.scene(), track).ok()??;
         ChordSource::of(&clip).ok()
     }
 
-    /// Whether the clip's own generators move its notes with another track's chords, so that the notes written are not
-    /// those heard over them.
-    fn follows_chords(&self) -> bool {
-        let Ok(steps) = self.realizer.generator_steps(self.scene(), self.track) else {
-            return false;
-        };
-        steps.iter().any(|step| match step.kind {
-            GeneratorKind::Chords => {
-                step.settings.get(&chords::MODE) == ChordsMode::FollowProgression
-            }
-            _ => step.settings.own(&CHORDS_FROM).is_some(),
-        })
-    }
-
-    /// The track the chords under the clip are read from where a person chose none: the first of the scene's, in
-    /// Arrange's order, that is not a drum's and strikes two or more different notes together; None where that is the
-    /// clip's own track or no track does, and where the clip's own generators move its notes with the chords.
-    pub fn first_chord_track(&self) -> Option<TrackId> {
-        if self.realizer.plays_drums(self.scene(), self.track) || self.follows_chords() {
-            return None;
-        }
+    /// The tracks beside the clip that play a chord with a name in the scene, in Arrange's order; never a drum's.
+    pub fn chord_tracks(&self) -> Vec<TrackId> {
+        let is_named =
+            |(first, notes): &HeardChord| SoundingChord::new(0..0, *first, notes).is_some();
         let plays_chords = |track: &TrackId| {
-            !self.realizer.plays_drums(self.scene(), *track)
-                && self.chords_of(*track).is_some_and(|chords| chords.has_a_chord())
+            *track != self.track
+                && !self.realizer.plays_drums(self.scene(), *track)
+                && self.struck_by(*track).is_some_and(|struck| struck.chords().any(is_named))
         };
-        let first =
-            self.scope.song().shown_tracks().into_iter().map(Track::id).find(plays_chords)?;
-        (first != self.track).then_some(first)
+        let tracks = self.scope.song().shown_tracks().into_iter().map(Track::id);
+        tracks.filter(plays_chords).collect()
     }
 
-    /// The chords a track plays under a pattern the first time the clip plays it, each over the steps it sounds on, and
-    /// its name from the step a player reads it at; none under a step the clip never comes to.
+    /// The chords a track plays under a pattern the first time the clip plays it, each over the steps it sounds on; none
+    /// under a step the clip never comes to.
     pub fn chords_under(&self, pattern: &str, source: TrackId) -> Vec<SoundingChord> {
-        let Some(chords) = self.chords_of(source) else { return Vec::new() };
+        let Some(struck) = self.struck_by(source) else { return Vec::new() };
         let Ok(Some(clip)) = self.realizer.realized_clip(self.scene(), self.track) else {
             return Vec::new();
         };
@@ -95,11 +75,10 @@ impl<'a> ClipSurroundings<'a> {
             return Vec::new();
         };
         let half = pattern.get(&STEP_SIZE) / Rational::whole(HALVES);
-        let step_count = pattern.step_count() as usize;
-        let steps = chord_of_each_step(play, step_count, |start| chords.chord_at(start + half));
-        let late =
-            chord_of_each_step(play, step_count, |start| chords.chord_after_silence(start, half));
-        spans(&steps, |step| name_step(step, (&steps, &late), &BeatSteps::of(pattern)))
+        let steps = chord_of_each_step(play, pattern.step_count() as usize, |start| {
+            struck.sounding_at(start, half)
+        });
+        spans(&steps)
     }
 }
 
@@ -123,31 +102,13 @@ fn chord_of_each_step<'c>(
     chords
 }
 
-/// The step the name of the chord that starts to sound at a step is at: the first of the step's bar, where nothing sounds
-/// as the bar starts and this chord is the first struck in it, of the chords that sound on each step and those that come
-/// in late after each; else its own.
-fn name_step(
-    step: usize,
-    (steps, late): (&[Option<&HeardChord>], &[Option<&HeardChord>]),
-    beats: &BeatSteps,
-) -> usize {
-    let bar = (0..step).rev().take_while(|before| beats.bar(*before) == beats.bar(step)).last();
-    let comes_late = |bar: &usize| {
-        late[*bar] == steps[step] && steps[*bar..step].iter().all(|chord| *chord == steps[*bar])
-    };
-    bar.filter(comes_late).unwrap_or(step)
-}
-
-/// Steps next to each other on which one chord sounds, as one span each, its name at the step given for its first.
-fn spans(steps: &[Option<&HeardChord>], name_step: impl Fn(usize) -> usize) -> Vec<SoundingChord> {
+/// Steps next to each other on which one chord sounds, as one span each; none where what sounds is no chord with a name.
+fn spans(steps: &[Option<&HeardChord>]) -> Vec<SoundingChord> {
     let mut start = 0;
     let runs = steps.chunk_by(|one, next| one == next).map(|run| {
         let range = start..start + run.len();
         start = range.end;
-        let named_from = name_step(range.start);
-        run[0].map(|(first, notes)| {
-            SoundingChord::new(range, *first, notes).with_name_from(named_from)
-        })
+        run[0].and_then(|(first, notes)| SoundingChord::new(range, *first, notes))
     });
     runs.flatten().collect()
 }

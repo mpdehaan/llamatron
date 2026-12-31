@@ -103,13 +103,18 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
 }
 
 /** A tab's box, the kind of lines its drawing has, where it has one, and what it holds. */
-type UiTabBox = { cursor: UiTargetId | null; lineKind: LineKind | null; children: ComponentChildren };
+type UiTabBox = {
+  cursor: UiTargetId | null;
+  lineKind: LineKind | null;
+  groupsAbove: number;
+  children: ComponentChildren;
+};
 
 /** The box of a tab whose drawing Rust gives as many lines as the box has room for, so that it never scrolls, beside the
  * bar of its rows where Rust scrolls those. */
-function DrawnTab({ lineKind, children, rows }: UiTabBox & { rows: ScrolledRows | null }) {
+function DrawnTab({ lineKind, groupsAbove, children, rows }: UiTabBox & { rows: ScrolledRows | null }) {
   const box = useRef<HTMLDivElement>(null);
-  useGlassRoom(box, lineKind);
+  useGlassRoom(box, lineKind, groupsAbove);
   return (
     <div class={TAB_FRAME}>
       <div class="tab-box drawing" ref={box}>
@@ -124,9 +129,9 @@ function DrawnTab({ lineKind, children, rows }: UiTabBox & { rows: ScrolledRows 
  * settings, whose rows are no lines of text. */
 type UiScrolledTab = UiTabBox & { hasTable: boolean };
 
-function ScrolledTab({ cursor, lineKind, children, hasTable }: UiScrolledTab) {
+function ScrolledTab({ cursor, lineKind, groupsAbove, children, hasTable }: UiScrolledTab) {
   const box = useRef<HTMLDivElement>(null);
-  useGlassRoom(box, lineKind);
+  useGlassRoom(box, lineKind, groupsAbove);
   return (
     <ScrollFrame
       frame={{ class: TAB_FRAME }}
@@ -233,7 +238,11 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
   const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
   const isRoomFilled = details.grid?.height === UiDrawingHeightValues.Room;
   const page = `${visit} ${tab}`;
-  const box = { cursor: details.cursor, lineKind: details.grid?.drawing.line_kind ?? null };
+  const box = {
+    cursor: details.cursor,
+    lineKind: details.grid?.drawing.line_kind ?? null,
+    groupsAbove: details.groups.length,
+  };
   const contents = <TabContents details={details} drag={drag} />;
   const tabBox = isRoomFilled ? (
     <DrawnTab key={page} {...box} rows={details.grid?.drawing.scrolled_rows ?? null}>

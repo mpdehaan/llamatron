@@ -14,12 +14,12 @@ use crate::pattern_grid::{heading_label, StepColumns, StepSpan};
 use crate::text::{cell_width, Text};
 use crate::{Styles, ELLIPSIS, LABEL_GAP, SPACE};
 
-/// A chord as the row shows it: its name, its root's name, and its notes' names where its name is not only those.
+/// A chord as the row shows it: its name, its root's name, and its notes' names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ChordShown {
     name: String,
     root: String,
-    notes: Option<String>,
+    notes: String,
 }
 
 /// A place on screen where a bar starts or a chord's name is: its step, the bar's number where a bar starts, and the chord
@@ -58,24 +58,26 @@ pub(super) struct ChordPlace<'a> {
     pub(super) chord: Option<&'a SoundingChord>,
 }
 
-/// The steps, among some, that a bar starts on or a chord's name starts or ends on, and the first of them.
-fn changing_steps(roll: &Roll<'_>, span: StepSpan<'_>) -> BTreeSet<usize> {
+/// The steps, among some, that a bar or a chord starts on, and the first of them.
+fn starting_steps(roll: &Roll<'_>, span: StepSpan<'_>) -> BTreeSet<usize> {
     let bars = span.beats.bar_starts().map(|start| start.ceil() as usize);
-    let names = roll.chords().iter().map(SoundingChord::named_steps);
-    let ends = names.flat_map(|steps| [steps.start, steps.end]);
-    let steps = bars.chain(ends).chain([span.first]);
+    let chords = roll.chords().iter().map(|chord| chord.steps().start);
+    let steps = bars.chain(chords).chain([span.first]);
     steps.filter(|step| (span.first..span.last).contains(step)).collect()
 }
 
-/// The places among some steps where a bar starts or a chord's name is, the first of the steps always one.
+/// The places among some steps where a bar starts or a chord's name is, the first of the steps always one. A chord
+/// struck again in its bar with no other chord between is named once, so that its name has room.
 pub(super) fn chord_places<'a>(roll: &Roll<'a>, span: StepSpan<'_>) -> Vec<ChordPlace<'a>> {
     let mut places: Vec<ChordPlace<'a>> = Vec::new();
     let mut before = None;
-    for step in changing_steps(roll, span) {
+    for step in starting_steps(roll, span) {
         let now = span.beats.bar(step);
         let bar = (before != Some(now)).then_some(now);
-        let chord = roll.chord_named_at(step);
-        if bar.is_some() || places.last().is_some_and(|place| place.chord != chord) {
+        let chord = roll.chord_at(step);
+        let named = places.last().and_then(|place| place.chord);
+        let is_named = named.zip(chord).is_some_and(|(named, chord)| named.is_named_as(chord));
+        if bar.is_some() || !is_named {
             places.push(ChordPlace { step, bar, chord });
         }
         before = Some(now);
@@ -124,8 +126,8 @@ impl ChordRow {
 
 /// A chord as the scale of a roll's rows spells it.
 fn shown(roll: &Roll<'_>, chord: &SoundingChord) -> ChordShown {
-    let notes = chord.is_named().then(|| roll.chord_note_names(chord));
-    ChordShown { name: roll.chord_name(chord), root: roll.chord_root_name(chord), notes }
+    let (name, root) = (roll.chord_name(chord), roll.chord_root_name(chord));
+    ChordShown { name, root, notes: roll.chord_note_names(chord) }
 }
 
 impl ChordShown {
@@ -170,14 +172,14 @@ impl ChordShown {
         let width = (cell_width(&text) + NAME_MARGIN).min(room);
         let name = ChordRowWord { column: start, text, width, style: Styles::CHORD_NAME };
         let after_name = start + width + LABEL_GAP;
-        let notes = self.notes.iter().map(|notes| ChordRowWord {
+        let notes = ChordRowWord {
             column: after_name,
-            text: notes.clone(),
-            width: cell_width(notes),
+            text: self.notes.clone(),
+            width: cell_width(&self.notes),
             style: Styles::OVER_STEPS,
-        });
-        let fitting = notes.filter(|notes| notes.column + notes.width <= end);
-        std::iter::once(name).chain(fitting).collect()
+        };
+        let has_room = notes.column + notes.width <= end;
+        std::iter::once(name).chain(has_room.then_some(notes)).collect()
     }
 }
 

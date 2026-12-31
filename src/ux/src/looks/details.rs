@@ -39,8 +39,8 @@ use crate::description::details::{
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::gauges::{gauge_cells, gauge_of, widest_gauge_text};
 use crate::looks::measures::{
-    GAUGE_CELLS, LEAST_BOX_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS,
-    VALUE_GAP_CELLS,
+    GAUGE_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LEAST_BOX_CELLS,
+    MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
@@ -171,7 +171,7 @@ fn groups_above_columns(
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnGroupDescription> {
     let lines: Vec<_> = tab.lines.iter().map(|line| line_fields(line, document, numbers)).collect();
-    let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines));
+    let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines, &[]));
     let name = tab.typed_name.as_ref().map(|name| name_field(name, numbers.target()));
     let mut top: Vec<_> = name.into_iter().collect();
     top.extend(row_fields(&tab.top, document, numbers));
@@ -298,12 +298,16 @@ fn line_fields(
 }
 
 /// Lines of fields over a pattern's drawing: each column the fields at one place of every line, so that the fields of
-/// every line start at the columns' starts, each field on its own line though the lines over it are shorter.
-pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDescription {
+/// every line start at the columns' starts, each field on its own line though the lines over it are shorter, and each
+/// setting given at least the cells that other settings can make its value take.
+fn header_group(
+    lines: &[Vec<UiFieldDescription>],
+    least: &[UiLeastValueCells],
+) -> UiColumnGroupDescription {
     let widest = lines.iter().map(Vec::len).max().unwrap_or(0);
     let column = |place: usize| {
         let fields: Vec<_> = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
-        let measure = header_measure(&fields);
+        let measure = header_measure(&fields, least);
         let shorter = lines.iter().take_while(|line| line.len() <= place).count();
         UiColumnDescription {
             measure,
@@ -313,6 +317,67 @@ pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDe
     };
     let columns = UiColumnGroupDescription::new((0..widest).map(column).collect());
     UiColumnGroupDescription { style: UiGroupStyle::Header, ..columns }
+}
+
+/// The least cells the value of a setting is given in a header: those of the widest value it has whatever is chosen for
+/// another setting, so that choosing that one moves no field.
+pub(crate) struct UiLeastValueCells {
+    pub(crate) setting: SettingId,
+    pub(crate) cells: u32,
+}
+
+/// The cells a header has across, and the least of the values of some of its settings.
+pub(crate) struct UiHeaderRoom {
+    pub(crate) cells: u32,
+    pub(crate) least_values: Vec<UiLeastValueCells>,
+}
+
+/// A header's lines with more fields, which are always side by side: at the end of its last line where all of the header
+/// then fits its room, else on a line of their own under it, as wide as the room at most.
+pub(crate) fn header_groups(
+    lines: &[Vec<UiFieldDescription>],
+    more: Vec<UiFieldDescription>,
+    room: &UiHeaderRoom,
+) -> Vec<UiColumnGroupDescription> {
+    let mut joined = lines.to_vec();
+    if let Some(last) = joined.last_mut() {
+        last.extend(more.iter().cloned());
+    }
+    let group = |lines: &[Vec<UiFieldDescription>]| header_group(lines, &room.least_values);
+    let joined = group(&joined);
+    if more.is_empty() || header_cells(&joined) <= room.cells {
+        return vec![joined];
+    }
+    vec![group(lines), limited_header(group(&[more]), room.cells)]
+}
+
+/// The cells a header takes across: its indent, its columns and the gaps between them.
+fn header_cells(header: &UiColumnGroupDescription) -> u32 {
+    let column = |column: &UiColumnDescription| {
+        column.measure.label_cells + column.measure.value_cells + HEADER_FIELD_EDGE_CELLS
+    };
+    let columns: u32 = header.columns.iter().map(column).sum();
+    HEADER_INDENT_CELLS + columns + header_gaps(header)
+}
+
+/// The cells of the gaps between a header's columns.
+fn header_gaps(header: &UiColumnGroupDescription) -> u32 {
+    HEADER_GAP_CELLS * (header.columns.len() as u32).saturating_sub(1)
+}
+
+/// A header limited to a number of cells across: where it is wider, no column takes more than an equal share of them, so
+/// that the window cuts a longer value.
+fn limited_header(mut header: UiColumnGroupDescription, room: u32) -> UiColumnGroupDescription {
+    if header_cells(&header) <= room {
+        return header;
+    }
+    let for_columns = room.saturating_sub(HEADER_INDENT_CELLS + header_gaps(&header));
+    let share = for_columns / (header.columns.len() as u32).max(1);
+    for UiColumnDescription { measure, .. } in &mut header.columns {
+        let value = share.saturating_sub(HEADER_FIELD_EDGE_CELLS + measure.label_cells);
+        measure.value_cells = measure.value_cells.min(value);
+    }
+    header
 }
 
 /// The cells a header's field's value takes at its widest: a choice's the widest of all it can show, a value from above
@@ -328,9 +393,14 @@ fn widest_header_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells)
 
 /// The room a header's column takes: the widest of its fields, its label then the widest value it can show, so that a
 /// column stays where it is whatever value is chosen.
-fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
+fn header_measure(fields: &[UiFieldDescription], least: &[UiLeastValueCells]) -> UiColumnMeasure {
     let gauge_text = widest_gauge_text(fields);
-    let widest = |field| widest_header_value(field, gauge_text);
+    let least_of = |field: &UiFieldDescription| {
+        let setting = field.subject.as_ref().and_then(UiFieldSubject::row).map(|(_, id)| id);
+        let given = least.iter().filter(|value| Some(&value.setting) == setting.as_ref());
+        given.map(|value| value.cells).max().unwrap_or(0)
+    };
+    let widest = |field| widest_header_value(field, gauge_text).max(least_of(field));
     let widths: Vec<(u32, u32)> =
         fields.iter().map(|field| (cells(&field.label), widest(field))).collect();
     let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);

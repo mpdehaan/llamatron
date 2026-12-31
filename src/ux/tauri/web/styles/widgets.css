@@ -1445,6 +1445,11 @@
   line-height: var(--grid-line);
 }
 
+/* The fields that a narrow window shows on a line of their own are directly under the header's other lines. */
+.column-row.header:has(+ .column-row.header) {
+  margin-bottom: 0;
+}
+
 /* It cuts off what is past it, but for the outline around a field that a thing dragged would land on. */
 .column-row.header .columns {
   gap: var(--header-gap);
@@ -1462,7 +1467,8 @@
 .column-row.header .column {
   flex-direction: column;
   width: calc(
-    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + 2 * var(--value-gap) + var(--picker-mark-size)
+    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-word-spacing) + 3 * var(--value-gap) +
+      var(--picker-mark-size)
   );
   margin-top: calc(var(--blank-lines) * var(--grid-line));
 }
@@ -1470,11 +1476,16 @@
 .column-row.header .field {
   display: flex;
   width: max-content;
+  max-width: 100%;
   gap: var(--value-gap);
 }
 
 .column-row.header .field > * {
   font: inherit;
+}
+
+.column-row.header .field > .label {
+  flex: none;
 }
 
 .column-row.header .field .marks {

@@ -23,16 +23,15 @@ use crate::description::details::{
 };
 use crate::description::list::UiListDescription;
 use crate::looks::measures::{
-    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_GAP_CELLS,
-    VALUE_GAP_CELLS,
+    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS,
+    HEADER_INDENT_CELLS, LABEL_GAP_CELLS,
 };
 
 /// The cells a box of settings takes on the glass beyond its labels and values: the room inside it, the gap between a
 /// label and its value, and the gap to the next box.
 const COLUMN_EDGE_CELLS: u32 = BOX_PADDINGS_CELLS + LABEL_GAP_CELLS + COLUMN_GAP_CELLS;
-/// The cells a header's column takes beyond its labels and values: the space between a label and its value, and the
-/// gap to the next column.
-const HEADER_EDGE_CELLS: u32 = VALUE_GAP_CELLS + HEADER_GAP_CELLS;
+/// The cells a header's column takes beyond its labels and values, with the gap to the next column.
+const HEADER_EDGE_CELLS: u32 = HEADER_FIELD_EDGE_CELLS + HEADER_GAP_CELLS;
 
 /// Where a group of a style starts across, and the cells each of its columns takes beyond its labels and values.
 fn style_cells(style: UiGroupStyle) -> (u32, u32) {

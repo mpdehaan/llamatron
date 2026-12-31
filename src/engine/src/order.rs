@@ -10,6 +10,8 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::file::constants::file_format::PatternOrderWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
 
+use crate::pattern_plays::{PatternPlay, PatternPlays};
+
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a
 /// new take each time.
@@ -44,57 +46,122 @@ pub(crate) struct OrderedStep {
     pub(crate) is_backward: bool,
 }
 
-/// Where a clip is in each list of steps, from one of its passes to the next.
+/// How far a pattern is in its step order: how many steps it has played, and the last of them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct OrderPlace {
+    taken: usize,
+    last: Option<usize>,
+}
+
+impl OrderPlace {
+    /// The place after more steps.
+    fn after(self, steps: impl Iterator<Item = usize>) -> OrderPlace {
+        steps.fold(self, |place, step| OrderPlace { taken: place.taken + 1, last: Some(step) })
+    }
+}
+
+/// Patterns by their names, each with how far it is in its step order.
+type PatternPlaces = HashMap<String, OrderPlace>;
+
+/// The places after some plays, by the steps heard before each play's end.
+fn places_after(mut places: PatternPlaces, plays: &[PatternPlay]) -> PatternPlaces {
+    for play in plays {
+        let place = places.entry(play.name.clone()).or_default();
+        *place = place.after(play.heard_steps());
+    }
+    places
+}
+
+/// How far the patterns that a clip plays, and those it morphs into, are in their step orders as a play of the clip
+/// starts, counted from the launch of its scene, and how many rounds of a looping scene are before it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OrderPlaces {
+    pub(crate) round: usize,
+    pub(crate) played: PatternPlaces,
+    pub(crate) aimed: PatternPlaces,
+}
+
+impl OrderPlaces {
+    /// The places after a play of the clip.
+    pub fn after(self, plays: &PatternPlays) -> OrderPlaces {
+        OrderPlaces {
+            played: places_after(self.played, &plays.played),
+            aimed: places_after(self.aimed, &plays.aimed),
+            ..self
+        }
+    }
+
+    /// The same places as the next round of the scene starts.
+    pub fn in_next_round(self) -> OrderPlaces {
+        OrderPlaces { round: self.round + 1, ..self }
+    }
+}
+
+/// Where a clip is in the step order of each of its patterns, from one of its passes to the next.
 pub(crate) struct StepPlaces {
     choices: SeededRandom,
-    places: HashMap<(String, StepOrder), i64>,
+    places: PatternPlaces,
 }
 
 impl StepPlaces {
-    pub(crate) fn new(choices: SeededRandom) -> StepPlaces {
-        StepPlaces { choices, places: HashMap::new() }
+    pub(crate) fn new(choices: SeededRandom, places: PatternPlaces) -> StepPlaces {
+        StepPlaces { choices, places }
     }
 
-    /// The next count steps to play from a list of count steps, one pass, for the list a key names, each with whether
-    /// it plays backward.
+    /// The next count steps to play of a pattern of count steps, one pass, each with whether it plays backward.
     pub(crate) fn next_steps(
         &mut self,
-        key: &str,
+        pattern: &str,
         count: usize,
         order: StepOrder,
     ) -> Vec<OrderedStep> {
-        let place_key = (key.to_string(), order);
-        match walk_order(count, order) {
+        let place = self.places.get(pattern).copied().unwrap_or_default();
+        let steps = match walk_order(count, order) {
             Some(walk) => {
-                let taken = *self.places.get(&place_key).unwrap_or(&0) as usize;
-                self.places.insert(place_key, (taken + count) as i64);
+                let from = if continues_past_a_pass(order) { place.taken } else { 0 };
                 let walked = |place: usize| {
                     let at = place % walk.len();
                     OrderedStep { step: walk[at], is_backward: is_walked_backward(&walk, at) }
                 };
-                (taken..taken + count).map(walked).collect()
+                (from..from + count).map(walked).collect()
             }
-            None => (0..count)
-                .map(|_| OrderedStep {
-                    step: self.chosen_step(&place_key, count, order),
-                    is_backward: false,
-                })
-                .collect(),
-        }
+            None => self.chosen_steps(place.last, count, order),
+        };
+        let after = place.after(steps.iter().map(|ordered| ordered.step));
+        self.places.insert(pattern.to_string(), after);
+        steps
     }
 
-    fn chosen_step(&mut self, key: &(String, StepOrder), count: usize, order: StepOrder) -> usize {
-        if order == StepOrder::Random {
-            return self.choices.source().randrange_to(count as i128) as usize;
+    /// The next count steps of an order that chooses each from the one before it, the first step where there is none.
+    fn chosen_steps(
+        &mut self,
+        last: Option<usize>,
+        count: usize,
+        order: StepOrder,
+    ) -> Vec<OrderedStep> {
+        let mut last = last;
+        let mut steps = Vec::with_capacity(count);
+        for _ in 0..count {
+            let step = match last {
+                _ if order == StepOrder::Random => {
+                    self.choices.source().randrange_to(count as i128) as usize
+                }
+                Some(last) => {
+                    let moved = last as i64 + chosen_move(order, self.choices.source());
+                    moved.rem_euclid(count as i64) as usize
+                }
+                None => 0,
+            };
+            last = Some(step);
+            steps.push(OrderedStep { step, is_backward: false });
         }
-        let Some(place) = self.places.get(key).copied() else {
-            self.places.insert(key.clone(), 0);
-            return 0;
-        };
-        let moved = (place + chosen_move(order, self.choices.source())).rem_euclid(count as i64);
-        self.places.insert(key.clone(), moved);
-        moved as usize
+        steps
     }
+}
+
+/// Whether a pass of an order starts where the pass before it ended, rather than at the order's own first step.
+pub(crate) fn continues_past_a_pass(order: StepOrder) -> bool {
+    !matches!(order, StepOrder::Forward | StepOrder::ReverseA | StepOrder::ReverseB)
 }
 
 /// The share of a choosing order's moves that go on, and, for brownian, that go on or back; and a pass there and
@@ -120,7 +187,7 @@ pub(crate) fn chosen_move(order: StepOrder, choices: &mut MersenneTwister) -> i6
 }
 
 /// The steps of an order that repeats exactly, or None for one chosen as it goes.
-pub fn walk_order(count: usize, order: StepOrder) -> Option<Vec<usize>> {
+pub(crate) fn walk_order(count: usize, order: StepOrder) -> Option<Vec<usize>> {
     let forward: Vec<usize> = (0..count).collect();
     let backward: Vec<usize> = forward.iter().rev().copied().collect();
     Some(match order {
@@ -198,7 +265,8 @@ mod tests {
 
     /// Two passes of four steps in an order, from its start.
     fn two_passes(order: StepOrder) -> Vec<OrderedStep> {
-        let mut places = StepPlaces::new(SeededRandom::new(Some(SEED.to_string())));
+        let choices = SeededRandom::new(Some(SEED.to_string()));
+        let mut places = StepPlaces::new(choices, PatternPlaces::default());
         let mut steps = places.next_steps(KEY, STEPS, order);
         steps.extend(places.next_steps(KEY, STEPS, order));
         steps

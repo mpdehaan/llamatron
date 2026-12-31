@@ -14,7 +14,6 @@ use llamatron_engine::song_events::timed_track;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
-use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::kit_hits::{KitHit, PLAIN_HIT};
 use llamatron_model::objects::pattern::Pattern;
@@ -24,14 +23,13 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec::SONG;
 use llamatron_playback::export_progress::ExportProgress;
 use llamatron_playback::offline::{render_song, SongToRender};
-use llamatron_playback::realtime::player::Sender;
-use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
 use llamatron_synthesis::synth::matrix::Source;
-use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Polyphony};
-use llamatron_tests::scenarios::{pattern_of, player_of, rendered, song_of_pattern, STEP_SIZE};
+use llamatron_tests::scenarios::{
+    pattern_of, player_of, rendered, song_of_pattern, NoteRecorder, SentNote, STEP_SIZE,
+};
 use llamatron_tests::sounds::{built_in, list, source_word};
 use llamatron_tests::synth_playing::{
     differs, energy_of, route, sound, switched_off, text, typed, whole, UNDER_THE_LIMITER,
@@ -247,29 +245,6 @@ fn the_acid_gate_swells_a_note_its_step_accents() {
 /// The live player's clock, stepped a hundredth of a second at a time past the song's end.
 const TICK_SECONDS: f64 = 0.01;
 const TICKS: u32 = 800;
-
-/// A note as playback sends it: its pitch, its velocity and its marks.
-type SentNote = (i64, i64, NoteMarks);
-
-/// A sender that stores the notes it is handed.
-#[derive(Default)]
-struct NoteRecorder {
-    notes: Vec<SentNote>,
-}
-
-impl Sender for NoteRecorder {
-    fn add(&mut self, events: Vec<TimelineEvent>) {
-        let struck =
-            events.iter().filter(|event| event.kind == i64::from(NOTE_ON) && event.value > 0);
-        self.notes.extend(struck.map(|event| (event.number, event.value, event.details.marks)));
-    }
-
-    fn forget(&mut self, _tag: &ClipTag, _after: f64) {}
-
-    fn stop_tag(&mut self, _tag: &ClipTag) {}
-
-    fn stop_all(&mut self) {}
-}
 
 /// The notes the live player sends to the synths of a song have the marks that the notes of its WAV export have.
 fn a_song_played_live_has_the_marks_its_export_plays() {

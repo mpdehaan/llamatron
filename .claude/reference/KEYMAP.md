@@ -182,8 +182,8 @@ Slots and a click on a slot go.
 ## Pattern Page
 
 Tabs: Roll (melodic and drum voice) or Kit (drum kit), then Details. `Tab` and `Shift+Tab` Next tab, as on
-every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Step order over
-Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
+every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Grouping, Step order over
+Time, Scale; on the Roll also Chords from and Compare with after Scale, or under it in a narrow window), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab, and
 from there to the line over the page; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
 goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
@@ -194,7 +194,7 @@ the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
 wheel, and the bar at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
 moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll shows the steps there, and
 a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from and
-Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` gives the one it starts on; a pattern
+Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` chooses none; a pattern
 dragged from the sidebar onto Compare with is chosen.
 
 - Every drawing: `M` Manipulate · `O` Load over · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step

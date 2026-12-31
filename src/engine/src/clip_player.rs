@@ -109,15 +109,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         found.ok_or_else(|| RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string()))
     }
 
-    /// The finished clip.
-    pub(crate) fn play(&self) -> Rendered<Clip> {
+    /// The clip's patterns as they play, before its generators.
+    fn play_patterns_written(&self) -> Rendered<PlayedPatterns> {
         let setlist = self.realizer.setlist();
         let track = self.realizer.track(self.track)?;
         let scale = self.clip_scale()?;
-        let counting = self.registers.is_counting();
         // A clip played to count its draws grabs nothing and runs through no generator, neither of which changes what its
         // steps draw or how long it lasts.
-        let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
+        let is_grabbing = !self.registers.is_counting();
+        let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| is_grabbing);
         let grab = match grab_track {
             Some(other) => self.realizer.grab_source(self.scene, self.track, other)?,
             None => None,
@@ -133,17 +133,32 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         .grabbing(scale, grab);
         let looping = self.clip_slot.get(&clip::LOOP);
         let fill = if looping { Some(self.realizer.scene_length(self.scene)?) } else { None };
-        let PlayedPasses { clip, keyswitches: switched, plays } =
-            self.play_passes(&player, scale, fill)?;
+        let passes = self.play_passes(&player, scale, fill)?;
+        Ok(PlayedPatterns { passes, scale, fill })
+    }
+
+    /// The clip after its Chords generator and none of its other generators.
+    pub(crate) fn play_through_chords(&self) -> Rendered<Clip> {
+        let PlayedPatterns { passes, fill, .. } = self.play_patterns_written()?;
+        let is_chords = |kind: &GeneratorKind| *kind == GeneratorKind::Chords;
+        let clip = self.through_generators(passes.clip, is_chords)?;
+        Ok(Clip { sounds: finished_sounds(&clip, fill)?, ..clip })
+    }
+
+    /// The finished clip.
+    pub(crate) fn play(&self) -> Rendered<Clip> {
+        let counting = self.registers.is_counting();
+        let PlayedPatterns { passes, scale, fill } = self.play_patterns_written()?;
+        let PlayedPasses { clip, keyswitches: switched, plays } = passes;
         let controls = clip.controls.clone();
-        let clip = if counting { clip } else { self.through_generators(clip)? };
+        let clip = if counting { clip } else { self.through_generators(clip, |_| true)? };
         // A looping clip is cut where its scene ends; one that doesn't loop sends all it played.
         let end = match fill {
             Some(fill) => fill,
             None => clip.total_length()?,
         };
         let clip = if counting { clip } else { self.with_velocity(clip, end)? };
-        let sounds = finished_sounds(&clip, looping, fill)?;
+        let sounds = finished_sounds(&clip, fill)?;
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = match counting {
@@ -158,7 +173,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             controls,
             keyswitches,
             fades,
-            plays: PatternPlays(plays),
+            plays,
             lines: Vec::new(),
         };
         if !counting {
@@ -186,10 +201,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let mut before = PassCounts::new();
         for earlier in self.realizer.clips_since_launch(self.scene, self.track)? {
-            count_said(&mut before, &earlier.plays.0, &earlier.lines);
+            count_said(&mut before, &earlier.plays.played, &earlier.lines);
         }
         let cueing = Cueing { cue, note_starts, before };
-        Ok(line_cues(&clip.plays.0, clip_end, words_of, &cueing))
+        Ok(line_cues(&clip.plays.played, clip_end, words_of, &cueing))
     }
 
     /// The fades that a scene and a clip declare of one thing, in and out, as the clip plays them: its scene's across the
@@ -253,16 +268,20 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .collect())
     }
 
-    /// The clip after each generator of its generators, in order; a generator that moves pitches leaves a drum pattern alone,
-    /// since moving a drum note changes the drum.
-    fn through_generators(&self, clip: Clip) -> Rendered<Clip> {
+    /// The clip after each of its generators that is of a kind to run, in order; a generator that moves pitches leaves a
+    /// drum pattern alone, since moving a drum note changes the drum.
+    fn through_generators(
+        &self,
+        clip: Clip,
+        is_run: impl Fn(&GeneratorKind) -> bool,
+    ) -> Rendered<Clip> {
         let steps = self.realizer.generator_steps(self.scene, self.track)?;
         if steps.is_empty() || clip.total_length()? == Rational::ZERO {
             return Ok(clip);
         }
         let mut clip = clip;
         // Each step is counted along all of the clip's generators for its seed, whether or not it runs.
-        for (index, step) in steps.iter().enumerate() {
+        for (index, step) in steps.iter().enumerate().filter(|(_, step)| is_run(&step.kind)) {
             // A Chords leaves a drum pattern alone, since moving a drum note changes the drum.
             if step.kind == GeneratorKind::Chords
                 && self.realizer.plays_drums(self.scene, self.track)
@@ -415,6 +434,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         )
     }
 
+    /// The seed of the choices of a step order: the clip's own, and another for each round of a looping scene, so that an
+    /// order that chooses its steps does not make the same choices in every round.
+    fn order_seed(&self, template: &str, round: usize) -> Option<String> {
+        let seed = self.seed_for(template)?;
+        Some(if round == 0 { seed } else { format!("{seed}/{round}") })
+    }
+
     /// What the clip plays before any generators: its repeats, or enough passes to fill a length, cut there.
     fn play_passes(
         &self,
@@ -423,13 +449,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         fill: Option<Rational>,
     ) -> Rendered<PlayedPasses> {
         let mut rolls = SeededRandom::new(self.seed_for(PROBABILITY_SEED));
-        let mut places = StepPlaces::new(SeededRandom::new(self.seed_for(STEP_ORDER_SEED)));
+        let starts = self.realizer.order_places(self.scene, self.track)?;
+        let choices = |template| SeededRandom::new(self.order_seed(template, starts.round));
+        let mut places = StepPlaces::new(choices(STEP_ORDER_SEED), starts.played.clone());
         let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
         let mut target_places =
-            StepPlaces::new(SeededRandom::new(self.seed_for(MORPH_STEP_ORDER_SEED)));
+            StepPlaces::new(choices(MORPH_STEP_ORDER_SEED), starts.aimed.clone());
         let repeat = self.clip_slot.get(&clip::REPEAT);
         let mut so_far = ClipSoFar::default();
-        let mut plays = Vec::new();
+        let mut plays = PatternPlays::default();
         let mut place = 0;
         loop {
             let going = match fill {
@@ -447,9 +475,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             );
             let start = so_far.length;
             let pass = PassPatterns { names, start };
-            let mut passing = PassTools { player, rolls: &mut rolls, places: &mut places };
-            let played = self.play_patterns(&mut passing, &pass, &mut plays)?;
-            let mut aiming = PassTools { player, rolls: &mut rolls, places: &mut target_places };
+            let mut passing = PassTools {
+                player,
+                rolls: &mut rolls,
+                places: &mut places,
+                plays: &mut plays.played,
+            };
+            let played = self.play_patterns(&mut passing, &pass)?;
+            let mut aiming = PassTools {
+                player,
+                rolls: &mut rolls,
+                places: &mut target_places,
+                plays: &mut plays.aimed,
+            };
             let morph = MorphPosition { place: place % repeat, repeat, scale, start };
             let played = self.morphed(played, &mut aiming, &morph)?;
             if played.length == Rational::ZERO {
@@ -465,12 +503,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             Some(fill) if fill != Rational::ZERO => clip.section(Rational::ZERO, fill)?,
             _ => clip,
         };
-        if let Some(fill) = fill {
-            plays.retain(|play: &PatternPlay| play.place.start < fill);
-            for play in &mut plays {
-                play.place.end = play.place.end.min(fill);
-            }
-        }
+        let plays = match fill {
+            Some(fill) => plays.cut_at(fill),
+            None => plays,
+        };
         Ok(PlayedPasses { clip, keyswitches: so_far.keyswitches, plays })
     }
 
@@ -500,6 +536,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             pass_use: PassUse::Target,
         };
         let aimed = player.play_pass(&target_call, aiming.rolls, aiming.places)?;
+        aiming.plays.push(PatternPlay::new(&target_name, start, &aimed));
         let target =
             Clip::of(aimed.sounds, scale).with_controls(aimed.controls).looped_to(played.length)?;
         let clip = Clip::of(played.sounds.clone(), scale).with_controls(played.controls.clone());
@@ -518,15 +555,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         &self,
         passing: &mut PassTools<'_, '_>,
         pass: &PassPatterns,
-        plays: &mut Vec<PatternPlay>,
     ) -> Rendered<Pass> {
         let (names, start) = (&pass.names, pass.start);
         let player = passing.player;
-        let place_of = |name: &str, start: Rational, played: &Pass| PatternPlay {
-            name: name.to_string(),
-            place: ClipSpan { start, end: start + played.length },
-            steps: played.steps.clone(),
-        };
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],
@@ -535,7 +566,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 pass_use: PassUse::Played,
             };
             let played = player.play_pass(&call, passing.rolls, passing.places)?;
-            plays.push(place_of(&names[0], start, &played));
+            passing.plays.push(PatternPlay::new(&names[0], start, &played));
             return Ok(played);
         }
         let mut so_far = ClipSoFar::default();
@@ -548,7 +579,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 pass_use: PassUse::Played,
             };
             let played = player.play_pass(&call, passing.rolls, passing.places)?;
-            plays.push(place_of(name, call.start, &played));
+            passing.plays.push(PatternPlay::new(name, call.start, &played));
             // The first pattern's ties belong to whatever played before the whole pass; a later one's hold the note
             // the patterns so far ended with.
             if place == 0 {
@@ -573,7 +604,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 struct PlayedPasses {
     clip: Clip,
     keyswitches: Vec<SwitchedSlots>,
-    plays: Vec<PatternPlay>,
+    plays: PatternPlays,
+}
+
+/// A clip's patterns played, the scale they play in, and the length of its scene where the clip loops to fill it.
+struct PlayedPatterns {
+    passes: PlayedPasses,
+    scale: Option<Scale>,
+    fill: Option<Rational>,
 }
 
 /// One pass's patterns, in the order they play, and where the pass starts in the clip.
@@ -582,12 +620,13 @@ struct PassPatterns {
     start: Rational,
 }
 
-/// What plays a pass: the pattern player, the draws of its steps' Probability, and where each pattern's walk through its
-/// steps is.
+/// What plays a pass: the pattern player, the draws of its steps' Probability, where each pattern's walk through its
+/// steps is, and the plays so far, to which it adds its own.
 struct PassTools<'p, 'd> {
     player: &'d PatternPlayer<'p>,
     rolls: &'d mut SeededRandom,
     places: &'d mut StepPlaces,
+    plays: &'d mut Vec<PatternPlay>,
 }
 
 /// Where a pass stands in the clip's morph: its place among the clip's repeats and how many there are, the clip's
@@ -632,8 +671,8 @@ impl ClipSoFar {
 }
 
 /// The sounds a clip finishes with: a looping clip's cut where its scene ends, and the whole of what any other clip played.
-fn finished_sounds(clip: &Clip, looping: bool, fill: Option<Rational>) -> Rendered<Vec<Playable>> {
-    let Some(fill) = fill.filter(|_| looping) else {
+fn finished_sounds(clip: &Clip, fill: Option<Rational>) -> Rendered<Vec<Playable>> {
+    let Some(fill) = fill else {
         return clip.played_sounds();
     };
     if fill <= Rational::ZERO {

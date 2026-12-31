@@ -304,11 +304,8 @@ impl<'a> PatternPlayer<'a> {
         let pass_length = pattern.pass_length;
         let where_ = named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, pattern_name.into())]);
         let pattern_steps = &pattern.steps;
-        let steps = places.next_steps(
-            &crate::constants::name_templates::step_order_seed(pattern_name),
-            pattern_steps.values.len(),
-            pattern.step_order,
-        );
+        let count = pattern_steps.values.len();
+        let steps = places.next_steps(pattern_name, count, pattern.step_order);
         // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
         let played = pass_use == PassUse::Played;
         let draws = played && pattern_steps.uses_draws;

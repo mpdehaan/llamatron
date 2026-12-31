@@ -107,6 +107,7 @@ impl SetSession {
     /// took away closing; and Arrange's cursor moved where the change took away what it is on.
     pub(crate) fn follow_set_change(&mut self, before: &ShownBefore, renames: &Renames) {
         self.navigation.follow_renames(renames);
+        self.navigation.roll_choices_mut().forget_deleted(self.document.setlist());
         let is_live = self.live_pages();
         let are_gone: Vec<bool> =
             before.live_pages.iter().zip(&is_live).map(|(was, is)| *was && !is).collect();

@@ -15,7 +15,7 @@ use crate::constants::{
 use crate::edits::value_of;
 use crate::lists::{choose_mode, close_list, PATTERNS};
 use crate::main_paths::DELETE;
-use crate::pattern_in_use::{shown, UiPatternOnPage, ROLL_TAB};
+use crate::pattern_in_use::{shown, UiPatternOnPage, CHORDS_FIELD, ROLL_TAB};
 use crate::roll::drag;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -33,9 +33,9 @@ const MANY_STEPS: i64 = 128;
 const FEW_STEPS: i64 = 8;
 /// The step after the one the pattern opens on.
 const SECOND_STEP: i64 = 2;
-/// The key that goes to the first step, and the steps from there to one that has no note of the tune on a chord's row.
+/// The key that goes to the first step, and the steps from there to the first that a chord sounds on.
 const HOME: &str = "Home";
-const STEPS_TO_A_CHORD: usize = 4;
+const STEPS_TO_A_CHORD: usize = 2;
 /// The lowest note of an octave of the tests' set's scale, and how many octaves' lines the pictures' size shows.
 const ROOT: &str = "G";
 const OCTAVES_LINED: usize = 2;
@@ -66,6 +66,9 @@ pub(crate) fn a_roll_shows_what_is_behind_its_notes_at_both_sizes(tour: &mut UiT
 
 fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     open_pattern_of(tour, TUNE_TRACK);
+    // The first track in the list of those that play chords, under (none), whose row stays chosen at the second size.
+    tour.click(CHORDS_FIELD);
+    tour.press(&[HOME, DOWN, ENTER, DOWN]);
     tour.stop_in_any_size();
     tour.picture_named(&format!("roll over its chords{size}"));
     the_rows_of_a_chord_have_one_shade(tour, size);

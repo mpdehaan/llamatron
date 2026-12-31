@@ -137,8 +137,7 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         return Some(shown_note_name(Spelling { name: &name, octave }));
     }
     if roll.scale().is_some() {
-        let pitch = roll.pitch_of(step)?;
-        return roll.note_name(pitch, roll.chord_with(pitch, step));
+        return roll.note_name(roll.pitch_of(step)?);
     }
     let own_scale = roll.setlist.named_scale(scale?)?.chord_scale();
     let step_scale = step_scale(roll.pattern, step, own_scale.as_ref())?;

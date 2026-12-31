@@ -48,6 +48,7 @@ mod route_from_an_lfo_left_out;
 mod shared_names;
 #[cfg(target_os = "macos")]
 mod song_starts;
+mod step_orders_through_rounds;
 mod step_size;
 #[cfg(target_os = "macos")]
 mod use_from_other_track;

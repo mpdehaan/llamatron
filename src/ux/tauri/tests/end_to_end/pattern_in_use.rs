@@ -24,12 +24,10 @@ const PAGE_UP: &str = "PageUp";
 const STEP_UP: &str = "]";
 /// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
 /// it steps each through.
-const FIELD_COLUMNS: [(&str, &str); 3] =
-    [("Steps", TIME_FIELD), ("Step size", "Scale"), ("Kind", ENTRY_FIELD)];
+const FIELD_COLUMNS: [(&str, &str); 2] = [("Steps", TIME_FIELD), (GROUPING_FIELD, "Scale")];
 const TIME_FIELD: &str = "Time";
-const ENTRY_FIELD: &str = "Entry";
-const STEP_ORDER_FIELD: &str = "Step order";
-const CHORDS_FIELD: &str = "Chords from";
+const GROUPING_FIELD: &str = "Grouping";
+pub(crate) const CHORDS_FIELD: &str = "Chords from";
 const COMPARE_FIELD: &str = "Compare with";
 const STEPPED_VALUES: usize = 4;
 /// The heading of the line of the steps' numbers.
@@ -218,8 +216,8 @@ fn field_starts(tour: &mut UiTour) -> BTreeMap<String, f64> {
     shown.map(|(label, place)| (label, place.left)).collect()
 }
 
-/// Each field of the lower line starts where the one over it starts, Step order in a column of its own after them; and a
-/// value stepped, however long it is, moves no field.
+/// Each field of the lower line starts where the one over it starts; and a value stepped, however long it is, moves no
+/// field.
 fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
     let opened = field_starts(tour);
     for (upper, lower) in FIELD_COLUMNS {
@@ -227,12 +225,8 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
         let is_lined_up = above == below;
         tour.expect(is_lined_up, format!("{upper} starts at {above:?}, {lower} at {below:?}"));
     }
-    let is_apart = opened.get(STEP_ORDER_FIELD) != opened.get(ENTRY_FIELD);
-    tour.expect(is_apart || size == LEAST_SIZE, format!("Step order has no column: {opened:?}"));
-    if size != LEAST_SIZE {
-        the_rolls_own_fields_are_on_the_lower_line(tour);
-    }
-    for label in [TIME_FIELD, ENTRY_FIELD] {
+    the_rolls_own_fields_are_side_by_side(tour);
+    for label in [TIME_FIELD, GROUPING_FIELD] {
         tour.click(label);
         tour.press(&[ESCAPE]);
         let clicked = field_starts(tour);
@@ -246,14 +240,13 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
     tour.picture_named(&format!("roll with its fields stepped{size}"));
 }
 
-/// Chords from and Compare with are on the line of Time, in a window that shows them beside the other fields.
-fn the_rolls_own_fields_are_on_the_lower_line(tour: &mut UiTour) {
+/// Chords from and Compare with are both shown, one beside the other on one line, however wide the window is.
+fn the_rolls_own_fields_are_side_by_side(tour: &mut UiTour) {
     let boxes: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
-    let line = boxes.fields.get(TIME_FIELD).map(|place| place.top);
-    for label in [CHORDS_FIELD, COMPARE_FIELD] {
-        let top = boxes.fields.get(label).map(|place| place.top);
-        tour.expect(top == line, format!("{label} is at {top:?}, not on Time's line, {line:?}"));
-    }
+    let places = [CHORDS_FIELD, COMPARE_FIELD].map(|label| boxes.fields.get(label));
+    let are_beside = matches!(places, [Some(chords), Some(compared)]
+        if chords.top == compared.top && 0.0 < chords.left && chords.left < compared.left);
+    tour.expect(are_beside, format!("Chords from and Compare with are at {places:?}"));
 }
 
 /// PgUp puts the cursor on the same note an octave higher and the rows on screen climb as far, the cursor's row staying

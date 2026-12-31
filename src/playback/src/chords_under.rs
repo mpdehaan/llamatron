@@ -13,19 +13,11 @@ use crate::launches::Playback;
 /// The seed the chords' random parts are drawn from before anything has played.
 const SEED_BEFORE_A_PLAY: i64 = 0;
 
-/// The track the chords under a pattern are read from: the first of its scene that plays chords, a track chosen, or
-/// none.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ChordTrack {
-    #[default]
-    FirstTrack,
-    Track(TrackId),
-    Nowhere,
-}
-
-/// The chords under a pattern, and the track they are read from, none where they are read from none.
+/// The tracks beside a clip that play chords in its scene, in Arrange's order, the one of them the chords under the
+/// clip's pattern are read from, and those chords.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChordsUnder {
+    pub tracks: Vec<TrackId>,
     pub track: Option<TrackId>,
     pub chords: Vec<SoundingChord>,
 }
@@ -36,23 +28,20 @@ impl Playback {
         self.transport().play_seed().unwrap_or(SEED_BEFORE_A_PLAY)
     }
 
-    /// The chords under a pattern where a clip of the current song plays it, read from a track of the clip's scene; none
-    /// where the clip's scene never plays.
+    /// The chords under a pattern where a clip of the current song plays it, read from a track chosen, none where it plays
+    /// no chord in the clip's scene; and the tracks that do. Nothing where the clip's scene never plays.
     pub fn chords_under(
         &self,
         document: &Document,
         (pattern, clip): (&str, ClipId),
-        from: ChordTrack,
+        chosen: Option<TrackId>,
     ) -> ChordsUnder {
         let Some(around) = ClipSurroundings::of(document.scope(), clip, self.chords_seed()) else {
             return ChordsUnder::default();
         };
-        let track = match from {
-            ChordTrack::FirstTrack => around.first_chord_track(),
-            ChordTrack::Track(track) => Some(track),
-            ChordTrack::Nowhere => None,
-        };
+        let tracks = around.chord_tracks();
+        let track = chosen.filter(|track| tracks.contains(track));
         let chords = track.map(|track| around.chords_under(pattern, track)).unwrap_or_default();
-        ChordsUnder { track, chords }
+        ChordsUnder { tracks, track, chords }
     }
 }

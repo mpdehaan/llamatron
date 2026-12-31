@@ -19,6 +19,7 @@ pub(crate) mod play_seeds;
 pub mod player;
 pub mod preview;
 pub(crate) mod relay;
+pub(crate) mod scene_round;
 pub mod score;
 #[cfg(feature = "testing")]
 pub(crate) mod sent_events;

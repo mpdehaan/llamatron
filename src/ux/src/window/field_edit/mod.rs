@@ -21,6 +21,7 @@ use llamatron_session::editing::GaugeField;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::{GestureOwner, TypedDigits};
+use llamatron_session::pattern_page::roll_behind::RollSourceChoice;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::description::page::UiPageDescription;
@@ -69,7 +70,9 @@ impl UiWindow {
         if let FieldId::RollSource(source) = id {
             return match input {
                 UiFieldInput::Step(by) => self.session.step_roll_source(source, by),
-                UiFieldInput::Clear => self.session.clear_roll_source(source),
+                UiFieldInput::Clear => {
+                    self.session.choose_roll_source(source, RollSourceChoice::Nothing);
+                }
                 _ => {}
             };
         }

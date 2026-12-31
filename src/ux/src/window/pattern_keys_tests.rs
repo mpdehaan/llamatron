@@ -15,6 +15,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_order::StepOrder;
+use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::ids::ClipId;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::rows::{RowKind, DEFAULT_STEP_VELOCITY};
@@ -30,7 +31,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::pattern_page::CursorGrid;
 use llamatron_strings::labels::{
-    PageName, MSG_KIND_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
+    PageName, MSG_GROUPING_LABEL, MSG_STEPS_SHORT_LABEL, MSG_TIME_SHORT_LABEL,
 };
 
 use super::pattern_edits_tests::{
@@ -38,7 +39,7 @@ use super::pattern_edits_tests::{
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
-use crate::description::details::{UiFieldDescription, UiGroupStyle};
+use crate::description::details::{UiColumnGroupDescription, UiGroupStyle};
 use crate::description::drawing::UiDrawing;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
@@ -158,17 +159,12 @@ fn down_from_the_roll_tab_reaches_the_fields_then_the_notes() {
 /// The most presses of Up a walk from a drawing's cursor to the fields over it takes: more than the MIDI notes.
 const MOST_UPS: usize = 150;
 
-/// The labels of each line of the header's fields over the drawing shown, top to bottom; none where the page's groups
-/// are not one header.
-fn field_lines(window: &UiWindow) -> Vec<Vec<String>> {
+/// The labels of the header's fields over the drawing shown, line by line.
+fn field_labels(window: &UiWindow) -> Vec<String> {
     let page = window.live_page().expect("the pattern's page");
-    let [group] = page.groups.as_slice() else { return Vec::new() };
-    if group.style != UiGroupStyle::Header {
-        return Vec::new();
-    }
-    let labels =
-        |line: Vec<UiFieldDescription>| line.into_iter().map(|field| field.label).collect();
-    group.header_lines().into_iter().map(labels).collect()
+    let headers = page.groups.iter().filter(|group| group.style == UiGroupStyle::Header);
+    let lines = headers.flat_map(UiColumnGroupDescription::header_lines);
+    lines.flatten().map(|field| field.label).collect()
 }
 
 /// A click on the field of a label on the page shown; false where it shows none.
@@ -199,27 +195,26 @@ fn on_every_drawing() -> Vec<(&'static str, UiWindow)> {
 }
 
 /// On every drawing a click on each field over it puts the cursor on it, and the fields edit as on Details: `]` steps
-/// Step size, Bksp on Time copies the song's, ENTER on Steps asks the count of steps, and Kind does not change.
+/// Grouping, Bksp on Time copies the song's, and ENTER on Steps asks the count of steps.
 #[test]
 fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
     for (drawing, window) in on_every_drawing() {
         let mut reader = UiDescriptionReader::of(window);
-        let labels: Vec<String> = field_lines(reader.window()).into_iter().flatten().collect();
-        for label in &labels {
+        for label in &field_labels(reader.window()) {
             assert!(click_field(&mut reader, label), "{label} on {drawing}");
             close_picker(&mut reader);
             let name = reader.cursor_name();
             assert_eq!(name.as_deref(), Some(label.as_str()), "{label} clicked on {drawing}");
         }
         let shown = |reader: &UiDescriptionReader| {
-            let field = reader.field(MSG_STEP_SIZE_LABEL);
+            let field = reader.field(MSG_GROUPING_LABEL);
             field.map(|field| (field.value_text.clone(), field.source_text.clone()))
         };
         let before = shown(&reader);
-        assert!(click_field(&mut reader, MSG_STEP_SIZE_LABEL));
+        assert!(click_field(&mut reader, MSG_GROUPING_LABEL));
         close_picker(&mut reader);
         reader.press(MORE_KEY);
-        assert_ne!(shown(&reader), before, "] steps Step size on {drawing}");
+        assert_ne!(shown(&reader), before, "] steps Grouping on {drawing}");
         assert!(click_field(&mut reader, MSG_TIME_SHORT_LABEL));
         close_picker(&mut reader);
         let songs = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
@@ -229,10 +224,6 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
         reader.press(Key::Backspace);
         let copied = reader.value(MSG_TIME_SHORT_LABEL).map(str::to_string);
         assert_eq!(copied, songs, "Bksp copies the song's Time on {drawing}");
-        let kind = reader.value(MSG_KIND_LABEL).map(str::to_string);
-        assert!(click_field(&mut reader, MSG_KIND_LABEL));
-        reader.press(MORE_KEY);
-        assert_eq!(reader.value(MSG_KIND_LABEL).map(str::to_string), kind, "Kind on {drawing}");
         assert!(click_field(&mut reader, MSG_STEPS_SHORT_LABEL));
         reader.press(ENTER_KEY);
         let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
@@ -241,11 +232,12 @@ fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
     }
 }
 
-/// On every drawing Up from the drawing's top reaches the lowest field over it, Time, and Down from there goes back
-/// into the drawing.
+/// On every drawing Up from the drawing's top reaches the first field of the lowest line over it, and Down from there
+/// goes back into the drawing.
 #[test]
 fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
-    for (drawing, window) in on_every_drawing() {
+    let lowest = [MSG_CHORDS_FROM_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIME_SHORT_LABEL];
+    for ((drawing, window), lowest) in on_every_drawing().into_iter().zip(lowest) {
         let mut reader = UiDescriptionReader::of(window);
         for _ in 0..MOST_UPS {
             if matches!(reader.cursor(), Some(Focus::Field(_))) {
@@ -253,9 +245,9 @@ fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
             }
             reader.press(UP_KEY);
         }
-        assert_eq!(reader.cursor_name().as_deref(), Some(MSG_TIME_SHORT_LABEL), "Up on {drawing}");
+        assert_eq!(reader.cursor_name().as_deref(), Some(lowest), "Up on {drawing}");
         reader.press(DOWN_KEY);
-        assert_eq!(reader.cursor(), Some(Focus::GridCell), "Down from Time on {drawing}");
+        assert_eq!(reader.cursor(), Some(Focus::GridCell), "Down from {lowest} on {drawing}");
     }
 }
 

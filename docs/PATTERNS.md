@@ -78,15 +78,16 @@ A new pattern copies its Step size and Entry size from the
 from the song it is made in. A later change there does not change the pattern.
 `Bksp` on one of these four fields copies the value again.
 
-Over the Roll and the Kit are the pattern's fields in two rows: Steps, Step size,
-Kind and Step order over Time, Scale and Entry. They are the same settings
+Over the Roll and the Kit are the pattern's fields in two rows: Steps, Grouping
+and Step order over Time and Scale. They are the same settings
 Details shows and edit the same way. `ENTER` or a click on Steps sets how many
-steps the pattern has. Kind is shown only. Scale shows the scale the pattern
+steps the pattern has. Scale shows the scale the pattern
 plays in, and is left out on a drum voice's or a kit's pattern. Down from the
 lower row goes into the drawing, and Up from the drawing's top comes back, then
 goes to the tabs and to the line over the page. The Roll has two more
-fields after Entry, [Chords from](#chords-under-the-notes) and
-[Compare with](#comparing-two-patterns).
+fields after Scale, [Chords from](#chords-under-the-notes) and
+[Compare with](#comparing-two-patterns). A narrow window shows these two on a
+row of their own.
 
 The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
@@ -160,30 +161,24 @@ as `Step 1: G1 in G Major, length 1/8`, and the chord that sounds there, such as
 
 ### Chords under the Notes
 
-When you open a melody or a bass line from its clip, the Roll shows the chords
-that play with it. In each bar, the rows of the chord's notes are shaded, in
-every octave, so you can see which notes belong to the chord. The line Bar, over
-the line Step, gives each bar its number, the chord's name and, where there is
-room, its notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar,
-the shading and the name change on that step. Where nothing sounds as a bar
-starts and its first chord comes in a little later, as in an off-beat rhythm,
-the name is at the start of the bar, and the shading changes where the chord is
-played. A chord's note that is not in the scale has a row of its own.
+The Roll can show the chords that another track plays with a melody or a bass
+line. Chords from chooses the track, by its name and the clip's scene, such as
+`chords (chorus)`. It starts on `(none)` in every pattern, and `ENTER` lists the
+tracks that play chords in the scene. The choice lasts while the set is open. It
+changes only what you see, not what plays, and is not saved in the set.
 
-Chords from chooses the track whose chords are shown, by its name and the clip's
-scene, such as `chords (chorus)`. It starts on the first track of the scene that
-plays chords, whether they are written in its pattern or made by its
-[generators](GENERATORS.md). `ENTER` lists the scene's other tracks, with
-`(none)` first. The choice changes only what you see, not what plays, and is
-not saved in the set.
+The rows of a chord's notes are shaded for as long as the chord sounds, in every
+octave, so you can see which notes belong to it. The line Bar, over the line
+Step, gives each bar its number, the chord's name and, where there is room, its
+notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar, the
+shading and the name change on that step. A chord struck again in the same bar
+is named once. Where the track is silent or plays a single note, nothing is
+shaded. A chord's note that is not in the scale has a row of its own.
 
-Chords from starts on `(none)`, and the line Bar over the steps has bar numbers
-alone, where:
-
-- no clip plays the pattern;
-- the pattern is a drum's, or the chords' own;
-- the clip's generators move its notes with the chords, so that the notes you
-  hear are not the ones written.
+The chords can be written in the track's pattern or built from single notes by
+its generator [Chords](generators/CHORDS.md). A chord that the track's
+[Style](generators/STYLE.md) or [Arpeggiator](generators/ARPEGGIATOR.md) plays a
+note at a time is shown whole.
 
 ### The Whole Pattern
 
@@ -226,7 +221,7 @@ The choice lasts while the set is open and is not saved in it.
 | `X` | Splits the note at the cursor |
 | `Bksp` | Erases the note |
 
-The field Entry over the roll chooses how long new notes are.
+Entry size on Details chooses how long new notes are.
 
 | Mouse | What it does |
 | --- | --- |
@@ -702,4 +697,7 @@ Set Step order on the pattern's Details tab, or over its drawing.
 | brownian | Forward half the time, back a quarter, and the same step a quarter |
 | eitherway | Forward or back, equally often |
 
-A step order does not change how long the pattern lasts.
+A step order does not change how long the pattern lasts. Each time the
+pattern plays again, in a clip, in a scene with a Repeat or in a scene that
+loops, the last five go on from where they were. Launching the scene again
+starts the order over.

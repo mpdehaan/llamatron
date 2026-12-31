@@ -169,8 +169,7 @@ const UNDER_LOWEST: &str = "B0";
 const OVER_HIGHEST: &str = "C2";
 /// The steps of each beat.
 const STEPS_OF_A_BEAT: usize = 8;
-/// The labels of a pattern's field for how long an entered note is, over its Roll and on its Details tab.
-const ENTRY_OVER_ROLL: &str = "Entry";
+/// The label of a pattern's field for how long an entered note is.
 const ENTRY_SIZE: &str = "Entry size";
 /// The tab of a pattern's settings.
 const DETAILS_TAB: &str = "Details";
@@ -245,7 +244,6 @@ fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
 fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
     for (name, is_shown) in [(HIT_BEAT, false), (VOICED_BEAT, true), (TUNE, true)] {
         let mut reader = UiDescriptionReader::of(on_roll(name));
-        assert_eq!(reader.field(ENTRY_OVER_ROLL).is_some(), is_shown, "{name}: over the Roll");
         assert!(reader.click(DETAILS_TAB, UiClickCount::Single), "{name}: the Details tab");
         assert_eq!(reader.field(ENTRY_SIZE).is_some(), is_shown, "{name}: on Details");
     }

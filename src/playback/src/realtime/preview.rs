@@ -6,9 +6,9 @@
 //! stops it. The preview has a transport of its own beside the song's, so that it never stops or restarts a song played
 //! from Arrange and is heard over it.
 //!
-//! What it plays is a copy of the set whose current song holds one scene: the pattern's clip, on a track made for it,
-//! for as many passes as the pattern's Step order takes to come round, in the scale of the first clip that uses the
-//! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
+//! What it plays is a copy of the set whose current song has one scene: the pattern's clip, on a track made for it, in
+//! the scale of the first clip that uses the pattern, or the song's. It sounds through the instrument that
+//! `listened_instrument` finds for the pattern.
 
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::data::Data;
@@ -17,7 +17,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::Document;
-use llamatron_engine::order::walk_order;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
 use llamatron_midi::DRUM_CHANNEL;
@@ -26,7 +25,6 @@ use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords,
 };
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
-use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::clip::{ClipSlot, SCALE as CLIP_SCALE};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
@@ -40,7 +38,7 @@ use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
-use llamatron_model::objects::pattern::{Pattern, STEP_ORDER};
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::plugin_places::PluginPlace;
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -77,10 +75,6 @@ const PREVIEW_CHANNEL: u8 = 15;
 const HIT_STEP_SIZE: Rational = Rational::whole(1);
 /// A beat's step, a scale's notes each taking one.
 const BEAT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 4);
-const ONE_PASS: i64 = 1;
-
-/// A sound is tried once through.
-const TRIAL_PASSES: i64 = 1;
 /// A sound is tried by a run up and down C major in eighth notes from the C an octave below middle C, as the text UI
 /// tried it.
 const TRIAL_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 8);
@@ -580,9 +574,9 @@ pub(crate) fn trial_instrument() -> Instrument {
     }
 }
 
-/// A copy of the set whose current song has one scene, the pattern's clip on a track made for it, for as many passes as
-/// its Step order takes to come round, in the scale of the first clip that uses it or the song's, at the Default
-/// velocity of the track its page was opened from, else the song's; with the track's name and the scale.
+/// A copy of the set whose current song has one scene, the pattern's clip on a track made for it, in the scale of the
+/// first clip that uses it or the song's, at the Default velocity of the track its page was opened from, else the
+/// song's; with the track's name and the scale.
 fn pattern_copy(
     document: &Document,
     listened: &PatternToHear,
@@ -598,17 +592,10 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let passes = passes_to_come_round(held.step_count() as usize, held.get(&STEP_ORDER));
     let track = preview_track_name(document);
     let setting = instrument_setting(instrument);
-    let clip = PreviewClip {
-        track: &track,
-        instrument: &setting,
-        kind,
-        pattern,
-        passes,
-        scale: scale.as_deref(),
-    };
+    let clip =
+        PreviewClip { track: &track, instrument: &setting, kind, pattern, scale: scale.as_deref() };
     let (copy, track) = one_clip_set(document, setlist.clone(), &clip)?;
     Ok(OneClip { copy, track, scale })
 }
@@ -635,19 +622,18 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, PlaybackE
     one_clip_copy(document, &trial)
 }
 
-/// A pattern's data to play for a number of passes, through an instrument, in a scale unless it is of drums.
+/// A pattern's data to play through an instrument, in a scale unless it is of drums.
 #[derive(Clone, Copy)]
 struct TrialPattern<'a> {
     pattern: &'a Data,
-    passes: i64,
     instrument: &'a Instrument,
     scale: Option<&'a NamedScale>,
 }
 
 impl<'a> TrialPattern<'a> {
-    /// A pattern played once in the hidden chromatic scale on C.
+    /// A pattern in the hidden chromatic scale on C.
     fn chromatic(pattern: &'a Data, instrument: &'a Instrument) -> TrialPattern<'a> {
-        TrialPattern { pattern, passes: TRIAL_PASSES, instrument, scale: preview_scale() }
+        TrialPattern { pattern, instrument, scale: preview_scale() }
     }
 }
 
@@ -655,7 +641,7 @@ impl<'a> TrialPattern<'a> {
 /// under a name of its own, a drum pattern under no scale and any other under a copy of the trial's scale; an edit heard
 /// at the pattern's next pass.
 fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneClip, PlaybackError> {
-    let TrialPattern { pattern, passes, instrument, scale: preview_scale } = *trial;
+    let TrialPattern { pattern, instrument, scale: preview_scale } = *trial;
     let setlist = document.setlist();
     let held = Pattern::from_data(pattern)?;
     let kind = held.get(&TRACK_TYPE);
@@ -680,7 +666,6 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
         instrument,
         kind,
         pattern: &pattern_name,
-        passes,
         scale: scale.as_deref(),
     };
     let (copy, track) = one_clip_set(document, copy, &clip)?;
@@ -693,14 +678,13 @@ fn preview_track_name(document: &Document) -> String {
     unique_name(names::MSG_PREVIEW_TRACK_NAME, &names)
 }
 
-/// The one clip a preview's song plays: its new track, the track's instrument, the track's kind, the pattern, its passes
-/// and its scale.
+/// The one clip a preview's song plays: its new track, the track's instrument, the track's kind, the pattern and its
+/// scale.
 struct PreviewClip<'a> {
     track: &'a str,
     instrument: &'a Instrument,
     kind: TrackType,
     pattern: &'a str,
-    passes: i64,
     scale: Option<&'a str>,
 }
 
@@ -733,16 +717,13 @@ fn one_clip_set(
 /// Make a song hold one scene of a preview's clip, on a new track after its own, an edit heard at the clip's restart;
 /// the new track's id.
 fn one_clip_song(song: &mut Song, preview: &PreviewClip<'_>) -> Result<TrackId, ValueError> {
-    let PreviewClip { track, instrument, kind, pattern, passes, scale } = *preview;
+    let PreviewClip { track, instrument, kind, pattern, scale } = *preview;
     let id = song.add_track(&NewTrack { name: track, place: None, kind }, instrument.clone());
     while !song.scenes().is_empty() {
         song.remove_scene(PREVIEW_SCENE);
     }
     song.add_scene(PREVIEW_SCENE, "");
     let mut clip = ClipSlot::playing(pattern)?;
-    if passes != ONE_PASS {
-        clip.set_repeat(Some(passes))?;
-    }
     clip.set(&CLIP_SCALE, scale.map(str::to_string))?;
     song.put_clip(PREVIEW_SCENE, id, clip);
     song.set(&LIVE_RESPONSIVENESS, ClosedSet::from_word(LiveResponsivenessWords::CLIP_RESTART))?;
@@ -844,22 +825,6 @@ pub(crate) fn outside_route(
         Some(route) => TrackOutput { latency: 0.0, input: None, ..route },
         None => TrackOutput::new(String::new(), 0),
     }
-}
-
-/// How many passes of a pattern a Step order takes to come back to where it started.
-fn passes_to_come_round(steps: usize, order: StepOrder) -> i64 {
-    let Some(walk) = walk_order(steps, order) else {
-        return ONE_PASS;
-    };
-    if steps == 0 {
-        return ONE_PASS;
-    }
-    let (mut a, mut b) = (walk.len(), steps);
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    // lcm(walk, steps) / steps, the passes the walk's length takes to line up with the pattern's steps again.
-    (walk.len() / a) as i64
 }
 
 /// The route a pattern's copy plays through, on its track.
@@ -1016,7 +981,7 @@ mod tests {
         let held = instrument(&copy, name).expect("the lead's instrument");
         let lines = copy.setlist().words_lines(held);
         let pieces = Sound::of(held).speech_cue().pieces(&lines);
-        let events = score.clip_events(PREVIEW_SCENE, track);
+        let events = score.first_round(PREVIEW_SCENE).events(track);
         let started = events.iter().filter(|event| event.kind == NOTE_ON);
         let said = started.clone().filter_map(|event| {
             let said = event.details.words_line?;
@@ -1070,7 +1035,7 @@ mod tests {
         let route = pattern_route(&copy, &instrument, track);
         let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
             .expect("the copy renders");
-        let events = score.clip_events(PREVIEW_SCENE, track);
+        let events = score.first_round(PREVIEW_SCENE).events(track);
         let notes: Vec<i64> =
             events.iter().filter(|event| event.kind == NOTE_ON).map(|event| event.number).collect();
         assert_eq!(notes, G_MAJOR_RUN, "G A B C D E F# G");
@@ -1116,7 +1081,7 @@ mod tests {
             assert_eq!(heard(&route), heard(played), "{engine:?}: the pattern's Listen");
             let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
                 .expect("the copy renders");
-            let notes = score.clip_events(PREVIEW_SCENE, track);
+            let notes = score.first_round(PREVIEW_SCENE).events(track);
             let notes = notes.iter().filter(|event| event.kind == NOTE_ON).count();
             let steps = document.setlist().pattern(pattern).expect("the pattern").step_count();
             assert_eq!(notes as i128, steps, "{engine:?}: every note of the pattern");
@@ -1151,7 +1116,7 @@ mod tests {
         let score =
             PlayableSong::new(one.copy.setlist(), one.copy.song(), &[(one.track, route)], None)
                 .expect("the copy renders");
-        let events = score.clip_events(PREVIEW_SCENE, one.track);
+        let events = score.first_round(PREVIEW_SCENE).events(one.track);
         let notes: Vec<&TimelineEvent> =
             events.iter().filter(|event| event.kind == NOTE_ON).collect();
         let numbers: Vec<i64> = notes.iter().map(|event| event.number).collect();

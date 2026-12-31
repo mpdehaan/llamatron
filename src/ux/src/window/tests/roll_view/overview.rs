@@ -35,7 +35,7 @@ const FIRST_STEPS: std::ops::Range<usize> = 1..3;
 
 /// The reader on the chorus's tune, some of its steps on screen.
 fn on_narrow_tune() -> UiDescriptionReader {
-    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
+    let mut reader = on_chorus_tune();
     reader.send(UiUserInput::Room(NARROW_ROOM));
     reader
 }

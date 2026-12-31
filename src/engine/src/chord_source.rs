@@ -66,9 +66,9 @@ impl ChordSource {
         Ok(ChordSource { chords, first_note })
     }
 
-    /// Whether the clip strikes two or more different notes together anywhere, octaves of one note being one.
-    pub(crate) fn has_a_chord(&self) -> bool {
-        self.chords.iter().any(|(_, chord)| chord.heard.1.len() > 1)
+    /// Every chord, a note alone among them, in the order they are struck.
+    pub(crate) fn chords(&self) -> impl Iterator<Item = &HeardChord> {
+        self.chords.iter().map(|(_, chord)| &chord.heard)
     }
 
     /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
@@ -99,9 +99,10 @@ impl ChordSource {
         latest_started(&self.chords, time).map(|chord| &chord.heard)
     }
 
-    /// Whether a chord struck at a time or before it still sounds after it, as long as its own notes last.
-    fn sounds_past(&self, time: Rational) -> bool {
-        self.chords.iter().any(|(start, chord)| *start <= time && time < chord.end)
+    /// The chord struck last before a wait after a time is over, where its own notes sound after that time.
+    pub(crate) fn sounding_at(&self, time: Rational, wait: Rational) -> Option<&HeardChord> {
+        let chord = latest_started(&self.chords, time + wait)?;
+        (time < chord.end).then_some(&chord.heard)
     }
 
     /// The spans between two times in which a chord sounds, as long as its own notes last; chords that follow one
@@ -121,17 +122,6 @@ impl ChordSource {
             }
         }
         spans
-    }
-
-    /// The first chord struck after a time and a wait, where nothing sounds at the time and no chord comes in during the
-    /// wait; None where one does or none is struck later.
-    pub(crate) fn chord_after_silence(
-        &self,
-        time: Rational,
-        wait: Rational,
-    ) -> Option<&HeardChord> {
-        let (struck, chord) = self.chord_after(time)?;
-        (struck > time + wait && !self.sounds_past(time)).then_some(chord)
     }
 
     /// The first chord that starts after a time, with when it starts, or None where no chord starts later.

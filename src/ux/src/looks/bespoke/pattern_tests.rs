@@ -142,7 +142,7 @@ fn set_meter<O: HasSettings>(object: &mut O, signature: &str, grouping: Option<&
     let signature = TimeSignature::from_text(signature).expect("a time signature");
     object.set(&pattern::TIME_SIGNATURE, Some(signature)).expect("a time signature it takes");
     let grouping = grouping.map(|grouping| Grouping::from_text(grouping).expect("a grouping"));
-    object.set(&pattern::GROUPING, grouping).expect("a grouping it takes");
+    object.set(&GROUPING, grouping).expect("a grouping it takes");
 }
 
 /// The wizard's song, current, changed by an edit, with every pattern changed by an edit and at a step size, the window

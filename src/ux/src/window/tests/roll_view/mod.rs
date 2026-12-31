@@ -21,7 +21,9 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords};
-use llamatron_model::objects::generators::chords::{self as chords_generator, ChordsMode};
+use llamatron_model::objects::generators::chords::{
+    self as chords_generator, ChordsMode, MSG_CHORDS_FROM_LABEL,
+};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::ENABLED;
 use llamatron_model::objects::pattern::Pattern;
@@ -79,11 +81,19 @@ fn go_down_into_drawing(reader: &mut UiDescriptionReader) {
     }
 }
 
-/// The reader on the tune of the tests' chorus, every step and three octaves on screen.
-fn on_chorus_tune() -> UiDescriptionReader {
-    let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
+/// The reader on the tune of a scene of the tests' set, every step and three octaves on screen, the track of chords
+/// chosen in Chords from and the cursor in the drawing.
+fn on_tune_over_chords(window: UiWindow, scene: &str) -> UiDescriptionReader {
+    let mut reader = on_clips_roll(window, TUNES, scene);
     reader.send(UiUserInput::Room(WIDE_ROOM));
+    choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({scene})"));
+    go_down_into_drawing(&mut reader);
     reader
+}
+
+/// The reader on the tune of the tests' chorus over its chords.
+fn on_chorus_tune() -> UiDescriptionReader {
+    on_tune_over_chords(test_window(), CHORUS)
 }
 
 /// The name of a row's note without its octave.
@@ -189,18 +199,21 @@ fn window_with_bass_of_a_bar() -> UiWindow {
     window
 }
 
-/// The Chords generator of a track's clip in a scene turned on, in a mode.
-fn turn_on_chords(window: &mut UiWindow, track: &str, scene: usize, mode: ChordsMode) {
+/// The Chords generator of the chords' clip in the chorus turned on to build chords, and its Arpeggiator to play them a
+/// note at a time.
+fn turn_on_auto_chord_and_arp(window: &mut UiWindow) {
     let document = &mut window.session.document;
-    let track = track_named(document.song(), track).expect("the track");
-    let holder = GeneratorOwner::Clip(ClipRef { scene, track });
-    let generator = GeneratorAddress { holder, kind: generators::CHORDS };
+    let track = track_named(document.song(), TEST_TRACK).expect("the track");
+    let holder = GeneratorOwner::Clip(ClipRef { scene: CHORUS_INDEX, track });
     let written = document.change_whole_set(|scope, _| {
-        generator.change_in(scope, |settings| {
-            settings.set(&ENABLED, Some(true))?;
-            settings.set(&chords_generator::MODE, Some(mode))
-        })
+        for kind in [generators::CHORDS, generators::ARP] {
+            let generator = GeneratorAddress { holder: holder.clone(), kind };
+            generator.change_in(scope, |settings| settings.set(&ENABLED, Some(true)))?;
+        }
+        let chords = GeneratorAddress { holder, kind: generators::CHORDS };
+        let mode = Some(ChordsMode::AutoChord);
+        chords.change_in(scope, |settings| settings.set(&chords_generator::MODE, mode))
     });
-    written.expect("the clip's generator is on");
+    written.expect("the clip's generators are on");
     document.record_edit();
 }

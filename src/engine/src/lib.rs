@@ -8,7 +8,6 @@ pub(crate) mod chord_source;
 pub mod clip;
 pub mod clip_loudness;
 pub(crate) mod clip_player;
-pub(crate) mod constants;
 pub mod error;
 pub mod fades;
 pub mod generators;

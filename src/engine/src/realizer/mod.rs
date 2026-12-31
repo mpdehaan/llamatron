@@ -48,6 +48,7 @@ use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, GrooveOffsets};
 use crate::realizer::draws::{song_draws, takes_draws, REGISTER_SEED_OFFSET};
 use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
+use crate::realizer::launches::RoundStart;
 use crate::realizer::tempo::own_tempo;
 use crate::registers::{DrawAccess, DrawSlots};
 use crate::render_cache::{ClipCache, DrawCache, PatternCache};
@@ -95,6 +96,11 @@ impl SceneRepeat<'_> {
         written
     }
 
+    /// The scene's place among the song's scenes, counted from 0.
+    fn index(&self) -> usize {
+        self.place - 1
+    }
+
     /// How error messages name it, like "scene 3 (verse)".
     pub(crate) fn describe(&self) -> String {
         self.scene.to_words(messages::MSG_USE_SCENE, self.place, &self.name)
@@ -131,6 +137,8 @@ pub struct SongRealizer<'a> {
     /// Whether a scene in which every clip loops lasts as long as its longest clip played once and goes round, as real-time
     /// playback and Scene View render, rather than being refused as an export refuses it.
     looping_scenes_go_round: bool,
+    /// Where a scene starts that plays as a later round of itself; none where every scene plays as it is launched.
+    round_start: Option<RoundStart>,
 }
 
 /// A clip by where it is: the written-out scene and the track that plays it.
@@ -190,6 +198,7 @@ impl<'a> SongRealizer<'a> {
                 None => MersenneTwister::unseeded(),
             }),
             looping_scenes_go_round: false,
+            round_start: None,
         }
     }
 
@@ -243,9 +252,21 @@ impl<'a> SongRealizer<'a> {
 
     /// Every written-out scene's finished clips.
     pub fn render(&self) -> Rendered<ExportedSong> {
+        self.render_scenes(&self.scenes)
+    }
+
+    /// The finished clips of every play of one scene of the song.
+    pub fn render_scene(&self, index: usize) -> Rendered<ExportedSong> {
+        let start = self.scenes.partition_point(|written| written.index() < index);
+        let after = self.scenes.partition_point(|written| written.index() <= index);
+        self.render_scenes(&self.scenes[start..after])
+    }
+
+    /// The finished clips of some written-out scenes, with the song's tracks.
+    fn render_scenes(&self, scenes: &[SceneRepeat<'a>]) -> Rendered<ExportedSong> {
         let tracks = self.song.track_ids();
         let mut rows = Vec::new();
-        for scene in &self.scenes {
+        for scene in scenes {
             let mut clips = Vec::new();
             for track in &tracks {
                 if let Some(clip) = self.finished_clip(scene, *track)? {
@@ -420,16 +441,30 @@ impl<'a> SongRealizer<'a> {
         if let Some(clip) = self.clip_cache.clips.get(&(scene.number, track)) {
             return Ok(Some(clip));
         }
-        let registers = DrawAccess::Reader {
-            place: self.track_index(track),
-            timeline: self.draw_timeline(scene)?,
-        };
+        let registers = self.draw_reader(scene, track)?;
         let clip = Rc::new(
             ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
                 .play()?,
         );
         self.clip_cache.clips.put((scene.number, track), Rc::clone(&clip));
         Ok(Some(clip))
+    }
+
+    /// A track's clip in a scene after its Chords generator and none of its other generators.
+    fn clip_after_chords(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<Clip>> {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
+            return Ok(None);
+        };
+        let registers = self.draw_reader(scene, track)?;
+        ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
+            .play_through_chords()
+            .map(Some)
+    }
+
+    /// How a track's clip in a scene reads the draws: from the scene's timeline, at the track's place.
+    fn draw_reader(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<DrawAccess> {
+        let (place, timeline) = (self.track_index(track), self.draw_timeline(scene)?);
+        Ok(DrawAccess::Reader { place, timeline })
     }
 
     /// The refusal of a scene whose draws playing it did not find.

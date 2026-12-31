@@ -195,11 +195,6 @@ impl<'a> Roll<'a> {
         self.backdrop.chord_at(step)
     }
 
-    /// The chord whose name is over a step.
-    pub fn chord_named_at(&self, step: usize) -> Option<&'a SoundingChord> {
-        self.backdrop.chord_named_at(step)
-    }
-
     /// The chord under a step whose notes a row's pitch is one of.
     pub fn chord_with(&self, pitch: i64, step: usize) -> Option<&'a SoundingChord> {
         let key = self.sounding_key(pitch)?;
@@ -525,10 +520,7 @@ impl<'a> Roll<'a> {
     /// its degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.degree_at(&self.context.scale_steps, pitch);
-        let key = self.sounding_key(pitch);
-        let is_of_chord = |chord: &&SoundingChord| key.is_some_and(|key| chord.has_note(key));
-        let chord = self.chords().iter().find(is_of_chord);
-        let note = self.note_name(pitch, chord).unwrap_or_else(|| self.octave_label(octave));
+        let note = self.note_name(pitch).unwrap_or_else(|| self.octave_label(octave));
         let has_degree = self.has_chords() && accidental.is_none();
         let degree = if has_degree { degree.to_string() } else { String::new() };
         let label = named(
@@ -539,12 +531,12 @@ impl<'a> Roll<'a> {
     }
 
     /// The name and the octave of the note a row's pitch sounds, as they are shown: as the scale spells its own notes;
-    /// for another, as a chord spells it where the note is one of the chord's; none where the rows are degrees of no
+    /// for another, as the first chord under the pattern that has it spells it; none where the rows are degrees of no
     /// scale.
-    pub(super) fn note_name(&self, pitch: i64, chord: Option<&SoundingChord>) -> Option<String> {
+    pub(super) fn note_name(&self, pitch: i64) -> Option<String> {
         let key = self.sounding_key(pitch)?;
         let scale = self.context.chord_scale.as_ref();
-        let of_chord = chord.and_then(|chord| chord.note_name(key, scale));
+        let of_chord = self.chords().iter().find_map(|chord| chord.note_name(key, scale));
         Some(shown_key_name(&of_chord.unwrap_or_else(|| key_name(scale, key)), key))
     }
 

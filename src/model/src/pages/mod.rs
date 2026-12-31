@@ -40,9 +40,7 @@ use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::global::GlobalSettings;
 use crate::objects::pattern::chord_settings::{BASS, BASS_OCTAVE, OMIT};
-use crate::objects::pattern::{
-    Pattern, PatternContext, ENTRY_SIZE, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE,
-};
+use crate::objects::pattern::{Pattern, PatternContext, GROUPING, STEP_ORDER, TIME_SIGNATURE};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::Scene;
@@ -50,7 +48,7 @@ use crate::objects::setlist::Setlist;
 use crate::objects::song::Draw;
 use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
-use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::objects::track_type::TrackType;
 use crate::pages::artwork::{Artwork, PageArtwork};
 use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabList, TabSource};
 use crate::pages::page_object::PageObject;
@@ -214,9 +212,8 @@ pub fn is_pattern_drawing(tab: TabName) -> bool {
     PATTERN_DRAWINGS.contains(&tab)
 }
 
-/// The lines of fields over a pattern's drawing: Step size, Kind and Step order over Time, Scale and Entry, Scale left
-/// out on a drum voice's or a kit's pattern; none for another object. A front end puts the pattern's count of steps
-/// first.
+/// The lines of fields over a pattern's drawing: Grouping and Step order over Time and Scale, Scale left out on a drum
+/// voice's or a kit's pattern; none for another object. A front end puts the pattern's count of steps first.
 fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
     let (PageObject::Pattern(pattern), Some(kind)) = (object, pattern_kind(object, scope)) else {
         return Vec::new();
@@ -226,18 +223,13 @@ fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField
         label,
         row: PageRow::Setting { rows: rows.clone(), setting },
     };
-    let top = vec![
-        field(STEP_SIZE.id(), None),
-        field(TRACK_TYPE.id(), None),
-        field(STEP_ORDER.id(), None),
-    ];
+    let top = vec![field(GROUPING.id(), None), field(STEP_ORDER.id(), None)];
     let mut bottom = vec![field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL))];
     if !kind.is_drum() {
         let text = shown_pattern_scale(scope, &pattern.name);
         let row = PageRow::Fixed { label: labels::MSG_SCALE_LABEL, text };
         bottom.push(PageField { label: None, row });
     }
-    bottom.push(field(ENTRY_SIZE.id(), Some(labels::MSG_ENTRY_SHORT_LABEL)));
     vec![top, bottom]
 }
 

@@ -17,6 +17,8 @@
 //! LOOKAHEAD_SECONDS into plays, handing the sender every play's events due within the window ahead. The player reads
 //! nothing but the score and a clock giving the sender's seconds, so it is driven on a stepped clock in the comparison.
 
+use std::sync::Arc;
+
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::LiveResponsivenessWords;
@@ -27,7 +29,8 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 use crate::engine_setup::start_controls;
 use crate::offline::TAIL_SECONDS;
 use crate::realtime::clip_notes::{self, NoteId};
-use crate::realtime::score::{PlayableSong, Replay, SceneProgress};
+use crate::realtime::scene_round::{Replay, SceneRound};
+use crate::realtime::score::{PlayableSong, SceneProgress};
 use crate::realtime::timeline::{
     built_in_places, gain_controls, ClipTag, ControlValue, TimelineEvent, NOTE_OFF, PLAY_STOPPED,
     RINGING_STOPPED,
@@ -183,12 +186,34 @@ enum Due {
     Before,
 }
 
-/// One launch of one clip on its track: when it starts and ends on the sender's clock, how early its events are sent, its
-/// tag, how it was launched and ended, and its events, each at offset plus its seconds, with how many are queued already.
+/// The rounds that replace others, each found once, so that the clips that play one round of a scene go to one other.
+#[derive(Default)]
+struct NewRounds(Vec<(Arc<SceneRound>, Arc<SceneRound>)>);
+
+impl NewRounds {
+    /// The round that replaces another, worked out where it is not found yet.
+    fn replacing(
+        &mut self,
+        old: &Arc<SceneRound>,
+        new: impl FnOnce() -> Arc<SceneRound>,
+    ) -> Arc<SceneRound> {
+        if let Some((_, found)) = self.0.iter().find(|(replaced, _)| Arc::ptr_eq(replaced, old)) {
+            return Arc::clone(found);
+        }
+        let new = new();
+        self.0.push((Arc::clone(old), Arc::clone(&new)));
+        new
+    }
+}
+
+/// One launch of one clip on its track: the round of its scene it plays, when it starts and ends on the sender's clock,
+/// how early its events are sent, its tag, how it was launched and ended, and its events, each at offset plus its
+/// seconds, with how many are queued already.
 #[derive(Clone, Debug)]
 struct ClipRun {
     scene: usize,
     track: TrackId,
+    round: Arc<SceneRound>,
     start: f64,
     end: f64,
     early: f64,
@@ -247,7 +272,6 @@ pub struct Player {
     moments: Vec<Moment>,
     count: u64,
     play_count: i64,
-    laps: Vec<(usize, TrackId)>,
     /// Whether this player is playing, from a start in silence to a stop or to everything having played out, which the
     /// built-in instruments are told of.
     running: bool,
@@ -266,7 +290,6 @@ impl Player {
             moments: Vec::new(),
             count: 0,
             play_count: 0,
-            laps: Vec::new(),
             running: false,
             loops_song: false,
         }
@@ -388,7 +411,7 @@ impl Player {
     pub fn stop_clip(&mut self, sender: &mut dyn Sender, now: f64, track: TrackId) {
         if let Some(place) = self.running_on(now, track) {
             let mut out = TurnOutput { sender, now };
-            self.cut(&mut out, PlayEnd { place, at: now }, None);
+            self.cut(&mut out, PlayEnd { place, at: now });
         }
     }
 
@@ -398,7 +421,7 @@ impl Player {
         for place in 0..self.plays.len() {
             let play = &self.plays[place];
             if play.end > now && scenes.contains(&play.scene) {
-                self.cut(&mut out, PlayEnd { place, at: now }, None);
+                self.cut(&mut out, PlayEnd { place, at: now });
             }
         }
         self.moments.retain(|moment| !scenes.contains(&moment.scene));
@@ -475,6 +498,7 @@ impl Player {
 
     /// Start each clip of a moment alone on its track; one launched by hand to loop forever plays as a preview.
     fn launch_clips(&mut self, out: &mut TurnOutput<'_>, moment: &Moment) {
+        let round = Arc::clone(self.score.first_round(moment.scene));
         for track in moment.tracks.iter().copied() {
             let launch = Launch {
                 scene: moment.scene,
@@ -484,7 +508,7 @@ impl Player {
                 forever: moment.forever,
                 preview: moment.forever,
             };
-            self.start_play(out, &launch);
+            self.start_play(out, &launch, Arc::clone(&round));
         }
     }
 
@@ -504,35 +528,37 @@ impl Player {
         let old = std::mem::replace(&mut self.score, score);
         let hearing = EditHandover { old: &old, responsiveness, now, bar };
         let mut out = TurnOutput { sender, now };
+        let mut new_rounds = NewRounds::default();
         for place in 0..self.plays.len() {
             let (old_scene, old_track) = (self.plays[place].scene, self.plays[place].track);
-            let new_scene = scene_map(old_scene);
-            let new_track = track_map(old_track);
-            if self.plays[place].end <= now {
-                if let (Some(scene), Some(track)) = (new_scene, new_track) {
-                    self.plays[place].scene = scene;
-                    self.plays[place].track = track;
+            let at = Self::switch_time(&self.plays[place], &hearing);
+            let is_over = self.plays[place].end <= now;
+            let (Some(new_scene), Some(new_track)) = (scene_map(old_scene), track_map(old_track))
+            else {
+                if !is_over {
+                    self.cut(&mut out, PlayEnd { place, at: at.max(now) });
                 }
                 continue;
-            }
-            let at = Self::switch_time(&self.plays[place], &hearing);
-            let (Some(new_scene), Some(new_track)) = (new_scene, new_track) else {
-                let end = PlayEnd { place, at: at.max(now) };
-                self.cut(&mut out, end, Some(&old));
-                continue;
+            };
+            let old_round = Arc::clone(&self.plays[place].round);
+            let round = new_rounds.replacing(&old_round, || {
+                self.score.round_from(new_scene, old_round.starts_on_tracks(track_map))
+            });
+            // An edit the play's notes do not hear, such as a sound's, leaves its notes sounding.
+            let plays_alike = || {
+                self.score.scene_seconds(new_scene) == old.scene_seconds(old_scene)
+                    && round.events(new_track) == old_round.events(old_track)
             };
             let sender = &mut *out.sender;
             let play_start = self.plays[place].start;
-            let start = if play_start >= at {
+            let start = if !is_over && play_start >= at {
                 sender.forget(&self.plays[place].tag, BEFORE_EVERYTHING);
                 play_start
-            } else if at >= self.plays[place].end
-                || self.score.plays_alike(&old, (old_scene, old_track), (new_scene, new_track))
-            {
-                // An edit the play's notes do not hear, such as a sound's, leaves its notes sounding.
+            } else if is_over || at >= self.plays[place].end || plays_alike() {
                 let play = &mut self.plays[place];
                 play.scene = new_scene;
                 play.track = new_track;
+                play.round = round;
                 play.loops = play.preview || self.score.loops(new_scene, new_track);
                 continue;
             } else {
@@ -541,23 +567,22 @@ impl Player {
                     sender.add(earlier);
                 }
                 sender.forget(&self.plays[place].tag, at);
-                let notes = clip_notes::sounding_across(
-                    old.clip_events(old_scene, old_track),
-                    at - play_start,
-                );
+                let notes =
+                    clip_notes::sounding_across(old_round.events(old_track), at - play_start);
                 Self::send_note_offs(sender, notes, at, &self.plays[place].tag);
                 let whole = old.whole_at(old_scene, at - play_start);
                 at - self.score.seconds_at(new_scene, whole)
             };
             let tag = self.plays[place].tag.clone();
             let replay = Replay { start, tag: &tag, after: at.max(start) };
-            let events = self.score.events_from(new_scene, new_track, replay);
+            let events = round.events_from(new_track, replay);
             let scene_seconds = self.score.scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, new_track);
             let early = self.score.early(new_track);
             let play = &mut self.plays[place];
             play.scene = new_scene;
             play.track = new_track;
+            play.round = round;
             play.start = start;
             play.early = early;
             play.loops = play.preview || loops;
@@ -674,7 +699,7 @@ impl Player {
     pub(crate) fn is_track_sounding(&self, now: f64, track: TrackId) -> bool {
         self.running_on(now, track).is_some_and(|place| {
             let play = &self.plays[place];
-            clip_notes::is_sounding(self.score.clip_events(play.scene, track), now - play.start)
+            clip_notes::is_sounding(play.round.events(track), now - play.start)
         })
     }
 
@@ -734,7 +759,10 @@ impl Player {
         pattern: &str,
     ) -> Option<PlayingPlace> {
         let elapsed = self.clip_play_elapsed(now, scene, track)?;
-        self.score.pattern_place((scene, track), elapsed, pattern)
+        let wholes = self.score.clip_wholes(scene, track, elapsed)?;
+        let (row, _) = self.score.row_at(scene, elapsed);
+        let play = &self.plays[self.running_on(now, track)?];
+        play.round.plays(row, track)?.place(pattern, wholes)
     }
 
     /// The tempo the music plays at now, in quarter notes a minute: that of the clip started last among those playing;
@@ -869,17 +897,18 @@ impl Player {
     /// Start every clip of a scene together at a moment, and plan the check of the scene's end.
     fn launch_scene(&mut self, out: &mut TurnOutput<'_>, scene: usize, at: f64) {
         let tracks = self.score.tracks().to_vec();
+        let round = Arc::clone(self.score.first_round(scene));
         for track in tracks.iter().copied() {
             let launch = Launch { scene, track, at, alone: false, forever: false, preview: false };
-            self.start_play(out, &launch);
+            self.start_play(out, &launch, Arc::clone(&round));
         }
         let seconds = self.score.scene_seconds(scene);
         self.plan(Moment::of(at + seconds, MomentKind::SceneDone, scene));
     }
 
-    /// Queue one clip's events from a moment on its track, cutting what the track plays then, and cut where a play
-    /// already queued ahead on the track starts.
-    fn start_play(&mut self, out: &mut TurnOutput<'_>, launch: &Launch) {
+    /// Queue one clip's events in a round of its scene from a moment on its track, cutting what the track plays then, and
+    /// cut where a play already queued ahead on the track starts.
+    fn start_play(&mut self, out: &mut TurnOutput<'_>, launch: &Launch, round: Arc<SceneRound>) {
         let Launch { scene, track, at, alone, forever, preview } = *launch;
         let mut next_start: Option<f64> = None;
         let mut place = 0;
@@ -895,7 +924,7 @@ impl Player {
                 continue;
             }
             if start < at && at < end {
-                self.cut(out, PlayEnd { place, at }, None);
+                self.cut(out, PlayEnd { place, at });
             } else if start > at {
                 next_start = Some(next_start.map_or(start, |held: f64| held.min(start)));
             }
@@ -908,6 +937,7 @@ impl Player {
         let mut play = ClipRun {
             scene,
             track,
+            round,
             start: at,
             end,
             early: self.score.early(track),
@@ -921,14 +951,11 @@ impl Player {
             offset: 0.0,
             fed: 0,
         };
-        play.take_events(self.score.clip_events(scene, track).to_vec(), at);
+        play.take_events(play.round.events(track).to_vec(), at);
         self.plays.push(play);
-        if loops {
-            self.laps.push((scene, track));
-        }
         if let Some(next) = next_start.filter(|next| *next < end) {
             let last = self.plays.len() - 1;
-            self.cut(out, PlayEnd { place: last, at: next }, None);
+            self.cut(out, PlayEnd { place: last, at: next });
         }
         // A clip launched with its scene is checked by the scene's own moment; one launched alone, or played again to
         // loop, needs a moment of its own.
@@ -977,26 +1004,25 @@ impl Player {
         }
         let done = !places.iter().all(|place| self.plays[*place].loops);
         let last_scene = scene + 1 >= self.score.scene_count();
-        let plays: Vec<(TrackId, bool, bool, bool)> = places
-            .iter()
-            .map(|place| {
-                let play = &self.plays[*place];
-                (play.track, play.loops, play.alone, play.preview)
-            })
-            .collect();
-        for (track, loops, alone, preview) in plays.iter().copied() {
+        let plays: Vec<ClipRun> = places.iter().map(|place| self.plays[*place].clone()).collect();
+        let mut next_rounds = NewRounds::default();
+        for play in &plays {
+            let ClipRun { track, alone, preview, .. } = *play;
             let ends_here =
                 done && last_scene && self.score.follow_action(scene, track) != FollowAction::Off;
-            if loops && !ends_here {
+            if play.loops && !ends_here {
                 let again = Launch { scene, track, at, alone, forever: true, preview };
-                self.start_play(out, &again);
+                let score = &self.score;
+                let next = next_rounds
+                    .replacing(&play.round, || score.round_from(scene, play.round.next_starts()));
+                self.start_play(out, &again, next);
             }
         }
         if done {
             let starts: Vec<TrackId> = plays
                 .iter()
-                .filter(|(track, ..)| self.score.follow_action(scene, *track) != FollowAction::Off)
-                .map(|(track, ..)| *track)
+                .map(|play| play.track)
+                .filter(|track| self.score.follow_action(scene, *track) != FollowAction::Off)
                 .collect();
             self.send_starts(scene, at, starts);
         }
@@ -1044,7 +1070,7 @@ impl Player {
                 continue;
             }
             if self.plays[place].end > at {
-                self.cut(out, PlayEnd { place, at }, None);
+                self.cut(out, PlayEnd { place, at });
             }
             place += 1;
         }
@@ -1052,8 +1078,8 @@ impl Player {
     }
 
     /// End a play at a moment, its events as early as its route sends them: now, by stopping its tag, or later, by dropping
-    /// its events from then and ending the notes sounding across it, by the score it was queued from.
-    fn cut(&mut self, out: &mut TurnOutput<'_>, end: PlayEnd, score: Option<&PlayableSong>) {
+    /// its events from then and ending the notes sounding across it.
+    fn cut(&mut self, out: &mut TurnOutput<'_>, end: PlayEnd) {
         let PlayEnd { place, at } = end;
         let sender = &mut *out.sender;
         let play = &self.plays[place];
@@ -1062,11 +1088,8 @@ impl Player {
             sender.stop_tag(&play.tag);
         } else {
             sender.forget(&play.tag, sent_until);
-            let score = score.unwrap_or(&self.score);
-            let notes = clip_notes::sounding_across(
-                score.clip_events(play.scene, play.track),
-                sent_until - play.start,
-            );
+            let events = play.round.events(play.track);
+            let notes = clip_notes::sounding_across(events, sent_until - play.start);
             Self::send_note_offs(sender, notes, sent_until, &play.tag);
         }
         let play = &mut self.plays[place];

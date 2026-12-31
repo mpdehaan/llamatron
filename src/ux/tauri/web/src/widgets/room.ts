@@ -112,9 +112,14 @@ function room(box: HTMLElement, lineKind: LineKind): { lines: number; columns: n
   return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
 }
 
-/** Tells Rust the room the tab box holds for a drawing whenever it changes, the drawing's kind of lines included; nothing
- * while the page shows no drawing, nor for a dialog's drawing, which takes the room it needs over the page. */
-export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: LineKind | null): void {
+/** Tells Rust the room the tab box has for a drawing whenever it changes, the drawing's kind of lines and the number of
+ * groups of fields over the drawing included; nothing while the page shows no drawing, nor for a dialog's drawing, which
+ * takes the room it needs over the page. */
+export function useGlassRoom(
+  tabBox: RefObject<HTMLElement | null>,
+  lineKind: LineKind | null,
+  groupsAbove: number,
+): void {
   useLayoutEffect(() => {
     const box = tabBox.current;
     if (!box || lineKind === null || box.closest(`.${SUBWINDOW}`)) {
@@ -129,5 +134,5 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: Li
       send({ kind: UiUserInputKinds.Room, ...now });
     };
     return fitAndWatch(box, tell);
-  }, [tabBox, lineKind]);
+  }, [tabBox, lineKind, groupsAbove]);
 }

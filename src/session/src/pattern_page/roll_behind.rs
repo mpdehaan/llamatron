@@ -16,9 +16,8 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_backdrop::{NoteBehind, RollBackdrop};
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::chords_under::ChordTrack;
 
 use crate::navigation::open_pages::VisitId;
 use crate::set_session::SetSession;
@@ -72,7 +71,7 @@ impl RollBehind {
         chosen.unwrap_or(RollSourceChoice::Nothing)
     }
 
-    /// The choices of a field over the roll, none first: the other tracks of the clip's scene that are no drum's, in
+    /// The choices of a field over the roll, none first: the other tracks that play chords in the clip's scene, in
     /// Arrange's order; or the set's other patterns that are no kit's, by name.
     pub fn choices(&self, source: RollSource) -> Vec<RollSourceChoice> {
         let mut choices = vec![RollSourceChoice::Nothing];
@@ -88,14 +87,6 @@ impl RollBehind {
     }
 }
 
-/// The tracks of a clip's scene that have a clip there, the clip's own and the drums' left out, in Arrange's order.
-fn tracks_beside(scope: ReadScope<'_>, clip: ClipId) -> Vec<TrackId> {
-    let song = scope.song();
-    let has_clip = |track: &TrackId| song.clip_scene(clip.scene, *track).is_some();
-    let melodic = song.shown_tracks().into_iter().filter(|track| !track.is_drum());
-    melodic.map(Track::id).filter(|track| *track != clip.track).filter(has_clip).collect()
-}
-
 /// The patterns of a set that a pattern can be compared with, by name.
 fn comparable_patterns(scope: ReadScope<'_>, pattern: &str) -> Vec<String> {
     let setlist = scope.setlist();
@@ -109,17 +100,16 @@ fn comparable_patterns(scope: ReadScope<'_>, pattern: &str) -> Vec<String> {
 /// its chords are from, and for a pattern the one compared with it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RollChoices {
-    chords_from: Vec<(String, Option<ClipId>, ChordTrack)>,
+    chords_from: Vec<(String, Option<ClipId>, TrackId)>,
     compared: Vec<(String, String)>,
 }
 
 impl RollChoices {
-    /// Where the chords under a pattern opened from a clip are from: as chosen, else from the first track that plays
-    /// chords.
-    fn chords_from(&self, pattern: &str, clip: Option<ClipId>) -> ChordTrack {
+    /// The track the chords under a pattern opened from a clip are from; none where none is chosen.
+    fn chords_from(&self, pattern: &str, clip: Option<ClipId>) -> Option<TrackId> {
         let is_it =
-            |(name, at, _): &&(String, Option<ClipId>, ChordTrack)| name == pattern && *at == clip;
-        self.chords_from.iter().find(is_it).map(|(_, _, from)| *from).unwrap_or_default()
+            |(name, at, _): &&(String, Option<ClipId>, TrackId)| name == pattern && *at == clip;
+        self.chords_from.iter().find(is_it).map(|(_, _, track)| *track)
     }
 
     /// The pattern a pattern is compared with; none where none is chosen.
@@ -128,9 +118,9 @@ impl RollChoices {
         self.compared.iter().find(is_it).map(|(_, other)| other.as_str())
     }
 
-    fn choose_chords_from(&mut self, pattern: &str, clip: Option<ClipId>, from: ChordTrack) {
+    fn choose_chords_from(&mut self, pattern: &str, clip: Option<ClipId>, track: Option<TrackId>) {
         self.chords_from.retain(|(name, at, _)| name != pattern || *at != clip);
-        self.chords_from.push((pattern.to_string(), clip, from));
+        self.chords_from.extend(track.map(|track| (pattern.to_string(), clip, track)));
     }
 
     fn choose_compared(&mut self, pattern: &str, other: Option<String>) {
@@ -143,6 +133,13 @@ impl RollChoices {
         let shown = self.chords_from.iter_mut().map(|(name, _, _)| name);
         let compared = self.compared.iter_mut().flat_map(|(name, other)| [name, other]);
         shown.chain(compared).for_each(|name| renames.follow(name, SetSectionWords::PATTERNS));
+    }
+
+    /// The choices of the patterns that a set still has, so that a new pattern with the name of a deleted one has none.
+    pub(crate) fn forget_deleted(&mut self, setlist: &Setlist) {
+        let is_there = |name: &str| setlist.pattern(name).is_some();
+        self.chords_from.retain(|(name, _, _)| is_there(name));
+        self.compared.retain(|(name, other)| is_there(name) && is_there(other));
     }
 }
 
@@ -187,12 +184,8 @@ impl SetSession {
         let clips = PlayingClips::of(document.setlist(), name);
         let clip = opened.filter(|clip| clips.has_clip(scope, *clip));
         let clip = clip.or_else(|| clips.first_clip(scope));
-        let tracks = clip.map(|clip| tracks_beside(scope, clip)).unwrap_or_default();
-        let from = match choices.chords_from(name, clip) {
-            ChordTrack::Track(track) if !tracks.contains(&track) => ChordTrack::FirstTrack,
-            from => from,
-        };
-        let under = clip.map(|clip| self.playback.chords_under(document, (name, clip), from));
+        let chosen = choices.chords_from(name, clip);
+        let under = clip.map(|clip| self.playback.chords_under(document, (name, clip), chosen));
         let under = under.unwrap_or_default();
         let comparable = comparable_patterns(scope, name);
         let is_listed = |other: &&str| comparable.iter().any(|it| it == other);
@@ -202,7 +195,7 @@ impl SetSession {
         Some(RollBehind {
             clip,
             track: under.track,
-            tracks,
+            tracks: under.tracks,
             compared: compared.map(str::to_string),
             backdrop: RollBackdrop::new(under.chords, notes.unwrap_or_default()),
             comparable,
@@ -217,11 +210,9 @@ impl SetSession {
         let choices = self.navigation.roll_choices_mut();
         match (source, choice) {
             (RollSource::ChordsFrom, RollSourceChoice::Track(track)) => {
-                choices.choose_chords_from(&name, clip, ChordTrack::Track(track));
+                choices.choose_chords_from(&name, clip, Some(track));
             }
-            (RollSource::ChordsFrom, _) => {
-                choices.choose_chords_from(&name, clip, ChordTrack::Nowhere);
-            }
+            (RollSource::ChordsFrom, _) => choices.choose_chords_from(&name, clip, None),
             (RollSource::CompareWith, RollSourceChoice::Pattern(other)) => {
                 choices.choose_compared(&name, Some(other));
             }
@@ -246,21 +237,6 @@ impl SetSession {
         let at = choices.iter().position(|choice| *choice == chosen).unwrap_or(0) as i64;
         let count = choices.len().max(1) as i64;
         self.choose_roll_source_at(source, (at + by).rem_euclid(count) as usize);
-    }
-
-    /// Give a field over the piano roll back to what it starts on: the first track that plays chords, or no pattern.
-    pub fn clear_roll_source(&mut self, source: RollSource) {
-        let visit = self.navigation.trail().top();
-        let Some(name) = visit.address.pattern_name().map(str::to_string) else { return };
-        let clip = visit.pattern.behind().clip;
-        let choices = self.navigation.roll_choices_mut();
-        match source {
-            RollSource::ChordsFrom => {
-                choices.choose_chords_from(&name, clip, ChordTrack::FirstTrack);
-            }
-            RollSource::CompareWith => choices.choose_compared(&name, None),
-        }
-        self.refresh_roll_behind();
     }
 
     /// The choices of a field over the piano roll of the page on top; none on another page.

@@ -234,7 +234,6 @@ pub const MSG_SEVERAL_SCALES: &str = "varies by scene";
 pub const MSG_STEPS_SHORT_LABEL: &str = "Steps";
 pub const MSG_COMPARE_WITH_LABEL: &str = "Compare with";
 pub const MSG_TIME_SHORT_LABEL: &str = "Time";
-pub const MSG_ENTRY_SHORT_LABEL: &str = "Entry";
 pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_STEP_HEADING: &str = " Step";
 pub const MSG_BAR_HEADING: &str = " Bar";

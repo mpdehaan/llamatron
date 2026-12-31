@@ -10,11 +10,13 @@ use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::constants::tabs;
+use llamatron_model::objects::pattern::GROUPING;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::values::grouping::Grouping;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -28,7 +30,9 @@ use crate::description::details::{
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
 use crate::looks::bespoke::roll_sources::source_fields;
 use crate::looks::bespoke::UiBespokePage;
-use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
+use crate::looks::details::{
+    cells, describe_sourced_page, header_groups, UiHeaderRoom, UiLeastValueCells, UiSourcedPage,
+};
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetId;
@@ -158,22 +162,29 @@ fn describe(
         false => Vec::new(),
     };
     let last_target = UiTargetId(size_target.0 + sources.len() as u32);
+    let room = drawing_room(shown.room);
     if let Some(group) = first_group {
         let mut lines = group.header_lines();
         if let Some(top) = lines.first_mut() {
             top.insert(0, size);
         }
-        if let Some(bottom) = lines.last_mut() {
-            bottom.extend(sources);
-        }
-        *group = header_group(&lines);
+        described.groups.splice(..1, header_groups(&lines, sources, &header_room(room)));
     }
     let mut targets = (last_target.0 + 1..).map(UiTargetId);
     let target = targets.next()?;
-    described.grid = drawn_in(&page, shown.scroll, drawing_room(shown.room))
+    described.grid = drawn_in(&page, shown.scroll, room)
         .map(|drawing| UiDrawing { target: Some(target), ..drawing });
     described.box_buttons = box_buttons(&page, targets);
     Some(described)
+}
+
+/// The room of the fields over the drawing: as wide as the drawing's, Grouping with room for the widest grouping of any
+/// time signature that Time lists.
+fn header_room(room: Size) -> UiHeaderRoom {
+    let groupings = Grouping::every_listed().map(|grouping| cells(&grouping.to_text()));
+    let widest = groupings.max().unwrap_or(0);
+    let least_values = vec![UiLeastValueCells { setting: GROUPING.id(), cells: widest }];
+    UiHeaderRoom { cells: room.width as u32, least_values }
 }
 
 /// The pattern's count of steps, a field that Size changes: under its name on Details, labelled as Size is, else first

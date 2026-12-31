@@ -8,6 +8,7 @@ use llamatron_math::Rational;
 
 use crate::fades::ClipSpan;
 use crate::order::OrderedStep;
+use crate::pattern_player::Pass;
 
 /// One step a pass played: when it starts, in whole notes from the pass's start, the step, and whether the pass plays
 /// it backward.
@@ -38,9 +39,29 @@ pub(crate) struct PatternPlay {
     pub(crate) steps: Vec<PlayedStep>,
 }
 
-/// Every time a pattern plays in a clip, in time order.
+impl PatternPlay {
+    /// A pass of a pattern from a start in the clip.
+    pub(crate) fn new(name: &str, start: Rational, pass: &Pass) -> PatternPlay {
+        PatternPlay {
+            name: name.to_string(),
+            place: ClipSpan { start, end: start + pass.length },
+            steps: pass.steps.clone(),
+        }
+    }
+
+    /// The steps that start before the play's end, which a scene that ends first cuts short.
+    pub(crate) fn heard_steps(&self) -> impl Iterator<Item = usize> + '_ {
+        let length = self.place.end - self.place.start;
+        self.steps.iter().filter(move |played| played.start < length).map(|played| played.step)
+    }
+}
+
+/// Every time a pattern plays in a clip, in time order, and every time one it morphs into does under them.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct PatternPlays(pub(crate) Vec<PatternPlay>);
+pub struct PatternPlays {
+    pub(crate) played: Vec<PatternPlay>,
+    pub(crate) aimed: Vec<PatternPlay>,
+}
 
 /// Where a pattern plays at a moment: the step sounding, how far through the step's time it is, from 0 to 1, and
 /// whether it plays that step backward.
@@ -64,15 +85,26 @@ impl PlayingPlace {
 }
 
 impl PatternPlays {
+    /// The same plays with none after a clip's end, the last cut there.
+    pub(crate) fn cut_at(mut self, end: Rational) -> PatternPlays {
+        for plays in [&mut self.played, &mut self.aimed] {
+            plays.retain(|play| play.place.start < end);
+            for play in plays {
+                play.place.end = play.place.end.min(end);
+            }
+        }
+        self
+    }
+
     /// The first time a pattern plays in the clip; None where it never does.
     pub(crate) fn first_of(&self, pattern: &str) -> Option<&PatternPlay> {
-        self.0.iter().find(|play| play.name == pattern)
+        self.played.iter().find(|play| play.name == pattern)
     }
 
     /// Where a pattern plays so many whole notes into the clip, or None where the clip plays another pattern then, or
     /// nothing.
     pub fn place(&self, pattern: &str, wholes: f64) -> Option<PlayingPlace> {
-        let play = self.0.iter().find(|play| {
+        let play = self.played.iter().find(|play| {
             play.place.start.to_float() <= wholes && wholes < play.place.end.to_float()
         })?;
         if play.name != pattern {
@@ -125,6 +157,10 @@ mod tests {
         }
     }
 
+    fn plays(played: Vec<PatternPlay>) -> PatternPlays {
+        PatternPlays { played, ..PatternPlays::default() }
+    }
+
     /// The moment a quarter of the way through the step at a place of the clip's steps.
     fn moment(place: usize) -> f64 {
         (place as f64 + QUARTER) * step_length().to_float()
@@ -133,7 +169,7 @@ mod tests {
     /// Each moment finds the step the render played then, wherever it jumped, as far through it as the moment is.
     #[test]
     fn the_place_is_the_step_played_then_wherever_the_order_jumps() {
-        let plays = PatternPlays(vec![pass(PATTERN, Rational::ZERO, &CHOSEN)]);
+        let plays = plays(vec![pass(PATTERN, Rational::ZERO, &CHOSEN)]);
         for (place, step) in CHOSEN.iter().enumerate() {
             let found = plays.place(PATTERN, moment(place)).expect("a place");
             assert_eq!(found.step, *step, "place {place}");
@@ -146,10 +182,8 @@ mod tests {
     #[test]
     fn a_pattern_has_no_place_while_another_plays() {
         let second = step_length() * Rational::whole(CHOSEN.len() as i128);
-        let plays = PatternPlays(vec![
-            pass(PATTERN, Rational::ZERO, &CHOSEN),
-            pass(OTHER, second, &CHOSEN),
-        ]);
+        let plays =
+            plays(vec![pass(PATTERN, Rational::ZERO, &CHOSEN), pass(OTHER, second, &CHOSEN)]);
         let in_second = moment(CHOSEN.len());
         assert_eq!(plays.place(PATTERN, in_second), None);
         assert_eq!(plays.place(OTHER, in_second).map(|place| place.step), Some(CHOSEN[0]));
@@ -160,7 +194,7 @@ mod tests {
     fn a_step_played_backward_is_crossed_from_its_right() {
         let mut play = pass(PATTERN, Rational::ZERO, &CHOSEN);
         play.steps[0].is_backward = true;
-        let found = PatternPlays(vec![play]).place(PATTERN, moment(0)).expect("a place");
+        let found = plays(vec![play]).place(PATTERN, moment(0)).expect("a place");
         assert!((found.across() - (1.0 - QUARTER)).abs() < NEAR);
     }
 }

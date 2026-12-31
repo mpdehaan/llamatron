@@ -47,6 +47,7 @@ import {
   glassType,
   names,
   parts,
+  answersPainted,
   contextBar,
   status,
   pluses,
@@ -293,6 +294,7 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
 
 /** What a step of the door answers. */
 async function answer(step: AnsweredStep): Promise<unknown> {
+  await answersPainted();
   if (isPointerStep(step)) {
     return answerPointer(step);
   }

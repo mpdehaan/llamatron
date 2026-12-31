@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scenario's pattern built step by step, the song that plays it, a generator of its clip, a groove the song
 //! plays with, and that song as the tests hear it: played into clips with the tests' seed, the clip a track plays in
-//! its first scene, the chords a clip sounds, a MIDI device it plays through, and a player of the song.
+//! its first scene, the chords a clip sounds, a MIDI device it plays through, a player of the song, and the notes that
+//! the player sends.
 
 use std::collections::BTreeSet;
 
@@ -16,6 +17,7 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
+use llamatron_midi::NOTE_ON;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
@@ -32,10 +34,11 @@ use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
-use llamatron_playback::realtime::player::Player;
+use llamatron_playback::realtime::player::{Player, Sender};
 use llamatron_playback::realtime::score::PlayableSong;
-use llamatron_playback::realtime::timeline::TrackOutput;
+use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput};
 use llamatron_playback::realtime::transport::routes;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::{read_set, test_names, track_id};
 
@@ -162,6 +165,29 @@ pub fn heard_chords(clip: &FinishedClip) -> Vec<HeardChord> {
         heard.push((part.start, pitches));
     }
     heard
+}
+
+/// A note as playback sends it: its pitch, its velocity and its marks.
+pub type SentNote = (i64, i64, NoteMarks);
+
+/// A sender that records the notes it is handed.
+#[derive(Default)]
+pub struct NoteRecorder {
+    pub notes: Vec<SentNote>,
+}
+
+impl Sender for NoteRecorder {
+    fn add(&mut self, events: Vec<TimelineEvent>) {
+        let struck =
+            events.iter().filter(|event| event.kind == i64::from(NOTE_ON) && event.value > 0);
+        self.notes.extend(struck.map(|event| (event.number, event.value, event.details.marks)));
+    }
+
+    fn forget(&mut self, _tag: &ClipTag, _after: f64) {}
+
+    fn stop_tag(&mut self, _tag: &ClipTag) {}
+
+    fn stop_all(&mut self) {}
 }
 
 /// A player of a scenario's song, read from its file, sending straight away.

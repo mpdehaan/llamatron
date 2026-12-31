@@ -11,6 +11,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
+use crate::file::constants::file_format::TIME_SIGNATURE_CHOICES;
 use crate::values::tables::time_signature::{GROUP_SIZES, USUAL_ODD_GROUPINGS};
 use crate::values::time_signature::TimeSignature;
 
@@ -86,6 +87,16 @@ impl Grouping {
     /// first, such as 2+2+3, 2+3+2 and 3+2+2 for 7/8.
     pub fn every_split(signature: TimeSignature) -> Vec<Grouping> {
         splits_of(signature.beats()).into_iter().map(|groups| Grouping { groups }).collect()
+    }
+
+    /// Every grouping of every time signature that a picker lists, the usual one of each included.
+    pub fn every_listed() -> impl Iterator<Item = Grouping> {
+        TIME_SIGNATURE_CHOICES
+            .iter()
+            .filter_map(|text| TimeSignature::from_text(text).ok())
+            .flat_map(|signature| {
+                [vec![Grouping::usual(signature)], Grouping::every_split(signature)].concat()
+            })
     }
 }
 
