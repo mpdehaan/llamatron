@@ -873,12 +873,13 @@ impl UiDescriptionReader {
     }
 
     /// Every field of the details page shown but the types of the tiles not chosen, those of the chosen tab first, then
-    /// the type of its part: the order in which one is looked for by its label, which a field above the tabs may share,
+    /// the type of its part: the order in which one is looked for by its label, which a field over the tabs may share,
     /// such as Type.
     pub fn tab_fields_first(&self) -> impl Iterator<Item = &UiFieldDescription> {
         self.details().into_iter().flat_map(|page| {
             let of_part = page.chosen_tab().and_then(|tab| tab.type_field.as_ref());
-            page.tab_fields().chain(of_part).chain(page.fields_above_tabs())
+            let of_tab = page.tab_fields().chain(of_part);
+            of_tab.chain(page.header_fields()).chain(page.fields_above_tabs())
         })
     }
 
@@ -1555,7 +1556,7 @@ pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName>
 /// over the first.
 pub fn headed_fields(details: &UiDetailsDescription) -> Vec<(Option<&str>, &UiFieldDescription)> {
     let mut headed = Vec::new();
-    for column in &details.above_tabs {
+    for column in details.header.iter().chain(&details.above_tabs) {
         headed.extend(column.fields.iter().map(|field| (column.heading.as_deref(), field)));
     }
     let panel = details.panel.as_ref().map(|panel| panel.title.as_str());

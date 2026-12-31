@@ -262,7 +262,10 @@ impl SoundTabs<'_> {
         let is_above = |row: &PageRow| match row {
             PageRow::Setting { rows, .. } => rows.address() != of_type,
             PageRow::Heading(_) => false,
-            PageRow::Fixed { .. } | PageRow::Button { .. } | PageRow::InputLevel { .. } => true,
+            PageRow::Name(_)
+            | PageRow::Fixed { .. }
+            | PageRow::Button { .. }
+            | PageRow::InputLevel { .. } => true,
         };
         let rows = whole.columns.into_iter().flat_map(|column| column.rows);
         let top = rows.filter(is_above).chain(part.rows_above_columns()).collect();

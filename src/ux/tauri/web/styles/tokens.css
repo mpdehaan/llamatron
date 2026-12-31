@@ -111,6 +111,8 @@
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
+  /* The gap under the fields at the top of a page. */
+  --page-header-gap: calc(var(--box-gap-down) / 2);
   /* The gap under the line above a page's tabs. */
   --above-tabs-gap: calc(var(--box-gap-down) / 1.5);
   /* The buttons at the right end of that line: the gap between two of them, and the height of their two rows. */

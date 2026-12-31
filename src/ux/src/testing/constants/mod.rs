@@ -6,7 +6,6 @@
 pub mod record_names;
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::MSG_KIND_LABEL;
 use llamatron_strings::text::synths::{
     MSG_ARPEGGIO_LABEL, MSG_ENGINE_LABEL, MSG_MATRIX_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
 };
@@ -26,8 +25,6 @@ pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 pub const ARPEGGIO_FIELD: &str = MSG_ARPEGGIO_LABEL;
 /// The tab of an instrument's table of fields.
 pub const MATRIX_TAB: &str = MSG_MATRIX_TAB;
-/// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
-pub const KIND_FIELD: &str = MSG_KIND_LABEL;
 /// The field above an instrument's tiles that chooses the type of its synth.
 pub const TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
 /// The field above an instrument's tiles that chooses the preset.

@@ -31,6 +31,7 @@ export const TOGGLE = 'toggle';
 export const GAUGE = 'gauge';
 export const CURSOR = 'cursor';
 export const GREYED = 'greyed';
+export const PAGE_HEADER = 'page-header';
 export const ABOVE_TABS = 'above-tabs';
 export const BUTTON_ROWS = 'button-rows';
 export const TABS_AND_BUTTONS = 'tabs-and-buttons';

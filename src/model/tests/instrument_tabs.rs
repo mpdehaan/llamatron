@@ -310,11 +310,12 @@ impl ShownInstrument {
         let own = tabs.iter().flat_map(|tab| {
             let is_first_of_part = tab.name == tab.name.with_index_in_part(0);
             let counted = if is_first_of_part { 0 } else { tab.top.len() };
-            tab.placed_rows().skip(tab.above_tabs.len() + counted).cloned()
+            tab.placed_rows().skip(tab.header.len() + tab.above_tabs.len() + counted).cloned()
         });
         let placed = above.into_iter().chain(own).filter_map(|row| match row {
             PageRow::Setting { rows, setting } => Some((rows, vec![setting])),
-            PageRow::Fixed { .. }
+            PageRow::Name(_)
+            | PageRow::Fixed { .. }
             | PageRow::Heading(_)
             | PageRow::Button { .. }
             | PageRow::InputLevel { .. } => None,

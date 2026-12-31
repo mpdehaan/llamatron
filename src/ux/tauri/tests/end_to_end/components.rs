@@ -25,7 +25,7 @@ use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillator
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{
-    ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
+    ENGINE_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
 };
 use llamatron_ux::testing::{choose_path, UiDescriptionReader};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -130,10 +130,7 @@ fn reach_the_drums_plus(reader: &mut UiDescriptionReader) {
 /// The track of each kind the parts are walked on: the tests' melodic track, then a track of each kind the drums' `+`
 /// asks for, added, each by the name the window gives it.
 fn kind_tracks() -> Vec<UiKindTrack> {
-    let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.click_placed_button(Command::Settings);
-    let kind = reader.value(KIND_FIELD).to_string();
+    let kind = TrackType::Normal.label().to_string();
     let mut tracks = vec![UiKindTrack { kind, name: TEST_TRACK.to_string(), is_added: false }];
     let mut reader = UiDescriptionReader::new();
     reach_the_drums_plus(&mut reader);

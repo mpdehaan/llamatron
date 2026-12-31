@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The details look on the glass, its caption above the glass on a strip of its own: first the fields above the object's
+// The details look on the glass, its caption above the glass on a strip of its own: first the page's header, a line of
+// fields, where it has one; then the fields above the object's
 // tabs, where it has any, each in a box of its own; then its tabs, on tiles with their parts' pictures where the page has
 // tiles, the tab box then in the panel of the chosen part; at the right of those fields, else of the tabs, the page's
 // buttons that open windows and turn things on; under the tabs a clip's row of patterns; then the tab box, as
@@ -17,7 +18,7 @@
 // column is a grid whose tracks are its measures in character cells; the page measures nothing.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
-import { ABOVE_TABS, PAGE_BUTTONS, TABS_AND_BUTTONS } from '../classNames';
+import { ABOVE_TABS, PAGE_BUTTONS, PAGE_HEADER, TABS_AND_BUTTONS } from '../classNames';
 import {
   type LineKind,
   type RowsMap as RowsMapShown,
@@ -34,7 +35,7 @@ import { PageArtwork } from '../widgets/Artwork';
 import { BoxButtons } from '../widgets/BoxButtons';
 import { ButtonBar, PlacedButtonBar, PlacedButtonRows } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
-import { ColumnRow } from '../widgets/ColumnRow';
+import { ColumnRow, FIELDS_IN_LINE } from '../widgets/ColumnRow';
 import { cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTabs } from '../widgets/GlassTabs';
@@ -158,6 +159,17 @@ function PageButtons({ details }: { details: UiDetailsDescription }) {
   );
 }
 
+/** The line of fields at the top of the page, going on in a second line where the glass is too narrow for all of them. */
+function PageHeader({ details }: { details: UiDetailsDescription }) {
+  return (
+    <div class={`${PAGE_HEADER} ${FIELDS_IN_LINE}`}>
+      {details.header.map((column) => (
+        <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed={false} drag={null} />
+      ))}
+    </div>
+  );
+}
+
 /** The fields above the tabs, each in its box, a button among them in none, and at their right the buttons that open
  * windows, a row for each group of them. */
 function AboveTabs({ details }: { details: UiDetailsDescription }) {
@@ -210,12 +222,12 @@ function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' |
 
 const NO_PICTURES: PicturesByPart = {};
 
-/** Whether a page scrolls as a whole where the glass is too short for it: one of tiles, or with a line above its tabs. */
+/** Whether a page scrolls as a whole where the glass is too short for it: one of tiles, or with lines over its tabs. */
 function isScrolledWhole(details: UiDetailsDescription): boolean {
-  return details.above_tabs.length > 0 || hasTiles(details.tabs);
+  return details.header.length > 0 || details.above_tabs.length > 0 || hasTiles(details.tabs);
 }
 
-/** A page's lines from its top, with the line above its tabs where it has one. */
+/** A page's lines from its top, with its header and the line above its tabs where it has them. */
 function PageLines({ details, children }: { details: UiDetailsDescription; children: ComponentChildren }) {
   if (!isScrolledWhole(details)) {
     return <>{children}</>;
@@ -227,6 +239,7 @@ function PageLines({ details, children }: { details: UiDetailsDescription; child
       cursor={details.button_cursor === null ? details.cursor : null}
       end={AREA_END.Anywhere}
     >
+      {details.header.length > 0 && <PageHeader details={details} />}
       {details.above_tabs.length > 0 && <AboveTabs details={details} />}
       {children}
     </ScrollFrame>

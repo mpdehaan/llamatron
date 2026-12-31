@@ -22,9 +22,11 @@ use crate::pages::column_places::ColumnPlace;
 /// heading, which shows only while one of them does; a button among the rows, by its command and the rows of the
 /// object it acts on, such as a plugin effect's Open in its effect block; or the level of the sound that comes in on an
 /// audio input of the instrument's now, by which of its inputs it is, from 0, and the input's number on its interface.
+/// A name is that of the page's own object, which typing in its field changes.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
+    Name(String),
     Fixed { label: &'static str, text: String },
     Heading(String),
     Button { rows: SharedRows, command: Command },
@@ -195,10 +197,10 @@ impl TabTile {
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the row of the setting that chooses what its part is, such as
-/// a filter's type, which its tile shows, the settings above the tabs, the text above everything on it that says what
-/// its settings are for, where it has one, the name typed in a field above its rows, where
-/// it shows one, its lines of fields side by side above everything else, as over a pattern's drawing, its rows above
-/// its columns, its columns in rows, its table under them, its remarks under everything, the
+/// a filter's type, which its tile shows, the page's header, a line of fields at its top on every tab, the settings
+/// under the header and above the tabs, the text above everything on it that says what
+/// its settings are for, where it has one, its lines of fields side by side above everything else, as over a pattern's
+/// drawing, its rows above its columns, its columns in rows, its table under them, its remarks under everything, the
 /// bar of buttons of its own at the foot of its settings, where it has one, as a plugin's Open, whether a generator whose
 /// settings it shows is on, whether it starts a group of tabs, as a page's first tab always does, and the picture printed
 /// under the glass while it is shown, where there is one. Where it is one of several tabs of one part of the page, which
@@ -211,9 +213,9 @@ pub struct PageTab {
     pub label_in_part: Option<String>,
     pub tile: Option<TabTile>,
     pub type_row: Option<PageRow>,
+    pub header: Vec<PageRow>,
     pub above_tabs: Vec<PageRow>,
     pub introduction: Option<&'static str>,
-    pub typed_name: Option<String>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
@@ -245,9 +247,9 @@ impl PageTab {
             label_in_part: None,
             tile: None,
             type_row: None,
+            header: Vec::new(),
             above_tabs: Vec::new(),
             introduction: None,
-            typed_name: None,
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
@@ -268,8 +270,9 @@ impl PageTab {
 
     /// Every row of the tab, in the order the tab places them.
     pub fn placed_rows(&self) -> impl Iterator<Item = &PageRow> {
-        self.above_tabs
+        self.header
             .iter()
+            .chain(&self.above_tabs)
             .chain(&self.type_row)
             .chain(self.lines.iter().flatten().map(|field| &field.row))
             .chain(&self.top)

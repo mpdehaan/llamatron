@@ -49,7 +49,7 @@ pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
 .defaulting_to(TrackType::Normal)
 .error_text(errors::ERR_BAD_TRACK_TYPE);
 
-/// A track's or a pattern's kind, shown fixed, the kind's name its reason: each keeps the kind it was made with.
+/// The kind of a pattern shown fixed, by its name, since a pattern's kind cannot be changed.
 pub fn type_lock<O: HasSettings, C>(object: &O, _around: &C) -> Option<&'static str> {
     Some(object.get(&TRACK_TYPE).label())
 }

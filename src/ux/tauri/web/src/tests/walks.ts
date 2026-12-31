@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The walks the tests take over a whole page by keys and clicks, each answering what it found wrong on the way.
-import { ABOVE_TABS, BUTTON_ROWS, CHARACTER_GRID, CURSOR, DROPDOWN, PAGE_BUTTONS } from '../classNames';
+import { BUTTON_ROWS, CHARACTER_GRID, CURSOR, DROPDOWN, PAGE_BUTTONS } from '../classNames';
 import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
@@ -11,7 +11,7 @@ import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
 import { shownGlass } from '../shell/shownGlass';
 import { FIELD_PLACE, TAB, chosenTab, cursorValueReads, isInside, textsUnderChevrons } from './layoutRules';
-import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
+import { COLUMN_NAME, EDGE_GRAIN, LINES_OVER_TABS, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
  * clicked a number of times (after, or before where the number is less than nothing): each column's name, whether it is
@@ -84,10 +84,10 @@ function drawingCursor(): string {
   return `@${before.toString().length}:${drawing.textContent}`;
 }
 
-/** The line the glass's cursor stands on, where it is on a field: the whole line above the tabs, or the field's own. */
+/** The line the glass's cursor is on, where it is on a field: the whole line over the tabs, or the field's own. */
 function cursorLine(): Element | null {
   const cursor = shownGlass()?.querySelector(`.${CURSOR}`);
-  return cursor?.closest(`.${ABOVE_TABS}`) ?? cursor?.closest(`.${FIELD}`) ?? null;
+  return cursor?.closest(LINES_OVER_TABS) ?? cursor?.closest(`.${FIELD}`) ?? null;
 }
 
 /** Whether the glass's cursor is on one of the buttons at the right of the fields above the tabs. */
@@ -152,18 +152,18 @@ export async function reach(): Promise<object> {
     }
     return at === from;
   };
-  // Up from a place, the row met there walked Right to its end and back Left (not a row of tabs, along which the tab
-  // shown changes), and Down to the place again.
-  const rowOver = async (from: string): Promise<boolean> => {
-    const over = await step(UP);
-    if (over === from) {
+  // Up or Down from a place, the row met there walked Right to its end and back Left (not a row of tabs, along which the
+  // tab shown changes), and the other way to the place again.
+  const rowBeside = async (from: string, away: string, back: string): Promise<boolean> => {
+    const beside = await step(away);
+    if (beside === from) {
       return true;
     }
-    const along = isCursorOnTab() ? [over] : await toEnd(RIGHT, over);
+    const along = isCursorOnTab() ? [beside] : await toEnd(RIGHT, beside);
     for (let count = 1; count < along.length; count += 1) {
       await step(LEFT);
     }
-    return (await step(DOWN)) === from;
+    return (await step(back)) === from;
   };
   const top = (await toEnd(UP, start)).pop() ?? start;
   const line = await toEnd(DOWN, top);
@@ -181,9 +181,13 @@ export async function reach(): Promise<object> {
       if (!(await awayAndBack(rowEnd, DOWN, UP))) {
         stuck.push(`the column under ${rowEnd}`);
       }
-      if (index === 0 && !isCursorOnButtonAbove() && !(await rowOver(rowEnd))) {
+      if (index === 0 && !isCursorOnButtonAbove() && !(await rowBeside(rowEnd, UP, DOWN))) {
         stuck.push(`the row over ${rowEnd}`);
       }
+    }
+    // The second row of buttons can go on past the end of the first.
+    if (isCursorOnButtonAbove() && !(await rowBeside(rowEnd, DOWN, UP))) {
+      stuck.push(`the row under ${rowEnd}`);
     }
     at = (await toEnd(LEFT, rowEnd)).pop() ?? at;
     // A page opened on a tab after the first comes back to its line by Right.
@@ -220,25 +224,26 @@ function isCursorOnTab(): boolean {
 /** A line of a column of fields: a field, or a button among the fields, such as a plugin effect's Open. */
 const COLUMN_LINE = `.${FIELD}, .button-bar`;
 
+const BAND = `.${COLUMN_ROW}, ${LINES_OVER_TABS}`;
+
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
- * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab, and Down on one from the line above the
- * tabs), never on another column of the field's own band; Left and Right in the field's
- * own band. */
+ * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab), never on
+ * another column of the field's own band; Left and Right in the field's own band, which is a row of columns or a line
+ * over the tabs. */
 function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
-  const band = field.closest(`.${COLUMN_ROW}`);
+  const band = field.closest(BAND);
   const line = field.closest(`.${FIELD}`);
   const own = [...(field.closest('.column')?.querySelectorAll(COLUMN_LINE) ?? [])];
   const at = own.findIndex((each) => each === line);
   const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
-  const landedBand = landed?.closest(`.${COLUMN_ROW}`);
+  const landedBand = landed?.closest(BAND);
   if (key === LEFT || key === RIGHT) {
     return landedBand === band;
   }
   if (next) {
     return landed?.closest(COLUMN_LINE) === next;
   }
-  const isBesideTabs = key === UP || field.closest(`.${ABOVE_TABS}`) !== null;
-  return landedBand !== band || landed === field || (isBesideTabs && !!landed?.matches(TAB));
+  return landedBand !== band || landed === field || (key === UP && !!landed?.matches(TAB));
 }
 
 /** Whether the cursor can be on an element as the glass is now. */

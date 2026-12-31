@@ -7,8 +7,8 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 ## Opening the Settings
 
 On Arrange, double click a track's header, or press `ENTER` on it. The track's
-page opens on its instrument's settings. The buttons at the top right are for
-the [settings of the track itself](TRACKS.md#track-page).
+page opens on its instrument's settings. The first line of the page and the
+buttons under it are for the [track itself](TRACKS.md#track-page).
 
 ![The page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 

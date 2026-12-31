@@ -164,7 +164,6 @@ pub const MSG_RESET_DRAWS_TAB: &str = "Reset Draws";
 pub const MSG_RESET_DRAWS_INTRODUCTION: &str = "Reset selected Draws on scene launch:";
 pub const MSG_CC_LANES_TAB: &str = "MIDI CCs";
 pub const MSG_FADES_TAB: &str = "Fades";
-pub const MSG_ROUTING_HEADING: &str = "Routing";
 pub const MSG_ENABLED_LABEL: &str = "Enabled";
 pub const MSG_ACCENT_LABEL: &str = "Accent";
 pub const MSG_MUTE_LABEL: &str = "Mute";

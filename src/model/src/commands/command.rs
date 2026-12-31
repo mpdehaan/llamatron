@@ -49,7 +49,7 @@ use crate::commands::outcome::ProgramRequest::{
 };
 use crate::constants::tabs::{
     ABOUT, ACCOMPANIMENT, ARP, CC_LANES, CHORDS, DETAILS, FADES, HELP_KEYS, PHRASING, RESET_DRAWS,
-    SETTINGS, TIMING,
+    TIMING,
 };
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
@@ -111,7 +111,6 @@ pub enum Command {
     SceneView,
     SongSettings,
     KeyswitchMap,
-    Settings,
     MidiCcs,
     Fades,
     ResetDraws,
@@ -320,7 +319,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 117] = [
+static DEFINITIONS: [(Command, CommandDefinition); 116] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -723,7 +722,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
         .in_dialog_when(Fact::KeyswitchMapOpen)
         .turning_on_and_off(),
     ),
-    (Command::Settings, tab_window(SETTINGS, &Navigate(Window(SETTINGS)))),
     (Command::MidiCcs, tab_window(CC_LANES, &Navigate(Window(CC_LANES)))),
     (Command::Fades, tab_window(FADES, &Navigate(Window(FADES)))),
     (Command::ResetDraws, tab_window(RESET_DRAWS, &Navigate(Window(RESET_DRAWS)))),

@@ -25,7 +25,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SETTINGS_TAB, MSG_SONG_SETTINGS_TAB,
+    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_SETTINGS_TAB,
 };
 
 use crate::description::list::UiListRow;
@@ -452,7 +452,7 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     for (place, tab, from_above) in [
         (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
         (scene, None, songs.clone()),
-        (track, Some(MSG_SETTINGS_TAB), songs),
+        (track, None, songs),
     ] {
         let expected: Vec<String> = from_above.into_iter().chain(listed.clone()).collect();
         let offered = offered_grooves(&mut reader, &place, tab);

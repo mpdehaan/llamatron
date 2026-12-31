@@ -31,7 +31,7 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
-/// One object's page: the fields above its tabs, each in a box of its own; its tabs, with the buttons at their right;
+/// One object's page: its header; the fields above its tabs, each in a box of its own; its tabs, with the buttons at their right;
 /// the row of a clip's patterns; the top line of the panel under the tabs, where they are tiles; and what the chosen tab
 /// contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
 /// bottom; a drawing in character cells, and the buttons under it that open the boxes of a pattern's settings step by
@@ -44,6 +44,8 @@ pub struct UiDetailsDescription {
     pub opening: Option<UiDrawing>,
     pub grid: Option<UiDrawing>,
     pub box_buttons: Vec<UiBoxButton>,
+    /// A line of fields at the top of the page, a column each.
+    pub header: Vec<UiColumnDescription>,
     pub above_tabs: Vec<UiColumnDescription>,
     pub tabs: UiTabRow,
     pub tab_row_buttons: Vec<UiPlacedButton>,
@@ -86,6 +88,7 @@ impl Default for UiDetailsDescription {
             opening: None,
             grid: None,
             box_buttons: Vec::new(),
+            header: Vec::new(),
             above_tabs: Vec::new(),
             tabs: UiTabRow::new(Vec::new()),
             tab_row_buttons: Vec::new(),
@@ -106,14 +109,14 @@ impl Default for UiDetailsDescription {
 }
 
 impl UiDetailsDescription {
-    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs and the buttons at their
+    /// Every target with the place it is, top to bottom: the header; the fields above the tabs; the tabs and the buttons at their
     /// right; the row of a clip's patterns; the types of the parts on their tiles; the drawing over the rest, where it has
     /// the cursor; group by group, the group's fields column by column; the buttons at the foot of the tab's settings;
     /// the table's fields; then the drawing under them that has its own cursor, and last the buttons under it.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let grid_place = |grid: &UiDrawing| Some((grid.target?, Focus::GridCell));
-        let mut places: Vec<_> =
-            self.fields_above_tabs().filter_map(UiFieldDescription::place).collect();
+        let over_tabs = self.header_fields().chain(self.fields_above_tabs());
+        let mut places: Vec<_> = over_tabs.filter_map(UiFieldDescription::place).collect();
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
@@ -183,12 +186,18 @@ impl UiDetailsDescription {
         Some(span.first_step as usize..span.last_step as usize)
     }
 
-    /// Every field of the page: those above the tabs, the counts of a clip's patterns, the types of the parts on their
-    /// tiles, then the chosen tab's, group by group, column by column and line by line, then the table's, row by row.
+    /// Every field of the page: the header's, those above the tabs, the counts of a clip's patterns, the types of the
+    /// parts on their tiles, then the chosen tab's, group by group, column by column and line by line, then the table's,
+    /// row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let counts = self.pattern_row.iter().flat_map(UiPatternRow::counts);
-        let above_settings = self.fields_above_tabs().chain(counts).chain(self.type_fields());
-        above_settings.chain(self.tab_fields())
+        let over_tabs = self.header_fields().chain(self.fields_above_tabs());
+        over_tabs.chain(counts).chain(self.type_fields()).chain(self.tab_fields())
+    }
+
+    /// The fields of the header, from the left.
+    pub fn header_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.header.iter().flat_map(|column| &column.fields)
     }
 
     /// Every field of the chosen tab: its columns', then its table's, row by row.
@@ -268,12 +277,14 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every field above the tabs, of the chosen tab's columns and of the tiles that show their settings, to be marked.
+    /// Every field of the header, above the tabs, of the chosen tab's columns and of the tiles that show their settings, to
+    /// be marked.
     fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
-        let every_column = self.above_tabs.iter_mut().chain(columns).chain(tiles);
+        let over_tabs = self.header.iter_mut().chain(&mut self.above_tabs);
+        let every_column = over_tabs.chain(columns).chain(tiles);
         every_column.flat_map(|column| column.switch.iter_mut().chain(&mut column.fields))
     }
 

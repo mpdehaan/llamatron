@@ -17,7 +17,7 @@ use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::labels::{
-    MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+    MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
@@ -65,7 +65,7 @@ const SET_PAGE_NUMBERS: [(&str, &str); 2] =
 /// joins into one sign: "ff", "fl" and "fi".
 const DESCRIPTION: &str = "Description";
 const JOINED_LETTERS: &str = "Off, flat fifths";
-/// A switch in a track's window Settings.
+/// A switch on a track's page.
 const SWITCH: &str = "Mute";
 /// The layout rule that every key of the legend shows whole, by the start of its problems.
 const LEGEND_WHOLE_RULE: &str = "35:";
@@ -151,9 +151,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     );
     every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
-    tour.click(MSG_SETTINGS_TAB);
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
-    tour.press(&[ESCAPE]);
     the_gauges_and_a_list_of_a_window_of_settings(tour);
     for (window, in_every_mode) in WINDOWS_WITH_MODES {
         a_change_of_mode_moves_nothing(tour, window, in_every_mode);
@@ -264,7 +262,6 @@ fn show_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
     tab
 }
 
-/// In a track's window Settings, which has the switch Mute.
 fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut UiTour) {
     let before: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: SWITCH.into() });
     tour.click(SWITCH);

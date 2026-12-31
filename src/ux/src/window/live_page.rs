@@ -187,7 +187,7 @@ fn press(
 ) -> UiPageMove {
     match (key, current) {
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(id)))
-            if places_above_tabs(details).contains(&Focus::Field(id.clone())) =>
+            if rows_above_tabs(details).concat().contains(&Focus::Field(id.clone())) =>
         {
             from_above_tabs(details, id, key)
         }
@@ -264,6 +264,16 @@ fn place_beside(row: &[Focus], place: &Focus, key: Key) -> Option<Focus> {
     row.get(at.checked_add_signed(by)?).cloned()
 }
 
+/// The place in the row above or below the one a place is in, as far along it, else its last; none past the first or the
+/// last row.
+fn place_across(rows: &[Vec<Focus>], place: &Focus, key: Key) -> Option<Focus> {
+    let by = if key == Key::Up { BACK_ONE } else { ON_ONE };
+    let row = rows.iter().position(|row| row.contains(place))?;
+    let column = rows[row].iter().position(|each| each == place)?;
+    let reached = rows.get(row.checked_add_signed(by)?)?;
+    reached.get(column).or(reached.last()).cloned()
+}
+
 /// Where an arrow goes from the row of a clip's patterns: along it, up to the tab shown, or down to the first field over
 /// the notes.
 fn from_row_of_patterns(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
@@ -276,30 +286,29 @@ fn from_row_of_patterns(details: &UiDetailsDescription, place: &Focus, key: Key)
 }
 
 /// Where an arrow goes from a button that opens a window: along its row, from the first back to what is at its left; to
-/// the button above or below; and down from the lowest row to what is under it.
+/// the button above or below; up from the highest row to the end of the header; and down from the lowest row to what is
+/// under it.
 fn from_window_button(details: &UiDetailsDescription, place: &Focus, key: Key) -> UiPageMove {
     let rows = details.button_rows();
-    let Some(row) = rows.iter().position(|row| row.contains(place)) else {
-        return UiPageMove::Nothing;
-    };
-    let column = rows[row].iter().position(|each| each == place).unwrap_or(0);
-    let in_row = |row: &Vec<Focus>| row.get(column).or(row.last()).cloned();
     let reached = match key {
-        Key::Up => row.checked_sub(1).and_then(|above| in_row(&rows[above])),
-        Key::Down => rows.get(row + 1).and_then(in_row),
-        _ => place_beside(&rows[row], place, key),
+        Key::Up | Key::Down => place_across(&rows, place, key),
+        _ => rows.iter().find_map(|row| place_beside(row, place, key)),
     };
     match (reached, key) {
         (Some(reached), _) => UiPageMove::Cursor(reached),
         (None, Key::Left) => left_of_buttons(details),
         (None, Key::Down) => under_buttons(details),
+        (None, Key::Up) => {
+            let end_of_header = field_places(details.header_fields()).pop();
+            end_of_header.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+        }
         (None, _) => UiPageMove::Nothing,
     }
 }
 
 /// Where Left from the first button of a row goes: to the last field of the line above the tabs, else to the tab shown.
 fn left_of_buttons(details: &UiDetailsDescription) -> UiPageMove {
-    let last = places_above_tabs(details).pop();
+    let last = rows_above_tabs(details).pop().and_then(|mut row| row.pop());
     last.map_or_else(|| tab_shown(details), UiPageMove::Cursor)
 }
 
@@ -313,7 +322,7 @@ fn under_buttons(details: &UiDetailsDescription) -> UiPageMove {
 
 /// The first place under the tabs that Up and Down move over.
 fn first_under_tabs(details: &UiDetailsDescription) -> UiPageMove {
-    let above = places_above_tabs(details);
+    let above = rows_above_tabs(details).concat();
     let is_under = |place: &Focus| !matches!(place, Focus::Tab(_)) && !above.contains(place);
     let first = details_stops(details).into_iter().find(is_under);
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
@@ -370,15 +379,19 @@ fn box_buttons(details: &UiDetailsDescription) -> Vec<Focus> {
     sections.map(Focus::BoxButton).collect()
 }
 
-/// The fields above the tabs, from the left.
-fn places_above_tabs(details: &UiDetailsDescription) -> Vec<Focus> {
-    let ids = details.fields_above_tabs().filter_map(UiFieldDescription::id);
-    ids.cloned().map(Focus::Field).collect()
+/// The rows of fields above the tabs, from the top, each from the left: the header, then the boxes; none that is empty.
+fn rows_above_tabs(details: &UiDetailsDescription) -> Vec<Vec<Focus>> {
+    let rows = [field_places(details.header_fields()), field_places(details.fields_above_tabs())];
+    rows.into_iter().filter(|row| !row.is_empty()).collect()
 }
 
-/// The first of the fields above the page's tabs.
+fn field_places<'page>(fields: impl Iterator<Item = &'page UiFieldDescription>) -> Vec<Focus> {
+    fields.filter_map(UiFieldDescription::id).cloned().map(Focus::Field).collect()
+}
+
+/// The first field of the row nearest above the page's tabs.
 fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
-    let first = places_above_tabs(details).into_iter().next();
+    let first = rows_above_tabs(details).pop().and_then(|row| row.into_iter().next());
     first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
@@ -404,18 +417,22 @@ fn first_button(details: &UiDetailsDescription) -> Option<Focus> {
     details.button_rows().concat().into_iter().next()
 }
 
-/// Where an arrow goes from a field above the tabs: along them and on to the buttons at their right, or down to the tab
-/// shown, or to the first field under them on a page that shows no tabs.
+/// Where an arrow goes from a field above the tabs: along its row; from the lowest row on to the buttons at its right; to
+/// the row above or below; or down from the lowest row to the tab shown, or to the first field under it on a page that
+/// shows no tabs.
 fn from_above_tabs(details: &UiDetailsDescription, id: &FieldId, key: Key) -> UiPageMove {
-    let beside = || place_beside(&places_above_tabs(details), &Focus::Field(id.clone()), key);
+    let place = Focus::Field(id.clone());
+    let rows = rows_above_tabs(details);
+    let is_in_lowest = rows.last().is_some_and(|row| row.contains(&place));
+    let beside = || rows.iter().find_map(|row| place_beside(row, &place, key));
     let reached = match key {
-        Key::Left => beside(),
-        Key::Right => beside().or_else(|| first_button(details)),
-        Key::Down => match tab_shown(details) {
+        Key::Right if is_in_lowest => beside().or_else(|| first_button(details)),
+        Key::Left | Key::Right => beside(),
+        Key::Down if is_in_lowest => match tab_shown(details) {
             UiPageMove::Cursor(tab) => Some(tab),
             _ => upper_left_field(details).map(Focus::Field),
         },
-        _ => None,
+        _ => place_across(&rows, &place, key),
     };
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }

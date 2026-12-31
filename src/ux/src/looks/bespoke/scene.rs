@@ -12,7 +12,6 @@ use llamatron_engine::realizer::scene_notes::{
     scene_notes, SceneNote, SceneNotesRequest, ScenePlays,
 };
 use llamatron_model::fundamentals::heard_chords::SoundingNote;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::kit_rows::{drums_of_notes, KitRow};
 use llamatron_model::objects::scene::settings::MAX_SCENE_REPEAT;
 use llamatron_model::objects::scene::REPEAT;
@@ -29,7 +28,7 @@ use crate::description::drawing::UiDrawing;
 use crate::looks::bespoke::pattern::{drawing_room, header_room};
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{
-    cells, describe_sourced_page, header_group, joined_headers, line_fields, name_field,
+    cells, describe_sourced_page, header_group, joined_headers, least_header_cells, line_fields,
     UiDetailsNumbers, UiSourcedPage,
 };
 use crate::looks::pages::UiShownVisit;
@@ -44,10 +43,11 @@ fn describe(
     let object = shown.visit.address.page_object(document.scope())?;
     let PageObject::Scene(scene) = &object else { return None };
     let mut described = describe_sourced_page(page, None, document)?;
-    let numbers = UiDetailsNumbers::from_page(&described);
-    let lines = lines_over_notes(page, &object.own_name(document.scope())?, document, numbers);
+    let mut numbers = UiDetailsNumbers::from_page(&described);
     let room = header_room(shown.room, least_value_cells);
-    let lines = lines.into_iter().map(|line| header_group(line, room.least_value_cells));
+    let lines = page.tabs.iter().flat_map(|tab| &tab.lines);
+    let lines = lines.map(|line| line_fields(line, document, &mut numbers));
+    let lines = lines.map(|line| header_group(line, room.least_value_cells));
     described.groups = joined_headers(lines.collect(), room.cells);
     let remark = match scene_sounds(document, scene.index, shown.seed) {
         Ok(sounds) if !sounds.tracks.is_empty() => {
@@ -65,28 +65,13 @@ fn describe(
     Some(described)
 }
 
-/// The lines of fields over a scene's notes: its name before the first of its page's lines, then each other line.
-fn lines_over_notes(
-    page: &UiSourcedPage,
-    name: &str,
-    document: &Document,
-    mut numbers: UiDetailsNumbers,
-) -> Vec<Vec<UiFieldDescription>> {
-    let mut top = vec![name_field(name, numbers.target())];
-    let lines = page.tabs.iter().flat_map(|tab| &tab.lines);
-    let mut lines = lines.map(|line| line_fields(line, document, &mut numbers));
-    top.extend(lines.next().unwrap_or_default());
-    [vec![top], lines.collect()].concat()
-}
-
-/// The least cells of a value over the notes: of Name the longest name's, and of Repeat the most repeats'.
+/// The least cells of a value over the notes: of Repeat the most repeats'.
 fn least_value_cells(field: &UiFieldDescription) -> u32 {
     match field.id() {
-        Some(FieldId::Name) => MAX_NAME_LENGTH as u32,
         Some(FieldId::Setting { setting, .. }) if *setting == REPEAT.id() => {
             cells(&MAX_SCENE_REPEAT.to_string())
         }
-        _ => 0,
+        _ => least_header_cells(field),
     }
 }
 

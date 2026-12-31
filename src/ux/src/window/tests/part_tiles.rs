@@ -17,8 +17,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_FLUIDSYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE_HEADING, MSG_MIDI_ENGINE, MSG_OFF_ENGINE,
-    MSG_OTHER_TRACK_ENGINE, MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL,
+    MSG_FLUIDSYNTH_ENGINE, MSG_FLUIDSYNTH_ENGINE_HEADING, MSG_MIDI_ENGINE, MSG_MUTE_LABEL,
+    MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE, MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL,
+    MSG_VELOCITY_PERCENT_LABEL,
 };
 use llamatron_strings::synths::{
     MSG_AMP_TAB, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB, MSG_MATRIX_TAB,
@@ -182,14 +183,17 @@ fn down_and_then_up_comes_back() {
     }
 }
 
-/// Up from the tiles reaches the fields above them, and Down from those the tile shown.
+/// Up from the tiles reaches the fields above them, then the track's own settings at the top of the page, and Down from
+/// those comes back the same way to the tile shown.
 #[test]
-fn up_from_the_tiles_reaches_the_line_above_and_down_comes_back() {
+fn up_from_the_tiles_reaches_the_two_lines_above_and_down_comes_back() {
     let mut reader = on_instrument(TEST_TRACK);
     reader.click(MSG_FILTER_TAB, UiClickCount::Single);
     reader.press(Key::Up);
     assert_eq!(reader.cursor_name().as_deref(), Some(ENGINE_FIELD));
-    reader.press(Key::Right);
+    reader.arrow_to(Key::Up, MSG_MUTE_LABEL);
+    reader.arrow_to(Key::Right, MSG_NAME_LABEL);
+    reader.press(Key::Down);
     assert_eq!(reader.cursor_name().as_deref(), Some(MSG_PART_TYPE_LABEL));
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_FILTER_TAB)));
@@ -197,14 +201,15 @@ fn up_from_the_tiles_reaches_the_line_above_and_down_comes_back() {
 
 /// Two rows of buttons follow Preset on the line above the tiles: Right from Preset goes along the first to its last, Left
 /// from the first of either row comes back to Preset, Up and Down go from row to row, ENTER opens the window of the
-/// button under the cursor, and Down from the second row goes to the tile shown.
+/// button under the cursor, Up from the first row goes to the end of the track's own settings, and Down from the second
+/// row to the tile shown.
 #[test]
 fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
-    let first = [Command::Settings, Command::MidiCcs, Command::Chords, Command::Arp];
+    let first = [Command::MidiCcs, Command::Chords, Command::Arp];
     let second = [Command::Style, Command::Timing, Command::Phrasing, Command::KeyswitchMap];
     let [style, _, phrasing, keyswitch_map] = second;
-    let [_, _, chords, arp] = first;
+    let [_, _, arp] = first;
     reader.click(MSG_AMP_TAB, UiClickCount::Single);
     for key in [Key::Up, Key::Right, Key::Right] {
         reader.press(key);
@@ -215,9 +220,9 @@ fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
     }
     reader.arrow_at_edge(Key::Right);
     for (key, button) in [
-        (Key::Down, keyswitch_map),
+        (Key::Down, phrasing),
+        (Key::Right, keyswitch_map),
         (Key::Up, arp),
-        (Key::Left, chords),
         (Key::Down, phrasing),
         (Key::Right, keyswitch_map),
     ] {
@@ -230,6 +235,9 @@ fn the_arrows_go_along_the_two_rows_of_buttons_between_preset_and_the_tiles() {
         reader.arrow_to(Key::Left, Focus::Button(button));
     }
     reader.arrow_to(Key::Left, PRESET_FIELD);
+    reader.press(Key::Right);
+    reader.arrow_to(Key::Up, MSG_VELOCITY_PERCENT_LABEL);
+    reader.arrow_to(Key::Down, PRESET_FIELD);
     reader.press(Key::Right);
     reader.arrow_to(Key::Down, Focus::Button(style));
     reader.arrow_to(Key::Down, reader.tab_place(MSG_AMP_TAB));

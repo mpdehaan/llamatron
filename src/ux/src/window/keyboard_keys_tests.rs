@@ -469,7 +469,7 @@ pub(crate) fn on_filter_gauge(mut reader: UiDescriptionReader) -> UiDescriptionR
     reader.click(MSG_FILTER_TAB, UiClickCount::Single);
     let gauge = reader.details().and_then(|page| {
         let mut gauges =
-            page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
+            page.tab_fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
         gauges.next().map(|field| field.label.clone())
     });
     let gauge = gauge.expect("the Filter tab has a gauge");

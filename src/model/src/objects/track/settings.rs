@@ -35,7 +35,7 @@ use crate::objects::row_choices::groove_choices;
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::objects::track_type::{type_lock, TRACK_TYPE};
+use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::validation::{check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
@@ -124,15 +124,13 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         Track { id: TrackId::default(), settings, instrument: Instrument::off() }
     }
 
-    /// The track's settings in the file's order, and its page's Settings tab.
+    /// The track's settings in the file's order. Its page shows most of them in its header.
     fn layout() -> ObjectLayout<Track, TrackContext<'a>> {
-        let routing = vec![TRACK_TYPE.id(), MUTE.id(), GROOVE.id()];
-        let notes = vec![ACCENT.id(), VELOCITY.id()];
         let lanes: Vec<_> = (0..CC_LANES).map(cc_lane).collect();
         let lane_ids = lanes.iter().map(ObjectSetting::id).collect();
         let mut entries = vec![
             ObjectSetting::of(&NAME).refusing(|_, _, name| comment_name_refused(name)),
-            ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
+            ObjectSetting::of(&TRACK_TYPE),
             ObjectSetting::of(&MUTE).refusing(unmute_refusal),
             ObjectSetting::of(&SOLO),
         ];
@@ -150,10 +148,6 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ObjectSetting::of(&BUILT_IN),
         ]);
         ObjectLayout::filed(entries)
-            .tab(
-                tabs::SETTINGS,
-                vec![(labels::MSG_ROUTING_HEADING, routing), (labels::MSG_NOTES_HEADING, notes)],
-            )
             .tab(tabs::CC_LANES, vec![(labels::MSG_LANES_HEADING, lane_ids)])
     }
 }

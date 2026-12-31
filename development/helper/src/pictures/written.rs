@@ -27,6 +27,7 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::{PageColumn, PageRow, PageTab};
 use llamatron_model::pages::part_tiles::{MATRIX_PART, OUTPUT_PART};
+use llamatron_strings::labels::MSG_NAME_LABEL;
 use llamatron_strings::synths::MSG_ENGINE_LABEL;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::OUTPUT_PICTURE_PLAN;
@@ -257,6 +258,10 @@ impl InstrumentWriter<'_> {
                 let label = rows.labels(&resolved).shown;
                 Some(self.setting_data(&label, &resolved, drawing.is_moved_by(*setting)))
             }
+            PageRow::Name(name) => Some(Data::map_of(vec![
+                (keys::LABEL, Data::text(MSG_NAME_LABEL)),
+                (keys::VALUE, Data::text(name)),
+            ])),
             PageRow::Fixed { label, text } => Some(Data::map_of(vec![
                 (keys::LABEL, Data::text(label)),
                 (keys::VALUE, Data::text(text)),

@@ -23,6 +23,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::pages::page_tab::{
     PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
 };
@@ -88,6 +89,7 @@ pub fn describe_sourced_page(
     let mut measured = page.tabs.iter().filter(|_| has_buttons_under);
     let longest = measured.clone().map(|tab| lines_showing(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
+    let header = row_fields(&shown.header, document, &mut numbers);
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
     let mut tabs = UiTabRow::new(tab_labels(page, chosen, document, &mut numbers));
     let tab_row_buttons = placed_buttons(page.tab_row_buttons.clone(), &mut numbers);
@@ -107,6 +109,7 @@ pub fn describe_sourced_page(
         shown.introduction.map(|text| Remark::new(text.to_string(), RemarkWeight::Main));
     Some(UiDetailsDescription {
         opening: introduction.map(|remark| remarks_grid(&[remark])),
+        header: header_group(header, least_header_cells).columns,
         above_tabs,
         panel,
         tabs,
@@ -144,7 +147,7 @@ fn boxes_above_tabs(
 }
 
 /// A tab's column groups above its columns, its places numbered on: its lines of fields, then one box of the fields of
-/// its name and of its rows above its columns, where any shows.
+/// its rows above its columns, where any shows.
 fn groups_above_columns(
     tab: &PageTab,
     document: &Document,
@@ -153,9 +156,7 @@ fn groups_above_columns(
     let lines: Vec<_> = tab.lines.iter().map(|line| line_fields(line, document, numbers)).collect();
     let header = lines.into_iter().filter(|line| !line.is_empty());
     let header = header.map(|line| header_group(line, |_| 0));
-    let name = tab.typed_name.as_ref().map(|name| name_field(name, numbers.target()));
-    let mut top: Vec<_> = name.into_iter().collect();
-    top.extend(row_fields(&tab.top, document, numbers));
+    let top = row_fields(&tab.top, document, numbers);
     let top = (!top.is_empty())
         .then(|| UiColumnGroupDescription::new(vec![column_of(None, top, UiColumnFrame::Unboxed)]));
     header.chain(top).collect()
@@ -312,6 +313,14 @@ pub(crate) fn header_group(
     UiColumnGroupDescription { style: UiGroupStyle::Header, columns }
 }
 
+/// The least cells of a value in a header, whatever the page: of Name the longest name's.
+pub(crate) fn least_header_cells(field: &UiFieldDescription) -> u32 {
+    match field.id() {
+        Some(FieldId::Name) => MAX_NAME_LENGTH as u32,
+        _ => 0,
+    }
+}
+
 /// The cells a header has across, and the least cells each field's value is given: those of the widest value it has
 /// whatever is chosen for another setting, so that choosing that one moves no field.
 pub(crate) struct UiHeaderRoom {
@@ -430,11 +439,10 @@ fn line_rows(line: &[PageField]) -> Vec<PageRow> {
 }
 
 /// The lines a tab takes on the glass, counted from the fields it shows without describing its rows: its lines of
-/// fields; the box of its name's fields and its rows above its columns; its tallest column, at least as tall as the
+/// fields; the box of its rows above its columns; its tallest column, at least as tall as the
 /// fewest lines its columns take; a blank line under each of them but a line of fields with another under it; and its
 /// table under them.
 fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
-    let name_line = u32::from(tab.typed_name.is_some());
     let lines_of = |column: &&PageColumn| {
         let fewest = u32::try_from(column.fewest_lines).unwrap_or(u32::MAX);
         match row_lines(&column.rows, document) {
@@ -446,7 +454,7 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
     let columns = placed_groups(tab).into_iter().map(group_lines);
     let line_count = |line: &Vec<PageField>| u32::from(row_lines(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
-    let top = name_line + row_lines(&tab.top, document);
+    let top = row_lines(&tab.top, document);
     let groups = [lines, top].into_iter().chain(columns);
     let shown: Vec<u32> = groups.filter(|lines| *lines > 0).collect();
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
@@ -540,7 +548,7 @@ fn tab_labels(
 }
 
 /// The field that the name of what a tab shows is typed in.
-pub(super) fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
+fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
     let subject = UiFieldSubject::of(FieldId::Name);
     let label = labels::MSG_NAME_LABEL.to_string();
     UiFieldDescription::edited(target, label, UiFieldControl::Typed, subject)
@@ -600,8 +608,8 @@ pub(super) fn row_fields(
 }
 
 /// The fields of a row by its facts where it shows: a setting's under the label its column shows, or a switch under
-/// each name it offers; a row of no setting by its text; a button by its command, enabled until the window gives it its
-/// availability where it is; an audio input's level.
+/// each name it offers; the page's name, typed; a row of no setting by its text; a button by its command, enabled until
+/// the window gives it its availability where it is; an audio input's level.
 fn fields_of(
     row: &PageRow,
     facts: Option<ResolvedRow>,
@@ -619,6 +627,7 @@ fn fields_of(
             let id = FieldId::Fixed(label);
             vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
         }
+        PageRow::Name(name) => vec![name_field(name, numbers.target())],
         PageRow::Heading(_) => Vec::new(),
         PageRow::Button { rows, command } => {
             vec![button_field(rows, *command, numbers.target())]

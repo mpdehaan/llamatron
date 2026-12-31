@@ -34,6 +34,7 @@ use llamatron_strings::labels::PageName;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
+use crate::addresses::GeneratorOwner;
 use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW, SCENE_TAB_ROW, TRACK_TAB_ROW};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
@@ -50,7 +51,7 @@ use crate::objects::scene::{Scene, GROOVE, LAUNCH_TOGETHER, REPEAT, SCALE, TEMPO
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Draw;
 use crate::objects::track::settings::TrackContext;
-use crate::objects::track::Track;
+use crate::objects::track::{self, Track};
 use crate::objects::track_type::TrackType;
 use crate::pages::artwork::{Artwork, PageArtwork};
 use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabSource};
@@ -58,17 +59,18 @@ use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::sound_tabs::part_tabs;
 
-/// A track's: the parts of the sound of its instrument, the track's own settings and its generators each in a window.
+/// A track's: the track's own settings in its header, the parts of the sound of its instrument, and its CC lanes and its
+/// generators each in a window.
 pub static TRACK_PAGE: Page = Page::new(
     Some(&page_kind::TRACK),
-    PageHead::Name,
+    PageHead::Nothing,
     PageTabs::new(&[
         TabSource::Sound,
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
         TabSource::Generators,
     ])
+    .with_header(track_header)
     .with_windows(&[
-        tabs::SETTINGS,
         tabs::CC_LANES,
         tabs::CHORDS,
         tabs::ARP,
@@ -202,16 +204,27 @@ pub static TAB_WINDOW: Page = Page::new(
 /// The current song's picture, which its tabs have on any page.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
-/// The lines of fields over a scene's notes; none for another object. A front end puts the scene's name first.
-fn scene_lines(object: &PageObject, _scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
+fn track_header(object: &PageObject, scope: ReadScope<'_>) -> Vec<PageRow> {
+    let PageObject::Holder(GeneratorOwner::Track(track)) = object else { return Vec::new() };
+    let rows = track.shared();
+    let mut header = PageRow::settings(&rows, &[track::MUTE.id()]);
+    header.extend(object.own_name(scope).map(PageRow::Name));
+    let others = [track::GROOVE.id(), track::ACCENT.id(), track::VELOCITY.id()];
+    header.extend(PageRow::settings(&rows, &others));
+    header
+}
+
+/// The lines of fields over a scene's notes; none for another object.
+fn scene_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
     let PageObject::Scene(scene) = object else { return Vec::new() };
     let rows = scene.shared();
+    let field = |row: PageRow| PageField { label: None, row };
     let line = |settings: [SettingId; PAIR]| {
-        let rows = PageRow::settings(&rows, &settings);
-        rows.into_iter().map(|row| PageField { label: None, row }).collect()
+        PageRow::settings(&rows, &settings).into_iter().map(field).collect::<Vec<_>>()
     };
+    let name = object.own_name(scope).map(PageRow::Name);
     vec![
-        line([REPEAT.id(), LAUNCH_TOGETHER.id()]),
+        name.into_iter().map(field).chain(line([REPEAT.id(), LAUNCH_TOGETHER.id()])).collect(),
         line([SCALE.id(), GROOVE.id()]),
         line([TEMPO.id(), VELOCITY.id()]),
     ]

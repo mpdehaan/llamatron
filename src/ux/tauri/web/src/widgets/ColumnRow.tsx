@@ -11,10 +11,13 @@ import { type UiGroupStyle, UiGroupStyleValues } from '../generated/descriptions
 import { Chevron } from './Chevron';
 import { COLUMN_ROW, itemWithCursor, useFittedRow } from './scrolling';
 
+/** The class of fields side by side in one line, in the panel's type. */
+export const FIELDS_IN_LINE = 'header';
+
 /** The class each style of group adds to a row of columns. */
 const STYLE_CLASSES: Record<UiGroupStyle, string> = {
   [UiGroupStyleValues.Columns]: COLUMN_ROW,
-  [UiGroupStyleValues.Header]: `${COLUMN_ROW} header`,
+  [UiGroupStyleValues.Header]: `${COLUMN_ROW} ${FIELDS_IN_LINE}`,
 };
 
 export function ColumnRow({

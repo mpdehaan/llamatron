@@ -127,7 +127,7 @@ pub static LATENCY_BUTTONS: Bar = Bar::new(&[&[Command::MeasureLatency]]);
 /// Each group of these is a row of its own, and Preview words, which few instruments have, is the last of all, so that
 /// the others are at the same places on every track.
 pub static TRACK_TAB_ROW: Bar = Bar::new(&[
-    &[Command::Settings, Command::MidiCcs, Command::Chords, Command::Arp],
+    &[Command::MidiCcs, Command::Chords, Command::Arp],
     &[
         Command::Style,
         Command::Timing,

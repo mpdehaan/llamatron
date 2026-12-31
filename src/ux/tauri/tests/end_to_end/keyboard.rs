@@ -9,7 +9,7 @@
 //! page. After a mouse action of each kind on a field, Up moves on from the field. Every click and key checks that only
 //! a text box typed into has the web engine's focus (`tour.rs`).
 
-use llamatron_ux::description::details::UiFieldControl;
+use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::live_pages::details;
 use serde_json::Value;
 
@@ -38,20 +38,26 @@ struct UiLayoutPlaces {
     foot: usize,
 }
 
-/// The layout's places as the window shows them now: on a page the first field above its tabs, or its first tab where it
-/// has none; on Arrange its first track's and first scene's headers.
+/// The layout's places as the window shows them now: on a page the first field of its header that is no switch, which a
+/// click would flip, and the first field above its tabs, or its first tab where it has neither; on Arrange its first
+/// track's and first scene's headers.
 fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
     let shown = tour.stop();
-    let above_tabs = tour.door_window(|window| {
-        let page = details(window)?;
-        let first = page.fields_above_tabs().next().map(|field| field.label.clone());
-        first
+    let (header, above_tabs) = tour.door_window(|window| {
+        let page = details(window);
+        let page = page.as_ref();
+        let is_switch =
+            |field: &&UiFieldDescription| matches!(field.control, UiFieldControl::Toggle { .. });
+        let in_header = page.and_then(|page| page.header_fields().find(|each| !is_switch(each)));
+        let above_tabs = page.and_then(|page| page.fields_above_tabs().next());
+        let label = |field: Option<&UiFieldDescription>| field.map(|field| field.label.clone());
+        (label(in_header), label(above_tabs))
     });
     let arrange = crate::test_arrange();
     let track = arrange.tracks().next().map(|track| track.name.clone()).unwrap_or_default();
     let scene = arrange.scenes.first().map(|row| row.header.name.clone()).unwrap_or_default();
     let (top, left) = match above_tabs.as_ref().or(shown.tabs.first()) {
-        Some(first) => (first.clone(), first.clone()),
+        Some(first) => (header.unwrap_or_else(|| first.clone()), first.clone()),
         None => (track, scene),
     };
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);

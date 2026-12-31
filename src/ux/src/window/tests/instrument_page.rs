@@ -148,7 +148,7 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
     let gauge = reader.details().and_then(|page| {
         let mut gauges =
-            page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
+            page.tab_fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
         gauges.next().map(|field| field.label.clone())
     });
     let gauge = gauge.expect("the Filter tab has a gauge");

@@ -15,6 +15,7 @@ import {
   DROPDOWN,
   FILTER,
   GLASS_STACK,
+  PAGE_HEADER,
   SET_NAME,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
@@ -139,8 +140,11 @@ export function words(element: Element | null | undefined): string | null {
 /** What a press on the page takes: a place, or the heading of a box that takes the presses of one. */
 const PRESSABLE = '[data-target], [data-press-target]';
 
-/** The thing a person would point at by its words, in an open dropdown, which stands over everything, then on the
- * glass they see, the line above its tabs after the rest, then in the sidebar; or in the sidebar before the glass, where
+/** The lines of fields at the top of a page, over its tabs. */
+export const LINES_OVER_TABS = `.${PAGE_HEADER}, .${ABOVE_TABS}`;
+
+/** The thing a person would point at by its words, in an open dropdown, which is over everything, then on the
+ * glass they see, the lines over its tabs after the rest, then in the sidebar; or in the sidebar before the glass, where
  * it is asked. */
 export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
   const glass = shownGlass();
@@ -149,7 +153,7 @@ export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLE
   const regions = [dropdown, ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
   const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>(PRESSABLE) ?? [])]);
   const sharing = targets.filter((element) => words(element) === text);
-  return sharing.find((element) => !element.closest(`.${ABOVE_TABS}`)) ?? sharing[0];
+  return sharing.find((element) => !element.closest(LINES_OVER_TABS)) ?? sharing[0];
 }
 
 /** The size of the shown glass's type, in pixels, and the layout rules it breaks. */

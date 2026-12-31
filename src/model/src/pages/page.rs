@@ -19,7 +19,7 @@ use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_kind::PageKind;
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageTab};
+use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
@@ -60,6 +60,7 @@ pub struct PageTabs {
     tab_row_buttons: Option<&'static Bar>,
     opens_on: Option<TabName>,
     windows: &'static [TabName],
+    header: Option<fn(&PageObject, ReadScope<'_>) -> Vec<PageRow>>,
 }
 
 impl PageTabs {
@@ -72,7 +73,16 @@ impl PageTabs {
             tab_row_buttons: None,
             opens_on: None,
             windows: &[],
+            header: None,
         }
+    }
+
+    /// The tabs under a line of fields at the top of the page.
+    pub const fn with_header(
+        self,
+        header: fn(&PageObject, ReadScope<'_>) -> Vec<PageRow>,
+    ) -> PageTabs {
+        PageTabs { header: Some(header), ..self }
     }
 
     pub const fn with_windows(self, windows: &'static [TabName]) -> PageTabs {
@@ -225,8 +235,8 @@ impl Page {
         self.built_tabs(object, scope, wanted).into_iter().next()
     }
 
-    /// The tabs wanted of the page's for an object as it is now, in order, each with the picture of its source, else the
-    /// page's.
+    /// The tabs wanted of the page's for an object as it is now, in order, each with the page's header and with the
+    /// picture of its source, else the page's.
     fn built_tabs(
         &self,
         object: &PageObject,
@@ -234,11 +244,15 @@ impl Page {
         wanted: WantedTabs,
     ) -> Vec<PageTab> {
         let mut tabs = TabBuilder::new(wanted);
+        let header = self.tabs.header.map_or_else(Vec::new, |header| header(object, scope));
         for source in self.tabs.sources {
             let artwork = source.artwork().or_else(|| self.artwork.clone());
             tabs.change_added(
                 |tabs| source.add_tabs(tabs, self.owner(object, scope)),
-                |tab| tab.artwork.clone_from(&artwork),
+                |tab| {
+                    tab.artwork.clone_from(&artwork);
+                    tab.header.clone_from(&header);
+                },
             );
         }
         self.tabs.mark_group_starts(&mut tabs);
@@ -362,7 +376,7 @@ impl TabSource {
             TabSource::Own(placed) => {
                 let mut placed = object.rows().map_or_else(Vec::new, |rows| placed(&rows));
                 if let (PageHead::Name, Some(first)) = (head, placed.first_mut()) {
-                    first.typed_name = object.own_name(scope);
+                    first.top.splice(0..0, object.own_name(scope).map(PageRow::Name));
                 }
                 tabs.add_built(without_windows(placed));
             }
@@ -380,7 +394,7 @@ impl TabSource {
             TabSource::CurrentSong => {
                 let mut placed = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
                 if let Some(first) = placed.first_mut() {
-                    first.typed_name = Some(scope.song_name().to_string());
+                    first.top.insert(0, PageRow::Name(scope.song_name().to_string()));
                 }
                 tabs.add_built(placed);
             }

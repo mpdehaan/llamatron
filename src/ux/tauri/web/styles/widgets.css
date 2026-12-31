@@ -237,6 +237,46 @@
   margin: var(--track-start) var(--mark-inset) 0 calc(var(--mark-inset) - var(--chevron-margin));
 }
 
+/* The fields at the top of a page, side by side in the panel's type. They go on in a second line where the glass is too
+   narrow for one, and what is left of the line's edge, the thin line before that line's first field, is cut. */
+.page-header {
+  --label-value-gap: 1ch;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  column-gap: var(--glass-column-gap);
+  margin-bottom: var(--page-header-gap);
+  overflow: hidden;
+}
+
+.page-header .field {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* A gauge and a switch take the room they need, a choice that of its widest value, and what is typed, such as a name,
+   what the others leave, so that a short name lets them all fit in one line. */
+.page-header > .column:has(.gauge, .toggle) {
+  width: max-content;
+}
+
+.page-header > .column:not(:has(.gauge, .toggle, .picker-mark)) {
+  flex: 1 1 max-content;
+  max-width: var(--column-width);
+}
+
+@container tiled-page (width < 70em) {
+  .page-header {
+    --label-value-gap: 0.7ch;
+    --glass-column-gap: var(--glass-cell);
+  }
+
+  .page-header > .column {
+    --box-paddings: 0.8ch;
+  }
+}
+
 /* The line above a page's tabs: a box for each of its fields, one as wide as the next, then at its right end the buttons
    that open windows, a row for each group and the buttons of the rows in line under each other. */
 .above-tabs {
@@ -305,19 +345,23 @@
 }
 
 /* How tall a row of tiles is, the same on every page of tiles, with a line above them or none: a synth's page divides
-   what the line leaves of the glass between its rows of tiles and its panel, which has its least height at least. */
+   what the line leaves of the glass between its rows of tiles and its panel, which has its least height at least. The
+   tiles alone give the header its room, on a page without one too. */
 .whole-page {
+  --header-room: calc(var(--panel-line) + var(--page-header-gap));
   --panel-least-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
   --tiled-room: calc(100cqh - var(--button-rows-height) - var(--above-tabs-gap) - 2 * var(--panel-gap));
-  --tiles-room: min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-least-height));
+  --tiles-room: calc(
+    min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-least-height)) - var(--header-room)
+  );
   --tile-row-height: max(var(--tiles-room) / var(--most-tile-rows), var(--tile-least-height));
 }
 
 /* A page's tabs as tiles: a grid of five columns in one outline, a thin line between two tiles; each tile its head over
-   its pictures. */
+   its pictures. They get shorter, before the room under them does, where the header has a second line. */
 .part-tiles {
   display: grid;
-  flex: none;
+  flex: 0 1000 auto;
   height: calc(min(var(--tile-rows), var(--most-tile-rows)) * var(--tile-row-height));
   min-height: calc(var(--tile-rows) * var(--tile-least-height));
   grid-auto-rows: minmax(0, 1fr);
@@ -735,6 +779,12 @@
   flex: 1 1 0;
   min-height: var(--panel-least-height);
   margin: var(--panel-gap) 0;
+}
+
+/* Blank, it gives up its height once the tiles are at their least, so that a page never scrolls to show nothing. */
+.panel-room {
+  flex-basis: var(--panel-least-height);
+  min-height: 0;
 }
 
 /* Under the tiles the panel of the chosen part: its head, then its settings, beside them the pictures that its tile does

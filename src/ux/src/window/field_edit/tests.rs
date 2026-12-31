@@ -149,13 +149,6 @@ fn on_track_page() -> (UiWindow, TrackId) {
     (window, track)
 }
 
-/// The window Settings over the page of the first track of the wizard's song.
-fn in_track_settings() -> (UiWindow, TrackId) {
-    let (mut window, track) = on_track_page();
-    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Settings }));
-    (window, track)
-}
-
 /// The field of a label on the page shown.
 fn field_named(window: &UiWindow, label: &str) -> FieldId {
     let page = window.live_page().expect("a live page");
@@ -190,7 +183,7 @@ fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
 /// nothing more to undo.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {
-    let (mut window, id) = in_track_settings();
+    let (mut window, id) = on_track_page();
     let held = TrackRef { id };
     let mute =
         |window: &UiWindow| held.stored_value(window.session.document.scope(), track::MUTE.id());
@@ -643,9 +636,9 @@ fn a_step_of_a_gauge_and_one_back_show_the_value_it_had() {
 /// values, as Cutoff's are, and leaves no undo step and nothing unsaved.
 #[test]
 fn a_gauge_dragged_back_to_where_it_was_leaves_no_undo_step_and_nothing_unsaved() {
-    let in_settings = || UiDescriptionReader::of(in_track_settings().0);
+    let on_track = || UiDescriptionReader::of(on_track_page().0);
     let cases: &[(&str, UiReaderOpening, &str, &[f64])] = &[
-        ("Accent up", in_settings, MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK),
+        ("Accent up", on_track, MSG_ACCENT_LABEL, &DRAG_AWAY_AND_BACK),
         ("Cutoff up across the width", on_cutoff, CUTOFF, &DRAG_ACROSS_AND_BACK),
         ("Cutoff down across the width", on_cutoff, CUTOFF, &DRAG_BACK_AND_ACROSS),
     ];

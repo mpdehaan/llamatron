@@ -301,7 +301,6 @@ fn a_slot_of_a_draw_typed_while_the_song_plays_is_heard_at_its_next_note() {
 fn a_music_edit_while_the_song_plays_is_heard_once_it_has_settled() {
     let mut reader = playing();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.click_placed_button(Command::Settings);
     reader.click(MSG_MUTE_LABEL, UiClickCount::Single);
     let scores = scores_made(&reader);
     reader.press(Key::Enter);
