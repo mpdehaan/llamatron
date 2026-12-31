@@ -25,7 +25,7 @@ is fixed.
 - `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in, its topmost
   (the song's square on Arrange; the first field over a page's tabs, as Engine on a track's page; else its first tab, shown;
   else the leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
-  the bottom bar); in a pattern's drawing or a page of steps of its own, the first step
+  the context bar); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its page, in the notes of its first pattern
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
@@ -43,28 +43,27 @@ is fixed.
   page that `L` plays; a click on it while it is lit also stops it
 - Buttons with no key: the eighth notes in the top bar, which open the song's page; the song's name beside them, which
   opens and closes the window Songs; Power; a thing's
-  place on the bottom bar, the square `L` that shows and hides the legend
+  place on the context bar, the square `L` that shows and hides the legend
 
 ## Regions
 
 - The page: Left from its left edge goes to the sidebar's list while one is open; Up from its
-  top to the top bar; Down from its bottom to the page's own buttons (Copy and Delete), and from those, or
-  from the bottom of a page that has none, to the bottom bar. A
+  top to the context bar; Down from its bottom to the page's own buttons (Copy and Delete), where it has any. A
   track's page has two rows of buttons at the top right (Settings, MIDI CCs, Chords, Arp; Style, Timing, Phrasing,
   Keyswitch map, and Preview words for a Speech instrument): Right from Preset goes to the first, Left from the first of a
   row back to Preset, Left and Right along a row, Up and Down from one row to the other, Down from the lower row to the
   tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has one row of buttons at the
   top right (Settings, Fades, Reset Draws) and opens with the cursor on the first: `ENTER` or a click opens the window of
   the button, and `Space` plays the song from the scene there too.
-- The bottom bar (the llama, the places of the page's scene, track, clip and pattern, and at its right end the square `?`
-  over the square `L`): Left and Right move, Up and Down go from one square to the other, `ENTER` shows the thing's page or
-  presses the square, Up goes to the page's own buttons, or to the page where it has none.
+- The context bar, under the top bar (the llama, the places of the page's scene, track, clip and pattern, and at its
+  right end the square `?` over the square `L`): Left and Right move, Up and Down go from one square to the other, `ENTER`
+  shows the thing's page or presses the square, Up goes to the top bar, Down to the page.
 - The sidebar's list, from the top: the search box, the list, the foot's buttons. Up and Down step between them,
   passing a list of no rows; Right goes to the page; `[` and `]` the previous and next mode.
 - The top bar: Left and Right move, stopping at its ends, `ENTER` presses, on a mode's button opening its list or closing
-  it, Down goes to the page.
+  it, Down goes to the context bar.
 - A bar of buttons: Left and Right move, `ENTER` presses. A click on the black case round the glass, or on the strip of
-  the top bar or of the bottom bar between the case and its buttons, presses the button beside it, and a click on the case
+  the top bar or of the context bar between the case and its buttons, presses the button beside it, and a click on the case
   does nothing beside the page.
 
 ## Arrange
@@ -199,7 +198,7 @@ The page has no tabs: buttons (Details, then Recording and Audition, which a kit
 (Steps, Step order, Time, Grouping; on the Roll also Chords from and Compare with, on a line of their own in a narrow
 window; Words on a line of its own where a Speech instrument plays it), then the drawing, a Roll (melodic and drum voice)
 or a Kit (drum kit). A clip's tab Patterns has the same fields and drawing. Up and Down go from one line to the next, from
-the uppermost to the top bar; `N` Rename, outside the Roll's and the Kit's own keys; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
+the uppermost to the context bar; `N` Rename, outside the Roll's and the Kit's own keys; Left from the drawing's first step to the sidebar. Down from the Roll's lowest row
 goes into the box open under it, else to the buttons under the notes (Velocity, Timing, Keyswitch, CCs, Draws, Advanced,
 then Copy and Delete), and Up goes back; on such a button `Space`, `ENTER` or a click opens its box, or closes it, one box open at a
 time. `Home`, `End` the first and last step; `PgUp`, `PgDn`

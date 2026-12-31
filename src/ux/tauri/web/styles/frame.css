@@ -2,9 +2,9 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The frame round the page, drawn on the one glass, in the same place and of the same size on every page: the top bar,
-   the context bar at the foot of the glass, and between them the sidebar at the page's left. */
+   the context bar under it, and under both the sidebar at the page's left. */
 
-/* Both bars are shaded from edge to edge of the glass, each with a line on its side toward the page. */
+/* Both bars are one shaded area from edge to edge of the glass, with a line under it. */
 .top-bar,
 .context-bar {
   position: relative;
@@ -20,7 +20,6 @@
   --bar-gap-share: round(down, (100vw - var(--top-bar-contents)) / var(--top-bar-gaps), 1px);
   gap: clamp(var(--least-bar-gap), var(--bar-gap-share), var(--bar-group-gap));
   padding: var(--top-bar-room) var(--chevron-margin);
-  border-bottom: var(--part-line);
 }
 
 /* In a narrow window the box of the set's file name is narrower too, so that the song's name shows more. */
@@ -205,7 +204,7 @@
 .context-bar {
   gap: var(--context-gap);
   padding: var(--context-bar-room) var(--chevron-margin);
-  border-top: var(--part-line);
+  border-bottom: var(--part-line);
 }
 
 .context-places {

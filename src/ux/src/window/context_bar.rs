@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The context bar at the foot of the glass as the window describes it, and the keys on it.
+//! The context bar under the top bar as the window describes it, and the keys on it.
 
 use llamatron_model::commands::bars::LEGEND_BUTTONS;
 use llamatron_model::commands::command::Command;
@@ -89,17 +89,11 @@ impl UiWindow {
             return;
         }
         match key {
-            Key::Up => self.leave_context_bar(),
+            Key::Up => self.session.navigation.give_keys(KeyRegion::TopBar),
+            Key::Down => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Enter => self.press_context_place(&bar, at),
             _ => {}
         }
-    }
-
-    /// Up goes to what is over the bar: the page's own buttons, where it has any, else the page.
-    fn leave_context_bar(&mut self) {
-        let has_buttons = !self.bar_actions(KeyRegion::PageButtons).is_empty();
-        let above = if has_buttons { KeyRegion::PageButtons } else { KeyRegion::Page };
-        self.session.navigation.give_keys(above);
     }
 
     fn press_context_place(&mut self, bar: &UiContextBarDescription, at: usize) {

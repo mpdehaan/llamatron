@@ -695,8 +695,8 @@ impl UiWindow {
 
     /// A key on a bar of buttons, the top bar, the sidebar's foot or the page's own: Left and Right move the cursor
     /// along its buttons, stopping at either end, but Right from the foot's last going on to the page; Down from the top
-    /// bar gives the keys to the page, Up from the foot back to the sidebar's list, and Up and Down from the page's
-    /// buttons back to the page and on to the context bar; ENTER presses the button under the cursor, as a click does.
+    /// bar goes to the context bar, Up from the foot back to the sidebar's list, and Up from the page's buttons back to
+    /// the page; ENTER presses the button under the cursor, as a click does.
     fn press_on_bar(&mut self, key: Key) {
         let region = self.session.navigation.region();
         let last = self.bar_actions(region).len().saturating_sub(1);
@@ -710,8 +710,7 @@ impl UiWindow {
             Key::Right if is_foot => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Up if is_foot => self.leave_sidebar_foot_upward(),
             Key::Up if !is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
-            Key::Down if is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
-            Key::Down if !is_foot => self.enter_context_bar(),
+            Key::Down if is_top_bar => self.enter_context_bar(),
             Key::Enter => {
                 if let Some(action) = self.bar_action(region) {
                     self.act(action);
@@ -973,15 +972,12 @@ impl UiWindow {
         }
     }
 
-    /// An arrow with nothing more that way on the page: Up gives the keys to the top bar, Down to the page's own buttons,
-    /// or to the context bar where it has none, and Left, pressed fresh, to the open sidebar.
+    /// An arrow with nothing more that way on the page: Up gives the keys to the context bar, Down to the page's own
+    /// buttons, where it has any, and Left, pressed fresh, to the open sidebar.
     fn leave_page(&mut self, key: Key, crossing: UiEdgeCrossing) {
         match key {
-            Key::Up => self.session.navigation.give_keys(KeyRegion::TopBar),
-            Key::Down if self.bar_actions(KeyRegion::PageButtons).is_empty() => {
-                self.enter_context_bar();
-            }
-            Key::Down => {
+            Key::Up => self.enter_context_bar(),
+            Key::Down if !self.bar_actions(KeyRegion::PageButtons).is_empty() => {
                 self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
                 self.session.navigation.give_keys(KeyRegion::PageButtons);
             }

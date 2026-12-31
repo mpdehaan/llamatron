@@ -69,8 +69,8 @@ const ShownDropdown = memo(Dropdown);
 /** The color that the paint roller has chosen, green until the top bar is described. */
 const windowColor = (regions: Regions) => regions.top_bar?.glass_color ?? GlassColorValues.Green;
 
-/** One glass: a bar at its top and one at its foot, each as wide as it, and between them the open sidebar, which takes
- * its room from the page alone. */
+/** One glass: two bars at its top, each as wide as it, and under them the page beside the open sidebar, which takes its
+ * room from the page alone. */
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
   const glassColor = windowColor(regions);
@@ -78,6 +78,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
     <>
       <div class={WINDOW_GLASS}>
         <ShownTopBar bar={regions.top_bar} />
+        <ShownContextBar bar={regions.context_bar} />
         <div class="middle">
           <ShownSidebar sidebar={regions.sidebar} drag={drag} />
           <main class={GLASS_STACK} style={typeSizeStyle(typeSize)} data-keys={KeyRegionValues.Page}>
@@ -94,7 +95,6 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
             <MessageBox status={regions.status} color={colorOver(frontColor(regions.subwindow, glassColor))} />
           </main>
         </div>
-        <ShownContextBar bar={regions.context_bar} />
       </div>
       <ShownDropdown subwindow={regions.subwindow} glassColor={glassColor} />
       <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />

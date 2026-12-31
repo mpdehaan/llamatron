@@ -371,8 +371,8 @@ fn the_arrows_reach_each_plus_in_view(tour: &mut UiTour, shown: &str, rows: &[Ve
     let expected: Vec<String> = first_row.into_iter().skip(1).collect();
     tour.expect(targets_of(&right) == expected, format!("{shown}: Right reaches {right:?}"));
     if press_until_the_cursor_stops(tour, UP).last().is_some_and(Option::is_none) {
-        // Up past the headers goes to the top bar.
-        tour.press(&[DOWN]);
+        // Up past the headers goes to the context bar and on to the top bar.
+        tour.press(&[DOWN, DOWN]);
     }
     let left = press_until_the_cursor_stops(tour, LEFT);
     let headers = rows.first().cloned().unwrap_or_default();

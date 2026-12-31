@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the foot of the glass, the same on every page: the llama with its word, a button that shows Arrange,
-// lit while Arrange is shown; after it a button for each thing that belongs to the page; and at its right end the
-// squares of Help and of the legend, one over the other.
+// The bar under the top bar, the same on every page: the llama with its word, a button that shows Arrange, lit while
+// Arrange is shown; after it a button for each thing that belongs to the page; and at its right end the squares of Help
+// and of the legend, one over the other.
 import { CONTEXT_BAR, CONTEXT_CELL, CONTEXT_SQUARE, CURSOR } from '../classNames';
 import {
   AvailabilityValues,

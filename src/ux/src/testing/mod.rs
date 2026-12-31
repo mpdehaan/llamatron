@@ -337,14 +337,12 @@ impl UiDescriptionReader {
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
-    /// sidebar; past the page's top and its foot it gives the keys to a bar, and the opposite arrow brings them back.
+    /// sidebar; past the page's top it gives the keys to the context bar, and Down brings them back.
     pub fn step(&mut self, key: Key) {
         self.send(UiUserInput::Key(held_stroke(key)));
-        match self.keys_region() {
-            KeyRegion::TopBar => self.press(Key::Down),
-            KeyRegion::ContextBar => self.press(Key::Up),
-            _ => Vec::new(),
-        };
+        if self.keys_region() == KeyRegion::ContextBar {
+            self.press(Key::Down);
+        }
     }
 
     /// Click a thing by its name, on the page first, then in the sidebar's list.

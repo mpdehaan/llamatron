@@ -11,15 +11,13 @@ const CASE = `:has(> .${WINDOW_GLASS})`;
 
 type Sides = { left: number; right: number; top: number; bottom: number };
 
+/** The bar level with a height, the top bar over the glass too; null under both bars. */
 function barBeside(y: number): Element | null {
-  const [top, foot] = [TOP_BAR, CONTEXT_BAR].map((bar) => document.querySelector(`.${bar}`));
-  if (top && y < top.getBoundingClientRect().bottom) {
-    return top;
-  }
-  return foot && y >= foot.getBoundingClientRect().top ? foot : null;
+  const bars = [TOP_BAR, CONTEXT_BAR].map((bar) => document.querySelector(`.${bar}`));
+  return bars.find((bar) => bar && y < bar.getBoundingClientRect().bottom) ?? null;
 }
 
-/** The part of a bar that its buttons are in, inside its padding and the line on its side toward the page. */
+/** The part of a bar that its buttons are in, inside its padding and the line under it. */
 function buttonRoom(bar: Element): Sides {
   const box = bar.getBoundingClientRect();
   const style = getComputedStyle(bar);
@@ -27,17 +25,16 @@ function buttonRoom(bar: Element): Sides {
   return {
     left: box.left + room('padding-left'),
     right: box.right - room('padding-right'),
-    top: box.top + room('border-top-width') + room('padding-top'),
+    top: box.top + room('padding-top'),
     bottom: box.bottom - room('border-bottom-width') - room('padding-bottom'),
   };
 }
 
-/** Whether a point of a bar is between its buttons and the case, rather than between two buttons or on its side toward
- * the page. */
+/** Whether a point of a bar is between its buttons and the case, which is over the top bar and at the ends of both. */
 function isTowardCase(bar: Element, x: number, y: number): boolean {
   const room = buttonRoom(bar);
-  const isPastRow = bar.matches(`.${TOP_BAR}`) ? y < room.top : y >= room.bottom;
-  return isPastRow || x < room.left || x >= room.right;
+  const isOverButtons = bar.matches(`.${TOP_BAR}`) && y < room.top;
+  return isOverButtons || x < room.left || x >= room.right;
 }
 
 /** Whether a press is at the edge of the window, on the case or on the strip of a bar between the case and the bar's

@@ -80,7 +80,7 @@ In the right corner:
   the clip. Play glows while something plays, and a click on it then stops
   it.
 
-**The bottom bar.** The llama's button, `HOME`, shows Arrange
+**The second bar.** Under the top bar, the llama's button, `HOME`, shows Arrange
 from any page, as `Ctrl+A` does. It has a lighter color while Arrange is shown.
 After it is a button for each thing the page belongs to, in this order:
 Scene, Track, Clip and Pattern. Open a clip from Arrange, and its
@@ -89,8 +89,8 @@ and another to go on to that, as often as you like. The button of the page
 shown has the lighter color. The button of a scale, a mixer, a draw or a groove
 comes before Scene. A name too long for its button ends in `…`, and
 the whole name shows under the pointer. At the right end are two squares, `?`
-over `L`. A click on the black edge of the window beside a button of the top or
-the bottom bar, or between that edge and the button, presses that button.
+over `L`. A click on the black edge of the window beside a button of either
+bar, or between that edge and the button, presses that button.
 
 **Messages.** A message in a small box at the bottom, in the middle of the page,
 says what the last key or click did, or why it did nothing. The next key or
@@ -114,8 +114,8 @@ its right edge shows how far down the list you are.
 you looked at before. It shows each page once, however often you went back and
 forth between them, and Arrange at the end.
 
-**The legend.** The square marked `L` in the bottom bar
-shows and hides the legend, a list of the keys that act where the cursor is,
+**The legend.** The square marked `L` in the second bar shows and hides the
+legend at the bottom, a list of the keys that act where the cursor is,
 such as `L Loop` on a scene's name on Arrange. It starts with `ESC Back`. Keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
 give its command, as its key does. While a window or a dialog is open, the
@@ -130,10 +130,10 @@ the keys of the page shown and shows About.
 
 - The arrows move the cursor. Left from the page's left edge goes to the
   sidebar's list while one is open, and Right comes back.
-  Up from the top of the page goes to the top bar's buttons. Down from the
-  bottom of the page goes to its own buttons, where it has any, and then to the
-  bottom bar, where Left and Right move along the llama, the names and the
-  squares and `ENTER` presses one. Up and Down go from one square to the other.
+  Up from the top of the page goes to the second bar, where Left and Right move
+  along the llama, the names and the squares and `ENTER` presses one. Up and
+  Down go from one square to the other. Up again goes to the top bar's buttons.
+  Down from the bottom of the page goes to its own buttons, where it has any.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.
 - In a list of 10 choices or more, type part of a name to narrow the list to
@@ -195,8 +195,8 @@ quits.
 ## Screen Map
 
 An arrow's label says how the page opens. `ESC` shows the page shown before,
-and the llama or `Ctrl+A` shows Arrange. From a clip's page, the bottom bar
-also opens the clip's scene and track.
+and the llama or `Ctrl+A` shows Arrange. From a clip's page, the bar with the
+llama also opens the clip's scene and track.
 
 <!-- the map of screens, edited by hand -->
 ```mermaid

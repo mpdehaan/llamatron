@@ -23,8 +23,8 @@ use crate::navigation::sidebar::SidebarState;
 use crate::pattern_page::roll_behind::RollChoices;
 
 /// The regions that take the keys: the sidebar's, its filter box, its list and the buttons at its foot; the page; the
-/// top bar's buttons; the page's own buttons under its tab box, such as Copy; and the context bar at the foot of the
-/// glass, with the llama, the cells of the page's things and the squares of Help and of the legend.
+/// top bar's buttons; the page's own buttons under its tab box, such as Copy; and the context bar under the top bar,
+/// with the llama, the cells of the page's things and the squares of Help and of the legend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum KeyRegion {

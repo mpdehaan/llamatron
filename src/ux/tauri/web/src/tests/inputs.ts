@@ -676,17 +676,14 @@ export function pressKey(name: string, isRepeat = false): void {
 }
 
 /** An arrow pressed on the page as one held down and answered, the cursor staying at the page's edge: held, it never
- * crosses to the sidebar (1454 A); past the page's top and its foot it gives the keys to a bar, and the opposite arrow
- * brings them back. */
+ * crosses to the sidebar; past the page's top it gives the keys to the context bar, and Down brings them back. */
 export async function stepOnPage(key: string): Promise<void> {
   pressKey(key, true);
   await lastAnswer;
-  const { top_bar: topBar, context_bar: contextBar } = cursor();
-  if (topBar === null && contextBar === null) {
-    return;
+  if (cursor().context_bar !== null) {
+    pressKey(DOWN);
+    await lastAnswer;
   }
-  pressKey(topBar === null ? UP : DOWN);
-  await lastAnswer;
 }
 
 /** Keys pressed in turn, untimed, each answered before the next, the last one's change painted. */

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The context bar at the foot of the glass as the page draws it: the llama, which shows Arrange, a button for each thing
-//! that belongs to the page shown, in the order of their kinds, and the squares of Help and of the legend.
+//! The context bar under the top bar as the page draws it: the llama, which shows Arrange, a button for each thing that
+//! belongs to the page shown, in the order of their kinds, and the squares of Help and of the legend.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_session::navigation::open_pages::VisitId;

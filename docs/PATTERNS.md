@@ -54,7 +54,7 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 
 ## Pattern Page
 
-The bottom bar names the pattern. A pattern opened from the sidebar that
+The bar with the llama names the pattern. A pattern opened from the sidebar that
 only one track plays has that track there too. The page shows
 the pattern's steps on a roll or a kit, by its [kind](#pattern-kinds), with the
 settings changed most in a line over them. The Patterns tab of a
@@ -119,7 +119,7 @@ eighths go in twos, with the last group three where the beats are odd. A
 grouping that does not fill the bar plays as the usual one, such as 2+2+3
 left on a pattern moved to 3/4.
 
-The legend, shown by the square marked `L` in the bottom bar,
+The legend, shown by the square marked `L` at the top right,
 lists the keys that act where the cursor is, as it does on every page.
 
 | Key | What it does |
@@ -412,7 +412,7 @@ at that size, and smaller where not.
 | Right click | Removes the hit |
 
 A drag past the steps on screen scrolls the grid. One `Ctrl+Z` takes back the
-whole drag. A click on Track in the bottom bar opens the kit.
+whole drag. A click on Track beside the llama opens the kit.
 
 One `Ctrl+Z` takes back every step of `[` and `]` you took on a hit since the
 cursor came to it, on its drum or on a lane.

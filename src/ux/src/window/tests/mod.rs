@@ -283,8 +283,8 @@ pub(super) fn choose(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
-/// Up from the page's top goes on to the top bar, Left and Right move along it, Down goes back to the page, Up again to
-/// the button left, and ENTER presses it.
+/// Up from the page's top goes on to the llama and then to the top bar, Left and Right move along it, Down goes back to
+/// the llama, Up again to the button left, and ENTER presses it.
 #[test]
 fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let mut reader = UiDescriptionReader::new();
@@ -301,9 +301,7 @@ fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     for title in after_first {
         reader.arrow_to(Key::Right, title);
     }
-    reader.arrow_to(Key::Down, reader.corner());
-    assert_eq!(reader.button_under_cursor(), None);
-    assert_eq!(reader.keys_region(), KeyRegion::Page, "Down to the page");
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     // Up returns to where the keys left the bar.
     reader.arrow_to(Key::Up, PageName::SONGS);
     reader.press(Key::Enter);
@@ -1092,9 +1090,10 @@ fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     assert!(reader.is_on_arrange(), "browsing leaves one page open");
 }
 
-/// Up from the first scene of Arrange, on which the window opens, to the first button of the top bar.
+/// Up from the first scene of Arrange, on which the window opens, past the llama to the first button of the top bar.
 fn go_up_to_top_bar(reader: &mut UiDescriptionReader) {
     reader.arrow_to(Key::Up, reader.corner());
+    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Up, MSG_NEW_SET_BUTTON);
 }
 
@@ -1114,10 +1113,10 @@ fn go_left_to_first_button(reader: &mut UiDescriptionReader, region: KeyRegion) 
     }
 }
 
-/// The whole window by the arrows alone: Up from the page's top reaches the top bar, and Left and Right every button of
-/// it, Silence last. With the sidebar open, Down off its list's end reaches its foot's buttons, Left and Right
-/// reach each, Right from the last goes to the page, Left from the page's edge comes back to the foot, and Up from the
-/// foot goes back to the list.
+/// The whole window by the arrows alone: Up from the page's top reaches the llama and then the top bar, and Left and
+/// Right every button of the top bar, Silence last. With the sidebar open, Down off its list's end reaches its foot's
+/// buttons, Left and Right reach each, Right from the last goes to the page, Left from the page's edge comes back to the
+/// foot, and Up from the foot goes back to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let mut reader = UiDescriptionReader::new();
@@ -1126,6 +1125,7 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     reader.arrow_at_edge(Key::Right);
     go_left_to_first_button(&mut reader, KeyRegion::TopBar);
     reader.arrow_at_edge(Key::Left);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Down, reader.corner());
 
     reader.click_mode(PageName::PATTERNS);
@@ -1230,6 +1230,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     go_up_to_top_bar(&mut reader);
     go_right_to_button(&mut reader, KeyRegion::TopBar, ActionTitle::POWER);
     assert_eq!(shown_cursors(&reader), (false, false, Some(ActionTitle::POWER)));
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Down, reader.corner());
     assert_eq!(shown_cursors(&reader), (true, false, None), "back on the page");
 }
@@ -1323,8 +1324,8 @@ fn on_scales_buttons(reader: &mut UiDescriptionReader, scale: &str) {
 }
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
-/// stopping at either end, ENTER presses the one under the cursor, Down goes on to the context bar and Up comes back, and
-/// Up from the buttons gives the keys back to the page. The page of a scale of the set.
+/// stopping at either end, ENTER presses the one under the cursor, Down does nothing, and Up gives the keys back to the
+/// page. The page of a scale of the set.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut reader = UiDescriptionReader::new();
@@ -1339,8 +1340,7 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     go_right_to_button(&mut reader, KeyRegion::PageButtons, last);
     reader.arrow_at_edge(Key::Right);
     go_left_to_first_button(&mut reader, KeyRegion::PageButtons);
-    reader.arrow_to(Key::Down, PageName::SCALE);
-    reader.arrow_to(Key::Up, ActionTitle::COPY);
+    reader.arrow_at_edge(Key::Down);
     reader.arrow_to(Key::Up, MSG_KIND_LABEL);
     assert_eq!(reader.keys_region(), KeyRegion::Page, "Up goes back to the page");
     assert!(reader.cursor().is_some(), "the page shows its cursor again");

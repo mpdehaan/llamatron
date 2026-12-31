@@ -122,9 +122,9 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     );
 }
 
-/// On a page: F1 opens the keys list boxed inside the glass, its scroll mark shown only where
-/// it is taller than the dialog, and so does a click on the case or on the strip of the bottom bar beside its button;
-/// ESC closes it, then the page.
+/// On a page: F1 opens the keys list boxed inside the glass, its scroll mark shown only where it is taller than the
+/// dialog, and so does a click on the case or on the strip of the context bar beside its button; ESC closes it, then the
+/// page.
 pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(
     tour: &mut UiTour,
 ) {
@@ -227,9 +227,9 @@ fn hint_of(id: Command) -> String {
     hint(id)
 }
 
-/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button;
-/// Right moves along; Down gives them back and Up brings them to the button left; ENTER on the song's button opens the
-/// window of the songs, as a click on it does; Export opens a dialog of every export.
+/// From Arrange: Up from the page's top, past the context bar, gives the keys to the top bar, on its first button; Right
+/// moves along; Down goes back to the context bar and Up to the button left; ENTER on the song's button opens the window
+/// of the songs, as a click on it does; Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let buttons: Vec<String> = tour

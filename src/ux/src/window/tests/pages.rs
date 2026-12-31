@@ -50,7 +50,9 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_up_and_down_go_on_to_the_
     reader.arrow_at_edge(Key::Left);
     let (first_scene, first_track) = ("intro", "chords");
     reader.arrow_to(Key::Up, reader.corner());
+    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Up, MSG_NEW_SET_BUTTON);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Down, reader.corner());
     reader.arrow_to(Key::Down, reader.scene_header(first_scene));
     reader.arrow_to(Key::Right, reader.cell(first_track, first_scene));
@@ -62,8 +64,7 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_up_and_down_go_on_to_the_
     for scene in &scenes {
         reader.arrow_to(Key::Down, reader.add_drum_track_place(Some(scene)));
     }
-    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
-    reader.arrow_to(Key::Up, reader.add_drum_track_place(scenes.last().map(String::as_str)));
+    reader.arrow_at_edge(Key::Down);
     let (last_track, last_scene) = ("drums", "ending");
     assert_eq!(scenes.last().map(String::as_str), Some(last_scene));
     reader.arrow_to(Key::Left, reader.cell(last_track, last_scene));
@@ -318,7 +319,7 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
     for label in ["Tempo", "Time signature", "Grouping", "Groove"] {
         reader.arrow_to(Key::Down, reader.field_place(Some("Timing"), label));
     }
-    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_at_edge(Key::Down);
 }
 
 #[test]
