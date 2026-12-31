@@ -43,12 +43,8 @@ struct UiNarrowDrawing {
 }
 
 fn every_drawing() -> Vec<UiNarrowDrawing> {
-    let on_roll =
-        |clock: &TestClock| on_pattern_on_clock(&melodic_pattern(&wizard_song()), clock);
-    vec![
-        UiNarrowDrawing::new("the Roll", on_roll),
-        UiNarrowDrawing::new("the Kit", kit_on_clock),
-    ]
+    let on_roll = |clock: &TestClock| on_pattern_on_clock(&melodic_pattern(&wizard_song()), clock);
+    vec![UiNarrowDrawing::new("the Roll", on_roll), UiNarrowDrawing::new("the Kit", kit_on_clock)]
 }
 
 impl UiNarrowDrawing {

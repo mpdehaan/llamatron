@@ -76,6 +76,7 @@ fn tab_row_buttons(object: &PageObject, document: &Document) -> Vec<UiBarButton>
     let facts = [(Fact::ShowsNotePatterns, object.shows_note_patterns(scope))];
     let context = CommandContext::of(facts).with_tab_windows(page.tab_windows(object, scope));
     let is_offered = |id: &Command| id.availability(&context) != Availability::Hidden;
-    let button = |id| Some(id).filter(is_offered).map(|id| UiBarButton::of(id, Availability::Enabled));
+    let button =
+        |id| Some(id).filter(is_offered).map(|id| UiBarButton::of(id, Availability::Enabled));
     grouped_buttons(*bar, button)
 }

@@ -15,8 +15,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LARGER_TYPE, PICTURES_WINDOW, REDO, RENAME,
-    SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LARGER_TYPE, PICTURES_WINDOW, REDO, RENAME, SINGLE_CLICK,
+    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::UiGlassType;
 use crate::dialog_tabs::problems_of_rule;

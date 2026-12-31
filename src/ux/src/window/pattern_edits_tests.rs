@@ -119,8 +119,7 @@ fn manipulated(name: &str, manipulation: &Manipulation) -> UiManipulated {
     let answer = prompt.as_ref().ok().and_then(Option::as_ref).and_then(answer_of);
     let mut random = document.random().clone();
     let input = ManipulationInput::new(&target, answer.as_ref());
-    let made =
-        document.change_whole_set(|scope, _| manipulation.make(scope, input, &mut random));
+    let made = document.change_whole_set(|scope, _| manipulation.make(scope, input, &mut random));
     let refusal = made.err().map(|refused| refused.lines.concat());
     UiManipulated { document, answer, refusal }
 }
@@ -137,7 +136,8 @@ fn every_manipulation_from_the_window_leaves_the_set_as_the_sessions_manipulatio
     let mut changed = 0;
     for manipulation in manipulations.iter().copied() {
         let label = manipulation.label;
-        let UiManipulated { document: expected, answer, refusal } = manipulated(&name, manipulation);
+        let UiManipulated { document: expected, answer, refusal } =
+            manipulated(&name, manipulation);
         let mut reader = on_pattern(&name);
         let before = reader.saved_set();
         reader.press(MANIPULATE_KEY);

@@ -159,7 +159,8 @@ fn lines_over_notes(
     let object = PageObject::Pattern(PatternRef { name: page.name.to_string() });
     let drawn_tab: Option<PageTab> = Page::of(&object).tab(&object, document.scope(), None);
     let lines = drawn_tab.map(|tab| tab.lines).unwrap_or_default();
-    let mut lines = lines.iter().map(|line| line_fields(line, document, numbers)).collect::<Vec<_>>();
+    let mut lines =
+        lines.iter().map(|line| line_fields(line, document, numbers)).collect::<Vec<_>>();
     let mut top = vec![size_field(page, numbers.target())];
     if !lines.is_empty() {
         top.extend(lines.remove(0));

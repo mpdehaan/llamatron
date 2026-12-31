@@ -246,8 +246,7 @@ fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
     assert!(!reader.brought_pictures().is_empty(), "the first description brings the pictures");
     reader.click_track(TEST_TRACK, UiClickCount::Single);
     let first_scene = reader.scene_names()[0].clone();
-    let (clip, header) =
-        (reader.cell(TEST_TRACK, &first_scene), reader.track_header(TEST_TRACK));
+    let (clip, header) = (reader.cell(TEST_TRACK, &first_scene), reader.track_header(TEST_TRACK));
     for (arrow, place) in [(Key::Down, clip), (Key::Up, header)] {
         reader.arrow_to(arrow, place);
         assert!(reader.brought_pictures().is_empty(), "{arrow:?} brings none");

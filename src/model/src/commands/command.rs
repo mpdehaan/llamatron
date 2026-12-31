@@ -858,12 +858,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 115] = [
     ),
     (
         Command::MidiRecording,
-        everywhere(
-            labels::MSG_MIDI_RECORDING_LABEL,
-            None,
-            &Operation(&CYCLE_MIDI_RECORDING, Song),
-        )
-        .when(Decided(recording_mark)),
+        everywhere(labels::MSG_MIDI_RECORDING_LABEL, None, &Operation(&CYCLE_MIDI_RECORDING, Song))
+            .when(Decided(recording_mark)),
     ),
     (
         Command::AuditionNotes,

@@ -160,7 +160,6 @@ fn n_in_the_notes_and_a_double_click_on_a_name_rename_a_pattern() {
     reader.press(Key::Enter);
     assert_eq!(reader.clip_patterns().first().map(String::as_str), Some(NEW_PATTERN));
 
-
     let mut reader = on_clip_repeating_a_pattern();
     reader.click(BETWEEN_PATTERN, UiClickCount::Double);
     reader.type_in_box(NEW_PATTERN);

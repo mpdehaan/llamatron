@@ -67,8 +67,7 @@ const ADD_SCENE: UiPlaceFacts =
 
 /// A tab in the row of tabs of a page that has others, and the one of a clip's that shows a pattern's notes.
 const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
-const NOTES_TAB: UiPlaceFacts =
-    &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
+const NOTES_TAB: UiPlaceFacts = &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
 
 /// The places of a page of settings: a setting beside the page's name; one that a click alone changes, as a scale's do;
 /// and a row of a list that a person adds to.
@@ -78,13 +77,8 @@ const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
 
 /// The places over a pattern's notes: a setting of the pattern; and in the row of a clip's patterns, a pattern's name and
 /// how many times it plays.
-const PATTERN_SETTING: UiPlaceFacts = &[
-    Fact::OnPattern,
-    Fact::ManipulateKeyReaches,
-    Fact::CanAdjust,
-    Fact::CanClear,
-    Fact::HasName,
-];
+const PATTERN_SETTING: UiPlaceFacts =
+    &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const CLIP_PATTERN: UiPlaceFacts =
     &[Fact::OnPattern, Fact::OnMovableRow, Fact::CanAdd, Fact::AddKeyReaches, Fact::HasName];
 const CLIP_PATTERN_COUNT: UiPlaceFacts = &[
@@ -256,7 +250,8 @@ impl UiWindow {
                 vec![NAMED_SETTING, LIST_ROW]
             }
             PageAddress::Clip { .. } => {
-                let patterns = self.visit_on_first_tab().clip_patterns(self.session.document.scope());
+                let patterns =
+                    self.visit_on_first_tab().clip_patterns(self.session.document.scope());
                 let has_order = patterns.is_some_and(|names| names.len() > 1);
                 let moved = has_order.then_some(CLIP_PATTERN);
                 let others = [CLIP_PATTERN_COUNT, NOTES_TAB, NAMED_SETTING];

@@ -116,7 +116,7 @@ fn a_clips_button_is_lit_while_the_generator_of_its_window_is_on() {
                 reader.turn_off(&switch);
             }
             reader.press(Key::Escape);
-            let is_lit = reader.lit_buttons().iter().any(|lit| *lit == title);
+            let is_lit = reader.lit_buttons().contains(&title);
             assert_eq!(is_lit, is_on, "{title}");
             reader.click(&title, UiClickCount::Single);
         }

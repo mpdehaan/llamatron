@@ -57,9 +57,15 @@ pub enum FocusAfter {
     Step(usize),
     Scene(SceneId),
     Track(TrackId),
-    Clip { scene: SceneId, track: TrackId },
+    Clip {
+        scene: SceneId,
+        track: TrackId,
+    },
     /// The clip's page is opened.
-    ClipPage { scene: SceneId, track: TrackId },
+    ClipPage {
+        scene: SceneId,
+        track: TrackId,
+    },
     Song,
     SidebarRow(String),
     NewRow(String),

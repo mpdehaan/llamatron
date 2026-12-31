@@ -25,8 +25,7 @@ fn show_the_tabs(tour: &mut UiTour, size: &str) {
         tour.click(&name);
         tour.name_look(&format!("Joined tabs {name}{size}"));
     }
-    let after: UiChosenTab =
-        tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::SETTINGS.label() });
+    let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: tabs::SETTINGS.label() });
     tour.expect(
         after.chosen.as_deref() == Some(tabs::PATTERNS.label().as_ref()),
         format!(

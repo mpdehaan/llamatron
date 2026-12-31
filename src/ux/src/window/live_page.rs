@@ -307,8 +307,7 @@ fn from_tab(
         Key::Down => return first_under_tabs(details),
         _ => return first_above_tabs(details),
     };
-    let first_button =
-        || tab_row_buttons(details).into_iter().next().filter(|_| key == Key::Right);
+    let first_button = || tab_row_buttons(details).into_iter().next().filter(|_| key == Key::Right);
     let reached = shown.map(Focus::Tab).or_else(first_button);
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }

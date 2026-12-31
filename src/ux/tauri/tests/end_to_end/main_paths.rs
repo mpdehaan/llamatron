@@ -518,6 +518,9 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
     walk.tour.press(&[UNDO]);
     let undone = shown(walk);
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
+    walk.leave();
+    // On the page of the pattern alone one button is named Timing; the page of the clip has its generator's too.
+    open_from_sidebar(walk.tour, &clip.name);
     a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk);
     walk.tour.press(&[KEYS_LIST]);
     walk.tour.name_look("the keys list over a pattern");

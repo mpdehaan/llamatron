@@ -462,9 +462,8 @@ fn cell_switched_by_a_press(tour: &mut UiTour, row: &str) -> Option<(u32, u32)> 
         |page: &&PageAddress| matches!(page, PageAddress::Item { mode: SidebarMode::Patterns, .. });
     for address in every_page_address().iter().filter(is_pattern) {
         open(tour, address);
-        let has_boxes = |window: &UiWindow| {
-            details(window).is_some_and(|page| !page.box_buttons.is_empty())
-        };
+        let has_boxes =
+            |window: &UiWindow| details(window).is_some_and(|page| !page.box_buttons.is_empty());
         if !tour.door_window(move |window| has_boxes(window)) {
             continue;
         }

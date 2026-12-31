@@ -87,8 +87,7 @@ fn signature(reader: &UiDescriptionReader) -> String {
     });
     let fields: Vec<String> = fields.collect();
     let has_patterns = page.pattern_row.is_some();
-    let drawn =
-        (has_patterns, page.grid.is_some(), page.table.is_some(), page.box_buttons.len());
+    let drawn = (has_patterns, page.grid.is_some(), page.table.is_some(), page.box_buttons.len());
     format!("{:?} {:?} {fields:?} {drawn:?}", reader.tab_titles(), reader.chosen_tab())
 }
 

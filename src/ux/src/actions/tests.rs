@@ -103,13 +103,8 @@ fn listed() -> Vec<Command> {
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let repeats = [
-        ITEM_BUTTONS,
-        PROGRESS_BUTTONS,
-        CANCEL_FIRST_BUTTONS,
-        WRITE_FILE_BUTTONS,
-        PATTERN_TAB_ROW,
-    ];
+    let repeats =
+        [ITEM_BUTTONS, PROGRESS_BUTTONS, CANCEL_FIRST_BUTTONS, WRITE_FILE_BUTTONS, PATTERN_TAB_ROW];
     let bars: Vec<Command> =
         all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();

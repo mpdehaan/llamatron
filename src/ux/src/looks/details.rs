@@ -23,8 +23,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::page_tab::{
-    PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
-    TabSwitch,
+    PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow, TabSwitch,
 };
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::{fill, labels, midi_devices, named, ValueText};
