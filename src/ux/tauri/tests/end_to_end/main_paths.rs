@@ -35,6 +35,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_strings::text::labels::{
     MSG_FADES_TAB, MSG_KIND_LABEL, MSG_TIME_SHORT_LABEL, MSG_VELOCITY_PERCENT_LABEL,
 };
+use llamatron_strings::text::synths::MSG_PRESET_LABEL;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
@@ -73,6 +74,14 @@ const KEYS_LIST: &str = "F1";
 /// The windows that the buttons of a track's page open, each of which the user guide shows.
 const TRACK_WINDOWS: [TabName; 5] =
     [tabs::CC_LANES, tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT, tabs::TIMING];
+/// The fields of the window Style that a step up changes, and the modes that the window is in after each step.
+const STYLE_MODES: [(&str, &[&str]); 2] = [
+    (MSG_PRESET_LABEL, &[accompaniment::MSG_GUITAR]),
+    (
+        accompaniment::MSG_MODE_LABEL,
+        &[accompaniment::MSG_KEYS_BAND, accompaniment::MSG_STRUM, accompaniment::MSG_VOICE_LEADING],
+    ),
+];
 pub(crate) const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
@@ -882,7 +891,7 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
 }
 
 /// The windows of the first track follow every layout rule at the window's least size, Timing with one of its boxes on,
-/// Arp with its Offsets on and Style in a mode with an empty place too, and at the pictures'.
+/// Arp with its Offsets on and Style in each of its modes too, and at the pictures'.
 fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     for window in TRACK_WINDOWS {
         walk.tour.open_track_page(&first_track());
@@ -908,13 +917,24 @@ fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiM
     walk.leave();
     walk.tour.open_track_page(&first_track());
     walk.tour.click(accompaniment::MSG_TAB_LABEL);
-    walk.tour.at_least_size(|tour| {
-        tour.press(&[STEP_UP]);
-        tour.stop_in_any_size();
-        tour.name_look("Style in keys band mode on least size");
-        tour.press(&[UNDO]);
-    });
+    walk.tour.at_least_size(each_mode_of_style_shows_whole);
     walk.leave();
+}
+
+/// The window Style follows every layout rule in each of its modes: the guitar's with a preset, which turns its boxes on,
+/// and then the others, all undone.
+fn each_mode_of_style_shows_whole(tour: &mut UiTour) {
+    for (stepped, modes) in STYLE_MODES {
+        // The click opens the field's list, and ESC closes it with the cursor on the field.
+        tour.click(stepped);
+        tour.press(&[ESC]);
+        for mode in modes {
+            tour.press(&[STEP_UP]);
+            tour.stop_in_any_size();
+            tour.name_look(&format!("Style in {mode} mode on{LEAST_SIZE}"));
+        }
+    }
+    tour.press(&[UNDO; STYLE_MODES.len()]);
 }
 
 /// A switch of the tab shown clicked, its box on beside the others that are off, and undone.
