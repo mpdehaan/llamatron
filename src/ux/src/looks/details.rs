@@ -6,6 +6,7 @@
 //! where it comes from, and the page's name field above them where it has one. Every place is numbered in that order,
 //! tabs first.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -200,17 +201,24 @@ fn placed_tab(
     (above, columns)
 }
 
-/// The boxes at the same place of each row of boxes given the room of the widest of them, so that the boxes of one row
-/// are straight under those of the row before.
+/// The boxes at the same place of each row of as many boxes given the room of the widest of them, so that the boxes of
+/// one row are straight under those of the row before; and those at the same place of every row the room of the longest
+/// label, so that their values start in one line.
 fn align_boxes_in_places(groups: &mut [UiColumnGroupDescription]) {
     let places = groups.iter().map(|group| group.columns.len()).max().unwrap_or(0);
     for place in 0..places {
-        let mut at_place: Vec<_> =
-            groups.iter_mut().filter_map(|group| group.columns.get_mut(place)).collect();
-        let measures = at_place.iter().map(|column| column.measure);
-        let Some(widest) = measures.reduce(UiColumnMeasure::max) else { continue };
-        for column in &mut at_place {
-            column.measure = widest;
+        let mut widest: BTreeMap<usize, UiColumnMeasure> = BTreeMap::new();
+        for group in groups.iter() {
+            let Some(column) = group.columns.get(place) else { continue };
+            let of_as_many = widest.entry(group.columns.len()).or_insert(column.measure);
+            *of_as_many = of_as_many.max(column.measure);
+        }
+        let label_cells = widest.values().map(|measure| measure.label_cells).max().unwrap_or(0);
+        for group in groups.iter_mut() {
+            let Some(measure) = widest.get(&group.columns.len()) else { continue };
+            if let Some(column) = group.columns.get_mut(place) {
+                column.measure = UiColumnMeasure { label_cells, ..*measure };
+            }
         }
     }
 }
@@ -396,9 +404,9 @@ fn widest_header_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells)
     texts.map(|text| cells(&text)).max().unwrap_or(0).max(widest_in_panel(field, gauge_text))
 }
 
-/// The cells of the marks after a header's field's value, with those of a value from above where it can have one, so
-/// that a value of its own moves no field after it.
-fn header_marks_cells(field: &UiFieldDescription) -> u32 {
+/// The cells of the marks after a field's value, with those of a value from above where it can have one, so that a value
+/// of its own moves nothing.
+fn possible_marks_cells(field: &UiFieldDescription) -> u32 {
     let is_from_above = choices_of(field).is_some_and(|choices| choices.above.is_some());
     if is_from_above {
         MARKS_CELLS
@@ -419,12 +427,10 @@ fn choices_of(field: &UiFieldDescription) -> Option<&FieldPicker> {
 /// is chosen.
 fn header_measure(field: &UiFieldDescription, least_cells: u32) -> UiColumnMeasure {
     let gauge_text = widest_gauge_text(std::slice::from_ref(field));
-    UiColumnMeasure {
-        label_cells: cells(&field.label),
-        value_cells: widest_header_value(field, gauge_text).max(least_cells)
-            + header_marks_cells(field),
-        gauge_text,
-    }
+    let value_cells = widest_header_value(field, gauge_text).max(least_cells);
+    let value_cells = value_cells + possible_marks_cells(field);
+    let label_cells = cells(&field.label);
+    UiColumnMeasure { label_cells, value_cells, least_value_cells: value_cells, gauge_text }
 }
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
@@ -778,7 +784,27 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
     let across_steps = steps.unwrap_or(0).saturating_sub(LABEL_GAP_CELLS);
     let least = least_box.max(across_steps).saturating_sub(label_cells);
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
-    UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text }
+    let beside_another = |field| least_value_cells(field, gauge_text) + possible_marks_cells(field);
+    let least_value_cells = fields.iter().map(beside_another).max().unwrap_or(0);
+    UiColumnMeasure {
+        label_cells,
+        value_cells: value_cells.max(least),
+        least_value_cells: least_value_cells.max(least),
+        gauge_text,
+    }
+}
+
+/// The least cells that a field's value takes at its widest, with none for where a value comes from.
+fn least_value_cells(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32 {
+    match &field.control {
+        UiFieldControl::Choice { choices: Some(choices) } => {
+            let stored = choices.choices.iter().zip(&choices.keys).filter(|(_, key)| key.is_some());
+            let widest = stored.map(|(choice, _)| cells(&choice.name)).max().unwrap_or(0);
+            widest.max(cells(&field.value_text))
+        }
+        UiFieldControl::Gauge { .. } => gauge_cells(gauge_text),
+        _ => widest_value(field, gauge_text),
+    }
 }
 
 /// The cells the marks a field shows after its value take, with the gap before them: those of a value from above or of a
@@ -813,7 +839,9 @@ pub(super) fn tiled_column_of(
     let mut column = column_of(heading, fields, frame);
     let gauge_text = column.measure.gauge_text;
     let room = |field| widest_in_panel(field, gauge_text) + marks_cells(field);
-    column.measure.value_cells = column.fields.iter().map(room).max().unwrap_or(0);
+    let value_cells = column.fields.iter().map(room).max().unwrap_or(0);
+    column.measure =
+        UiColumnMeasure { value_cells, least_value_cells: value_cells, ..column.measure };
     column
 }
 

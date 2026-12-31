@@ -258,8 +258,8 @@ notes that you wrote.
 | Setting | What it does |
 | --- | --- |
 | Tuning | Standard, half step down, whole step down, drop D, drop C sharp, drop C, open G, open D, open E or DADGAD. See [Tuning on a Guitar](#tuning-on-a-guitar). |
-| Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
 | Capo | The fret of a capo |
+| Chord position | Where the hand is as it shapes a chord. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
 | Strings played | How many strings are played, from 3 to 6, counted from the highest |
 | Single notes | What to do with a step of one note. "leave", "power chord", "scale chord", "octave", "third above" or "double stop", which adds the note a fourth below. |
 | Color | How chords are voiced. "as written", "add 9", "sus 2", "sus 4" or "no third". |

@@ -234,7 +234,7 @@ body {
 .settings-window {
   --subwindow-band: var(--window-band);
 
-  max-width: min(88%, 1200px);
+  max-width: min(90%, 1200px);
   box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 

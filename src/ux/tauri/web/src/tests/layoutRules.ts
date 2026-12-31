@@ -228,6 +228,8 @@ const SETTINGS_ROWS = '.column-row';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
 /** The columns that show every value whole: not those of a line of fields over a drawing, which cuts a long name. */
 const WHOLE_COLUMNS = `${SETTINGS_ROWS}:not(.header) .column`;
+/** The columns side by side in a window of settings, which share its room. */
+const SHARING_COLUMNS = `.${SETTINGS_WINDOW} .columns > .column:not(:only-child)`;
 /** The columns of settings that a tile shows. */
 const TILE_COLUMNS = '.tile-columns > .column';
 /** The gap between a line of fields and the drawing under it, in pixels: none, since the drawing starts with a blank
@@ -330,7 +332,8 @@ function isLabelClear(row: HTMLElement): boolean {
 }
 
 /** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
- * the gap between them beside it, or less where its row is set closer, and its content shows whole in it. */
+ * the gap between them beside it, or down to its least beside another box in a window of settings, or less where its
+ * row is set closer, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
   return all(glass, WHOLE_COLUMNS).flatMap((column, at) => {
     const cell = cellWidth(column);
@@ -338,10 +341,11 @@ function columnsMeasure(glass: HTMLElement): string[] {
     const cells = (part: string) => Number(style.getPropertyValue(`--${part}-cells`));
     const measure = (cells('label') + cells('value')) * cell;
     const isSetCloser = column.closest(`[${SET_CLOSER}]`) !== null;
+    const least = column.matches(SHARING_COLUMNS) ? (cells('label') + cells('least-value')) * cell : measure;
     return lookedAt(RULE.ColumnsMeasure, all(column, `.${FIELD}`)).flatMap((row) => {
       const room = roomAcross(row) - parseFloat(getComputedStyle(row).columnGap);
       const isNoWider = room - measure <= 1;
-      const isNoNarrower = isSetCloser || measure - room <= 1;
+      const isNoNarrower = isSetCloser || least - room <= 1;
       const isMeasured = isNoWider && isNoNarrower;
       const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value *').every(isShownWhole);
       return isWhole ? [] : [`2: "${row.textContent}" in column ${at + 1} has ${room} pixels, not ${measure}`];

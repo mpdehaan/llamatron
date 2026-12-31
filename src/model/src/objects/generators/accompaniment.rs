@@ -475,10 +475,10 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<Time, NearestValueError
     Ok(accompaniment.get(&CELL))
 }
 
-/// Each box is a row of its own, so that all of them are as wide as the widest.
+/// The boxes of each mode, one under another. A guitar's hands are side by side, each with a switch of its own.
 fn mode_boxes() -> Vec<Vec<PlacedColumn>> {
     let fretting =
-        vec![POSITION.id(), CAPO.id(), STRINGS.id(), SINGLE_NOTES.id(), COLOR.id(), TUNING.id()];
+        vec![TUNING.id(), CAPO.id(), POSITION.id(), STRINGS.id(), SINGLE_NOTES.id(), COLOR.id()];
     let striking = vec![
         BAR.id(),
         LET_RING.id(),
@@ -496,15 +496,16 @@ fn mode_boxes() -> Vec<Vec<PlacedColumn>> {
         UPSTROKE.id().again(),
     ];
     let voicing = [CHORD_NOTES.id()].into_iter().chain(voicing::chord_settings()).collect();
-    let boxes = [
-        PlacedColumn::from_settings(vec![PRESET.id().again()]),
-        PlacedColumn::from_heading(MSG_CHORDS_HEADING, fretting).with_switch(&CHORDS_SWITCH),
-        PlacedColumn::from_heading(MSG_STROKES_HEADING, striking).with_switch(&STROKES_SWITCH),
-        PlacedColumn::from_heading(MSG_CHORDS_HEADING, voicing),
-        PlacedColumn::from_heading(MSG_STYLE_LABEL, keys_band::figure_settings()),
-        PlacedColumn::from_heading(MSG_STROKES_HEADING, strum),
-    ];
-    boxes.into_iter().map(|each| vec![each]).collect()
+    vec![
+        vec![PlacedColumn::from_settings(vec![PRESET.id().again()])],
+        vec![
+            PlacedColumn::from_heading(MSG_CHORDS_HEADING, fretting).with_switch(&CHORDS_SWITCH),
+            PlacedColumn::from_heading(MSG_STROKES_HEADING, striking).with_switch(&STROKES_SWITCH),
+        ],
+        vec![PlacedColumn::from_heading(MSG_CHORDS_HEADING, voicing)],
+        vec![PlacedColumn::from_heading(MSG_STYLE_LABEL, keys_band::figure_settings())],
+        vec![PlacedColumn::from_heading(MSG_STROKES_HEADING, strum)],
+    ]
 }
 
 /// The settings of a strum, which a guitar's strokes have too.

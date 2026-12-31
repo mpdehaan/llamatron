@@ -183,6 +183,11 @@ export type PanelHeight = "Room" | "Settings";
 export const PanelHeightValues = { Room: "Room", Settings: "Settings", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 
 /**
+ * The least room for its values where another box is beside it: none for where a value comes from, which is then
+ * cut, nor for marks that none of its values can have.
+ */
+least_value_cells: number, 
+/**
  * The room that the texts beside its gauges take.
  */
 gauge_text: UiGaugeTextCells, };

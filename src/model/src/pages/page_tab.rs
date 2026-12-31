@@ -291,20 +291,22 @@ impl PageTab {
     }
 
     /// A tab of the columns of an object that a choice such as a mode shows, out of all that the object has. Each column
-    /// is as wide as every column that can show at the same place of its row, so that the choice changes no width.
+    /// is as wide as every column that can show at the same place of a row of as many columns, so that the choice changes
+    /// no width.
     pub(crate) fn from_shown(shown: SettingsTab, all: &SettingsTab, rows: &SharedRows) -> PageTab {
-        let settings_at = |place: usize| -> Vec<SettingId> {
-            let columns = all.column_groups.iter().filter_map(|group| group.get(place));
+        let settings_at = |place: usize, count: usize| -> Vec<SettingId> {
+            let as_many = all.column_groups.iter().filter(|group| group.len() == count);
+            let columns = as_many.filter_map(|group| group.get(place));
             columns.flat_map(PlacedColumn::settings).copied().collect()
         };
+        let counts = shown.column_groups.iter().map(Vec::len);
+        let every_row: Vec<Vec<SettingId>> = counts
+            .flat_map(|count| (0..count).map(move |place| (place, count)))
+            .map(|(place, count)| settings_at(place, count))
+            .collect();
         let mut tab = PageTab::from_placed(shown, rows);
-        let mut place = 0;
-        for column in &mut tab.columns {
-            if column.is_row_start {
-                place = 0;
-            }
-            column.every_row = PageRow::settings(rows, &settings_at(place));
-            place += 1;
+        for (column, settings) in tab.columns.iter_mut().zip(every_row) {
+            column.every_row = PageRow::settings(rows, &settings);
         }
         tab
     }

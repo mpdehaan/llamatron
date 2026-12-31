@@ -490,6 +490,9 @@ pub struct UiColumnDescription {
 pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
+    /// The least room for its values where another box is beside it: none for where a value comes from, which is then
+    /// cut, nor for marks that none of its values can have.
+    pub least_value_cells: u32,
     /// The room that the texts beside its gauges take.
     pub gauge_text: UiGaugeTextCells,
 }
@@ -500,6 +503,7 @@ impl UiColumnMeasure {
         UiColumnMeasure {
             label_cells: self.label_cells.max(other.label_cells),
             value_cells: self.value_cells.max(other.value_cells),
+            least_value_cells: self.least_value_cells.max(other.least_value_cells),
             gauge_text: self.gauge_text.max(other.gauge_text),
         }
     }

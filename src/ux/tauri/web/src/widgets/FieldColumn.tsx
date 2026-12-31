@@ -42,10 +42,16 @@ function isOfSlots(drag: UiDragDescription | null): boolean {
 
 /** A column with the marks of the drag under way on its rows, where the drag moves rows. */
 function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
-  const { label_cells: label, value_cells: value, gauge_text: gaugeText } = column.measure;
+  const {
+    label_cells: label,
+    value_cells: value,
+    least_value_cells: leastValue,
+    gauge_text: gaugeText,
+  } = column.measure;
   const cells = {
     '--label-cells': label,
     '--value-cells': value,
+    '--least-value-cells': leastValue,
     ...gaugeTextCells(gaugeText),
   };
   const rowDrag = isOfSlots(drag) ? null : drag;

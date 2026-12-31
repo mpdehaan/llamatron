@@ -1717,11 +1717,18 @@
   flex: none;
   box-sizing: border-box;
   --box-outlines: calc(2 * var(--box-line));
-  --column-width: calc(
-    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-value-gap) + var(--box-paddings) +
-      var(--box-outlines)
-  );
+  --column-edges: calc(var(--label-value-gap) + var(--box-paddings) + var(--box-outlines));
+  --column-width: calc((var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--column-edges));
   width: var(--column-width);
+}
+
+/* In a window of settings, boxes side by side share the room where it is less than they take whole, each down to its
+   least width; those that do not fit even so go on the next row. */
+.settings-window .column-row .columns:not([data-set-closer]) > .column {
+  --least-width: calc((var(--label-cells) + var(--least-value-cells)) * var(--glass-cell) + var(--column-edges));
+  flex: 1 1 0;
+  min-width: var(--least-width);
+  max-width: var(--column-width);
 }
 
 .blank-lines {
