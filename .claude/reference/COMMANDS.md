@@ -155,7 +155,7 @@ make -f Makefile.dev open-lane ARGUMENTS=lane             # opens the work lane,
 make -f Makefile.dev close-lane ARGUMENTS=LANE       # closes the work lane, whose builds, tests, checks, comparisons and landings the hook then refuses, and leaves its worktree and branch as they are
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev unused-code-scan            # the long scan for unused code, run only when the user asks for it, never by the check, a landing or the
-                                                 #   push: development/scripts/dead_code.sh after make -f Makefile.dev build-helper:
+                                                 #   push: development/scripts/dead_code.sh once the check's helper is built:
                                                  #   rust-analyzer's code index of the whole workspace, the crates of development/ with it,
                                                  #   made once into scratch/run/dead_code/ in a build folder of its own (src/target/code_index),
                                                  #   then read by llamatron-helper check-dead-code, whose exit code it ends with
@@ -199,7 +199,9 @@ sh development/scripts/make_diagrams.sh [--check]               # make -f Makefi
 ```
 
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev build-helper`, `make build` and a landing;
-`build-helper` compiles nothing where the last landing built it from the code as it is now. It works on the copy of the repository whose build folder it is in.
+`build-helper` compiles nothing where the last landing built it from the code as it is now. The check builds it too, as
+`src/target/commit-check/llamatron-helper`, in a few seconds where the check has run, and the targets of the subcommands run that one, but for
+`show-headroom` and `show-picture-times`, which time the full build, and `open-lane`, `close-lane` and `prune-builds`. The tool works on the copy of the repository whose build folder it is in.
 Run with no arguments, it lists every subcommand with its arguments and what it does; each subcommand answers `--help`.
 `llamatron-helper -C FOLDER SUBCOMMAND ...` runs any subcommand in FOLDER as if started there, as `git -C` and `make -C`
 do, every relative path given too; the shell's folder where none is named. A `-C` repeated names each folder from the one before, and a folder that

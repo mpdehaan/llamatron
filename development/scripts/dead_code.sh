@@ -24,4 +24,4 @@ rust-analyzer scip . --config-path development/scripts/code_index.json --output 
     exit 1
 }
 
-src/target/release/llamatron-helper check-dead-code "$out/workspace.scip"
+src/target/commit-check/llamatron-helper check-dead-code "$out/workspace.scip"

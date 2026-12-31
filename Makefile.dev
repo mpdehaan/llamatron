@@ -191,11 +191,11 @@ build-screenshots: build-test-page install-page-browser build-tests build-intel-
 	$(CHECK_HELPER) record-window-for sh development/scripts/make_screenshots.sh
 
 # A mockup's picture is taken by the headless WebKit.
-build-mockup-picture: build-helper install-page-browser  ## a mockup as a picture beside it, with no window; ARGUMENTS= the SVG file
-	$(HELPER) draw-mockup-picture $(ARGUMENTS)
+build-mockup-picture: build-check-helper install-page-browser  ## a mockup as a picture beside it, with no window; ARGUMENTS= the SVG file
+	$(CHECK_HELPER) draw-mockup-picture $(ARGUMENTS)
 
-build-boot-art: build-helper  ## draw the circuit board that the window shows as it starts, from its fixed seed
-	$(HELPER) generate-boot-art $(ARGUMENTS)
+build-boot-art: build-check-helper  ## draw the circuit board that the window shows as it starts, from its fixed seed
+	$(CHECK_HELPER) generate-boot-art $(ARGUMENTS)
 
 ##@ Measuring songs and sounds
 
@@ -228,10 +228,10 @@ build-diagrams:  ## rewrite the architecture diagram from the code
 commit-diagrams: build-diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
 
-build-notices: build-helper  ## rewrite the notices in docs/CREDITS.md of the libraries, fonts and icons built into the Mac app
-	$(HELPER) generate-notices
+build-notices: build-check-helper  ## rewrite the notices in docs/CREDITS.md of the libraries, fonts and icons built into the Mac app
+	$(CHECK_HELPER) generate-notices
 
-unused-code-scan: build-helper build-test-page  ## the long scan, run only when asked for: list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
+unused-code-scan: build-check-helper build-test-page ## the long scan, run only when asked for: list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
 	sh development/scripts/dead_code.sh
 
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
@@ -240,8 +240,8 @@ loc:  ## list the lines of Rust in each crate, counted by tokei (offered for ins
 loc_ts:  ## list the lines of TypeScript in each folder of the window's page, counted by tokei
 	sh development/scripts/lines_of_code.sh typescript
 
-show-code-line-changes: build-helper  ## the lines of code of each crate at two commits; ARGUMENTS= the older and the newer
-	$(HELPER) count-code-lines $(ARGUMENTS)
+show-code-line-changes: build-check-helper  ## the lines of code of each crate at two commits; ARGUMENTS= the older and the newer
+	$(CHECK_HELPER) count-code-lines $(ARGUMENTS)
 
 show-library-users:  ## which crates of the program use a library, and through which others; LIBRARY= its name
 	@$(CARGO) tree $(MANIFEST) --workspace --invert $(LIBRARY)
@@ -317,10 +317,15 @@ publish:  ## publish the built website to the gh-pages branch, once main is push
 push: build-helper  ## build the program and the documents, push main as it is, publish the website; it runs no check and no test
 	$(HELPER) run push
 
-# The subcommands of llamatron-helper that a target of the same name runs, each in its group above.
-HELPER_COMMANDS := show-times show-step show-headroom show-pictures show-picture-times sort-rust-imports \
-	check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures check-repeated-matches \
-	check-window-tests open-lane close-lane prune-builds
-.PHONY: $(HELPER_COMMANDS)
-$(HELPER_COMMANDS): build-helper
+# The subcommands of llamatron-helper that a target of the same name runs, each in its group above. They run in the
+# helper that the check builds, which is there within seconds, but for those of RELEASE_COMMANDS: the first two time the
+# program's code in the full build, and the others run in the main checkout, where a merge puts the helper that it built
+# and no check builds one.
+HELPER_COMMANDS := show-times show-step show-pictures sort-rust-imports check-bool-parameters \
+	check-duplicate-functions check-repeated-chains check-repeated-closures check-repeated-matches check-window-tests
+RELEASE_COMMANDS := show-headroom show-picture-times open-lane close-lane prune-builds
+.PHONY: $(HELPER_COMMANDS) $(RELEASE_COMMANDS)
+$(HELPER_COMMANDS): build-check-helper
+	$(CHECK_HELPER) $@ $(ARGUMENTS)
+$(RELEASE_COMMANDS): build-helper
 	$(HELPER) $@ $(ARGUMENTS)
