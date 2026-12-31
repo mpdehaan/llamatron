@@ -15,6 +15,7 @@
 //! open a track again after them. Every kind of page Arrange and the sidebar lead to must have been opened.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -45,16 +46,17 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::arrange::open_dropped;
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, JUMP, KIT_PATTERN, KIT_PICTURES, LEAST_SIZE, LEFT, MELODIC_PATTERN,
-    NEXT_GLASS, NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES,
-    SINGLE_CLICK, UNDO, UP,
+    DOUBLE_CLICK, DOWN, JUMP, KIT_PATTERN, KIT_PICTURES, LEAST_SIZE, LEFT, MANY_TRACKS_SCENE,
+    MANY_TRACKS_SET, MELODIC_PATTERN, NEXT_GLASS, NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY,
+    RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{
     cut_columns, open_tests_clip, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition,
 };
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
-use crate::lists::{choose_mode, close_list, cursor_after, UiCursorWords};
+use crate::lists::{choose_mode, cursor_after, UiCursorWords};
 use crate::pattern_in_use::open_from_sidebar;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiTopBarShown;
@@ -347,7 +349,8 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
 }
 
 /// A pattern's drawings, the top bar, the status, a track's tiles and two of its windows, a mixer's tiles, a scene's
-/// Fades, two windows of a clip, a scale's page and Help shown whole from the window's least size to its larger ones.
+/// page and its windows, two windows of a clip, a scale's page and Help shown whole from the window's least size to its
+/// larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
@@ -359,11 +362,12 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     an_instruments_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
-    a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(&mut walk);
+    a_scenes_page_and_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_clips_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_scales_page_shows_whole_at_the_least_size_and_the_pictures(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
+    a_scene_of_many_tracks_shows_whole_at_both_sizes(&mut walk);
     tour.expect_no_idle_rule();
 }
 
@@ -910,18 +914,42 @@ fn show_switch_on(tour: &mut UiTour, switch: &str, look: &str) {
     tour.press(&[UNDO]);
 }
 
-/// The tab Fades of the first scene's page follows every layout rule at the window's least size and at the pictures'.
-fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
+/// The first scene's page, with the notes of its tracks, and its windows follow every layout rule at the window's least
+/// size, Fades with one of its boxes on too, and at the pictures'.
+fn a_scenes_page_and_windows_show_whole_at_the_least_size_and_the_pictures(
+    walk: &mut UiMainPaths<'_>,
+) {
     let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else { return };
+    let owner = "a scene's";
+    walk.tour.click_place(scene.target, DOUBLE_CLICK);
+    show_at_both_sizes(walk, &format!("{owner} notes"));
+    for window in [tabs::SETTINGS, tabs::FADES, tabs::RESET_DRAWS] {
+        walk.tour.click_place(scene.target, DOUBLE_CLICK);
+        show_window_whole(walk, owner, &window.label());
+    }
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     walk.tour.click(MSG_FADES_TAB);
-    let open_list = sidebar_heading(walk);
-    close_list(walk.tour);
     walk.tour.at_least_size(|tour| {
         show_switch_on(tour, MSG_VELOCITY_PERCENT_LABEL, "Fades with Velocity on least size");
     });
-    choose_mode(walk.tour, &open_list);
-    stop_at_both_sizes(walk, "a scene's Fades");
+    walk.leave();
+}
+
+/// The page of a scene of many tracks, some of which play one note together, at the pictures' size, and in the window's
+/// least size on the glass's other color.
+fn a_scene_of_many_tracks_shows_whole_at_both_sizes(walk: &mut UiMainPaths<'_>) {
+    open_dropped(walk.tour, Path::new(MANY_TRACKS_SET));
+    walk.tour.click(MANY_TRACKS_SCENE);
+    walk.tour.press(&[ENTER]);
+    walk.tour.stop_in_any_size();
+    walk.tour.name_look("the notes of many tracks");
+    walk.tour.at_least_size(|tour| {
+        tour.press(&[NEXT_GLASS]);
+        tour.stop_in_any_size();
+        tour.name_look(&format!("the notes of many tracks on Blue{LEAST_SIZE}"));
+        tour.press(&[NEXT_GLASS]);
+    });
+    walk.leave();
 }
 
 /// The windows Fades and Timing of the tests' clip follow every layout rule at the window's least size and at the
@@ -936,9 +964,14 @@ fn a_clips_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMa
 /// The window that a button of the page opens at the window's least size and at the pictures', then Back to Arrange.
 fn show_window_whole(walk: &mut UiMainPaths<'_>, owner: &str, title: &str) {
     walk.tour.click(title);
+    show_at_both_sizes(walk, &format!("{owner} {title}"));
+}
+
+/// What is open, a page or a window, at the window's least size and at the pictures', then Back to Arrange.
+fn show_at_both_sizes(walk: &mut UiMainPaths<'_>, name: &str) {
     let show = |tour: &mut UiTour, size: &str| {
         tour.stop_in_any_size();
-        tour.name_look(&format!("{owner} {title}{size}"));
+        tour.name_look(&format!("{name}{size}"));
     };
     walk.tour.at_least_size(|tour| show(tour, LEAST_SIZE));
     show(walk.tour, "");

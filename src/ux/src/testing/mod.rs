@@ -29,7 +29,9 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
-use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
+use llamatron_drawing::drawn::{
+    DotArea, Drawing, Primitive, Role, TrackColor, DOTS_ACROSS, DOTS_DOWN,
+};
 use llamatron_drawing::part_drawing::PartDrawing;
 #[cfg(test)]
 use llamatron_engine::realizer::TEST_SEED;
@@ -620,9 +622,14 @@ impl UiDescriptionReader {
         }
     }
 
-    /// The line over the list the subwindow shows that its search is typed on; none where typing searches no list.
+    /// The line over the list the subwindow shows that its search is typed on, that of the dropdown open from one of its
+    /// fields first; none where typing searches no list.
     pub fn search_line(&self) -> Option<&UiSearchLine> {
-        match self.subwindow()? {
+        let subwindow = match self.subwindow()? {
+            UiSubwindowDescription::Open { dropdown: Some(dropdown), .. } => dropdown,
+            subwindow => subwindow,
+        };
+        match subwindow {
             UiSubwindowDescription::Open { search, .. }
             | UiSubwindowDescription::Dropdown { search, .. } => search.as_ref(),
             UiSubwindowDescription::Closed => None,
@@ -842,6 +849,29 @@ impl UiDescriptionReader {
         let grid = self.details().and_then(|details| details.grid.as_ref());
         let primitives = grid.into_iter().flat_map(|grid| &grid.drawing.primitives);
         primitives.filter(|primitive| primitive.role() == role).collect()
+    }
+
+    /// The tracks named beside the notes of a scene's page, from the top, each with the left and the width of each of its
+    /// notes, from the first.
+    pub fn scene_notes(&self) -> Vec<(String, Vec<(u16, u16)>)> {
+        let notes = self.drawn_shapes(Role::TrackNote);
+        let notes_in = |of_name: &TrackColor| {
+            let boxes = notes.iter().filter_map(|shape| match shape {
+                Primitive::TrackNotes { boxes, color, .. } if color == of_name => Some(boxes),
+                _ => None,
+            });
+            let mut across: Vec<_> = boxes.flatten().map(|note| (note.left, note.width)).collect();
+            across.sort_unstable();
+            across
+        };
+        let names = self.drawn_shapes(Role::TrackName);
+        let named = names.into_iter().filter_map(|shape| match shape {
+            Primitive::Name { text, color: Some(color), .. } => {
+                Some((text.clone(), notes_in(color)))
+            }
+            _ => None,
+        });
+        named.collect()
     }
 
     /// Every field of the details page shown but the types of the tiles not chosen, those of the chosen tab first, then

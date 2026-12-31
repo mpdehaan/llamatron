@@ -13,10 +13,10 @@ use llamatron_model::objects::pattern::GROUPING;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::opened_from::OpenedFrom;
 use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_kind;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::row_sections::RowSection;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::values::grouping::Grouping;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::open_pages::PageVisit;
@@ -39,7 +39,7 @@ use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetId;
 
-pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patterns, describe };
+pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::PATTERN, describe };
 
 /// What is between two words of a text shown on one line.
 const WORD_GAP: &str = " ";
@@ -128,11 +128,11 @@ pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<Ui
 
 fn describe(
     document: &Document,
-    name: &str,
     layout: &UiSourcedPage,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
+    let name = &visit.shown_pattern(document.scope())?;
     let view = &visit.pattern;
     let page = PatternPage { document, name, view, opened_from: visit.context.opened_from() };
     let tab = visit.shown_tab(document.scope());

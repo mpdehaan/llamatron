@@ -1,9 +1,37 @@
 # Scenes
 
 A scene is a row of Arrange, and is usually one section of a song. Use the
-Scene page to change its scale, tempo and loudness.
+Scene page to see what its tracks play together, and to change its scale, tempo
+and loudness.
 
-![The Settings tab of a scene's page](screenshots/scene.png)
+![The page of a scene, with the notes of its tracks](screenshots/scene.png)
+
+## Scene Page
+
+On Arrange, double click a scene's name, or press `ENTER` on it. The page shows
+the notes of the scene as they sound, after the
+[generators](GENERATORS.md) have changed them. The notes are only shown here:
+to change them, open a clip.
+
+The melodic tracks share one piano roll, each in its own color, with its name in
+that color beside its first note. Under the roll each drum track has a strip of
+its own. The bars are counted from 0. A scene that repeats shows its first play,
+and a track that plays nothing in the scene is left out.
+
+Where several tracks play one note at the same time, the note is striped in
+their colors. Where the stripes would be too thin to see, it is hatched with
+diagonal lines instead.
+
+At the top right are three buttons. Each opens a window, which `ESC`, its X or a
+click outside closes. In a narrow window the buttons are pictures without words.
+
+| Window | What it is for |
+| --- | --- |
+| Settings | The scene's name, repeats, scale, groove, tempo and velocity. See [Scene Settings](#scene-settings). |
+| Fades | How the volume, the velocity and the tempo fade in and out. See [Fades](#fades). |
+| Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
+
+`Space` on the page plays the song from this scene, and `N` renames the scene.
 
 ## Scene Length
 
@@ -18,10 +46,9 @@ An empty scene stops playback. In an export it is
 
 ## Scene Settings
 
-On Arrange, double click a scene's name, or press `ENTER` on it. `Space` on
-the page plays the song from this scene.
+The button Settings on the Scene page opens them.
 
-**Settings tab**
+![The window Settings over a scene's page](screenshots/scene_settings.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -33,16 +60,9 @@ the page plays the song from this scene.
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
 | Velocity | How loud the scene is, from 0% to 200%. The default is 100%. See [Velocity](#velocity). |
 
-**Other tabs**
-
-| Tab | What it is for |
-| --- | --- |
-| Fades | How the volume, the velocity and the tempo fade in and out. See [Fades](#fades). |
-| Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
-
 ## Velocity
 
-Velocity, on the Settings tab, sets how loud the scene is, as a percentage of
+Velocity, in the window Settings, sets how loud the scene is, as a percentage of
 each note's written velocity. At 100% notes play as written, at 50% they play
 half as hard, and above 100% they play harder, up to MIDI's limit.
 
@@ -55,9 +75,9 @@ ignore velocity.
 
 ## Fades
 
-Fades is a tab of the page of a scene. On the page of a clip, the button Fades at
-the right of the tabs opens it as a window. It has a box for each thing that can fade in and out, with
-a graph of it at the right:
+The button Fades on the page of a scene, and on the page of a clip, opens a
+window. It has a box for each thing that can fade in and out, with a graph of it
+at the right:
 
 | Box | What fades |
 | --- | --- |
@@ -65,7 +85,7 @@ a graph of it at the right:
 | Velocity | How hard each note plays |
 | Tempo | The tempo, on a scene only |
 
-![The tab Fades of a scene](screenshots/scene_fades.png)
+![The window Fades over a scene's page](screenshots/scene_fades.png)
 
 Each fade is off by default. Turn one on with the switch in the heading of its
 box. A fade that is off changes nothing: its settings are gray, and are as you

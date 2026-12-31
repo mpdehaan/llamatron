@@ -67,11 +67,14 @@ impl UiWindow {
         self.run_operation(&REMOVE_CLIP_PATTERN, Request::new(target));
     }
 
-    /// What Rename names on a page with no Name field: a track on its page; and on a page that shows a pattern's notes the
-    /// pattern whose name the cursor is on in the row of a clip's patterns, else the one whose notes are shown.
+    /// What Rename names on a page with no Name field: a track or a scene on its page; and on a page that shows a
+    /// pattern's notes the pattern whose name the cursor is on in the row of a clip's patterns, else the one whose notes
+    /// are shown.
     pub(super) fn item_to_rename(&self) -> Option<ListedItem> {
-        if let &PageAddress::Track { track } = self.page_address() {
-            return Some(ListedItem::Track(track));
+        match *self.page_address() {
+            PageAddress::Track { track } => return Some(ListedItem::Track(track)),
+            PageAddress::Scene { scene } => return Some(ListedItem::Scene(scene)),
+            _ => {}
         }
         let cursor = self.session.navigation.trail().top().cursor.as_ref();
         let under_cursor = cursor.and_then(|place| self.clip_pattern_at(place));

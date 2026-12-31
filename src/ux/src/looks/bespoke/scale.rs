@@ -5,7 +5,8 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::scale_keyboard::scale_drawing;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::page_kind;
+use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
@@ -14,14 +15,14 @@ use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
 
-pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Scales, describe };
+pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::SCALE, describe };
 
 fn describe(
     document: &Document,
-    name: &str,
     page: &UiSourcedPage,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
+    let PageAddress::Item { name, .. } = &shown.visit.address else { return None };
     let mut described = describe_sourced_page(page, None, document)?;
     let width = drawing_room(shown.room).width;
     described.grid = Some(UiDrawing::new(None, scale_drawing(document.setlist(), name, width)));

@@ -164,7 +164,7 @@ impl SetSession {
             visit: visit.id,
             pattern: name.clone(),
             choices: self.navigation.roll_choices().clone(),
-            seed: self.playback.chords_seed(),
+            seed: self.playback.last_play_seed(),
         };
         if self.roll_behind_from.as_ref() == Some(&from) {
             return;

@@ -244,10 +244,12 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
         reader.type_in_box(typed);
         reader.press(Key::Enter);
         assert_eq!(reader.value(MSG_OVER_RAMP_PART), shown, "{typed} is taken");
+        reader.press(Key::Escape);
         let kind = ExportKind::Multitrack;
         let folder = empty_folder(DIGITS_FOLDER, kind);
         export_into(&mut reader, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "the song is exported with {typed}");
+        reader.click(MSG_FADES_TAB, UiClickCount::Single);
     }
 }
 

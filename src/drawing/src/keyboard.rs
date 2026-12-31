@@ -57,6 +57,10 @@ fn pitch_class_of(name: &str) -> i64 {
     semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
+pub(crate) fn is_black_key(pitch: i64) -> bool {
+    !WHITE_KEYS.contains(&pitch.rem_euclid(HALF_STEPS_PER_OCTAVE))
+}
+
 /// How many whole octaves fit across a width, the line at the right of the last key counted.
 fn octaves_across(width: usize) -> i64 {
     (width.saturating_sub(1) / (WHITE_KEYS.len() * KEY_COLUMNS)) as i64
@@ -257,8 +261,7 @@ mod tests {
             let area = drawing.boxes_of(Role::ChosenPianoKey)[0];
             let foot = ((area.top + area.height) / DOTS_DOWN - 1) as usize;
             for x in [area.left, area.left + area.width - 1] {
-                let is_black = !WHITE_KEYS.contains(&pitch_class);
-                let line = if is_black { 0 } else { foot };
+                let line = if is_black_key(pitch_class) { 0 } else { foot };
                 assert_eq!(keyboard.key_at(line, x), Some(pitch_class), "{line} {x}");
             }
             let past = WHITE_KEYS.len() as u32 * WHITE_KEY_DOTS;

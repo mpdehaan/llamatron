@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Collects the notes, tempo, scale and groove that Scene View shows for a scene.
+//! Collects the notes, tempo, scale and groove of a scene, as the scene's page shows them.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -90,19 +90,27 @@ fn remove_processing(set: &Data) -> Data {
     set
 }
 
-/// Which scene's notes are asked for: the song, the scene's index, whether the notes come from the patterns alone or
-/// are as played, and the seed of the random parts, which differ on each call without one.
+/// Which of the plays of a scene that repeats.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScenePlays {
+    First,
+    Every,
+}
+
+/// Which scene's notes are asked for: the song, the scene's index, which of its plays, whether the notes come from the
+/// patterns alone or are as played, and the seed of the random parts, which differ on each call without one.
 #[derive(Clone, Copy)]
 pub struct SceneNotesRequest<'a> {
     pub song_name: &'a str,
     pub index: usize,
+    pub plays: ScenePlays,
     pub written: bool,
     pub seed: Option<i64>,
 }
 
 /// The notes of a scene of a set, as a request asks for them.
 pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendered<SceneNotes> {
-    let SceneNotesRequest { song_name, index, written, seed } = request;
+    let SceneNotesRequest { song_name, index, plays, written, seed } = request;
     let unprocessed_set;
     let rendered_set = if written {
         unprocessed_set = Setlist::from_data(&remove_processing(&setlist.to_data()))?;
@@ -113,55 +121,34 @@ pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendere
     let song =
         rendered_set.song(song_name).ok_or_else(|| RenderError::Refused(song_name.to_string()))?;
     let realizer = SongRealizer::new(rendered_set, song, seed).looping_scenes_go_round();
-    let grid = realizer.render()?;
-    let mut starts = Vec::new();
-    let mut time = Rational::ZERO;
-    for row in &grid.rows {
-        starts.push(time);
-        let mut longest = Rational::ZERO;
-        for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length()?);
-        }
-        time = time + longest;
-    }
-    let row_indexes = realizer.rows_of_scene(index);
+    let grid = match plays {
+        ScenePlays::First => realizer.render_first_play(index)?,
+        ScenePlays::Every => realizer.render_scene(index)?,
+    };
     let tracks = song.track_ids();
-    let origin = row_indexes.first().map_or(Rational::ZERO, |row_index| starts[*row_index]);
     let mut notes = Vec::new();
-    let mut end = origin;
-    for row_index in &row_indexes {
-        let row = &grid.rows[*row_index];
+    let mut length = Rational::ZERO;
+    for row in &grid.rows {
         let mut longest = Rational::ZERO;
-        for (_, clip) in &row.clips {
+        for (track, column) in grid.columns.iter().enumerate() {
+            let Some(clip) = row.clip_of(column.id) else { continue };
             longest = longest.max(clip.total_length()?);
-        }
-        for column in &grid.columns {
-            let track = column.id;
-            let Some(clip) = row.clip_of(track) else {
-                continue;
-            };
-            let Some(track_index) = tracks.iter().position(|each| *each == track) else {
-                continue;
-            };
-            let drum = column.drum;
             let (events, _) = timed_events(clip)?;
-            for event in events {
-                notes.push(SceneNote {
-                    track: track_index,
-                    start: starts[*row_index] - origin + event.start,
-                    end: starts[*row_index] - origin + event.end,
-                    pitch: event.midi_number,
-                    drum,
-                });
-            }
+            notes.extend(events.into_iter().map(|event| SceneNote {
+                track,
+                start: length + event.start,
+                end: length + event.end,
+                pitch: event.midi_number,
+                drum: column.drum,
+            }));
         }
-        end = end.max(starts[*row_index] + longest);
+        length = length + longest;
     }
     let signature = song.get(&song::TIME_SIGNATURE);
     Ok(SceneNotes {
         names: tracks.into_iter().map(|track| song.track_name(track)).collect(),
         notes,
-        length: end - origin,
+        length,
         beat: signature.beat_length(),
         bar: signature.bar_length(),
     })

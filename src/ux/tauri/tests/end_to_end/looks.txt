@@ -6,6 +6,10 @@
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_clip_s_Fades_least_size.png a window of settings over a clip's page in the smallest window
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Kit_1024_wide_type_160.png the Kit in the least room: the smallest window, the largest type
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Roll_1024_wide_type_160.png the Roll in the least room: the smallest window, the largest type
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/the_notes_of_many_tracks.png a scene's tracks that play one note together, in stripes, and a strip for each drum track
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/the_notes_of_many_tracks_on_Blue_least_size.png a scene's notes in the smallest window on the other color of the glass, with those that too many tracks play for stripes
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_scene_s_Reset_Draws.png a window of switches made from what the set contains
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_scene_s_Settings_least_size.png a scene's settings over its notes in the smallest window
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_track_s_Settings_least_size.png a window of settings with more boxes than the smallest window has room for, and its arrows
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Fades_with_Velocity_on_least_size.png a box that is on between two that are off, with their graphs
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Help_About_1024_wide.png the tab About of Help
@@ -50,7 +54,6 @@ tour.a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every
 tour.a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop/the_scroll_mark_beside_the_patterns__pictures.png the sidebar's scroll mark beside pictures and the longest name
 tour.a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop/the_sidebar_s_list_s_cursor.png the cursor on the row whose page is shown
 tour.a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_stop/a_choice_field_s_dropdown_at_the_least_size.png a field's list open
-tour.a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_stop/intro___Reset_Draws.png a tab of switches made from what the set contains
 tour.a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_stop/the_Keyswitch_Map_s_note_picker.png the window Keyswitch Map with its list of notes open
 tour.the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_until_a_click_or_a_key/boot_550.png the board by its power light alone
 tour.the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_until_a_click_or_a_key/boot_2353.moving.png the self-test of the board's lights

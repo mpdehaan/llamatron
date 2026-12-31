@@ -28,6 +28,7 @@ import { pictureView, shapeOf } from './ClipPicture';
 import { CornerSigns, NoteBar, type CornerShown } from './NoteBar';
 import { NOTE_HATCH, NoteFills } from './NoteFills';
 import { OVERVIEW_PLAY_HEAD, STEPS_PLAY_HEAD } from './PlayHead';
+import { DrawnName, TrackNotes, type NameShown } from './SceneShapes';
 import { SCROLL_AREA } from './scrolling';
 import { tokenOf } from './tokens';
 
@@ -112,14 +113,31 @@ export const OVER_HANDLE_CLASS = 'over-handle';
 const LINE_CORE_CLASS = 'line-core';
 
 /** A primitive drawn in the layer of shapes. */
-type ShapeShown = Exclude<Primitive, CornerShown>;
+type ShapeShown = Exclude<Primitive, CornerShown | NameShown>;
 
-/** Whether a primitive is a sign at a note's corner, which is in a layer of its own. */
+/** Whether a primitive is a sign at a note's corner, or a name, each of which is in a layer of its own. */
 const isCorner = (primitive: Primitive): primitive is CornerShown => primitive.kind === PrimitiveKinds.Corner;
+const isName = (primitive: Primitive): primitive is NameShown => primitive.kind === PrimitiveKinds.Name;
+const isShape = (primitive: Primitive): primitive is ShapeShown => !isCorner(primitive) && !isName(primitive);
 
-/** The role of a shape, a drag handle's being its own. */
-const roleOf = (primitive: ShapeShown): Role =>
-  primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
+/** The role of a shape, a kind that has only one being that one. */
+function roleOf(primitive: ShapeShown): Role {
+  switch (primitive.kind) {
+    case PrimitiveKinds.Handle:
+      return RoleValues.DragHandle;
+    case PrimitiveKinds.TrackNotes:
+      return RoleValues.TrackNote;
+    case PrimitiveKinds.ManyTracks:
+      return RoleValues.ManyTracks;
+    case PrimitiveKinds.Bar:
+    case PrimitiveKinds.Box:
+    case PrimitiveKinds.Curve:
+    case PrimitiveKinds.Line:
+    case PrimitiveKinds.Notes:
+    case PrimitiveKinds.Path:
+      return primitive.role;
+  }
+}
 
 /** A dot as a path writes it. */
 const written = (dot: Dot) => `${dot.x} ${dot.y}`;
@@ -150,6 +168,9 @@ function Shape({ primitive }: { primitive: ShapeShown }) {
         </svg>
       );
     }
+    case PrimitiveKinds.TrackNotes:
+    case PrimitiveKinds.ManyTracks:
+      return <TrackNotes notes={primitive} kind={kind} />;
     case PrimitiveKinds.Line: {
       const ends = { x1: primitive.from.x, y1: primitive.from.y, x2: primitive.to.x, y2: primitive.to.y };
       return (
@@ -166,14 +187,16 @@ function Shape({ primitive }: { primitive: ShapeShown }) {
 
 /** Whether a shape is a note filled with lines or with dots. */
 const hasNoteFill = (primitive: ShapeShown) =>
-  roleOf(primitive) === RoleValues.NoteBehind || (primitive.kind === PrimitiveKinds.Bar && primitive.look.is_dotted);
+  roleOf(primitive) === RoleValues.NoteBehind ||
+  primitive.kind === PrimitiveKinds.ManyTracks ||
+  (primitive.kind === PrimitiveKinds.Bar && primitive.look.is_dotted);
 
 /** A shape drawn again only when its primitive changes. */
 const ShownShape = memo(Shape);
 
-/** Some primitives as the shapes of one layer; none for a sign at a note's corner, which is in a layer of its own. */
+/** Some primitives as the shapes of one layer; none for what is in a layer of its own. */
 export function LayerShapes({ primitives }: { primitives: Primitive[] }) {
-  const shapes = primitives.filter((primitive) => !isCorner(primitive));
+  const shapes = primitives.filter(isShape);
   return (
     <>
       {shapes.map((primitive) => (
@@ -188,7 +211,8 @@ export function LayerShapes({ primitives }: { primitives: Primitive[] }) {
  * box's one play head reads. */
 function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
   const corners = drawing.primitives.filter(isCorner);
-  const shapes = drawing.primitives.filter((primitive) => !isCorner(primitive));
+  const names = drawing.primitives.filter(isName);
+  const shapes = drawing.primitives.filter(isShape);
   const shown = shapes.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
@@ -218,6 +242,9 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
       {corners.length > 0 && (
         <CornerSigns corners={corners} size={size} place={place} kind={roleClass(RoleValues.CornerMark)} />
       )}
+      {names.map((name) => (
+        <DrawnName name={name} kind={roleClass(name.role)} />
+      ))}
     </>
   );
 }

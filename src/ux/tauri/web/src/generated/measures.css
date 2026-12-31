@@ -17,6 +17,7 @@
   --gauge-segments: 20;
   --dots-across: 4;
   --dots-down: 8;
+  --parts-of-a-dot: 16;
   --part-picture-side: 2000;
   --picture-across: 4800;
   --picture-down: 240;

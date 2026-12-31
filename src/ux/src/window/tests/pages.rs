@@ -18,9 +18,9 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB,
-    MSG_RESET_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SONG_SETTINGS_TAB,
-    MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_REPEAT_LABEL,
+    MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
+    MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -232,15 +232,18 @@ fn page_problems(reader: &UiDescriptionReader, names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn a_scenes_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
-) {
+fn a_scenes_page_opens_on_its_first_button_and_enter_on_a_button_opens_its_window() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
-    let second = reader.tab_titles().get(1).cloned().expect("a scene has tabs");
-    reader.arrow_to(Key::Right, reader.tab_place(&second));
-    assert_eq!(reader.chosen_tab(), Some(second.as_str()));
-    let first = reader.tab_fields_first().next().map(|field| field.label.clone());
-    reader.arrow_to(Key::Down, first.expect("the tab has fields").as_str());
+    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_SETTINGS_TAB));
+    reader.press(Key::Enter);
+    assert!(reader.is_shown(MSG_REPEAT_LABEL), "the window Settings");
+    reader.press(Key::Escape);
+    reader.arrow_to(Key::Right, MSG_FADES_TAB);
+    reader.arrow_to(Key::Right, MSG_RESET_DRAWS_TAB);
+    reader.press(Key::Enter);
+    let first = named(MSG_RESET_LABEL, &[(fill::NAME, DRAW_NAMES[0].into())]);
+    assert!(reader.is_shown(&first), "the window Reset Draws");
 }
 
 /// The clips of Arrange, each by its track's name and its scene's.
@@ -309,39 +312,39 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
 #[test]
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_SCENE, UiClickCount::Double);
-    assert_eq!(reader.cursor(), Some(reader.tab_place("Settings")));
-    reader.arrow_to(Key::Down, reader.field_place(None, "Name"));
-    for label in ["Repeat", "Launch together", "Scale", "Groove", "Tempo", "Velocity"] {
-        reader.arrow_to(Key::Down, reader.field_place(Some("Playing"), label));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
+    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_SONG_SETTINGS_TAB)));
+    for label in ["Tempo", "Time signature", "Grouping", "Groove"] {
+        reader.arrow_to(Key::Down, reader.field_place(Some("Timing"), label));
     }
-    reader.arrow_to(Key::Down, PageName::SCENE);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
 }
 
 #[test]
 fn tab_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    reader.click(MSG_SET_INFO_TAB, UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
     reader.press(Key::Tab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_FADES_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_DEFAULTS_TAB));
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SETTINGS_TAB));
-    reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single);
-    assert_eq!(reader.chosen_tab(), Some(MSG_RESET_DRAWS_TAB));
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_RESET_DRAWS_TAB), "round to the last");
+    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_SETTINGS_TAB), "round to the last");
 }
 
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_SCENE, UiClickCount::Double);
-    reader.arrow_to(Key::Right, reader.tab_place(MSG_FADES_TAB));
-    assert_eq!(reader.chosen_tab(), Some(MSG_FADES_TAB));
-    reader.arrow_to(Key::Left, reader.tab_place(MSG_SETTINGS_TAB));
+    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    reader.click(MSG_SET_INFO_TAB, UiClickCount::Single);
+    reader.arrow_to(Key::Right, reader.tab_place(MSG_SET_DEFAULTS_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_DEFAULTS_TAB));
+    reader.arrow_to(Key::Left, reader.tab_place(MSG_SET_INFO_TAB));
     reader.arrow_at_edge(Key::Left);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SETTINGS_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
@@ -415,7 +418,7 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.arrow_to(Key::Up, reader.field_place(None, "Name"));
 }
 
-/// A ramp's Over, on a scene's tab Fades, steps from the length left out through the pattern's gate lengths up
+/// A ramp's Over, in a scene's window Fades, steps from the length left out through the pattern's gate lengths up
 /// to 4 bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
 #[test]
 fn a_ramps_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
@@ -564,7 +567,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
 
 /// The draws of the tests' set have no numbers.
 #[test]
-fn a_scenes_reset_draws_tab_has_a_switch_for_each_draw_that_space_turns_on() {
+fn a_scenes_window_reset_draws_has_a_switch_for_each_draw_that_space_turns_on() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
     reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single);

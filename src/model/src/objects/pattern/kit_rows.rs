@@ -17,6 +17,8 @@ use crate::addresses::scope::ReadScope;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::listened_instrument::listened_instrument;
 use crate::objects::instrument::{Instrument, SOUND};
+use crate::objects::song::Song;
+use crate::objects::track::Track;
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,13 +60,30 @@ fn instrument_rows(
     opened_track: Option<TrackId>,
 ) -> Vec<KitRow> {
     let listened = listened_instrument(scope, pattern, opened_track);
-    let instrument = listened.key().and_then(|key| scope.setlist().instrument(key));
+    voice_rows(listened.key().and_then(|key| scope.setlist().instrument(key)))
+}
+
+/// The voices of an instrument, General MIDI's drums for one that is not a built-in kit.
+fn voice_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
     let is_mechadrum = instrument.is_none_or(Instrument::is_built_in);
     if is_mechadrum {
         mechadrum_rows(instrument)
     } else {
         gm_rows()
     }
+}
+
+/// The drums of the kit that a track plays, each by the note that the track sends for it: those of some notes alone.
+pub fn drums_of_notes(song: &Song, track: &Track, notes: &[i64]) -> Vec<KitRow> {
+    let instrument = song.instrument_of(track);
+    let changed = instrument.map(Instrument::kit_notes).unwrap_or_default();
+    let mut rows = voice_rows(instrument);
+    for row in &mut rows {
+        row.sound = lookup(&changed, &row.sound).copied().unwrap_or(row.sound);
+    }
+    let mut rows = rows_with_sounds(rows, notes);
+    rows.retain(|row| notes.contains(&row.sound));
+    rows
 }
 
 /// Some rows, and after them those of the sounds that they do not have.

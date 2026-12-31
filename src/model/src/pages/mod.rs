@@ -32,7 +32,7 @@ use llamatron_strings::labels::PageName;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
-use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW, TRACK_TAB_ROW};
+use crate::commands::bars::{CLIP_TAB_ROW, PATTERN_TAB_ROW, SCENE_TAB_ROW, TRACK_TAB_ROW};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
@@ -78,10 +78,16 @@ pub static TRACK_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
+/// A scene's: the notes of its tracks, drawn, and the scene's own settings in windows.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
     PageHead::Name,
-    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>)]),
+    PageTabs::new(&[
+        TabSource::Drawings(TabDrawings { names: |_, _| &[tabs::SCENE], lines: |_, _| Vec::new() }),
+        TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
+    ])
+    .with_windows(&[tabs::SETTINGS, tabs::FADES, tabs::RESET_DRAWS])
+    .with_tab_row_buttons(&SCENE_TAB_ROW),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 

@@ -93,11 +93,43 @@ pub enum Role {
     Glide,
     /// A sign in a circle at a corner of a note's bar, for one of the note's settings.
     CornerMark,
+    /// The notes of a track of a scene and its name, in the track's color.
+    TrackNote,
+    TrackName,
+    /// Where more tracks of a scene play one note than can be told apart in its row.
+    ManyTracks,
+    /// The row of a pitch that a black key plays.
+    BlackKeyRow,
+}
+
+/// Which of the colors of a scene's tracks one has: whether it is of those of the melodic tracks or of the drum
+/// tracks, and its number among them, from 0.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct TrackColor {
+    pub sound: TrackSound,
+    pub number: u32,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrackSound {
+    Melodic,
+    Drum,
+}
+
+/// Which side of the dot it is at a name is on.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NameSide {
+    Left,
+    Right,
 }
 
 /// The dots a character cell holds across and down, the grid primitives are placed on.
 pub const DOTS_ACROSS: u32 = 4;
 pub const DOTS_DOWN: u32 = 8;
+/// The parts of a dot, across and down, that the notes of a scene's tracks are placed in, so that several of them share
+/// a row a few dots high and a short note is as short as it sounds.
+pub const PARTS_OF_A_DOT: u32 = 16;
 
 /// What every line of a drawing is, which each front end gives its height: a line of text; a row notes stand on as
 /// bars, such as the piano roll's, taller than a line of text to the shape of a note a step long (3316 A); or a line of
@@ -270,6 +302,27 @@ pub enum Primitive {
         area: DotArea,
         sign: CornerSign,
     },
+    /// Notes of a scene's track in an area, each a box in parts of a dot from the area's left and top.
+    TrackNotes {
+        area: DotArea,
+        boxes: Vec<PictureBox>,
+        color: TrackColor,
+    },
+    /// The parts of notes in an area that too many tracks play to be told apart, each a box in parts of a dot from the
+    /// area's left and top.
+    ManyTracks {
+        area: DotArea,
+        boxes: Vec<PictureBox>,
+    },
+    /// A name on one line of text at a side of a dot, the middle of the line at the dot; in a track's color where it is
+    /// a track's.
+    Name {
+        at: Dot,
+        side: NameSide,
+        text: String,
+        role: Role,
+        color: Option<TrackColor>,
+    },
 }
 
 impl Primitive {
@@ -280,9 +333,12 @@ impl Primitive {
             | Primitive::Path { role, .. }
             | Primitive::Notes { role, .. }
             | Primitive::Bar { role, .. }
-            | Primitive::Curve { role, .. } => *role,
+            | Primitive::Curve { role, .. }
+            | Primitive::Name { role, .. } => *role,
             Primitive::Handle { .. } => Role::DragHandle,
             Primitive::Corner { .. } => Role::CornerMark,
+            Primitive::TrackNotes { .. } => Role::TrackNote,
+            Primitive::ManyTracks { .. } => Role::ManyTracks,
         }
     }
 
@@ -300,7 +356,10 @@ impl Primitive {
         match self {
             Primitive::Line { from, to, .. } => from.x.max(to.x),
             Primitive::Path { points, .. } => points.iter().map(|dot| dot.x).max().unwrap_or(0),
-            Primitive::Handle { area } | Primitive::Notes { area, .. } => area.left + area.width,
+            Primitive::Handle { area }
+            | Primitive::Notes { area, .. }
+            | Primitive::TrackNotes { area, .. }
+            | Primitive::ManyTracks { area, .. } => area.left + area.width,
             _ => self.filled_area().map_or(0, |area| area.left + area.width),
         }
     }

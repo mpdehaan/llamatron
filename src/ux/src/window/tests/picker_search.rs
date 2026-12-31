@@ -5,7 +5,7 @@
 //! Bksp takes the last letter away, and ENTER chooses the row the cursor is on.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::{PageName, MSG_GROOVE_LABEL};
+use llamatron_strings::text::labels::{PageName, MSG_GROOVE_LABEL, MSG_SETTINGS_TAB};
 use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use super::ARRANGE_KEY;
@@ -48,6 +48,7 @@ fn on_groove_dropdown() -> (UiDescriptionReader, Vec<String>) {
     reader.press(COPY_KEY);
     reader.press(ARRANGE_KEY);
     reader.click_place(&reader.scene_header(TEST_SCENE), UiClickCount::Double);
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     reader.move_to(MSG_GROOVE_LABEL);
     reader.press(Key::Enter);
     let rows = reader.subwindow_rows();
@@ -97,7 +98,7 @@ fn typing_in_a_dropdown_narrows_it_and_enter_chooses_what_is_left() {
         reader.press(Key::Down);
     }
     reader.press(Key::Enter);
-    assert!(!reader.is_subwindow_open(), "ENTER chooses");
+    assert_eq!(reader.subwindow_rows(), Vec::<String>::new(), "ENTER chooses");
     assert_eq!(reader.value(MSG_GROOVE_LABEL), sought.as_str());
 }
 

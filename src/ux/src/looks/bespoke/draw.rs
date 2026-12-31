@@ -5,7 +5,7 @@
 //! of its slots, edited there.
 
 use llamatron_document::Document;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::page_kind;
 
 use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::UiBespokePage;
@@ -13,11 +13,10 @@ use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::own_editor::edited_row;
 use crate::looks::pages::UiShownVisit;
 
-pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Draws, describe };
+pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::DRAW, describe };
 
 fn describe(
     document: &Document,
-    _: &str,
     page: &UiSourcedPage,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {

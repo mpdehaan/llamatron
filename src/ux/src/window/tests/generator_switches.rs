@@ -40,7 +40,7 @@ fn are_fields_off(reader: &UiDescriptionReader, switch: &str) -> Option<bool> {
 fn a_switch_turns_the_fields_it_covers_on_and_off() {
     let cases: Vec<(UiReaderOpening, Vec<String>)> = vec![
         (on_track, window_names(&on_track())),
-        (on_scene, on_scene().tab_titles()),
+        (on_scene, window_names(&on_scene())),
         (on_an_lfo, vec![MOD_1.to_string()]),
     ];
     for (open, names) in cases {

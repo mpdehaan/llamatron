@@ -317,7 +317,7 @@ pub(super) const DRUM_DEGREE: &str = "C";
 /// values it plays with.
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
     use llamatron_engine::realizer::scene_notes::{
-        effective_values, scene_notes, SceneNotesRequest,
+        effective_values, scene_notes, SceneNotesRequest, ScenePlays,
     };
     let mut results = Vec::new();
     let Some((song_name, _)) = setlist
@@ -338,6 +338,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
         let request = SceneNotesRequest {
             song_name: &song_name,
             index,
+            plays: ScenePlays::Every,
             written: true,
             seed: Some(TEST_SEED),
         };

@@ -10,8 +10,8 @@ use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
     Bar, CANCEL_FIRST_BUTTONS, CLIP_PATTERN_BUTTONS, CLIP_TAB_ROW, CONFIRM_BUTTONS, DIALOG_BUTTONS,
     ITEM_BUTTONS, LATENCY_BUTTONS, LEGEND_BUTTONS, MIDI_DEVICE_BUTTONS, NOTICE_BUTTONS,
-    PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TRACK_TAB_ROW,
-    WRITE_FILE_BUTTONS,
+    PATTERN_TAB_ROW, PLUGIN_BUTTONS, PROGRESS_BUTTONS, SCENE_TAB_ROW, SIDEBAR_FOOT, TOP_BAR_ORDER,
+    TRACK_TAB_ROW, WRITE_FILE_BUTTONS,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -20,12 +20,13 @@ use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
-    MSG_SET_INFO_TAB,
+    MSG_SETTINGS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
@@ -76,6 +77,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         CANCEL_FIRST_BUTTONS,
         WRITE_FILE_BUTTONS,
         TRACK_TAB_ROW,
+        SCENE_TAB_ROW,
         LEGEND_BUTTONS,
         PLUGIN_BUTTONS,
         NOTICE_BUTTONS,
@@ -99,7 +101,7 @@ fn listed() -> Vec<Command> {
 
 /// A bar that repeats another's buttons is left out of the count: the Copy and Delete under an item's page act on that
 /// item and the sidebar's on the sidebar's; the dialogs about files have the answers of a dialog that asks to confirm,
-/// each in its own order; and a clip's page has buttons that a track's or a pattern's has too.
+/// each in its own order; and a scene's page and a clip's have buttons that a track's or a pattern's has too.
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
@@ -108,6 +110,7 @@ fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
         PROGRESS_BUTTONS,
         CANCEL_FIRST_BUTTONS,
         WRITE_FILE_BUTTONS,
+        SCENE_TAB_ROW,
         CLIP_TAB_ROW,
         CLIP_PATTERN_BUTTONS,
     ];
@@ -325,21 +328,21 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
     }
 }
 
-/// F1's keys list lists Next tab with its keys Tab/Shift+Tab on a page with other tabs, a scene's (3581 A, 3678), and
+/// F1's keys list lists Next tab with its keys Tab/Shift+Tab on a page with other tabs, a track's (3581 A, 3678), and
 /// not on Arrange, which has no tabs.
 #[test]
 fn the_keys_list_lists_next_tab_with_tab_and_shift_tab_on_a_page_with_other_tabs() {
     let keys = shown_keys(command_keys(Command::SwitchTab)).expect("Next tab's keys show");
     let tab_keys = [KeyName::TAB, KeyName::SHIFT_TAB].join(MSG_WINDOW_KEYS_JOINED);
     assert_eq!(keys, tab_keys);
-    let mut reader = on_arranges(TEST_SCENE);
+    let mut reader = on_arranges(TEST_TRACK);
     let listed = keys_listed(&mut reader);
     assert!(!listed.iter().any(|title| title == ActionTitle::NEXT_TAB), "Arrange: {listed:?}");
     reader.press(Key::F1);
-    reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(TEST_TRACK, UiClickCount::Double);
     let list = opened_keys_list(&mut reader);
     let is_listed = is_key_listed(&list, &keys, ActionTitle::NEXT_TAB);
-    assert!(is_listed, "the scene's page lists Next tab with Tab/Shift+Tab");
+    assert!(is_listed, "the track's page lists Next tab with Tab/Shift+Tab");
 }
 
 /// In the sidebar's Patterns list, Ctrl+N adds as the foot's Add does and Ctrl+J adds a group as its Add Group does,
@@ -399,21 +402,22 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// Each page of values with its cursor on a value, by name, and whether it is a drawing, into which Space and ENTER put
-/// a note, a hit or a value: a scene's Groove, a pattern's Roll, a kit's voices and a groove's cells.
+/// a note, a hit or a value: the song's Groove, a pattern's Roll, a kit's voices and a groove's cells.
 fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let opened = |track: &str| {
         let mut reader = UiDescriptionReader::new();
         reader.click_cell(track, TEST_SCENE, UiClickCount::Double);
         reader
     };
-    let mut field = on_arranges(TEST_SCENE);
-    field.press(Key::Enter);
+    let mut field = UiDescriptionReader::new();
+    field.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    field.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     field.move_to(MSG_GROOVE_LABEL);
     let mut groove = UiDescriptionReader::new();
     groove.press(GROOVES_MODE_KEY);
     groove.press(ADD_KEY);
     vec![
-        ("a scene's Groove", field, false),
+        ("the song's Groove", field, false),
         (MELODIC_PAGE, opened(TEST_TRACK), true),
         (KIT_PAGE, opened(KIT_TRACK), true),
         ("a groove's cells", groove, false),
@@ -479,7 +483,7 @@ fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     let list = opened_keys_list(&mut clip);
     assert!(is_key_listed(&list, &add, ActionTitle::ADD), "a clip's patterns list Add");
     let mut set = UiDescriptionReader::new();
-    set.send(UiUserInput::Action(UiChosenAction { action: Command::SongSettings }));
+    set.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
     set.click(MSG_SET_INFO_TAB, UiClickCount::Single);
     let list = opened_keys_list(&mut set);
     assert!(!is_key_listed(&list, &rename, ActionTitle::RENAME), "the set's page names nothing");
@@ -513,6 +517,7 @@ fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
     let stepped = |step: fn(&mut UiDescriptionReader)| {
         let mut reader = on_arranges(TEST_SCENE);
         reader.press(Key::Enter);
+        reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
         reader.move_to(MSG_REPEAT_LABEL);
         let before = reader.value(MSG_REPEAT_LABEL).to_string();
         step(&mut reader);

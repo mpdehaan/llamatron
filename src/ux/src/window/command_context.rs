@@ -472,7 +472,7 @@ impl UiWindow {
         let on_page = [
             (Fact::ClearGivesDefault, self.clear_gives_default(field)),
             (Fact::HasOtherTabs, self.has_other_tabs()),
-            (Fact::HasValues, has_fields || self.own_editor().is_some()),
+            (Fact::HasValues, has_fields || has_name || self.own_editor().is_some()),
             (Fact::HasName, has_name),
             (Fact::ClickAdjusts, field.is_some_and(|field| field.control.is_adjusted_by_click())),
             (Fact::ClickClears, field.is_some_and(|field| field.control.is_list())),

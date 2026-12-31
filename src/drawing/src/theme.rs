@@ -18,6 +18,7 @@ pub fn style_of(role: Role) -> &'static str {
         Role::CursorGap | Role::CursorLabel => Styles::PLAIN,
         Role::ChordCell | Role::NoteBehind => Styles::PLAIN,
         Role::PartOnScreen | Role::OffScreen | Role::MapLine => Styles::PLAIN,
+        Role::TrackNote | Role::TrackName | Role::ManyTracks | Role::BlackKeyRow => Styles::PLAIN,
         Role::Chosen | Role::Heading => Styles::BOLD,
         Role::Remark | Role::DimEdge | Role::Blocked => Styles::DIM,
         Role::PianoKey | Role::ChosenPianoKey => Styles::PLAIN,

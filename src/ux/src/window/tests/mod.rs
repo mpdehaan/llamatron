@@ -81,6 +81,7 @@ mod saved_set;
 mod saving_as;
 mod scene_countdown;
 mod scene_names;
+mod scene_page;
 mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
@@ -111,7 +112,7 @@ use llamatron_strings::errors::{
     ERR_ADD_INSTRUMENT_FIRST, ERR_CANT_PLAY_TITLE, ERR_NO_INSTRUMENTS_TITLE,
 };
 use llamatron_strings::labels::{
-    PageName, MSG_KIND_LABEL, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ROOT_LABEL,
+    PageName, MSG_KIND_LABEL, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ROOT_LABEL, MSG_SETTINGS_TAB,
 };
 use llamatron_strings::text::window::{
     ActionTitle, MSG_ADD_SONG_BUTTON, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_HELP_ABOUT,
@@ -215,8 +216,8 @@ fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
     let sent = reader.last_sent();
     assert!(sent.has(UiSentPart::Page), "another page shows");
     assert!(!sent.has(UiSentPart::PageCursor));
-    let first_tab = reader.tab_titles().swap_remove(0);
-    assert_eq!(reader.cursor_name(), Some(first_tab), "the page sent has its cursor");
+    let cursor = reader.cursor_name();
+    assert_eq!(cursor.as_deref(), Some(MSG_SETTINGS_TAB), "the page sent has its cursor");
 }
 
 #[test]

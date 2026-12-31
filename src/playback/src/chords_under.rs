@@ -10,7 +10,7 @@ use llamatron_model::objects::pattern::chord_spans::SoundingChord;
 
 use crate::launches::Playback;
 
-/// The seed the chords' random parts are drawn from before anything has played.
+/// The seed that the random parts of the notes a page shows are drawn from before anything has played.
 const SEED_BEFORE_A_PLAY: i64 = 0;
 
 /// The tracks beside a clip that play chords in its scene, in Arrange's order, the one of them the chords under the
@@ -23,8 +23,8 @@ pub struct ChordsUnder {
 }
 
 impl Playback {
-    /// The seed the chords under a pattern are worked out with: the play's now going on or last made.
-    pub fn chords_seed(&self) -> i64 {
+    /// The seed that the notes a page shows are worked out with: that of the play now going on or last made.
+    pub fn last_play_seed(&self) -> i64 {
         self.transport().play_seed().unwrap_or(SEED_BEFORE_A_PLAY)
     }
 
@@ -36,7 +36,8 @@ impl Playback {
         (pattern, clip): (&str, ClipId),
         chosen: Option<TrackId>,
     ) -> ChordsUnder {
-        let Some(around) = ClipSurroundings::of(document.scope(), clip, self.chords_seed()) else {
+        let seed = self.last_play_seed();
+        let Some(around) = ClipSurroundings::of(document.scope(), clip, seed) else {
             return ChordsUnder::default();
         };
         let tracks = around.chord_tracks();

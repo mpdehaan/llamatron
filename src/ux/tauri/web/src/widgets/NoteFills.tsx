@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What fills a note other than plain ink: lines at 45 degrees inside a note of a pattern compared with the one shown,
-// and dots inside a note that does not always play. Each is drawn in the glass's pixels whatever the dots of the layer
+// the same lines in the light color of the glass inside a note that many tracks of a scene play, and dots inside a note
+// that does not always play. Each is drawn in the glass's pixels whatever the dots of the layer
 // it fills a box of are, so that the lines stay at 45 degrees and the dots stay round.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -10,9 +11,11 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { HALF, TWICE } from './sheet';
 
 const NOTE_HATCH_ID = 'note-hatch';
+const MANY_HATCH_ID = 'many-hatch';
 const NOTE_DOTS_ID = 'note-dots';
-/** What fills a box with the lines, and with the dots, as the document names them. */
+/** What fills a box with the lines of either kind, and with the dots, as the document names them. */
 export const NOTE_HATCH = `url(#${NOTE_HATCH_ID})`;
+export const MANY_HATCH = `url(#${MANY_HATCH_ID})`;
 export const NOTE_DOTS = `url(#${NOTE_DOTS_ID})`;
 
 /** The pixels between two lines, across and down, and past the edges of the square they repeat in. */
@@ -67,6 +70,9 @@ export function NoteFills() {
     <defs>
       <Fill id={NOTE_HATCH_ID} side={SPACING}>
         <path class="hatch-line" d={LINES} />
+      </Fill>
+      <Fill id={MANY_HATCH_ID} side={SPACING}>
+        <path class="hatch-line is-light" d={LINES} />
       </Fill>
       <Fill id={NOTE_DOTS_ID} side={DOT_SPACING}>
         <path class="around-dot" d={AROUND_DOT} />

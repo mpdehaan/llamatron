@@ -22,17 +22,15 @@ fn on_notes() -> UiDescriptionReader {
     reader
 }
 
-/// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's and the set's.
+/// Each page of fields with tabs as a person opens it, by name: a track's, a clip's and the set's.
 fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut track = UiDescriptionReader::new();
     track.click(TEST_TRACK, UiClickCount::Double);
-    let mut scene = UiDescriptionReader::new();
-    scene.click(TEST_SCENE, UiClickCount::Double);
     let mut clip = UiDescriptionReader::new();
     clip.open_clip_settings(TEST_TRACK, TEST_SCENE);
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
-    vec![("a track's", track), ("a scene's", scene), ("a clip's", clip), ("the set's", set)]
+    vec![("a track's", track), ("a clip's", clip), ("the set's", set)]
 }
 
 /// The tabs of the dialog open and the one shown.

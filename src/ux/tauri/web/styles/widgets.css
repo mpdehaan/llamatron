@@ -1319,6 +1319,41 @@
   shape-rendering: auto;
 }
 
+/* The notes of a scene's tracks, each in its track's color; what many of its tracks play, light lines at 45 degrees on
+   the ink; and the row of a pitch that a black key plays, in a light tint of the ink. */
+.drawing-shapes .role-TrackNote {
+  fill: var(--track-ink);
+}
+
+.drawing-shapes .role-ManyTracks {
+  fill: var(--glass-ink);
+}
+
+.drawing-shapes .hatch-line.is-light {
+  stroke: var(--glass-backlight);
+  stroke-width: 2px;
+}
+
+.drawing-shapes .role-BlackKeyRow {
+  fill: var(--outside-row-ink);
+}
+
+/* A name beside what a drawing draws, the middle of its line at its place, which its left end is at, or its right end;
+   a track's in the color of its notes. */
+.character-grid .drawn-name {
+  position: absolute;
+  top: calc((var(--dots-from-top) / var(--dots-down) - 0.5) * var(--grid-line));
+  left: calc(var(--dots-from-left) / var(--dots-across) * 1ch);
+}
+
+.character-grid .drawn-name.ends-there {
+  transform: translateX(-100%);
+}
+
+.character-grid .role-TrackName {
+  color: var(--track-ink);
+}
+
 /* A small map of a whole pattern: the part on screen light, in a heavy box, the rest dark, and the lines across it. */
 .drawing-shapes .role-PartOnScreen {
   fill: var(--lit-fill);

@@ -10,8 +10,9 @@ use llamatron_drawing::clip_picture::{
     ClipPicture, ClipPictureKind, PictureBox, PICTURE_ACROSS, PICTURE_DOWN,
 };
 use llamatron_drawing::drawn::{
-    BarCuts, BarLook, CellSpan, CornerSign, Dot, DotArea, Drawing, LineKind, PlayHeadSpan,
-    Primitive, Role, RoleRun, RowName, RowsMap, DOTS_ACROSS, DOTS_DOWN,
+    BarCuts, BarLook, CellSpan, CornerSign, Dot, DotArea, Drawing, LineKind, NameSide,
+    PlayHeadSpan, Primitive, Role, RoleRun, RowName, RowsMap, TrackColor, TrackSound, DOTS_ACROSS,
+    DOTS_DOWN, PARTS_OF_A_DOT,
 };
 use llamatron_drawing::part_drawing::{
     FigureShade, OutputPicture, PartDrawing, PartFigure, PartPictures, SpeakersPicture,
@@ -90,7 +91,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 147] = [
+const DECLARATIONS: [fn(&Config) -> String; 150] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -162,6 +163,9 @@ const DECLARATIONS: [fn(&Config) -> String; 147] = [
     Primitive::decl,
     BarLook::decl,
     BarCuts::decl,
+    TrackColor::decl,
+    TrackSound::decl,
+    NameSide::decl,
     CornerSign::decl,
     Dot::decl,
     DotArea::decl,
@@ -343,6 +347,7 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--gauge-segments", GAUGE_SEGMENTS.to_string()),
         ("--dots-across", DOTS_ACROSS.to_string()),
         ("--dots-down", DOTS_DOWN.to_string()),
+        ("--parts-of-a-dot", PARTS_OF_A_DOT.to_string()),
         ("--part-picture-side", PART_PICTURE_SIDE.to_string()),
         ("--picture-across", PICTURE_ACROSS.to_string()),
         ("--picture-down", PICTURE_DOWN.to_string()),

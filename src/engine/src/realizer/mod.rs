@@ -135,7 +135,7 @@ pub struct SongRealizer<'a> {
     // What the draws' values are through each written scene, and what working them out played.
     draw_cache: DrawCache,
     /// Whether a scene in which every clip loops lasts as long as its longest clip played once and goes round, as real-time
-    /// playback and Scene View render, rather than being refused as an export refuses it.
+    /// playback and a scene's page show, rather than being refused as an export refuses it.
     looping_scenes_go_round: bool,
     /// Where a scene starts that plays as a later round of itself; none where every scene plays as it is launched.
     round_start: Option<RoundStart>,
@@ -257,9 +257,20 @@ impl<'a> SongRealizer<'a> {
 
     /// The finished clips of every play of one scene of the song.
     pub fn render_scene(&self, index: usize) -> Rendered<ExportedSong> {
+        self.render_scenes(self.plays_of(index))
+    }
+
+    /// The finished clips of the first play of one scene of the song.
+    pub fn render_first_play(&self, index: usize) -> Rendered<ExportedSong> {
+        let plays = self.plays_of(index);
+        self.render_scenes(&plays[..plays.len().min(1)])
+    }
+
+    /// The written-out scenes of one scene of the song, one for each repeat; none for a scene that never plays.
+    fn plays_of(&self, index: usize) -> &[SceneRepeat<'a>] {
         let start = self.scenes.partition_point(|written| written.index() < index);
         let after = self.scenes.partition_point(|written| written.index() <= index);
-        self.render_scenes(&self.scenes[start..after])
+        &self.scenes[start..after]
     }
 
     /// The finished clips of some written-out scenes, with the song's tracks.

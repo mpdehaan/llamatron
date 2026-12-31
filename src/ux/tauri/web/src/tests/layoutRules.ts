@@ -34,12 +34,13 @@ import { BOX_BUTTONS } from '../widgets/BoxButtons';
 import { LEGEND_LINE, LEGEND_ROOM } from '../shell/Legend';
 import { SETTINGS_WINDOW, UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
-import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
+import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, cellDots, roleClass } from '../widgets/Drawing';
 import { isSeen, shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
 import { PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
+import { DOTS_FROM_LEFT, DOTS_FROM_TOP, DRAWN_NAME, ENDS_THERE } from '../widgets/SceneShapes';
 import { FULL_CHANNEL, HALF, channelsOf } from '../widgets/sheet';
 import type { Channels } from '../widgets/sheet';
 import {
@@ -789,11 +790,14 @@ function scrollBoxesEndOnWholeLines(): string[] {
 }
 
 /** Rule 40: the row the keys' cursor is on shows whole in the area that scrolls it, where the area holds more than it
- * shows, so that a page, a list or a dropdown that opens on a row past its foot shows that row uncut. */
+ * shows, so that a page, a list or a dropdown that opens on a row past its foot shows that row uncut; not on a glass
+ * under the one shown, whose rows nobody sees. */
 function cursorsRowWhole(): string[] {
+  const shown = shownGlass();
   const cursors = all(document.body, `.${SCROLL_AREA} .${CURSOR}`).flatMap((row) => {
     const area = row.closest<HTMLElement>(`.${SCROLL_AREA}`);
-    const isShown = row.getClientRects().length > 0 && !row.closest(`.${UNSEEN_TAB}`);
+    const isOnTop = [null, shown].includes(row.closest<HTMLElement>('.glass'));
+    const isShown = isOnTop && row.getClientRects().length > 0 && !row.closest(`.${UNSEEN_TAB}`);
     return area && isShown && holdsMoreDown(area) ? [{ row, area }] : [];
   });
   return lookedAt(RULE.CursorsRowWhole, cursors).flatMap(({ row, area }) => {
@@ -1234,9 +1238,12 @@ type LayerCells = { box: DOMRect; across: number; down: number };
  * centered across a cell of a width, from a column of a line. */
 type PlacedText = { text: string; line: number; column: number; width: number; isCentered: boolean; drawn: DOMRect };
 
-/** Every text a drawing shows that is not blank, a character at a time, a value centered across its cell whole. */
+/** Every text of a drawing's lines that is not blank, a character at a time, a value centered across its cell whole. */
 function placedTexts(drawing: HTMLElement): PlacedText[] {
-  const walker = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT);
+  const isOfLines = (node: Node) => node.parentElement?.closest(`.${DRAWN_NAME}`) === null;
+  const walker = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT, (node) =>
+    isOfLines(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  );
   const range = document.createRange();
   const placed: PlacedText[] = [];
   let [line, column] = [0, 0];
@@ -1286,6 +1293,25 @@ function isOffItsPlace(placed: PlacedText, { box, across, down }: LayerCells): b
   return Math.abs(drawn.top + drawn.height * HALF - (box.top + (line + HALF) * down)) > 1 || Math.abs(offAcross) > 1;
 }
 
+/** The problems of the names beside what a drawing draws: one whose line's middle is not at the dot it names a thing at,
+ * or whose end there is not. */
+function nameProblems(drawing: HTMLElement, { box, across, down }: LayerCells): string[] {
+  const dots = cellDots();
+  const isOff = (name: HTMLElement) => {
+    const drawn = name.getBoundingClientRect();
+    const [fromLeft, fromTop] = [DOTS_FROM_LEFT, DOTS_FROM_TOP].map((token) =>
+      Number(name.style.getPropertyValue(token)),
+    ) as [number, number];
+    const end = name.classList.contains(ENDS_THERE) ? drawn.right : drawn.left;
+    const offAcross = end - (box.left + (fromLeft / dots.across) * across);
+    const offDown = drawn.top + drawn.height * HALF - (box.top + (fromTop / dots.down) * down);
+    return Math.abs(offAcross) > 1 || Math.abs(offDown) > 1;
+  };
+  return all(drawing, `.${DRAWN_NAME}`)
+    .filter(isOff)
+    .map((name) => `30: the name "${name.textContent}" stands off its place in a drawing`);
+}
+
 /** The problems of a drawing's cursor outlines: a text on an outline's line inside its span across whose whole line is
  * not inside the outline, such as a value the outline is half a line below; an outline may reach past the line, to the
  * rules over and under its cell. */
@@ -1327,9 +1353,10 @@ function lineHeightProblems(drawing: HTMLElement, { down }: LayerCells): string[
 
 /** Rule 30: every run of a drawing's text stands on its own line and column of the drawing's layer of shapes, its
  * middle on its line's middle, so that each row's label and each cell's value sit between the lines drawn around them
- * from the top of the drawing to its foot; a value centered across its cell stands on the cell's middle (4324 A); every
- * line on the glass is a whole number of pixels tall and a drawing's as tall as its shapes' lines, so that no web
- * engine's rounding moves its text off its shapes; and the cursor's outline encloses the text of its cell. */
+ * from the top of the drawing to its foot; a name beside what it draws is at the dot the drawing gives it; a value
+ * centered across its cell is on the cell's middle (4324 A); every line on the glass is a whole number of pixels tall
+ * and a drawing's as tall as its shapes' lines, so that no web engine's rounding moves its text off its shapes; and the
+ * cursor's outline encloses the text of its cell. */
 function textOnItsShapes(glass: HTMLElement): string[] {
   return [...fractionalLineProblems(glass), ...all(glass, `.${CHARACTER_GRID}`).flatMap(textOnDrawingsShapes)];
 }
@@ -1352,7 +1379,12 @@ function textOnDrawingsShapes(drawing: HTMLElement): string[] {
   const offProblem = off
     ? [`30: "${off.text}" on a drawing's line ${off.line + 1} stands off its place among the lines`]
     : [];
-  return [...lineHeightProblems(drawing, cells), ...offProblem, ...cursorOutlineProblems(layer, placed, cells)];
+  return [
+    ...lineHeightProblems(drawing, cells),
+    ...offProblem,
+    ...nameProblems(drawing, cells),
+    ...cursorOutlineProblems(layer, placed, cells),
+  ];
 }
 
 /** What an element that draws each character as itself says of its ligatures: none joins letters, and contextual

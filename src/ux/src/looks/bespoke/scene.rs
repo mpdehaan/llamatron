@@ -1,0 +1,103 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A scene's page: the notes of its tracks as they sound, drawn over its bars, under the buttons that open its settings.
+
+use llamatron_document::Document;
+use llamatron_drawing::drawn::{TrackColor, TrackSound};
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::scene::{SceneSounds, SceneTrack};
+use llamatron_engine::error::Rendered;
+use llamatron_engine::realizer::scene_notes::{
+    scene_notes, SceneNote, SceneNotesRequest, ScenePlays,
+};
+use llamatron_model::fundamentals::heard_chords::SoundingNote;
+use llamatron_model::objects::pattern::kit_rows::{drums_of_notes, KitRow};
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::page_kind;
+use llamatron_model::pages::page_object::PageObject;
+use llamatron_strings::labels::MSG_NO_NOTES_IN_SCENE;
+
+use crate::description::details::UiDetailsDescription;
+use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::pattern::drawing_room;
+use crate::looks::bespoke::UiBespokePage;
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::pages::UiShownVisit;
+
+pub(super) const PAGE: UiBespokePage = UiBespokePage { kind: &page_kind::SCENE, describe };
+
+fn describe(
+    document: &Document,
+    page: &UiSourcedPage,
+    shown: &UiShownVisit,
+) -> Option<UiDetailsDescription> {
+    let PageObject::Scene(scene) = shown.visit.address.page_object(document.scope())? else {
+        return None;
+    };
+    let mut described = describe_sourced_page(page, None, document)?;
+    let remark = match scene_sounds(document, scene.index, shown.seed) {
+        Ok(sounds) if !sounds.tracks.is_empty() => {
+            let room = drawing_room(shown.room);
+            let size = Size { width: room.width, height: room.text_lines };
+            described.grid = Some(UiDrawing::new(None, sounds.drawing(size)));
+            return Some(described);
+        }
+        Ok(_) => MSG_NO_NOTES_IN_SCENE.to_string(),
+        Err(error) => error.to_string(),
+    };
+    described.tab_box.has_remarks = true;
+    described.remarks = vec![remark];
+    Some(described)
+}
+
+/// What a scene of the current song plays the first time through, its random parts those of a seed.
+fn scene_sounds(document: &Document, index: usize, seed: i64) -> Rendered<SceneSounds> {
+    let song = document.song();
+    let played = scene_notes(
+        document.setlist(),
+        SceneNotesRequest {
+            song_name: document.current_song_name(),
+            index,
+            plays: ScenePlays::First,
+            written: false,
+            seed: Some(seed),
+        },
+    )?;
+    let ids = song.track_ids();
+    let (drums, melodic): (Vec<&Track>, Vec<&Track>) =
+        song.shown_tracks().into_iter().partition(|track| track.is_drum());
+    let colored = |tracks: Vec<&Track>, sound: TrackSound| -> Vec<SceneTrack> {
+        let playing = |(number, track): (usize, &Track)| {
+            let place = ids.iter().position(|id| *id == track.id())?;
+            let notes = notes_of(&played.notes, place);
+            let drums = kit_drums(song, track, &notes);
+            let (name, color) = (song.track_name(track.id()), TrackColor::new(sound, number));
+            (!notes.is_empty()).then_some(SceneTrack { name, color, notes, drums })
+        };
+        tracks.into_iter().enumerate().filter_map(playing).collect()
+    };
+    let mut tracks = colored(melodic, TrackSound::Melodic);
+    tracks.extend(colored(drums, TrackSound::Drum));
+    Ok(SceneSounds { tracks, length: played.length, beat: played.beat, bar: played.bar })
+}
+
+/// The notes of the track at a place among the song's.
+fn notes_of(notes: &[SceneNote], place: usize) -> Vec<SoundingNote> {
+    let sounding = |note: &SceneNote| {
+        let (start, end) = (note.start, note.end);
+        SoundingNote { start, end, pitch: note.pitch, drum: note.drum }
+    };
+    notes.iter().filter(|note| note.track == place).map(sounding).collect()
+}
+
+/// The drums that a kit's track plays; none for a track of any other type.
+fn kit_drums(song: &Song, track: &Track, notes: &[SoundingNote]) -> Vec<KitRow> {
+    if song.track_type(track.id()) != TrackType::Kit {
+        return Vec::new();
+    }
+    let pitches: Vec<i64> = notes.iter().map(|note| note.pitch).collect();
+    drums_of_notes(song, track, &pitches)
+}

@@ -47,6 +47,7 @@ pub struct BeatChord {
 }
 
 /// Times are in whole notes.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SoundingNote {
     pub start: Rational,
     pub end: Rational,

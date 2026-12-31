@@ -53,7 +53,9 @@ is fixed.
   track's page has two rows of buttons at the top right (Settings, MIDI CCs, Chords, Arp; Style, Timing, Phrasing,
   Keyswitch map, and Preview words for a Speech instrument): Right from Preset goes to the first, Left from the first of a
   row back to Preset, Left and Right along a row, Up and Down from one row to the other, Down from the lower row to the
-  tiles, and `Space`, `ENTER` or a click opens the window of the button.
+  tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has one row of buttons at the
+  top right (Settings, Fades, Reset Draws) and opens with the cursor on the first: `ENTER` or a click opens the window of
+  the button, and `Space` plays the song from the scene there too.
 - The bottom bar (the llama, the places of the page's scene, track, clip and pattern, and at its right end the square `?`
   over the square `L`): Left and Right move, Up and Down go from one square to the other, `ENTER` shows the thing's page or
   presses the square, Up goes to the page's own buttons, or to the page where it has none.
@@ -126,8 +128,8 @@ is fixed.
 
 The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
 Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
-writing nothing), a track's page, a scene's tabs, a clip's Settings, a scale's, a draw's and a mixer's page, and the
-windows that a track's, a clip's and a pattern's page open.
+writing nothing), a track's page, a clip's Settings, a scale's, a draw's and a mixer's page, and the
+windows that a track's, a scene's, a clip's and a pattern's page open.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
@@ -136,7 +138,7 @@ windows that a track's, a clip's and a pattern's page open.
   Style's guitar, are one undo step until the cursor leaves the field or something else changes · digits type a
   number · `ENTER` types or opens a choice's picker · `Space` or `ENTER` flips a toggle · `Bksp` gives the setting back
   to its default or to the level above (Clear), or gives it the default that a new object copies (Default)
-- `N` Rename, on a page that shows a name and on a track's page: the box that names what the page shows, wherever its
+- `N` Rename, on a page that shows a name, on a track's page and on a scene's page: the box that names what the page shows, wherever its
   cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far; a click on the switch in the heading of a box turns

@@ -62,7 +62,7 @@ fn go_to_over(reader: &mut UiDescriptionReader) {
     reader.click_place(&over, UiClickCount::Single);
 }
 
-/// The reader on the tab Fades of the test scene's page with the cursor on the Over of its velocity's ramp in.
+/// The reader on the window Fades of the test scene with the cursor on the Over of its velocity's ramp in.
 fn on_scenes_over() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
@@ -136,6 +136,7 @@ fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
         if let Some(length) = scene_over {
             typed(&mut reader, &length);
         }
+        reader.press(Key::Escape);
         reader.press(Key::Escape);
         reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
         reader.send(choose(Command::Fades));

@@ -8,7 +8,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MENU_BAR};
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::MSG_GROOVE_LABEL;
+use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_SETTINGS_TAB};
 
 use super::choose;
 use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
@@ -51,10 +51,11 @@ fn on_question() -> UiDescriptionReader {
     reader
 }
 
-/// A scene's page, its Groove's choices dropped down.
+/// The settings over a scene's page, their Groove's choices dropped down.
 fn on_dropdown() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
+    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     assert!(reader.is_subwindow_open(), "a click drops the grooves down");
     reader
@@ -126,9 +127,10 @@ fn space_chooses_in_a_dropdown_and_plays_nothing_behind_it() {
     reader.press(Key::Down);
     reader.press(Key::Down);
     reader.press(Key::Space);
-    assert!(!reader.is_subwindow_open(), "Space chooses");
+    assert_eq!(reader.subwindow_rows(), Vec::<String>::new(), "Space chooses");
     assert_ne!(reader.value(MSG_GROOVE_LABEL), before, "the groove chosen");
     assert!(!reader.window().is_playing(), "nothing plays");
+    reader.press(Key::Escape);
     reader.press(Key::Space);
     assert!(reader.window().is_playing(), "with nothing open, Space plays the scene");
 }

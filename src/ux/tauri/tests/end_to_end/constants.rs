@@ -101,5 +101,9 @@ pub(crate) const DESCRIBE_CALL: &str = "describe";
 pub(crate) const DRUM_VOICE_SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/learning/09_groove.yml");
 pub(crate) const DRUM_VOICE_PATTERN: &str = "kick_snare";
+/// A set of many tracks, and one of its scenes in which more of them play one note together than a row has room for.
+pub(crate) const MANY_TRACKS_SET: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/mashups/world/lagos_fugue.yml");
+pub(crate) const MANY_TRACKS_SCENE: &str = "subject, higher";
 /// The track of the tests' set whose clip opens a tune, one that plays no chords.
 pub(crate) const TUNE_TRACK: &str = "lead";

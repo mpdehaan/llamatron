@@ -785,7 +785,8 @@ impl UiWindow {
     fn shown_visit(&self) -> UiShownVisit {
         let visit = self.session.navigation.trail().top().clone();
         let (scroll, scale_flyout) = (self.pattern_scroll(), self.session.scale_flyout());
-        UiShownVisit { visit, room: self.room, scroll, scale_flyout }
+        let seed = self.session.playback.last_play_seed();
+        UiShownVisit { visit, room: self.room, scroll, scale_flyout, seed }
     }
 
     /// Arrange and the song's length, worked out again only once the set changes.

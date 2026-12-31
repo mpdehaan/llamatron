@@ -68,11 +68,13 @@ const ADD_SCENE: UiPlaceFacts =
 const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
 const NOTES_TAB: UiPlaceFacts = &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
 
-/// The places of a page of settings: a setting beside the page's name; one that a click alone changes, as a scale's do;
-/// and a row of a list that a person adds to.
+/// A button of a page that has a name and no settings of its own on it.
+const PAGE_BUTTON: UiPlaceFacts = &[Fact::HasName];
+
+/// The places of a page of settings: a setting beside the page's name; and one that a click alone changes, as a scale's
+/// do.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const CLICKED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::ClickAdjusts, Fact::HasName];
-const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
 
 /// The places over a pattern's notes: a setting of the pattern; and in the row of a clip's patterns, a pattern's name and
 /// how many times it plays.
@@ -244,7 +246,7 @@ impl UiWindow {
             PageAddress::Track { .. } | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
                 vec![SOUND_TAB, SOUND_SETTING, WORDS_SETTING]
             }
-            PageAddress::Scene { .. } => vec![NAMED_SETTING, LIST_ROW],
+            PageAddress::Scene { .. } => vec![PAGE_BUTTON],
             PageAddress::Clip { .. } => {
                 let patterns =
                     self.visit_on_first_tab().clip_patterns(self.session.document.scope());

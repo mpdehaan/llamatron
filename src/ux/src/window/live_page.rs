@@ -461,7 +461,7 @@ mod tests {
     use llamatron_model::commands::command::Command;
     use llamatron_model::objects::pattern::kit_lanes::LANES;
     use llamatron_session::input::key::Key;
-    use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_STEPS_SHORT_LABEL};
+    use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL};
 
     use crate::description::subwindow::UiSubwindowDescription;
     use crate::testing::constants::TEST_SCENE;
@@ -469,29 +469,6 @@ mod tests {
     use crate::window::input::UiClickCount;
     use crate::window::kit_keys_tests::kit;
     use crate::window::roll_keys_tests::cursor_cell;
-
-    /// A scene's page drawn from the set keeps the tab it shows itself: Tab and Shift+Tab show the tab after and before, a
-    /// click on a tab shows it, and the page stays on it while the cursor moves.
-    #[test]
-    fn a_live_page_moves_between_its_tabs_by_key_and_by_click() {
-        let mut reader = UiDescriptionReader::new();
-        reader.click(TEST_SCENE, UiClickCount::Double);
-        let first = reader.chosen_tab().map(str::to_string);
-        reader.press(Key::Tab);
-        let second = reader.chosen_tab().map(str::to_string);
-        assert_ne!(second, first, "Tab shows the next tab");
-        reader.press(Key::ShiftTab);
-        assert_eq!(
-            reader.chosen_tab().map(str::to_string),
-            first,
-            "Shift+Tab shows the tab before"
-        );
-        let last =
-            reader.details().and_then(|page| page.tabs.labels.last()).map(|tab| tab.title.clone());
-        let last = last.expect("the scene's page has tabs");
-        reader.click(&last, UiClickCount::Single);
-        assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");
-    }
 
     #[test]
     fn pgdn_on_a_kits_grid_goes_to_the_lanes_and_on_its_fields_scrolls() {
@@ -509,6 +486,7 @@ mod tests {
     fn a_double_click_on_a_typed_field_opens_its_box_as_enter_does() {
         let mut reader = UiDescriptionReader::new();
         reader.click(TEST_SCENE, UiClickCount::Double);
+        reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
         reader.click(MSG_NAME_LABEL, UiClickCount::Double);
         let is_box = |reader: &UiDescriptionReader| {
             let open = reader.subwindow();

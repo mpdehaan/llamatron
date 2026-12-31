@@ -64,6 +64,27 @@
   --map-name-gap: 0.75ch;
   /* The tint of the name of the cursor's row and the number of its step in a pattern's grid, lighter than the glass. */
   --cursor-label-tint: rgb(255 255 255 / 30%);
+  /* The colors of a scene's tracks, the same on every glass: the melodic tracks' cool, the drum tracks' warm. */
+  --melodic-track-0: #7a22c0;
+  --melodic-track-1: #1f45cc;
+  --melodic-track-2: #0e7480;
+  --melodic-track-3: #b01a90;
+  --melodic-track-4: #46801a;
+  --melodic-track-5: #0b1a66;
+  --melodic-track-6: #6b0a38;
+  --melodic-track-7: #0b5a3c;
+  --melodic-track-8: #a05ad8;
+  --melodic-track-9: #5a58f0;
+  --melodic-track-10: #0a78c0;
+  --melodic-track-11: #43505c;
+  --drum-track-0: #b5201a;
+  --drum-track-1: #c05c00;
+  --drum-track-2: #7a4a00;
+  --drum-track-3: #d0206a;
+  --drum-track-4: #8a1c00;
+  --drum-track-5: #a3542e;
+  --drum-track-6: #e0513c;
+  --drum-track-7: #4a1f12;
 
   /* Type: labels and headings; and numbers, values and lists, one character of which is one cell. */
   --font-labels: 'labels', sans-serif;

@@ -418,17 +418,11 @@ fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// What the picker of a page's Groove offers, by its labels, in its order: the page opened by a double click on a place
-/// of Arrange, on the tab or in the window that has the Groove where the page does not open on it, the picker by a click
-/// on its Groove; Arrange shown after.
-fn offered_grooves(
-    reader: &mut UiDescriptionReader,
-    place: &Focus,
-    tab: Option<&str>,
-) -> Vec<String> {
+/// of Arrange, on the tab or in the window that has the Groove, the picker by a click on its Groove; Arrange shown
+/// after.
+fn offered_grooves(reader: &mut UiDescriptionReader, place: &Focus, tab: &str) -> Vec<String> {
     reader.click_place(place, UiClickCount::Double);
-    if let Some(tab) = tab {
-        reader.click(tab, UiClickCount::Single);
-    }
+    reader.click(tab, UiClickCount::Single);
     reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     let offered = reader.subwindow_rows();
     while !reader.is_on_arrange() {
@@ -450,9 +444,9 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     let track = reader.track_header(TEST_TRACK);
     let songs = InheritedFrom::Song.marked(MSG_NO_GROOVE_LABEL);
     for (place, tab, from_above) in [
-        (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
-        (scene, None, songs.clone()),
-        (track, Some(MSG_SETTINGS_TAB), songs),
+        (Focus::Corner, MSG_SONG_SETTINGS_TAB, None),
+        (scene, MSG_SETTINGS_TAB, songs.clone()),
+        (track, MSG_SETTINGS_TAB, songs),
     ] {
         let expected: Vec<String> = from_above.into_iter().chain(listed.clone()).collect();
         let offered = offered_grooves(&mut reader, &place, tab);

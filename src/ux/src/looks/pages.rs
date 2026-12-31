@@ -24,13 +24,15 @@ use crate::looks::own_editor::describe_own_editor;
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
-/// it, how far a pattern's drawing is scrolled, and the Borrow scale fly-out open over a chord's lists.
+/// it, how far a pattern's drawing is scrolled, the Borrow scale fly-out open over a chord's lists, and the seed that the
+/// random parts of a scene's notes are worked out with.
 #[derive(Clone, PartialEq)]
 pub struct UiShownVisit {
     pub visit: PageVisit,
     pub room: Option<UiGlassRoom>,
     pub scroll: PatternScroll,
     pub scale_flyout: Option<FlyoutRow>,
+    pub seed: i64,
 }
 
 /// The page a visit shows as the open set shows it, of the one object its address names: the drawing of a sidebar's row
@@ -44,14 +46,14 @@ pub fn describe_live_page(
     let visit = &shown.visit;
     let scope = document.scope();
     let object = visit.address.page_object(scope)?;
-    let bespoke = bespoke_page(visit, scope);
+    let bespoke = bespoke_page(visit, &object, scope);
     if let (None, Some(edited)) = (&bespoke, visit.address.edited_setting()) {
         return describe_own_editor(document, &object, &edited, shown);
     }
     let page = object_page(&object, document)?;
     let tab = visit.shown_tab(scope);
     match (bespoke, &object) {
-        (Some((bespoke, name)), _) => (bespoke.describe)(document, &name, &page, shown),
+        (Some(bespoke), _) => (bespoke.describe)(document, &page, shown),
         (None, PageObject::Chord(chord)) => describe_chord(document, chord, (&page, shown)),
         (None, _) => describe_sourced_page(&page, tab, document),
     }

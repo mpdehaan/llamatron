@@ -61,6 +61,7 @@ pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon:
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 
 /// The tabs of the pages that have one alone.
+pub const SCENE: TabName = TabName::new("scene", labels::PageName::SCENE);
 pub const CHORD: TabName = TabName::new("chord", labels::PageName::CHORD);
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);
 pub const DRAW: TabName = TabName::new("draw", labels::PageName::DRAW);

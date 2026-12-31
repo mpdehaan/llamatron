@@ -64,18 +64,18 @@ impl UiPageDescription {
 
     /// Where the cursor is as the page opens: on the drawing over its fields that has one, such as a chord's lists; else on
     /// the tab shown, so that the arrows go along the tabs first, on a page with tabs; else on its first field, the first
-    /// row of its first column; none on a page with none of them.
+    /// row of its first column; else on the first of the buttons at its top; none on a page with none of them.
     pub fn first_place(&self) -> Option<Focus> {
-        if let UiPageDescription::Details(details) = self {
-            if details.has_cursor_above_fields() {
-                return Some(Focus::GridCell);
-            }
-            if let Some(name) = details.chosen_tab().and_then(|tab| tab.name) {
-                return Some(Focus::Tab(name));
-            }
+        let UiPageDescription::Details(details) = self else { return None };
+        if details.has_cursor_above_fields() {
+            return Some(Focus::GridCell);
         }
-        let mut places = self.places().into_iter().map(|(_, place)| place);
-        places.find(|place| matches!(place, Focus::Field(_)))
+        if let Some(name) = details.chosen_tab().and_then(|tab| tab.name) {
+            return Some(Focus::Tab(name));
+        }
+        let mut places = details.places().into_iter().map(|(_, place)| place);
+        let field = places.find(|place| matches!(place, Focus::Field(_)));
+        field.or_else(|| details.tab_row_buttons.first().map(|placed| placed.place().1))
     }
 
     /// Put the cursor on a target.
