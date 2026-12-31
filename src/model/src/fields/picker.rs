@@ -7,9 +7,10 @@
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::picker::PickerOrder;
+use llamatron_core::editing::picker::{PickerOrder, ResetChoice};
 use llamatron_core::editing::plain::PlainValue;
 
+use crate::fields::shown_rows::left_out_choice_name;
 use crate::objects::naming::name_order;
 
 /// A choice a picker lists: its name, the text beside it where it has one, the heading it stands under where the
@@ -101,12 +102,11 @@ impl PickedFrom<'_> {
     fn first_choices(&self) -> Vec<PickerChoice> {
         let text = self.0.picker;
         if let Some(reset) = text.reset {
-            let described = Some(reset.description).filter(|text| !text.is_empty());
-            let description = described.map(str::to_string);
-            return vec![PickerChoice {
-                description,
-                ..PickerChoice::from_name(reset.label.to_string())
-            }];
+            let name = match reset {
+                ResetChoice::ToAbove => left_out_choice_name(self.0),
+                ResetChoice::Labeled(label) => label.to_string(),
+            };
+            return vec![PickerChoice::from_name(name)];
         }
         let none = text.none_label.map(|none| PickerChoice::from_name(none.to_string()));
         let offered = self.0.choices.as_deref().unwrap_or_default();

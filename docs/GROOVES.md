@@ -32,8 +32,9 @@ its page to make a version that can. A copy of `8th swing 58` is named
 
 Click Grooves in the top bar, or press `Ctrl+R`, to list the factory grooves
 and the set's own. `(no groove)` is first in the list, and the other grooves
-follow by name. A Groove's picker lists them in the same order, after
-`(song)` for a scene and `(from scene or song)` for a track.
+follow by name. The Groove picker of a scene or a track lists them in the same
+order, after the song's groove, such as `swing 58 (from song)`. A track shows
+`(from scene or song)` there if a scene has a groove of its own.
 
 | Key | What it does |
 | --- | --- |

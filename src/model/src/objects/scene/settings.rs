@@ -269,7 +269,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .naming(SetSectionWords::SCALES)
                 .inherited_from(InheritedFrom::Song, song_scale)
                 .titled(messages::MSG_SCENE_SCALE_TITLE.to_string())
-                .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
+                .resetting(ResetChoice::ToAbove),
         );
         entries.push(
             ObjectSetting::of(&TEMPO)
@@ -284,7 +284,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .naming(SetSectionWords::GROOVES)
                 .inherited_from(InheritedFrom::Song, song_groove)
                 .titled(messages::MSG_SCENE_GROOVE_TITLE.to_string())
-                .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
+                .resetting(ResetChoice::ToAbove),
         );
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
         entries.push(ObjectSetting::of(&VELOCITY));

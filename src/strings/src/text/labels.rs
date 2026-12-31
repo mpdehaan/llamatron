@@ -35,8 +35,6 @@ pub const MSG_EITHERWAY_STEP_ORDER_SAID: &str = "on or back, 50% each";
 pub const MSG_YES_BUTTON: &str = "YES";
 pub const MSG_NO_BUTTON: &str = "NO";
 pub const MSG_RESET_LABEL: &str = "Reset {name}";
-pub const MSG_SONG_OPTION: &str = "(song)";
-pub const MSG_SCENE_OPTION: &str = "from scene";
 pub const MSG_NAME_LABEL: &str = "Name";
 /// A dialog's choice among its rows and the text typed in its box, each shown under the dialog's title.
 pub const MSG_CHOICE_LABEL: &str = "Choice";

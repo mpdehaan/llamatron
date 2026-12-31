@@ -6,18 +6,20 @@
 //! by, the word for none, what is said where there is nothing to pick, whether stepping past the last value comes
 //! round to the first, and the order its choices are listed in.
 
-/// The first choice of a picker, which gives the setting back to where it comes from when left out, such as a clip's
-/// Scale back to the scene's: its label, and what it does.
+/// The first choice of a picker, which leaves the setting out: one that gives it back to the level above, named by the
+/// value there, such as a clip's Scale back to the scene's, or one with a label of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ResetChoice {
-    pub label: &'static str,
-    pub description: &'static str,
+pub enum ResetChoice {
+    ToAbove,
+    Labeled(&'static str),
 }
 
 impl ResetChoice {
-    /// A reset choice by its label alone, with nothing said of what it does.
-    pub const fn labeled(label: &'static str) -> ResetChoice {
-        ResetChoice { label, description: "" }
+    pub fn label(self) -> Option<&'static str> {
+        match self {
+            ResetChoice::ToAbove => None,
+            ResetChoice::Labeled(label) => Some(label),
+        }
     }
 }
 

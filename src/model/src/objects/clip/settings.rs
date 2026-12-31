@@ -140,7 +140,7 @@ impl HasSettings for ClipSlot {
 /// The first choice of a clip's Name, which gives the clip back its pattern's name: no word of its own.
 const PATTERNS_NAME: &str = "";
 /// The first choice of a clip's Morph and Grab track, which takes the clip's away.
-const TO_NONE: ResetChoice = ResetChoice::labeled(marks::MSG_NONE_SHOWN);
+const TO_NONE: ResetChoice = ResetChoice::Labeled(marks::MSG_NONE_SHOWN);
 const NO_OTHER_PATTERNS: EmptyPicker = EmptyPicker {
     title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
     line: errors::ERR_ADD_ANOTHER_PATTERN,
@@ -160,7 +160,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::of(&NAME)
                 .inherited_from(InheritedFrom::FirstPattern, first_pattern)
                 .titled_by(rename_title)
-                .resetting(ResetChoice::labeled(PATTERNS_NAME)),
+                .resetting(ResetChoice::Labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
@@ -183,7 +183,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::of(&SCALE)
                 .when_in(plays_pitches)
                 .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
-                .resetting(ResetChoice::labeled(labels::MSG_SCENE_OPTION))
+                .resetting(ResetChoice::ToAbove)
                 .offering(scales)
                 .in_name_order()
                 .naming(SetSectionWords::SCALES)

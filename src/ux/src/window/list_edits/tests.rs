@@ -7,6 +7,7 @@
 use std::cmp::Ordering;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
@@ -24,9 +25,8 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_OPTION, MSG_SONG_SETTINGS_TAB,
+    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_SETTINGS_TAB,
 };
-use llamatron_strings::text::marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN;
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
@@ -428,8 +428,8 @@ fn offered_grooves(
 }
 
 /// The pickers of the song's, a scene's and a track's Groove offer the grooves in the Grooves list's order, the groove
-/// that plays straight first, as the one choice of no groove; a scene's after the song's groove, and a track's after its
-/// scene's or its song's.
+/// that plays straight first, as the one choice of no groove; a scene's and a track's after the song's groove, by its
+/// name and that it is from the song.
 #[test]
 fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     let mut reader = UiDescriptionReader::new();
@@ -438,13 +438,13 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
     let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
     let track = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
+    let songs = InheritedFrom::Song.marked(MSG_NO_GROOVE_LABEL);
     for (place, tab, from_above) in [
         (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
-        (scene, None, Some(MSG_SONG_OPTION)),
-        (track, None, Some(MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
+        (scene, None, songs.clone()),
+        (track, None, songs),
     ] {
-        let above: Vec<String> = from_above.map(str::to_string).into_iter().collect();
-        let expected = [above, listed.clone()].concat();
+        let expected: Vec<String> = from_above.into_iter().chain(listed.clone()).collect();
         let offered = offered_grooves(&mut reader, &place, tab);
         assert_eq!(offered, expected, "the picker of {place:?}");
     }

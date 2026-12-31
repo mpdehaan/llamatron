@@ -144,7 +144,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .inherited_from(InheritedFrom::Song, song_groove)
                 .unset_label(scene_or_song_groove)
                 .titled(messages::MSG_TRACK_GROOVE_TITLE.to_string())
-                .resetting(ResetChoice::labeled(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
+                .resetting(ResetChoice::ToAbove),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
             ObjectSetting::of(&BUILT_IN),
@@ -166,17 +166,21 @@ fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
         .unset_label(no_cc_number)
 }
 
-/// The song's groove, which a track plays where neither it nor its scene chooses one.
+/// The song's groove, which a track plays where it chooses none; no one value where some scene chooses one, since the
+/// groove is then a different one from scene to scene.
 fn song_groove(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
+    if has_scene_groove(around) {
+        return PlainValue::Nothing;
+    }
     GrooveChoice::from_name(&around.song.get(&song::GROOVE)).to_plain()
 }
 
-/// What a track's Groove shows while it chooses none and some scene of its song chooses one: that the scene's or the
-/// song's plays.
 fn scene_or_song_groove(_track: &Track, around: &TrackContext<'_>) -> Option<String> {
-    let scenes_choose =
-        around.song.scenes().iter().any(|scene| scene.own(&scene::GROOVE).is_some());
-    scenes_choose.then(|| marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string())
+    has_scene_groove(around).then(|| marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string())
+}
+
+fn has_scene_groove(around: &TrackContext<'_>) -> bool {
+    around.song.scenes().iter().any(|scene| scene.own(&scene::GROOVE).is_some())
 }
 
 /// What a CC lane that sends no number shows.

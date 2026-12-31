@@ -9,6 +9,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Readout;
 use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::{marks, shown, ValueText};
 
@@ -81,13 +82,25 @@ fn from_above(row: &ResolvedRow) -> Option<&(InheritedFrom, PlainValue)> {
     row.inherited.as_ref().filter(|_| row.own == PlainValue::Nothing)
 }
 
-/// A choice by its name in a narrow cell; left out, the name of the choice above, the row's own text, its picker's
-/// word for giving the setting back or for none, else the name of what it plays: its default, or the value in effect.
+/// A choice by its name in a narrow cell.
 fn choice_text(row: &ResolvedRow) -> ShownValue {
-    if let Some(own) = row.own.choice_key() {
-        return own_value(row.choice_text(&own));
+    match row.own.choice_key() {
+        Some(own) => own_value(row.choice_text(&own)),
+        None => left_out_choice(row),
     }
-    if let Some((source, value)) = from_above(row) {
+}
+
+/// What a row of choices shows left out, as one text with where the value comes from.
+pub(super) fn left_out_choice_name(row: &ResolvedRow) -> String {
+    let ShownValue { text, source } = left_out_choice(row);
+    let text = text.whole();
+    source.and_then(|source| source.marked(&text)).unwrap_or(text)
+}
+
+/// The name of the choice above, the row's own text, its picker's word for giving the setting back or for none, else the
+/// name of what it plays: its default, or the value in effect.
+fn left_out_choice(row: &ResolvedRow) -> ShownValue {
+    if let Some((source, value)) = &row.inherited {
         let text = row.choice_text(&value.choice_key().unwrap_or_default());
         return ShownValue { text, source: Some(*source) };
     }
@@ -102,7 +115,7 @@ fn choice_text(row: &ResolvedRow) -> ShownValue {
 /// What a row of choices shows left out, where it has a text of its own for that: the row's own, or its picker's word for
 /// giving the setting back or for none.
 fn unset_choice_text(row: &ResolvedRow) -> Option<String> {
-    let of_picker = || row.picker.reset.map(|reset| reset.label).or(row.picker.none_label);
+    let of_picker = || row.picker.reset.and_then(ResetChoice::label).or(row.picker.none_label);
     row.unset_text.clone().or_else(|| of_picker().map(str::to_string))
 }
 
