@@ -222,15 +222,19 @@ fn assert_switched_by_keys(reader: &mut UiDescriptionReader, row: &str) {
     for (key, section, label) in SWITCH_KEYS {
         reader.click(section, UiClickCount::Single);
         reader.click_step(row, SECOND, UiClickCount::Single);
-        let before = reader.saved_set();
+        let shown = |reader: &UiDescriptionReader| {
+            (reader.saved_set(), reader.has_settings_in_box(section))
+        };
+        let before = shown(reader);
         reader.press(key);
-        let shown = reader.pattern_grid().cell_text(label, FIRST);
-        assert_eq!(shown.as_deref(), Some(MSG_TOGGLE_ON), "{label} on the step the note starts on");
+        let cell = reader.pattern_grid().cell_text(label, FIRST);
+        assert_eq!(cell.as_deref(), Some(MSG_TOGGLE_ON), "{label} on the step the note starts on");
+        assert!(reader.has_settings_in_box(section), "the button {section} says so");
         reader.press(key);
-        assert_eq!(reader.saved_set(), before, "{key:?} turns {label} off again");
+        assert_eq!(shown(reader), before, "{key:?} turns {label} off again");
         reader.press(UNDO_KEY);
         reader.press(UNDO_KEY);
-        assert_eq!(reader.saved_set(), before, "each {key:?} is one undo step");
+        assert_eq!(shown(reader), before, "each {key:?} is one undo step");
     }
 }
 

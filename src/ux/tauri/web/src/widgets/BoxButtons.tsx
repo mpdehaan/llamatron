@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The row of buttons under a pattern's notes, each opening or closing the box of some of the notes' settings: its icon
-// and its name, lit while its box is open, outlined where the keys' cursor is on it.
+// and its name, dark while its box is open, lit where a closed box has settings, outlined where the keys' cursor is on
+// it.
 import { CURSOR } from '../classNames';
 import type { UiBoxButton, UiTargetId } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
@@ -11,7 +12,11 @@ import { ICON_DRAWINGS, Icon } from '../icons';
 export const BOX_BUTTONS = 'box-buttons';
 
 function buttonClass(button: UiBoxButton, cursor: UiTargetId | null): string {
-  const marks = { lit: button.is_open, [CURSOR]: button.target === cursor };
+  const marks = {
+    open: button.is_open,
+    lit: button.has_settings && !button.is_open,
+    [CURSOR]: button.target === cursor,
+  };
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 

@@ -64,7 +64,7 @@ body {
   cursor: pointer;
 }
 
-.bar-button:hover:not(.greyed, .loading) {
+.bar-button:hover:not(.greyed, .loading, .open) {
   background: var(--hover-fill);
 }
 

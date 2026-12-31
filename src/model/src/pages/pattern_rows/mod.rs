@@ -22,7 +22,9 @@ use crate::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_of_row, slot_rows, SLOT_ROWS,
 };
 use crate::objects::pattern::notes::{self, value};
-use crate::objects::pattern::rows::{copied_value, Plain, RowDescription, ROW_DESCRIPTIONS};
+use crate::objects::pattern::rows::{
+    copied_value, plain_data, Plain, RowDescription, ROW_DESCRIPTIONS,
+};
 use crate::objects::pattern::Pattern;
 use crate::pages::opened_from::OpenedFrom;
 use crate::pages::row_sections::RowSection;
@@ -150,6 +152,24 @@ impl<'a> PatternRows<'a> {
     pub fn boxed_sections(&self) -> Vec<RowSection> {
         let has_row = |section: &RowSection| !self.section_rows(*section).is_empty();
         RowSection::ALL.into_iter().filter(has_row).collect()
+    }
+
+    /// Whether any step has a value of its own in a section: one that differs from what a new note gets there.
+    pub fn has_settings(&self, section: RowSection) -> bool {
+        self.section_rows(section).into_iter().any(|row| self.has_own_value(row))
+    }
+
+    fn has_own_value(&self, row: &str) -> bool {
+        let steps = self.pattern.step_count() as usize;
+        if let Some(slot) = slot_of_row(row) {
+            return (0..steps).any(|step| self.slot_is_on(slot, step) && !self.blocked(row, step));
+        }
+        let description = described(row);
+        let default = description.default.unwrap_or(description.blank);
+        let default = self.cleared_value(row).unwrap_or_else(|| plain_data(&default));
+        let differs =
+            |step| value(self.pattern, row, step).is_some_and(|stored| *stored != default);
+        (0..steps).any(|step| differs(step) && !self.blocked(row, step))
     }
 
     pub fn slot_is_on(&self, slot: usize, step: usize) -> bool {

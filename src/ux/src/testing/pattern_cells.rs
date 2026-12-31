@@ -41,6 +41,15 @@ impl UiDescriptionReader {
         open.map(|button| button.label.as_str())
     }
 
+    /// Whether the button of a box under the notes says that steps have settings of their own in it.
+    #[track_caller]
+    pub fn has_settings_in_box(&self, label: &str) -> bool {
+        let buttons = self.details().into_iter().flat_map(|page| &page.box_buttons);
+        let button = buttons.clone().find(|button| button.label == label);
+        let labels = || buttons.clone().map(|button| button.label.clone()).collect::<Vec<_>>();
+        expect_shown(button, "button under the notes", label, labels).has_settings
+    }
+
     #[track_caller]
     pub fn step_cell(&self, (row, step): UiNamedCell<'_>) -> UiGridCell {
         let grid = self.pattern_grid();

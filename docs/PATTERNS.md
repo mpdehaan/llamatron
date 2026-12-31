@@ -333,9 +333,11 @@ open, so you can change a chord while you listen.
 The buttons under the roll, Velocity, Timing, Keyswitch, CCs, Draws and Advanced,
 each open a box under the notes with a row for each setting and a column for each
 step. Use a box to write the same setting along many steps. One box is open at a time,
-and its button is lit. Open it with a click, or with `Space` or `ENTER` on its
-button, and close it the same way. Keyswitch is there once the instrument has
-keyswitches, and Draws once a draw has numbers in it.
+and its button is dark. Open it with a click, or with `Space` or `ENTER` on its
+button, and close it the same way. A button is light when its box is closed and any
+step has a setting in it, such as a velocity other than the song's Default velocity.
+Keyswitch is there once the instrument has keyswitches, and Draws once a draw has
+numbers in it.
 
 Down from the roll's lowest row goes into the box, and Up from the box's top row
 goes back. Where the window is too low for all of the box's rows, they scroll with

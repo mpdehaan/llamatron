@@ -1,20 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pickers and the boxes that ENTER opens on the rows under the notes, answered OK: with nothing changed in them, the
-//! set stays as it was, whether the step has a value there or not, and also where the pattern has never used the row.
+//! The rows under the notes: the pickers and the boxes that ENTER opens on them, answered OK, and which of their sections
+//! have settings.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::file::constants::file_format::{ChordSymbol, PatternRowWords};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowQuestion};
 use llamatron_model::pages::row_sections::RowSection;
 
 use crate::list_operations::add_pattern;
-use crate::operations::{one_song_set, RIFF};
+use crate::operations::{one_song_set, RIFF, SONG};
 use crate::pattern_steps::{act, from_rows, write, STEP};
 
 const START: &str = "the test's pattern";
@@ -23,12 +25,30 @@ const WRITTEN: &str = "the step is written";
 const ASKING: [RowAct; 2] = [RowAct::Choose, RowAct::Ask];
 /// The number a note's velocity has.
 const OWN_NUMBER: i64 = 64;
+/// The song's Default velocity.
+const SONG_NUMBER: i64 = 90;
+const OWN_VELOCITY: Data = Data::Whole(OWN_NUMBER as i128);
+const SONG_VELOCITY: Data = Data::Whole(SONG_NUMBER as i128);
+
+/// Makes the set that a test starts from.
+type StartOfStep = fn() -> Option<Setlist>;
 
 /// A number typed over the one that a row's box shows on a plain note, and the number the step then has.
 const TYPED: &[(&str, i64, i64)] = &[
     (PatternRowWords::VELOCITY, 64, 64),
     (PatternRowWords::VELOCITY, 500, 127),
     (PatternRowWords::PROBABILITY, 30, 30),
+];
+
+/// A value written on a step with a note or on one without, and the section that then has settings.
+const SETTINGS: &[(&str, StartOfStep, &str, Data, Option<RowSection>)] = &[
+    ("the song's velocity", plain_note, PatternRowWords::VELOCITY, SONG_VELOCITY, None),
+    ("a velocity", plain_note, PatternRowWords::VELOCITY, OWN_VELOCITY, Some(RowSection::Velocity)),
+    ("one repeat", plain_note, PatternRowWords::RATCHET, Data::Whole(1), None),
+    ("a repeat", plain_note, PatternRowWords::RATCHET, Data::Whole(2), Some(RowSection::Timing)),
+    ("an accent off", plain_note, PatternRowWords::ACCENT, Data::Bool(false), None),
+    ("a grab", blank_pattern, PatternRowWords::GRAB, Data::Bool(true), Some(RowSection::Advanced)),
+    ("a CC on a rest", blank_pattern, PatternRowWords::CC1, Data::Whole(0), Some(RowSection::Ccs)),
 ];
 
 /// A set with a pattern no row of which is used.
@@ -99,6 +119,23 @@ fn ok_with_nothing_changed_leaves_the_set_as_it_was_on_every_row() {
         }
     }
     assert!(has_picker && has_box, "a picker and a box are asked");
+}
+
+/// A section has settings where a step's value differs from the one that a new note gets, which for Velocity is the
+/// song's.
+#[test]
+fn a_section_has_settings_where_a_step_differs_from_a_new_note() {
+    for (name, start, row, written, expected) in SETTINGS {
+        let mut set = start().expect(START);
+        let song = set.song_mut(SONG).expect("the song");
+        song.set(&DEFAULT_VELOCITY, Some(SONG_NUMBER)).expect("a velocity");
+        write(&mut set, StepRows::write(row, Some(written.clone()))).expect(WRITTEN);
+        let sections = from_rows(&set, |rows| {
+            RowSection::ALL.into_iter().filter(|section| rows.has_settings(*section)).collect()
+        });
+        let expected: Vec<RowSection> = expected.iter().copied().collect();
+        assert_eq!(sections, Some(expected), "{name}");
+    }
 }
 
 #[test]

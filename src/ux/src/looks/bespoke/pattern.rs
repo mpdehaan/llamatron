@@ -222,14 +222,16 @@ fn box_buttons(page: &PatternPage<'_>, numbers: &mut UiDetailsNumbers) -> Vec<Ui
         return Vec::new();
     }
     let open = page.open_box();
+    let rows = page.rows();
     let button = |section: RowSection| UiBoxButton {
         target: numbers.target(),
         section: Some(section),
         icon: Some(section.icon()),
         label: section.label().to_string(),
         is_open: open == Some(section),
+        has_settings: rows.has_settings(section),
     };
-    page.rows().boxed_sections().into_iter().map(button).collect()
+    rows.boxed_sections().into_iter().map(button).collect()
 }
 
 #[cfg(test)]

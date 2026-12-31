@@ -70,7 +70,7 @@ pub struct UiDetailsDescription {
 }
 
 /// A button under a pattern's notes that opens or closes the box of some of its settings step by step: the settings, its
-/// icon and its label, and whether their box is open.
+/// icon and its label, whether their box is open, and whether any step has such a setting of its own.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBoxButton {
@@ -80,6 +80,7 @@ pub struct UiBoxButton {
     pub icon: Option<Icon>,
     pub label: String,
     pub is_open: bool,
+    pub has_settings: bool,
 }
 
 /// A page with nothing on it, its buttons every page's.

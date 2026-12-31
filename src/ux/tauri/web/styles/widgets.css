@@ -2997,8 +2997,20 @@
 .panel-head,
 .with-title-bar > .subwindow-head,
 .page-legend-keys,
-.status.refusal {
+.status.refusal,
+.box-buttons > .bar-button.open {
   background: var(--glass-ink);
+}
+
+/* The button of the box that is open under the notes, whose cursor is a light line inside its dark edge. */
+.box-buttons > .bar-button.open {
+  color: var(--pale-ink);
+}
+
+.box-buttons > .bar-button.open.cursor {
+  box-shadow:
+    var(--cursor-line),
+    inset 0 0 0 calc(2 * var(--cursor-outline)) var(--pale-ink);
 }
 
 /* Everything on, open or chosen, and what the keys' cursor is on in a list, a box of settings, a table, a drawing's
@@ -3015,7 +3027,7 @@
 .pattern-name.chosen,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,
 .bar-button.lit,
-.bar-button.cursor:not(.top-bar *) {
+.bar-button.cursor:not(.top-bar *, .open) {
   background-color: var(--lit-fill);
 }
 
@@ -3028,7 +3040,7 @@
 .character-grid .role-Cursor,
 .name-box:focus,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,
-.bar-button.cursor:not(.top-bar *) {
+.bar-button.cursor:not(.top-bar *, .open) {
   box-shadow: var(--cursor-line);
 }
 
