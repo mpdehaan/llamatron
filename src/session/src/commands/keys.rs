@@ -9,7 +9,19 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::input::key::Key;
 
-static KEY_TABLE: [(Command, &[Key]); 85] = [
+const RATCHET_KEYS: [Key; 9] = [
+    Key::Character('1'),
+    Key::Character('2'),
+    Key::Character('3'),
+    Key::Character('4'),
+    Key::Character('5'),
+    Key::Character('6'),
+    Key::Character('7'),
+    Key::Character('8'),
+    Key::Character('9'),
+];
+
+static KEY_TABLE: [(Command, &[Key]); 86] = [
     (Command::About, &[Key::F3]),
     (Command::Quit, &[Key::Command('q')]),
     (Command::Open, &[Key::Control('o'), Key::Command('o')]),
@@ -84,6 +96,7 @@ static KEY_TABLE: [(Command, &[Key]); 85] = [
     (Command::AddGroup, &[Key::Control('j')]),
     (Command::Split, &[Key::Character('x')]),
     (Command::SharpOrFlat, &[Key::Character('.')]),
+    (Command::Ratchet, &RATCHET_KEYS),
     (Command::Adjust, &[Key::Character('['), Key::Character(']')]),
     (Command::Clear, &[Key::Backspace]),
     (Command::EditCell, &[Key::Space, Key::Enter]),

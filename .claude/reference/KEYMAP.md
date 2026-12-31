@@ -205,8 +205,9 @@ dragged from the sidebar onto Compare with is chosen.
 - **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step, or one
   inside a step to a half and a quarter of it, not under 1/64, the steps one undo step until the cursor leaves the
-  note or something else changes · `X` Split · `.` sharp/flat · `C` Chord (the window of the note under the cursor, one
-  put there first where there is none, which stays as the window closes). Mouse: a click on an empty cell puts a note, a
+  note or something else changes · `X` Split · `.` sharp/flat · `1` to `9` set the
+  note's Ratchet, how many times it repeats, each key an undo step · `C` Chord (the window of the note under the
+  cursor, one put there first where there is none, which stays as the window closes). Mouse: a click on an empty cell puts a note, a
   drag from it draws one as long as the drag; a right click erases; a note dragged moves
   or stretches. On a drum voice pattern no `C`; where the drum of a drum voice pattern rings out on its own, no `[`, `]`, `X`,
   drawing by a drag or stretching, each note one step long.
@@ -223,7 +224,7 @@ dragged from the sidebar onto Compare with is chosen.
   Velocity `Bksp` gives the Default velocity, and Probability `Bksp` clears · `H` Hear voice. Mouse: a click does what `Space`
   does, a double click on a lane what `ENTER` does, a right click what `Bksp` does.
 - The legend lists its keys in this order: `ESC`; `Space` and `ENTER`; the other keys that have a name, by the alphabet;
-  the signs, such as `[]`; the digits; the letters by the alphabet, a letter with `Ctrl` right after the letter alone
+  the signs, such as `[]`; the digits, as `1-9`; the letters by the alphabet, a letter with `Ctrl` right after the letter alone
 - A click on an entry of the legend at the foot presses its key, of two keys the one that goes on: Adjust steps up, Next
   tab goes on, Scroll goes down. An entry names only the keys that act where the cursor is: on a tension of a chord
   `Space Edit`, since `ENTER` closes the window there.

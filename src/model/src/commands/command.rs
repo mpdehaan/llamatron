@@ -128,6 +128,7 @@ pub enum Command {
     Chord,
     Split,
     SharpOrFlat,
+    Ratchet,
     Adjust,
     Clear,
     EditCell,
@@ -298,7 +299,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 107] = [
+static DEFINITIONS: [(Command, CommandDefinition); 108] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -824,6 +825,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 107] = [
             .when(OfferedWhen { shown: Fact::HasNoteLengths, enabled: Fact::OnRoll }),
     ),
     (Command::SharpOrFlat, on_roll(ActionTitle::SHARP_OR_FLAT, None)),
+    (
+        Command::Ratchet,
+        CommandDefinition::new(labels::MSG_RATCHET_PATTERN_ROW_LABEL, None, Pattern, &PressHere)
+            .when(EnabledWhen(Fact::OnNote))
+            .keyed_when(Fact::OnRoll),
+    ),
     (
         Command::HearVoice,
         CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern, &NotBuilt)

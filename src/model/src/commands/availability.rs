@@ -100,6 +100,7 @@ pub enum Fact {
     OnPattern,
     OnSteps,
     OnRoll,
+    OnNote,
     OnKit,
     CanRemoveStep,
     HasCellLength,

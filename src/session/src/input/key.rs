@@ -81,4 +81,8 @@ impl Key {
     pub fn is_sign(self) -> bool {
         self.character().is_some_and(|character| !character.is_alphanumeric())
     }
+
+    pub fn is_digit(self) -> bool {
+        self.character().is_some_and(|character| character.is_ascii_digit())
+    }
 }

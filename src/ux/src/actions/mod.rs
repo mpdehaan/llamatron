@@ -16,6 +16,7 @@ use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::names::MSG_NUMBER_JOINT;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_NOT_BUILT,
 };
@@ -73,16 +74,26 @@ pub fn title(command: Command) -> &'static str {
     command.definition().map_or("", |definition| definition.text)
 }
 
-/// A command's keys as a person reads them, signs that follow each other as one word ("[]"); none where it has no key
-/// that shows.
+/// A command's keys as a person reads them, signs that follow each other as one word ("[]") and digits as the first and
+/// the last ("1-9"); none where it has no key that shows.
 pub fn shown_keys(keys: &[Key]) -> Option<String> {
     let mut keys = keys.to_vec();
     keys.retain(|key| key.shown().is_some());
     keys.dedup_by_key(|key| key.shown());
-    let words = keys.chunk_by(|key, next| key.is_sign() && next.is_sign());
-    let words: Vec<String> =
-        words.map(|word| word.iter().filter_map(|key| key.shown()).collect()).collect();
+    let words = keys
+        .chunk_by(|key, next| key.is_sign() && next.is_sign() || key.is_digit() && next.is_digit());
+    let words: Vec<String> = words.map(shown_word).collect();
     (!words.is_empty()).then(|| words.join(MSG_WINDOW_KEYS_JOINED))
+}
+
+fn shown_word(keys: &[Key]) -> String {
+    let joined = |keys: &[Key], joint: &str| {
+        keys.iter().filter_map(|key| key.shown()).collect::<Vec<_>>().join(joint)
+    };
+    match keys {
+        [first, .., last] if first.is_digit() => joined(&[*first, *last], MSG_NUMBER_JOINT),
+        keys => joined(keys, ""),
+    }
 }
 
 /// What the command's button says under the pointer: its title and its keys, and that it is not built yet where it is

@@ -103,6 +103,7 @@ const WORDS_SETTING: UiPlaceFacts = &[
 const ROLL_CELL: UiPlaceFacts = &[
     Fact::OnSteps,
     Fact::OnRoll,
+    Fact::OnNote,
     Fact::CanRemoveStep,
     Fact::CanAdjust,
     Fact::CanClear,
@@ -135,7 +136,7 @@ const KIT_VELOCITY: UiPlaceFacts = &[
 
 /// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
 /// instrument to another, none of which the place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 37] = [
+const OF_PLACES: [Fact; 38] = [
     Fact::ClickAdjusts,
     Fact::ClickClears,
     Fact::KeysTaken,
@@ -160,6 +161,7 @@ const OF_PLACES: [Fact; 37] = [
     Fact::HasSections,
     Fact::OnSteps,
     Fact::OnRoll,
+    Fact::OnNote,
     Fact::OnKit,
     Fact::CanRemoveStep,
     Fact::HasCellLength,

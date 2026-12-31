@@ -387,6 +387,7 @@ impl UiWindow {
             (Fact::OnPattern, self.page_address().is_pattern()),
             (Fact::OnSteps, grid.is_some() || self.own_editor().is_some() && is_open),
             (Fact::OnRoll, grid == Some(CursorGrid::Roll)),
+            (Fact::OnNote, grid == Some(CursorGrid::Roll) && self.is_on_note()),
             (Fact::OnKit, grid == Some(CursorGrid::Kit)),
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
             (Fact::HasCellLength, is_open && self.has_cell_length()),
@@ -526,6 +527,12 @@ impl UiWindow {
         let cursor = self.session.navigation.trail().top().cursor.as_ref();
         let is_in_drawing = cursor == Some(&Focus::GridCell);
         is_in_drawing.then(|| shown.page(&self.session.document).cursor_grid())
+    }
+
+    fn is_on_note(&self) -> bool {
+        self.shown_pattern().is_some_and(|shown| {
+            shown.page(&self.session.document).note_place().note_under_cursor.is_some()
+        })
     }
 
     /// Whether the page shown has more than one tab.

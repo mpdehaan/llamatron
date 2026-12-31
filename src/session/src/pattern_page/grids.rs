@@ -5,14 +5,19 @@
 //! cells contain notes; the rows of the box open under the roll, each row's kind taking its keys; and a kit's voices from
 //! the top over the lanes of the voice a hit was last put on, whose cells contain hits and the lanes' numbers.
 
+use llamatron_core::data::Data;
+use llamatron_math::constants::characters::DECIMAL_RADIX;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT, RESET_VELOCITY,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
-use llamatron_model::objects::pattern::note_edits::{ERASE_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE};
+use llamatron_model::objects::pattern::note_edits::{
+    NotePlace, ERASE_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE,
+};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::{copies_song_value, RowKind};
@@ -67,13 +72,11 @@ struct KitCells<'a>(PatternPage<'a>);
 
 /// The act a key makes on a row of a kind, the same on every row of that kind.
 pub(crate) fn row_act(kind: RowKind, key: Key) -> Option<RowAct> {
-    let typed = key.character();
-    let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
     Some(match (kind, key) {
         (_, Key::Character('[')) => RowAct::Less,
         (_, Key::Character(']')) => RowAct::More,
         (_, Key::Backspace) => RowAct::Clear,
-        (RowKind::Number | RowKind::NumberedCycle, _) if is_digit => RowAct::Digit,
+        (RowKind::Number | RowKind::NumberedCycle, _) if key.is_digit() => RowAct::Digit,
         (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
         (RowKind::Cycle | RowKind::NumberedCycle, Key::Space | Key::Enter) => RowAct::More,
         (RowKind::Number, Key::Enter) => RowAct::Ask,
@@ -175,6 +178,16 @@ impl<'a> RollCells<'a> {
     fn pitches(&self) -> Vec<i64> {
         self.roll().rows(self.0.view.fixed_rows())
     }
+
+    /// A digit but 0 sets how many times the note under the cursor repeats, on the step it starts on, which stores it.
+    fn ratchet_act(&self, typed: char) -> Option<CellAct> {
+        let count = typed.to_digit(DECIMAL_RADIX).filter(|digit| *digit > 0)?;
+        let NotePlace { name, note_under_cursor, .. } = self.0.note_place();
+        let (step, row) = (note_under_cursor?, PatternRowWords::RATCHET);
+        let place = StepRowPlace { name, step, row: row.to_string() };
+        let edit = RowEdit::write(row, Some(Data::whole(i64::from(count))));
+        Some(CellAct::Row(place, Box::new(edit)))
+    }
 }
 
 impl Grid for RollCells<'_> {
@@ -215,8 +228,6 @@ impl Grid for RollCells<'_> {
         }
     }
 
-    /// Space and ENTER put a note or take it away, `Bksp` takes it away; `[` shortens the note and `]` lengthens it,
-    /// where the pattern's notes have lengths.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
         let note = || Target::Note(self.0.note_place());
         let step_length = |operation| {
@@ -227,6 +238,7 @@ impl Grid for RollCells<'_> {
             Key::Backspace => Some(CellAct::Edit(&ERASE_NOTE, note())),
             Key::Character('[') => step_length(&SHORTEN_NOTE),
             Key::Character(']') => step_length(&LENGTHEN_NOTE),
+            Key::Character(typed) => self.ratchet_act(typed),
             _ => None,
         }
     }
