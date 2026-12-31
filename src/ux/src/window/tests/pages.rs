@@ -133,7 +133,8 @@ fn both_pluses(reader: &UiDescriptionReader, scene: Option<&str>) -> Vec<Focus> 
 /// adds a scene.
 #[test]
 fn on_a_song_of_no_scenes_the_cursor_starts_on_the_corner_and_reaches_every_plus() {
-    let set = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/data/opening/kit_voices_short.yml");
+    let set =
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../tests_sets/data/opening/kit_voices_short.yml");
     let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
     assert_eq!(reader.cursor(), Some(reader.corner()));
     let headers = 0;

@@ -29,6 +29,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
+use llamatron_synthesis::instrument_spec::SetGiven;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
@@ -265,7 +266,7 @@ const SAID_LINE_PLACE: u16 = 0;
 /// The compiled patch of a sound, as playback sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let words = vec![SAID_LINE.to_string()];
-    let given = llamatron_playback::sound_spec::SetGiven {
+    let given = SetGiven {
         drums_from: DRUMS_FROM,
         words,
         effect_blocks: None,

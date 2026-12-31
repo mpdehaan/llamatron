@@ -206,6 +206,13 @@ impl SynthSound {
         }
     }
 
+    /// Changes one setting of a part.
+    pub fn set_part_value(&mut self, part: &str, name: &str, value: Data) {
+        let mut stored = self.part(part);
+        put_setting(&mut stored, name, value);
+        self.set_part(part, stored);
+    }
+
     /// Leaves a part out, so that the sound has its part config's where something uses it.
     fn leave_part_out(&mut self, part: &str) {
         if let Some(place) = envelope_place(part) {
@@ -528,6 +535,15 @@ impl HasLayout<SoundContext> for SynthSound {
 /// envelope.
 fn envelope_place(part: &str) -> Option<usize> {
     ENVELOPE_PARTS.iter().position(|each| *each == part)
+}
+
+/// Puts a value under a name in a part's or an item's settings, replacing the one it had or adding it last; settings
+/// that are no map become one.
+pub fn put_setting(settings: &mut Data, name: &str, value: Data) {
+    if !matches!(settings, Data::Map(_)) {
+        *settings = Data::Map(Vec::new());
+    }
+    settings.set(name, value);
 }
 
 /// Whether an envelope or an item of a list is left out: it has no settings at all.

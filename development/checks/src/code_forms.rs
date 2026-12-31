@@ -39,7 +39,7 @@ const CALLS_THE_SYSTEM: [&str; 11] = [
     "src/plugin_host/src/hosting/processing.rs",
     "src/plugin_host/src/hosting/window.rs",
     "src/plugin_host/src/shared_block.rs",
-    "src/tests/test_plugins/src/plugin.rs",
+    "src/tests_sets/test_plugins/src/plugin.rs",
 ];
 /// The files that read or write numbers as text, the only ones that write a number as text outside what a person
 /// types, and the reason each does: math's one parser and printer of numbers, the set file's reader and writer, the

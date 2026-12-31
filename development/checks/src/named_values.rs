@@ -89,7 +89,7 @@ const CONSTANTS_FILE: &str = "/constants.rs";
 const DEFINING_PLACES: [&str; 11] = [
     "src/midi/",
     "src/document/src/testing/test_names.rs",
-    "src/tests/support/test_names.rs",
+    "src/tests_sets/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/helper/src/workspace.rs",
     "src/strings/src/text/",

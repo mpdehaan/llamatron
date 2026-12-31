@@ -25,7 +25,7 @@ use crate::plugins::PlayingEffect;
 use crate::realtime::timeline::{tempo_controls, ControlValue, TrackOutput, PLAY_STARTED};
 use crate::realtime::transport::{built_in_place, instrument, opened_port};
 use crate::sound_spec::{
-    mixers_spec, outside_volume, played_effects, sound_seed, synth_spec, PluginBlocks, SetGiven,
+    mixers_spec, outside_volume, played_effects, set_given, sound_seed, synth_spec, PluginBlocks,
 };
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
@@ -91,7 +91,7 @@ impl EngineSetup {
             if route.sound.is_none() || sounds.iter().any(|(taken, _)| *taken == place) {
                 continue;
             }
-            let mut given = SetGiven::of(document.setlist(), instrument);
+            let mut given = set_given(document.setlist(), instrument);
             given.effect_blocks = Some(played_effects(instrument, key.as_deref(), plugins));
             sounds.push((place, synth_spec(instrument, given)?));
         }

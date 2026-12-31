@@ -43,9 +43,11 @@ llamatron-midi = { path = "../midi" }
 # The scales' names, one of which a test of the Roll's octaves gives the set.
 llamatron-music-theory = { path = "../music_theory" }
 # Finds every demo, which the test of Save on a demo walks.
-llamatron-tests = { path = "../tests" }
+llamatron-tests-sets = { path = "../tests_sets" }
+# The settings of a sound, built as data.
+llamatron-tests-sound = { path = "../tests_sound" }
 # The test synth and the test effect, which the tests of the Plugin field pick in place of the computer's plugins.
-llamatron-test-plugins = { path = "../tests/test_plugins" }
+llamatron-test-plugins = { path = "../tests_sets/test_plugins" }
 
 [lints]
 workspace = true

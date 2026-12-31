@@ -95,7 +95,7 @@ flowchart TD
     analysis["analysis"]
     exporters["exporters"]
     session["session"]
-    tests_test_plugins["test-plugins"]
+    tests_sets_test_plugins["test-plugins"]
     ux["ux"]
     helper["helper"]
     ux_tauri["ux-tauri"]
@@ -232,7 +232,7 @@ flowchart TD
 | analysis | `development/analysis/` | llamatron-analysis: measures what llamatron plays, a subcommand for how loud a set plays and one for a synth's presets, listed when it is run with no arguments; each answers --help. | `sound_levels`, `subcommands`, `synth_presets`, `text` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, the whole song, a file per track and a General MIDI file, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `error`, `file_names`, `midi`, `running_export`, `set_export`, `wav`, `writing` |
 | session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `carried_row`, `chord_page`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `dragging_tests`, `editing`, `error`, `exporting`, `file_chooser`, `file_dialog`, `history`, `input`, `keyboard`, `keyswitch_map`, `keyswitch_map_tests`, `keyswitch_slots`, `launch`, `movable_rows`, `navigation`, `open_dialog`, `own_editor`, `page_opening`, `pattern_page`, `picker_search`, `playing`, `plugin_load`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `shown_device`, `songs_window`, `status`, `testing` |
-| test-plugins | `src/tests/test_plugins/` | A test synth and a test effect as VST3 plugins, and the making of their bundles in a test's folder, so that no test of plugin hosting depends on what a computer has installed. | `bundles`, `constants`, `loading_pause`, `plugin`, `received` |
+| test-plugins | `src/tests_sets/test_plugins/` | A test synth and a test effect as VST3 plugins, and the making of their bundles in a test's folder, so that no test of plugin hosting depends on what a computer has installed. | `bundles`, `constants`, `loading_pause`, `plugin`, `received` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `error`, `keys`, `lights`, `looks`, `subwindows`, `terminal_export`, `testing`, `window` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `designs_folder`, `digests`, `edits`, `folder_sizes`, `fresh`, `headroom`, `import`, `made_paths`, `mockup_picture`, `notices`, `pictures`, `players`, `program_output`, `record_comparison`, `recorded_passes`, `records`, `renders`, `replaced_builds`, `shell_command`, `stale_build`, `steps`, `style_checks`, `subcommands`, `test_plan`, `test_times`, `text`, `work_lanes`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the four calls the page makes, what only the engine does (the menu bar, a file dropped, quitting, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `error`, `menu_bar`, `platform`, `session_thread` |
@@ -692,7 +692,7 @@ The check, `make -f Makefile.dev check`, runs the real program. Every example se
 is loaded, saved, edited, rendered, played and exported, and compared with
 llamatron's own recorded answers. Its pages are checked by the application's tests. Its own tests
 sit beside the code they test, in each crate, and those of the program as a
-whole in `src/tests/`.
+whole in `src/tests_sets/` and `src/tests_sound/`.
 
 Changing the sound engine follows the same rules, written in
 `CLAUDE.md`. In short:

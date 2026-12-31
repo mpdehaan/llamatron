@@ -6,7 +6,7 @@
 # the crates its manifest names, so the compiler keeps the layering tests/rules/test_layers.py keeps for the Python.
 [workspace]
 resolver = "2"
-members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests/test_plugins", "backend", "math", "strings", "model", "music_theory", "drawing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests", "ux", "ux/tauri"]
+members = ["midi", "core", "../development/checks", "synthesis", "audio_thread", "plugin_host", "tests_sets/test_plugins","backend", "math", "strings", "model", "music_theory", "drawing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "../development/analysis", "tests_sound", "tests_sets","ux", "ux/tauri"]
 
 # No build has debug information, which was larger than the programs themselves: a panic still says its file and its line.
 # The release is also stripped of that of Rust's own library.

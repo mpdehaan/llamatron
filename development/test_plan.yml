@@ -166,7 +166,7 @@ steps:
     stages: [check, by_hand]
     after: [build, page_browser]
     reads_crates: [llamatron-ux-tauri]
-    reads: [examples, src/tests/data]
+    reads: [examples, src/tests_sets/data]
     clock_seconds_limit: 420
   asked_walks:
     command: >-
@@ -267,7 +267,7 @@ steps:
 # package or its test program; every, for all of them. A test that has passed on all its files as they are now, with the
 # same tools, is not run again.
 test_programs_read:
-  every: [examples, src/tests/data, development/scripts/build_intel_plugin_host.sh]
+  every: [examples, src/tests_sets/data, development/scripts/build_intel_plugin_host.sh]
   llamatron-synthesis::no_page_names_a_part: [src/ux/src, src/session/src]
   llamatron-checks: *checked_files
   llamatron-helper: *checked_files

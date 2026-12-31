@@ -384,7 +384,7 @@ steps:
   one-tour: {command: tour, stages: [by_hand], after: [build-page], in_turn: tours}
   by-itself: {command: alone, stages: [by_hand]}
 tests_run_by_hand:
-  llamatron-tests: {"window::real": it opens the window}
+  llamatron-tests-sets: {"window::real": it opens the window}
 "#;
 
     pub(super) fn plan() -> Plan {

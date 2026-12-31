@@ -14,7 +14,7 @@ use llamatron_model::commands::bars::SIDEBAR_FOOT;
 use llamatron_model::commands::command::Command;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_tests::sets::every_set;
+use llamatron_tests_sets::sets::every_set;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;

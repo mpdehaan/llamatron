@@ -18,14 +18,13 @@ use llamatron_model::objects::plugin_places::{EffectOwner, PluginPlace};
 use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::plugin::{PluginEffectSettings, PLUGIN_ID};
-use llamatron_synthesis::instrument_spec::InstrumentSpec;
+use llamatron_synthesis::instrument_spec::{InstrumentSpec, SetGiven};
 use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::song_mixers::{put_mixer, OutsideSounds, SongMixers};
-use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::VOLUME;
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -37,21 +36,10 @@ pub fn sound_seed(seed: i64) -> PlaySeed {
     PlaySeed::new((seed ^ COMPARISON_SEED) as u32)
 }
 
-/// What the set gives a built-in instrument's sound beside the instrument's own: the note a drum is tuned from, every
-/// line its notes can say (`Setlist::words_lines`), and its effect blocks as they play where they differ from its own,
-/// as a plugin effect's do (`PluginBlocks`).
-pub struct SetGiven {
-    pub drums_from: i64,
-    pub words: Vec<String>,
-    pub effect_blocks: Option<Vec<Data>>,
-}
-
-impl SetGiven {
-    /// What a set gives an instrument of its own.
-    pub fn of(setlist: &Setlist, instrument: &Instrument) -> SetGiven {
-        let words = setlist.words_lines(instrument);
-        SetGiven { drums_from: drums_from(setlist), words, effect_blocks: None }
-    }
+/// What a set gives an instrument of its own.
+pub fn set_given(setlist: &Setlist, instrument: &Instrument) -> SetGiven {
+    let words = setlist.words_lines(instrument);
+    SetGiven { drums_from: drums_from(setlist), words, effect_blocks: None }
 }
 
 /// The loaded plugin effects of a song that effect blocks cross through, each by its place.
@@ -81,18 +69,9 @@ impl PluginBlocks<'_> {
     }
 }
 
-/// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
-/// the set's drum tuning note, refused where that is no MIDI note; a speech synth says the set's lines.
+/// The instrument's sound as the backend compiles it (`InstrumentSpec::written`).
 pub fn synth_spec(instrument: &Instrument, given: SetGiven) -> Result<Data, ValueError> {
-    let sound = Sound::of(instrument);
-    let is_drum =
-        oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum;
-    let tuned_from = is_drum.then_some(given.drums_from);
-    let mut played = sound.synth().played();
-    if let Some(blocks) = given.effect_blocks {
-        played.set(EFFECTS, Data::List(blocks));
-    }
-    InstrumentSpec::written(played, instrument, tuned_from, given.words)
+    InstrumentSpec::written(Sound::of(instrument).synth(), instrument, given)
 }
 
 /// The effect blocks an instrument's sound plays through, each in its place: as `PluginBlocks` places them where the

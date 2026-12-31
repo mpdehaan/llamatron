@@ -76,7 +76,7 @@ mod tests {
             .map(|(name, is_ignored)| format!(r#""{name}": {{"ignored": {is_ignored}}}"#))
             .collect();
         let program = format!(
-            r#"{{"package-name": "llamatron-tests", "testcases": {{{}}}}}"#,
+            r#"{{"package-name": "llamatron-tests-sets", "testcases": {{{}}}}}"#,
             tests.join(", ")
         );
         let list = format!(r#"{{"rust-suites": {{"program": {program}}}}}"#);

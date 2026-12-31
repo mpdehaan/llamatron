@@ -33,8 +33,9 @@ use llamatron_strings::synths::{MSG_DEVICE_LABEL, MSG_ENGINE_LABEL, MSG_LATENCY_
 use llamatron_strings::text::labels::{MSG_NAME_LABEL, MSG_OTHER_TRACK_ENGINE};
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
-use llamatron_tests::sounds::{built_in, settings};
+use llamatron_tests_sets::instruments::built_in;
+use llamatron_tests_sets::scenarios::{pattern_of, song_of_pattern};
+use llamatron_tests_sound::sounds::settings;
 
 use super::choose;
 use super::effect_slots::choose_effect;

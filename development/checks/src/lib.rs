@@ -62,9 +62,9 @@ pub(crate) const UNPARSED: &str = "cannot be parsed";
 pub const REPORTED: u8 = 1;
 /// The exit code of a check that failed to run.
 pub(crate) const FAILED: u8 = 2;
-/// The folders and the file endings that hold only tests: a crate's `tests/` folder, the tests' own crate, the
-/// helpers of a crate's tests, a file of tests beside the code it tests, and a file of helpers its tests share.
-const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
+/// The folders and the file endings of what contains only tests: a crate's `tests/` folder, the tests' own two crates,
+/// the helpers of a crate's tests, a file of tests beside the code it tests, and a file of helpers its tests share.
+const TEST_FOLDERS: [&str; 4] = ["/tests/", "/tests_sets/", "/tests_sound/", "/testing/"];
 const TEST_FILE_ENDINGS: [&str; 2] = ["tests.rs", "/testing.rs"];
 
 /// Whether a file holds only tests or what only tests use.

@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::speech::{self, SpeechCue};
-use llamatron_synthesis::synth::sound::{self, SynthSound};
+use llamatron_synthesis::synth::sound::{self, put_setting, SynthSound};
 
 use crate::objects::instrument::previews::PreviewKind;
 use crate::objects::instrument::{Instrument, SOUND};
@@ -78,14 +78,6 @@ impl Sound {
     }
 }
 
-/// Put a value under a name in a mapping, replacing what it held, or adding it last.
-fn put(map: &mut Data, name: &str, value: Data) {
-    if !matches!(map, Data::Map(_)) {
-        *map = Data::Map(Vec::new());
-    }
-    map.set(name, value);
-}
-
 impl Sound {
     /// The sound's data as its own object changes it.
     fn changed(&self, change: impl FnOnce(&mut SynthSound)) -> Data {
@@ -97,7 +89,7 @@ impl Sound {
     /// The sound with one of its own settings changed.
     pub fn with_value(&self, name: &str, value: Data) -> Data {
         let mut sound = self.synth.to_data();
-        put(&mut sound, name, value);
+        put_setting(&mut sound, name, value);
         sound
     }
 
@@ -118,7 +110,7 @@ impl Sound {
             let kind = item.get(type_key).cloned();
             *item = Data::Map(Vec::new());
             if let Some(kind) = kind {
-                put(item, type_key, kind);
+                put_setting(item, type_key, kind);
             }
         }
         self.with_value(list, Data::List(items))
@@ -126,9 +118,7 @@ impl Sound {
 
     /// The sound with one setting of a part changed.
     pub fn with_part_value(&self, part: &str, name: &str, value: Data) -> Data {
-        let mut stored = self.part(part);
-        put(&mut stored, name, value);
-        self.with_part(part, stored)
+        self.changed(|sound| sound.set_part_value(part, name, value))
     }
 
     /// The sound with an item of one of its lists replaced whole, by its number from 1, the list grown with empty

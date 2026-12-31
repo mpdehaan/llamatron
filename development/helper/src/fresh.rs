@@ -11,13 +11,20 @@ use llamatron_checks::command_line::freshness::modified;
 
 use super::workspace::{
     ANALYSIS, BUILD_OUTPUT, BUILD_STAMP, MANIFEST, PROGRAM_SOURCE, RELEASE, RUST_EXTENSION,
-    TESTING, TESTS, TESTS_FILE_END, TOOLS_SOURCE,
+    TESTING, TESTS, TESTS_FILE_END, TESTS_SETS, TESTS_SOUND, TOOLS_SOURCE,
 };
 
 /// Folders the whole build is not from: the build's own output; the tests and what they share, which go into test
 /// builds alone; the analysis tool, which only its own targets build; and every folder whose name starts with a dot,
 /// such as a cache.
-const NOT_BUILT_FROM: [&str; 4] = [BUILD_OUTPUT, TESTS, TESTING, ANALYSIS];
+const NOT_BUILT_FROM: [&str; 6] = [
+    BUILD_OUTPUT,
+    TESTS,
+    TESTS_SETS,
+    TESTS_SOUND,
+    TESTING,
+    ANALYSIS,
+];
 const HIDDEN_START: char = '.';
 
 /// The first file of the program's code or of the development tools of a copy of the repository changed after its last

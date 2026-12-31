@@ -58,7 +58,7 @@ llamatron-playback = { path = "../../playback", features = ["testing"] }
 llamatron-session = { path = "../../session" }
 llamatron-strings = { path = "../../strings" }
 llamatron-synthesis = { path = "../../synthesis" }
-llamatron-tests = { path = "../../tests" }
+llamatron-tests-sets = { path = "../../tests_sets" }
 llamatron-ux = { path = "..", features = ["testing"] }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", default-features = false, features = ["test"] }

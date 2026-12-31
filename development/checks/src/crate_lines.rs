@@ -22,8 +22,8 @@ use toml_edit::{DocumentMut, Item};
 use crate::rust_names::{
     AUDIO_THREAD, BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS,
     IMPORTERS, MANIFEST, MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, NAME, PACKAGE, PATH, PLAYBACK,
-    PLUGIN_HOST, SESSION, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX, UX_TAURI,
-    WORKSPACE,
+    PLUGIN_HOST, SESSION, SRC, STRINGS, SYNTHESIS, TARGET, TESTS_SETS, TESTS_SOUND, TEST_PLUGINS,
+    UX, UX_TAURI, WORKSPACE,
 };
 use crate::{FAILED, REPORTED, UNREADABLE};
 
@@ -35,7 +35,7 @@ enum Uses {
 }
 
 /// The crates each crate may use, every crate below a named one written out, as its line in CODE.md says.
-const CRATES: [(&str, Uses); 21] = [
+const CRATES: [(&str, Uses); 22] = [
     (MATH, Uses::Crates(&[])),
     (STRINGS, Uses::Crates(&[MATH])),
     (MIDI, Uses::Crates(&[])),
@@ -131,7 +131,21 @@ const CRATES: [(&str, Uses); 21] = [
         ]),
     ),
     (UX_TAURI, Uses::Crates(&[UX])),
-    (TESTS, Uses::Any),
+    (
+        TESTS_SOUND,
+        Uses::Crates(&[
+            BACKEND,
+            SYNTHESIS,
+            PLUGIN_HOST,
+            AUDIO_THREAD,
+            CORE,
+            MATH,
+            MIDI,
+            MUSIC_THEORY,
+            STRINGS,
+        ]),
+    ),
+    (TESTS_SETS, Uses::Any),
     (TEST_PLUGINS, Uses::Crates(&[])),
 ];
 

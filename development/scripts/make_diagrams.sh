@@ -36,11 +36,11 @@ done)
 
 # Each crate on a line: its package name, its name in the diagram (its folder past the top folder's own, `/` as `_`),
 # its folder from the top, the crates it uses, the first sentence of its own documentation, and its modules. The
-# program's crates come first, then the development tools'; the tests' crate is no layer of the program.
+# program's crates come first, then the development tools'; the tests' crates are no layer of the program.
 for folder in $(printf '%s\n' $folders | grep '^src/' | LC_ALL=C sort) \
     $(printf '%s\n' $folders | grep -v '^src/' | LC_ALL=C sort); do
     manifest="$folder/Cargo.toml"
-    [ "$folder" = 'src/tests' ] && continue
+    case "$folder" in (src/tests_sets | src/tests_sound) continue ;; esac
     node=$(printf '%s' "${folder#*/}" | tr / _)
     name=$(sed -n 's/^name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
     uses=$(awk '/^\[dependencies\]/ { inside = 1; next } /^\[/ { inside = 0 } inside' "$manifest" \

@@ -15,7 +15,7 @@ use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::windowed_spectrum::SpectrumReader;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_tests::exported_sound::exported_preset;
+use llamatron_tests_sets::exported_sound::exported_preset;
 
 use crate::text::{
     MSG_NO_SUCH_SYNTH, MSG_PRESETS_COLUMNS, MSG_PRESETS_LOUDNESS, MSG_PRESET_ALONE, MSG_PRESET_ROW,

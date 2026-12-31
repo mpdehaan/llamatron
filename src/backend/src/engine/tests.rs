@@ -1110,7 +1110,7 @@ const NEAR_QUALITY: f64 = 8.0;
 
 /// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
 /// is alike: not a type that plays every key held, nor one that says Words, whose voice a bar line starts and its notes
-/// only steer (its own tests in `src/tests/synths/speech.rs` hold how its notes move it).
+/// only steer (its own tests in `src/tests_sets/synths/speech.rs` hold how its notes move it).
 fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
     use llamatron_synthesis::synth::oscillators::{self, Polyphony, Suitability};
     oscillators::REGISTRY

@@ -21,7 +21,7 @@ use llamatron_playback::realtime::timeline::{
     TimelineEvent, CONTROL_CHANGE, FADE_COARSE, FADE_FINE, TEMPO_COARSE, TEMPO_FINE,
 };
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
-use llamatron_playback::sound_spec::{synth_spec, SetGiven};
+use llamatron_playback::sound_spec::{set_given, synth_spec};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -246,7 +246,7 @@ fn a_sound_edit_while_the_song_plays_is_heard_at_the_next_tick_without_rendering
     reader.tick();
     let document = &reader.window().session.document;
     let instrument = document.song().track_instrument(track).expect("the track's instrument");
-    let given = SetGiven::of(document.setlist(), instrument);
+    let given = set_given(document.setlist(), instrument);
     let edited = synth_spec(instrument, given).expect("its sound");
     assert_eq!(sent(&reader), Some(edited), "the edited sound is sent at the next tick");
     assert_ne!(sent(&reader), before);

@@ -22,7 +22,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{MSG_ACCENT_LABEL, MSG_LOOP_LABEL, MSG_REPEAT_LABEL};
-use llamatron_tests::sets::every_demo;
+use llamatron_tests_sets::sets::every_demo;
 
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{window_of, UiDescriptionReader};

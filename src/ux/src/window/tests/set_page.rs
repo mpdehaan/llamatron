@@ -149,7 +149,8 @@ pub(super) fn save_own_name(reader: &mut UiDescriptionReader) {
 /// today, so that it opens again with nothing to convert.
 #[test]
 fn save_writes_a_set_converted_from_an_older_version_with_nothing_edited() {
-    let older = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/data/opening/older_version.yml");
+    let older =
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../tests_sets/data/opening/older_version.yml");
     let file = saved_path("converted.yml");
     std::fs::copy(older, &file).expect("the older set is copied");
     let mut reader = UiDescriptionReader::new();

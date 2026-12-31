@@ -2115,7 +2115,7 @@ dependencies = [
  "llamatron-playback",
  "llamatron-strings",
  "llamatron-synthesis",
- "llamatron-tests",
+ "llamatron-tests-sets",
 ]
 
 [[package]]
@@ -2372,7 +2372,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-tests"
+name = "llamatron-tests-sets"
 version = "0.1.0"
 dependencies = [
  "libtest-mimic",
@@ -2390,6 +2390,18 @@ dependencies = [
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-test-plugins",
+ "llamatron-tests-sound",
+]
+
+[[package]]
+name = "llamatron-tests-sound"
+version = "0.1.0"
+dependencies = [
+ "libtest-mimic",
+ "llamatron-backend",
+ "llamatron-core",
+ "llamatron-math",
+ "llamatron-synthesis",
 ]
 
 [[package]]
@@ -2410,7 +2422,8 @@ dependencies = [
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-test-plugins",
- "llamatron-tests",
+ "llamatron-tests-sets",
+ "llamatron-tests-sound",
  "serde",
  "serde_json",
  "ts-rs",
@@ -2430,7 +2443,7 @@ dependencies = [
  "llamatron-session",
  "llamatron-strings",
  "llamatron-synthesis",
- "llamatron-tests",
+ "llamatron-tests-sets",
  "llamatron-ux",
  "objc2",
  "objc2-app-kit",

@@ -14,7 +14,7 @@ use llamatron_model::objects::setlist::PROTECTED;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::files::{ERR_SET_PROTECTED, MSG_SAVE_SET_TITLE};
 use llamatron_strings::{fill, named};
-use llamatron_tests::sets::every_demo;
+use llamatron_tests_sets::sets::every_demo;
 
 use super::exporting::short_song_reader;
 use super::set_page::{save_own_name, saved_path};

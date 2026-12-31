@@ -43,7 +43,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 [dev-dependencies]
 # The test synth and the test effect the tests load in place of an installed plugin; built by cargo as a library of
 # this crate's tests, so that its .dylib is in the tests' folder before they run.
-llamatron-test-plugins = { path = "../tests/test_plugins" }
+llamatron-test-plugins = { path = "../tests_sets/test_plugins" }
 
 [package.metadata.cargo-machete]
 # The test plugins are loaded by the tests as a plugin's file, never named in Rust.

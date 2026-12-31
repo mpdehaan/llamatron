@@ -171,19 +171,24 @@ are long. A page's tests sit beside the page, one file for the whole page and
 one for each tab or part with tests of its own, such as `kit_keys_tests.rs`. A file
 for a kind (every effect, every filter) holds only tests that walk the kind's
 registry; a test of one component sits in that component's folder. A test of
-one crate alone sits in the crate's `tests/` folder. A test that reads a set or
-uses several crates sits in the `src/tests/` crate, in the folder of its
-subject:
+one crate alone sits in the crate's `tests/` folder. A test that goes through
+every built-in engine, effect or setting, each played alone, is in the
+`src/tests_sound/` crate, which uses only the crates that make sound, so that a
+change of any other crate runs none of its tests. Any other test that opens a
+set, plays a song or uses several crates is in the `src/tests_sets/` crate, in
+the folder of its subject:
 
-| Folder | What it holds |
+| Folder | What it contains |
 | --- | --- |
-| `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
-| `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
-| `src/tests/synths/` | The built-in synths, played as the session writes their sounds. |
-| `src/tests/item_tests/` | A program of its own, for tests that go through a list of the code, such as every effect: each item is shown as a test of its own, with its name (`synths::controls::every_synth_control_changes_the_sound::effects::chorus`), and the items run side by side. |
-| `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
-| `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
-| `src/tests/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests/data/pages/`. |
+| `src/tests_sound/synths/` | A program of its own, for tests that go through every engine, effect or setting: each item is shown as a test of its own, with its name (`synths::controls::every_synth_control_changes_the_sound::effects::chorus`), and the items run side by side. |
+| `src/tests_sound/support/` | What every test of a sound shares: making a built-in sound and playing it, the settings tried of each, and the making of a test for each item of a list. |
+| `src/tests_sets/reading/` | Set files as they are read: what is refused, and what opens corrected. |
+| `src/tests_sets/playing/` | Sets played into clips: every set and demo, every setting, and songs made to test one thing each. |
+| `src/tests_sets/synths/` | The built-in synths, played as the session writes their sounds. |
+| `src/tests_sets/item_tests/` | A program like that of `src/tests_sound/`, for tests that go through a list and open a file or play a song, such as every preset. |
+| `src/tests_sets/registries/` | Every part of a sound, known to each layer that uses it. |
+| `src/tests_sets/support/` | What the tests share: finding and reading a set, and making a song. |
+| `src/tests_sets/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests_sets/data/pages/`. |
 
 No test is built into llamatron. The tests check what the compiler can't: that
 a filter stays bounded at full resonance, that a note begins on its exact

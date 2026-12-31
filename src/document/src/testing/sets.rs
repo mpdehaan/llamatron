@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_model::objects::setlist::Setlist;
 
-const SETS_FOLDER: &str = "../tests/data";
+const SETS_FOLDER: &str = "../tests_sets/data";
 
 pub fn set_path(set: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(SETS_FOLDER).join(set)

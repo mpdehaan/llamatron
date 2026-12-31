@@ -24,7 +24,7 @@ llamatron-model = { path = "../../src/model" }
 llamatron-engine = { path = "../../src/engine" }
 llamatron-playback = { path = "../../src/playback" }
 llamatron-document = { path = "../../src/document" }
-llamatron-tests = { path = "../../src/tests" }
+llamatron-tests-sets = { path = "../../src/tests_sets" }
 llamatron-checks = { path = "../checks" }
 
 [lints]

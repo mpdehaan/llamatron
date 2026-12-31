@@ -8,9 +8,11 @@
 /// folder.
 pub(crate) const PROGRAM_SOURCE: &str = "src";
 pub(crate) const TOOLS_SOURCE: &str = "development";
-/// The folder a build writes into, and each crate's folder of tests.
+/// The folder a build writes into, each crate's folder of tests, and the folders of the tests' own two crates.
 pub(crate) const BUILD_OUTPUT: &str = "target";
 pub(crate) const TESTS: &str = "tests";
+pub(crate) const TESTS_SETS: &str = "tests_sets";
+pub(crate) const TESTS_SOUND: &str = "tests_sound";
 /// The folder of the analysis tool, beside this crate's.
 pub(crate) const ANALYSIS: &str = "analysis";
 /// The release build's folder, and the stamp `make build` leaves there when a whole build has finished.

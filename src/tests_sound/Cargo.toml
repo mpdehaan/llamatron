@@ -1,0 +1,39 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The tests that go through every built-in engine, effect and setting, each played alone by the backend, and what every
+# test of a sound shares. It uses only the crates that make sound, so that a change of any other runs none of its tests.
+# No part of it is built into llamatron.
+[package]
+name = "llamatron-tests-sound"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The tests of every built-in engine, effect and setting, each played alone, and what every test of a sound shares"
+publish = false
+autotests = false
+
+[lib]
+name = "llamatron_tests_sound"
+path = "support/lib.rs"
+test = false
+doctest = false
+
+# Each item of a list that a test goes through is a test of its own here, which Rust's own test harness has no way to
+# make.
+[[test]]
+name = "tests_sound"
+path = "main.rs"
+harness = false
+
+[dependencies]
+# The synthesis crate's testing feature gives the limits and the readings that the synths' tests check a sound with.
+llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
+llamatron-math = { path = "../math" }
+llamatron-core = { path = "../core" }
+llamatron-backend = { path = "../backend", features = ["testing"] }
+libtest-mimic = "0.8"
+
+[lints]
+workspace = true

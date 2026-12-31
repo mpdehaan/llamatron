@@ -22,6 +22,8 @@ use llamatron_strings::{errors, marks, synths};
 use crate::constants::spec;
 use crate::mixers::{FIRST_SUBMIXER, SUBMIXERS};
 use crate::pictures::PicturePlan;
+use crate::synth::oscillators::{self, Suitability};
+use crate::synth::sound::SynthSound;
 
 /// Where an instrument stands between the speakers: hard left, the middle, hard right.
 const LEFTMOST_PAN: i64 = 0;
@@ -60,6 +62,15 @@ pub static TUNED_FROM: Setting<WholeKind> = Setting::optional(
 pub static WORDS: Setting<TextLinesKind> =
     Setting::new(spec::WORDS, synths::MSG_SAID_LINES_LABEL, TextLinesKind);
 
+/// What the set gives a built-in instrument's sound beside the instrument's own: the note a drum is tuned from, every
+/// line its notes can say (`Setlist::words_lines`), and its effect blocks as they play where they differ from its own,
+/// as a plugin effect's do.
+pub struct SetGiven {
+    pub drums_from: i64,
+    pub words: Vec<String>,
+    pub effect_blocks: Option<Vec<Data>>,
+}
+
 /// What the backend compiles beside a built-in instrument's sound.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InstrumentSpec {
@@ -67,20 +78,24 @@ pub struct InstrumentSpec {
 }
 
 impl InstrumentSpec {
-    /// A sound as it plays, with the submixer and pan an instrument holds beside it, and the note its drum is tuned
-    /// from where it plays a drum, and the lines its notes can say; refused where that note is no MIDI note.
-    pub fn written<O: HasSettings>(
-        played: Data,
-        instrument: &O,
-        tuned_from: Option<i64>,
-        words: Vec<String>,
+    /// A sound as the backend compiles it, with the submixer and the pan of its instrument beside it; a drum plays at
+    /// its own pitch on the set's drum tuning note, refused where that is no MIDI note; a speech synth says the set's
+    /// lines.
+    pub fn written(
+        sound: &SynthSound,
+        instrument: &impl HasSettings,
+        given: SetGiven,
     ) -> Result<Data, ValueError> {
+        let is_drum = oscillators::range(&sound.part_type(spec::OSCILLATORS)) == Suitability::Drum;
         let mut beside = InstrumentSpec::from_data(&instrument.settings().to_data());
-        beside.set(&TUNED_FROM, tuned_from)?;
-        beside.set(&WORDS, Some(words).filter(|lines| !lines.is_empty()))?;
-        let mut spec = played;
-        spec.set_all(&beside.to_data());
-        Ok(spec)
+        beside.set(&TUNED_FROM, is_drum.then_some(given.drums_from))?;
+        beside.set(&WORDS, Some(given.words).filter(|lines| !lines.is_empty()))?;
+        let mut written = sound.played();
+        if let Some(blocks) = given.effect_blocks {
+            written.set(spec::EFFECTS, Data::List(blocks));
+        }
+        written.set_all(&beside.to_data());
+        Ok(written)
     }
 }
 
