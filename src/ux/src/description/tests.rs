@@ -28,6 +28,7 @@ use llamatron_drawing::ramp_graph::{
 use llamatron_drawing::route_flows::{FlowEnd, RouteFlow, RouteFlows};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::pages::artwork::{Artwork, PageArtwork};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page_tab::{TabTile, TilePlace};
@@ -72,7 +73,6 @@ use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
     HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, VALUE_GAP_CELLS,
 };
-use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiGlassRoom, UiGridCell,
     UiKeyStroke, UiLegendClick, UiModifiers, UiOutsidePress, UiPointerButton, UiPointerPress,
@@ -101,7 +101,7 @@ const DECLARATIONS: [fn(&Config) -> String; 143] = [
     UiShutdownTimes::decl,
     UiTopBarDescription::decl,
     UiCurrentSong::decl,
-    UiGlassColor::decl,
+    GlassColor::decl,
     UiBarButton::decl,
     UiButtonFace::decl,
     Command::decl,
@@ -411,7 +411,7 @@ fn every_name_a_style_rule_writes_is_one_a_description_can_give() {
     let types = Config::default();
     let sets = [
         ("[data-action='", Command::inline(&types)),
-        ("[data-glass='", UiGlassColor::inline(&types)),
+        ("[data-glass='", GlassColor::inline(&types)),
         ("[data-state='", UiLightState::inline(&types)),
         (ROLE_CLASS, Role::inline(&types)),
         (".lines-", LineKind::inline(&types)),

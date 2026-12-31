@@ -34,7 +34,7 @@ pub use generators::{
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
 };
-pub use global::{GlobalWords, MidiRecordingWords};
+pub use global::{GlassColorWords, GlobalWords, MidiRecordingWords};
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };

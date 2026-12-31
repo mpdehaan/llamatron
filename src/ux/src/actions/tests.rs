@@ -14,6 +14,7 @@ use llamatron_model::commands::bars::{
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
+use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::midi_marks::PATTERN_MARKS;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
@@ -47,7 +48,6 @@ use crate::testing::constants::{
 use crate::testing::live_pages::window_on_each_kind_of_page;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
 
@@ -222,8 +222,8 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
 fn the_paint_roller_steps_the_glass_between_green_and_blue() {
     let mut window = test_window();
     let color = |window: &mut UiWindow| window.description().top_bar.map(|bar| bar.glass_color);
-    assert_eq!(color(&mut window), Some(UiGlassColor::Green));
-    for expected in [UiGlassColor::Blue, UiGlassColor::Green] {
+    assert_eq!(color(&mut window), Some(GlassColor::Green));
+    for expected in [GlassColor::Blue, GlassColor::Green] {
         window.perform(UiUserInput::Action(UiChosenAction { action: Command::GlassColor }));
         assert_eq!(color(&mut window), Some(expected));
     }
@@ -238,7 +238,7 @@ fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() 
     let mut reader = UiDescriptionReader::new();
     let color = |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.glass_color);
     reader.press(GLASS_COLOR_KEY);
-    assert_eq!(color(&reader), Some(UiGlassColor::Blue), "Ctrl+K");
+    assert_eq!(color(&reader), Some(GlassColor::Blue), "Ctrl+K");
     reader.press(GLOBAL_KEY);
     assert_eq!(reader.subwindow_title(), Some(PageName::GLOBAL), "Ctrl+F");
     reader.press(GLOBAL_KEY);

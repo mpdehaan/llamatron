@@ -17,6 +17,15 @@ impl GlobalWords {
     pub const AUDITION_VELOCITY: &'static str = "audition_velocity";
     pub const TYPE_SIZE: &'static str = "type_size";
     pub const LEGEND: &'static str = "legend";
+    pub const GLASS_COLOR: &'static str = "glass_color";
+}
+
+/// The colors of the display's light.
+pub struct GlassColorWords;
+
+impl GlassColorWords {
+    pub const GREEN: &'static str = "green";
+    pub const BLUE: &'static str = "blue";
 }
 
 /// How a MIDI keyboard's keys write into the pattern editor: not at all, at the cursor moving it on, or at the cursor

@@ -44,13 +44,13 @@ use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
 };
 use crate::commands::outcome::ProgramRequest::{
-    ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff,
-    SmallerType,
+    ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, PowerOff, SmallerType,
 };
 use crate::constants::tabs::{ABOUT, FADES, HELP_KEYS};
 use crate::file::constants::export_keys::{GENERAL_MIDI, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT};
+use crate::objects::global::glass_color::NEXT_GLASS_COLOR;
 use crate::objects::global::legend::TOGGLE_LEGEND;
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
@@ -401,7 +401,11 @@ static DEFINITIONS: [(Command, CommandDefinition); 107] = [
     (Command::RenameSlot, on_keyswitch_map(ActionTitle::RENAME, Fact::KeyswitchSlotsOpen)),
     (
         Command::GlassColor,
-        everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),
+        everywhere(
+            ActionTitle::GLASS_COLOR,
+            Some(Icon::PaintRoller),
+            &Operation(&NEXT_GLASS_COLOR, Song),
+        ),
     ),
     (
         Command::LargerType,

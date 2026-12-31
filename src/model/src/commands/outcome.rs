@@ -27,14 +27,13 @@ pub struct Outcome {
 /// the file the set is saved in, a set file to open, a MIDI file to import, or what an export of a kind writes, by the
 /// kind's key; what that dialog is open for written at a path; the set written to its own file; the set marked saved,
 /// its file containing it as it is now; quitting, a new set started, or a set file opened, by its path; a song of the
-/// set turned to, by its name; and, asked by a command, the box switched off, the glass's next color, its type a size
-/// larger or smaller.
+/// set turned to, by its name; and, asked by a command, the box switched off, the glass's type a size larger or
+/// smaller.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {
     PowerOff,
     ChooseSetFile,
     ChooseMidiFile,
-    NextGlassColor,
     LargerType,
     SmallerType,
     ChooseSavePath,

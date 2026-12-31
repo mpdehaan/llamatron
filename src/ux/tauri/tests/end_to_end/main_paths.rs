@@ -16,11 +16,13 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
@@ -35,7 +37,6 @@ use llamatron_ux::description::details::{
 };
 use llamatron_ux::testing::constants::ENGINE_FIELD;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
-use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -902,7 +903,7 @@ fn the_top_bar_shows_every_button_whole_and_the_arrows_reach_each(tour: &mut UiT
     tour.press(&[NEXT_GLASS]);
     let after: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
     tour.expect(shown.glass != after.glass, "the key of the next glass color changes none");
-    tour.press(&vec![NEXT_GLASS; UiGlassColor::ALL.len() - 1]);
+    tour.press(&vec![NEXT_GLASS; GlassColor::ALL.len() - 1]);
 }
 
 /// The first track's Instrument page, the cursor on the first field of its first tile, follows every layout rule at the

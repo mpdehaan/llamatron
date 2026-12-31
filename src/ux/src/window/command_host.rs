@@ -23,7 +23,7 @@ use crate::description::window::UiScroll;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
-use crate::window::glass::UiTypeSizeStep;
+use crate::window::type_size::UiTypeSizeStep;
 use crate::window::UiWindow;
 
 impl CommandHost for UiWindow {
@@ -92,9 +92,9 @@ impl CommandHost for UiWindow {
 
     /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the dialog
     /// opened that asks for a set file, a MIDI file to import, the file the set is saved in or what an export of a kind
-    /// writes; the glass's color and type size stepped; the set written to its file, or marked saved where its file
-    /// contains it; what the dialog asked a file for written there; quitting, or a new set started, at once or once the
-    /// set is saved; a song turned to; a set file opened.
+    /// writes; the glass's type size stepped; the set written to its file, or marked saved where its file contains it;
+    /// what the dialog asked a file for written there; quitting, or a new set started, at once or once the set is saved;
+    /// a song turned to; a set file opened.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
@@ -102,7 +102,6 @@ impl CommandHost for UiWindow {
             | ProgramRequest::ChooseMidiFile
             | ProgramRequest::ChooseSavePath
             | ProgramRequest::Export(_) => self.session.choose_file(&request),
-            ProgramRequest::NextGlassColor => self.step_glass_color(),
             ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),
             ProgramRequest::SmallerType => self.step_type_size(UiTypeSizeStep::Smaller),
             ProgramRequest::Write => self.write_in_place(),

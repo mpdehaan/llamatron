@@ -11,8 +11,10 @@
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::global::glass_color::{GlassColor, GLASS_COLOR};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
@@ -27,7 +29,6 @@ use llamatron_ux::testing::constants::{
     ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK, WINDOW_TESTS_FOLDER,
 };
 use llamatron_ux::testing::{choose_path, UiDescriptionReader};
-use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use serde_json::Value;
 
@@ -377,8 +378,8 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
     tour.picture_named(KEYS_LIST_PICTURE);
     tour.press(&[ESCAPE]);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Play) });
-    for glass in UiGlassColor::ALL {
-        let is_first = glass == UiGlassColor::default();
+    for glass in GlassColor::ALL {
+        let is_first = *glass == GLASS_COLOR.default_value();
         let on_glass = if is_first { String::new() } else { format!(" on {glass:?}") };
         tour.stop_named(&format!("{PLAYING_STOP}{on_glass}"));
         tour.press(&[DOWN]);

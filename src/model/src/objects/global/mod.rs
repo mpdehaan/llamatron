@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The global settings: what applies to every set the program opens and no set's file contains, namely where the sound
-//! comes out, what a MIDI keyboard plugged into the computer does, how large the window's type is and whether its legend
-//! is shown; their layout on the tabs Audio and MIDI, what they start as, and their file's text; and beside them the
-//! computer's MIDI devices.
+//! comes out, what a MIDI keyboard plugged into the computer does, how large the window's type is, whether its legend is
+//! shown and the color of its display; their layout on the tabs Audio and MIDI, what they start as, and their file's
+//! text; and beside them the computer's MIDI devices.
 
 pub mod audio_output;
+pub mod glass_color;
 pub mod legend;
 pub mod midi_input;
 pub mod midi_marks;
@@ -21,6 +22,7 @@ use llamatron_strings::{errors, labels};
 use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
 use self::audio_output::audio_output_entries;
+use self::glass_color::glass_color_entry;
 use self::legend::legend_entry;
 use self::midi_input::{midi_input_entries, AUDITION_VELOCITY, STARTING_AUDITION_VELOCITY};
 use self::type_size::type_size_entry;
@@ -116,7 +118,8 @@ impl HasLayout for GlobalSettings {
 }
 
 /// The global settings in their file's order, and the tabs of a system that has external MIDI or not: Audio, and MIDI
-/// where the system has external MIDI. The type's size and whether the legend is shown are on no tab.
+/// where the system has external MIDI. The type's size, whether the legend is shown and the display's color are on no
+/// tab.
 fn layout_on(has_external_midi: bool) -> ObjectLayout<GlobalSettings> {
     let groups = [
         (tabs::AUDIO, labels::MSG_AUDIO_OUTPUT_HEADING, audio_output_entries(), true),
@@ -131,7 +134,7 @@ fn layout_on(has_external_midi: bool) -> ObjectLayout<GlobalSettings> {
         }
         filed.extend(entries);
     }
-    filed.extend([type_size_entry(), legend_entry()]);
+    filed.extend([type_size_entry(), legend_entry(), glass_color_entry()]);
     shown_tabs.into_iter().fold(ObjectLayout::filed(filed), ObjectLayout::with_tab)
 }
 

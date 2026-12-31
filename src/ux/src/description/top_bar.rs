@@ -4,11 +4,11 @@
 //! The bar across the top of the window.
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::global::glass_color::GlassColor;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
-use crate::window::glass::UiGlassColor;
 
 /// Whether the box's look is switched off by its power key; and what is on the bar, from its left, those that play at
 /// its right end. The keys' cursor is on the button of an action while the keys are on the bar. There are no program
@@ -27,7 +27,7 @@ pub struct UiTopBarDescription {
     pub program_buttons: Vec<UiBarButton>,
     pub play_buttons: Vec<UiBarButton>,
     pub cursor: Option<Command>,
-    pub glass_color: UiGlassColor,
+    pub glass_color: GlassColor,
     /// The size of the glass's type, as a percentage of the size its tokens declare.
     #[ts(type = "number")]
     pub type_size_percent: i64,

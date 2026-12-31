@@ -11,9 +11,9 @@
 import { render } from 'preact';
 import { memo } from 'preact/compat';
 import {
+  GlassColorValues,
   KeyRegionValues,
   type UiDragDescription,
-  UiGlassColorValues,
   type UiPageCursor,
   type UiPageDescription,
   type UiSidebarCursor,
@@ -147,7 +147,7 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
-  const glassColor = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
+  const glassColor = shown.top_bar?.glass_color ?? GlassColorValues.Green;
   const isOtherGlass = document.documentElement.dataset.glass !== glassColor;
   document.documentElement.dataset.glass = glassColor;
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;

@@ -18,7 +18,6 @@ pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
 mod gestures;
-pub mod glass;
 mod home;
 pub mod input;
 pub mod instrument_page;
@@ -49,6 +48,7 @@ pub mod start_request;
 pub mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+mod type_size;
 
 #[cfg(test)]
 mod amount_steps_tests;
@@ -102,6 +102,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::clip_picture::ClipPicture;
@@ -117,6 +118,7 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::computer_devices::{
     AUDIO_INPUTS, AUDIO_OUTPUTS, MIDI_INPUTS, MIDI_OUTPUTS,
 };
+use llamatron_model::objects::global::glass_color::GLASS_COLOR;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::plugins::{offer_installed_plugins, LoadingPlugin};
@@ -172,7 +174,6 @@ use crate::window::command_context::UiFootShown;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress};
 use crate::window::engine_request::UiEngineRequest;
-use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiGlassRoom, UiLegendClick, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
@@ -213,7 +214,6 @@ pub struct UiWindow {
     described_context: Option<CommandContext>,
     asked: Vec<UiEngineRequest>,
     scroll: Option<UiScroll>,
-    glass_color: UiGlassColor,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     described_page_cache: UiDescriptionCache<(UiShownVisit, UiPageAdditions), UiPageDescription>,
@@ -274,7 +274,6 @@ impl UiWindow {
             described_context: None,
             asked: Vec::new(),
             scroll: None,
-            glass_color: UiGlassColor::default(),
             page_cache: UiDescriptionCache::default(),
             placed_page_cache: UiDescriptionCache::default(),
             described_page_cache: UiDescriptionCache::default(),
@@ -637,7 +636,7 @@ impl UiWindow {
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
                 .then(|| self.bar_action(KeyRegion::TopBar))
                 .flatten(),
-            glass_color: self.glass_color,
+            glass_color: self.session.document.global().get(&GLASS_COLOR),
             type_size_percent: self.type_size(),
         }
     }

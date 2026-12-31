@@ -48,14 +48,14 @@ export const LandingKindValues = { Before: "Before", After: "After", Onto: "Onto
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, is_played: boolean, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, };
-export type UiTopBarDescription = { is_off: boolean, set_buttons: Array<UiBarButton>, set_name: string, save_button: UiBarButton | null, global_button: UiBarButton | null, file_buttons: Array<UiBarButton>, song: UiCurrentSong, list_buttons: Array<UiBarButton>, program_buttons: Array<UiBarButton>, play_buttons: Array<UiBarButton>, cursor: Command | null, glass_color: UiGlassColor, 
+export type UiTopBarDescription = { is_off: boolean, set_buttons: Array<UiBarButton>, set_name: string, save_button: UiBarButton | null, global_button: UiBarButton | null, file_buttons: Array<UiBarButton>, song: UiCurrentSong, list_buttons: Array<UiBarButton>, program_buttons: Array<UiBarButton>, play_buttons: Array<UiBarButton>, cursor: Command | null, glass_color: GlassColor, 
 /**
  * The size of the glass's type, as a percentage of the size its tokens declare.
  */
 type_size_percent: number, };
 export type UiCurrentSong = { page_button: UiBarButton | null, name: string, songs_button: UiBarButton | null, tempo_text: string, tempo_button: UiBarButton | null, };
-export type UiGlassColor = "Green" | "Blue";
-export const UiGlassColorValues = { Green: "Green", Blue: "Blue", } as const;
+export type GlassColor = "Green" | "Blue";
+export const GlassColorValues = { Green: "Green", Blue: "Blue", } as const;
 export type UiBarButton = { action: Command, icon: Icon | null, face: UiButtonFace | null, title: string, hint: string, availability: Availability, starts_group: boolean, };
 export type UiButtonFace = { icon: Icon, text: string, 
 /**

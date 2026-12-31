@@ -13,10 +13,11 @@
 use std::collections::BTreeSet;
 use std::fmt::Display;
 
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::objects::global::glass_color::{GlassColor, GLASS_COLOR};
 use llamatron_model::pages::page_kind::ContextPlace;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::testing::test_window;
-use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
 use llamatron_ux::window::testing::every_drag;
 use llamatron_ux::window::UiWindow;
@@ -318,8 +319,8 @@ impl UiTour {
     /// after.
     pub(crate) fn picture_listened_to_on_every_glass(&mut self, name: &str) {
         self.press(&[LISTEN]);
-        for glass in UiGlassColor::ALL {
-            let look = if glass == UiGlassColor::default() {
+        for glass in GlassColor::ALL {
+            let look = if *glass == GLASS_COLOR.default_value() {
                 format!("{name} listening")
             } else {
                 format!("listening on {glass:?}")
