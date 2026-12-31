@@ -25,6 +25,7 @@ use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::pages::page::PanelHeight;
 use llamatron_model::pages::page_tab::{
     PageColumn, PageField, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
 };
@@ -72,11 +73,13 @@ impl UiDetailsNumbers {
     }
 }
 
-/// A page of the model's tabs, the buttons at their right, and the bars of buttons under them.
+/// A page of the model's tabs, the buttons at their right, the bars of buttons under them, and the height of the panel
+/// under its tiles.
 pub struct UiSourcedPage {
     pub tabs: Vec<PageTab>,
     pub tab_row_buttons: Vec<UiBarButton>,
     pub bars: &'static [&'static Bar],
+    pub panel_height: PanelHeight,
 }
 
 /// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
@@ -108,7 +111,7 @@ pub fn describe_sourced_page(
     let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let shown_columns: Vec<_> =
         groups.iter().skip(first_of_columns).flat_map(|group| &group.columns).collect();
-    let panel = panel_of((shown, &tabs), &shown_columns, || numbers.target());
+    let panel = panel_of((shown, &tabs), &shown_columns, page.panel_height, || numbers.target());
     let introduction =
         shown.introduction.map(|text| Remark::new(text.to_string(), RemarkWeight::Main));
     Some(UiDetailsDescription {

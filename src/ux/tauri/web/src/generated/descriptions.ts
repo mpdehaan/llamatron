@@ -177,8 +177,10 @@ export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as c
 export type UiColumnDescription = { heading: string | null, switch?: UiFieldDescription, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, blank_lines: number, graph?: RampPicture, frame: UiColumnFrame, };
 export type UiColumnFrame = "Unboxed" | "Boxed";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", } as const;
-export type UiPartPanel = { title: string, detail: string, tabs?: UiTabRow, groups: Array<UiPanelGroup>, };
+export type UiPartPanel = { title: string, detail: string, tabs?: UiTabRow, groups: Array<UiPanelGroup>, height: PanelHeight, };
 export type UiPanelGroup = { name: string, target: UiTargetId, first: UiTargetId, };
+export type PanelHeight = "Room" | "Settings";
+export const PanelHeightValues = { Room: "Room", Settings: "Settings", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 
 /**
  * The room that the texts beside its gauges take.

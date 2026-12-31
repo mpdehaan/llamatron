@@ -72,6 +72,7 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
         tabs: page.tabs(object, scope),
         tab_row_buttons: tab_row_buttons(object, document),
         bars: page.bars(),
+        panel_height: page.panel_height(),
     })
 }
 

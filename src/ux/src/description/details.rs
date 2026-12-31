@@ -17,6 +17,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
 use llamatron_model::pages::own_editors::EditedSetting;
+use llamatron_model::pages::page::PanelHeight;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -396,7 +397,8 @@ impl UiPlacedButton {
 
 /// The top line of the panel under a page's tiles: the name of the part shown; what the part is, such as a filter's type;
 /// the names of the part's tabs, where it has several, as the Guitar's oscillators, each name the same place as the
-/// page's tab that it is; and its groups of settings, the way to those that the panel has no room for.
+/// page's tab that it is; its groups of settings, the way to those that the panel has no room for; and how tall the panel
+/// is.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPartPanel {
@@ -406,6 +408,7 @@ pub struct UiPartPanel {
     #[ts(optional)]
     pub tabs: Option<UiTabRow>,
     pub groups: Vec<UiPanelGroup>,
+    pub height: PanelHeight,
 }
 
 /// A group of a panel's settings: its name, a place that a click is on, and its first field, which that click moves the

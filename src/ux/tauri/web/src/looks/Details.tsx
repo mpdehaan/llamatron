@@ -40,7 +40,7 @@ import { cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
-import { PANEL_ROOM, PartPanel } from '../widgets/PartPanel';
+import { isArtworkUnderPanel, PANEL_ROOM, PartPanel } from '../widgets/PartPanel';
 import { PatternRow } from '../widgets/PatternRow';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
 import { dragOf } from '../widgets/dragMarks';
@@ -274,6 +274,7 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
   const remarks = !isRoomFilled && details.tab_box.has_remarks && <Remarks details={details} />;
   // A page of tiles whose chosen tab has no panel shows its settings in its tile and nothing under the tiles.
   const isUnderTilesEmpty = !panel && hasTiles(details.tabs);
+  const hasArtworkAtFoot = isArtworkUnderPanel(details) || (!panel && !isUnderTilesEmpty);
   return (
     <div class="details">
       <PageLines details={details}>
@@ -284,7 +285,7 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
       </PageLines>
       <PageButtons details={details} />
       {!panel && !isUnderTilesEmpty && remarks}
-      {!panel && !isUnderTilesEmpty && details.artwork && <PageArtwork artwork={details.artwork} />}
+      {hasArtworkAtFoot && details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );
 }

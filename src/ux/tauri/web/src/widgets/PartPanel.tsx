@@ -7,7 +7,9 @@
 // page's graphic where the part has none.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { PART_PANEL } from '../classNames';
 import {
+  PanelHeightValues,
   type PartDrawing,
   PartDrawingKinds,
   type UiDetailsDescription,
@@ -21,10 +23,11 @@ import { PartDrawn } from './PartDrawing';
 import type { PicturesByPart } from './PartTiles';
 import { RUN_AREA } from './scrolling';
 
-/** The class of the panel, of its bar, and of a panel's room with nothing drawn in it. */
-export const PART_PANEL = 'part-panel';
+/** The class of the panel's bar, and of a panel's room with nothing drawn in it. */
 export const PANEL_HEAD = 'panel-head';
 export const PANEL_ROOM = 'panel-room';
+/** The class of a panel that is only as tall as its settings. */
+const FITS_SETTINGS = 'fits-settings';
 /** The class of a panel's settings, and of the names of its groups of settings. */
 const PANEL_SETTINGS = 'panel-settings';
 const PANEL_GROUP = 'panel-group';
@@ -120,7 +123,12 @@ function PanelPictures({ details, pictures }: { details: UiDetailsDescription; p
       </div>
     );
   }
-  return details.artwork && <PageArtwork artwork={details.artwork} />;
+  return details.artwork && !isArtworkUnderPanel(details) && <PageArtwork artwork={details.artwork} />;
+}
+
+/** Whether the page's graphic is at the foot of the page and not in the panel, which ends over it. */
+export function isArtworkUnderPanel({ panel }: UiDetailsDescription): boolean {
+  return panel?.height === PanelHeightValues.Settings;
 }
 
 /** The panel's settings, `children`, and what they say at their foot. */
@@ -134,7 +142,7 @@ type PanelShown = {
 
 export function PartPanel({ panel, details, pictures, remarks, children }: PanelShown) {
   return (
-    <section class={PART_PANEL}>
+    <section class={panel.height === PanelHeightValues.Settings ? `${PART_PANEL} ${FITS_SETTINGS}` : PART_PANEL}>
       <PanelHead panel={panel} details={details} />
       <div class="panel-body">
         <div class={PANEL_SETTINGS}>

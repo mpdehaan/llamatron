@@ -19,6 +19,7 @@ import {
   GLASS_PAGE,
   GLASS_STACK,
   LEGEND_KEY,
+  PART_PANEL,
   SET_NAME,
   SIDEBAR_LIST,
   SONG_BUTTON,
@@ -39,7 +40,7 @@ import { EMPTY_PLACE } from '../widgets/FieldColumn';
 import { isSeen, shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
-import { PANEL_HEAD, PART_PANEL } from '../widgets/PartPanel';
+import { PANEL_HEAD } from '../widgets/PartPanel';
 import { PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
 import { DOTS_FROM_LEFT, DOTS_FROM_TOP, DRAWN_NAME, ENDS_THERE } from '../widgets/SceneShapes';
 import { FULL_CHANNEL, HALF, channelsOf } from '../widgets/sheet';

@@ -62,6 +62,16 @@ pub struct PageTabs {
     opens_on: Option<TabName>,
     windows: &'static [TabName],
     header: Option<fn(&PageObject, ReadScope<'_>) -> Vec<PageRow>>,
+    panel_height: PanelHeight,
+}
+
+/// How tall the panel under a page's tiles is: as tall as the room that is left on the page, or only as the settings in
+/// it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+pub enum PanelHeight {
+    Room,
+    Settings,
 }
 
 impl PageTabs {
@@ -75,7 +85,13 @@ impl PageTabs {
             opens_on: None,
             windows: &[],
             header: None,
+            panel_height: PanelHeight::Room,
         }
+    }
+
+    /// The tiles of a page over a panel of another height.
+    pub const fn with_panel_height(self, panel_height: PanelHeight) -> PageTabs {
+        PageTabs { panel_height, ..self }
     }
 
     /// The tabs under a line of fields at the top of the page.
@@ -204,6 +220,11 @@ impl Page {
     /// The bars of buttons under the page.
     pub fn bars(&self) -> &'static [&'static Bar] {
         self.tabs.buttons
+    }
+
+    /// How tall the panel under the page's tiles is.
+    pub fn panel_height(&self) -> PanelHeight {
+        self.tabs.panel_height
     }
 
     /// The buttons at the right of the row of tabs, or of the fields above the tabs where the page has any, which every

@@ -36,3 +36,4 @@ export const ABOVE_TABS = 'above-tabs';
 export const BUTTON_ROWS = 'button-rows';
 export const TABS_AND_BUTTONS = 'tabs-and-buttons';
 export const PAGE_BUTTONS = 'page-buttons';
+export const PART_PANEL = 'part-panel';

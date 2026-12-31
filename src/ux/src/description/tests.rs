@@ -32,6 +32,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::pages::artwork::{Artwork, PageArtwork};
 use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::page::PanelHeight;
 use llamatron_model::pages::page_tab::{TabTile, TilePlace};
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::open_pages::VisitId;
@@ -92,7 +93,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 150] = [
+const DECLARATIONS: [fn(&Config) -> String; 151] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -192,6 +193,7 @@ const DECLARATIONS: [fn(&Config) -> String; 150] = [
     UiColumnFrame::decl,
     UiPartPanel::decl,
     UiPanelGroup::decl,
+    PanelHeight::decl,
     UiColumnMeasure::decl,
     UiGaugeTextCells::decl,
     UiFieldDescription::decl,

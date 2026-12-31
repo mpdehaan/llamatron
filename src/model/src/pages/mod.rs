@@ -53,7 +53,7 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::TrackType;
 use crate::pages::artwork::{Artwork, PageArtwork};
-use crate::pages::page::{Page, PageHead, PageTabs, TabDrawings, TabSource};
+use crate::pages::page::{Page, PageHead, PageTabs, PanelHeight, TabDrawings, TabSource};
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::sound_tabs::part_tabs;
@@ -156,7 +156,9 @@ pub static GROOVE_PAGE: Page = Page::new(
 pub static MIXER_PAGE: Page = Page::new(
     Some(&page_kind::MIXER),
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Sound]).with_opens_on(part_tabs::OUTPUT),
+    PageTabs::new(&[TabSource::Sound])
+        .with_opens_on(part_tabs::OUTPUT)
+        .with_panel_height(PanelHeight::Settings),
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 

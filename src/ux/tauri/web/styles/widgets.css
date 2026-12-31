@@ -798,6 +798,21 @@
   box-shadow: var(--box-shadow);
 }
 
+/* A panel only as tall as its settings, or as the panel's least height where it has pictures beside them. */
+.part-panel.fits-settings {
+  flex: none;
+  min-height: 0;
+  contain: layout;
+}
+
+.part-panel.fits-settings:has(.panel-pictures) {
+  min-height: var(--panel-least-height);
+}
+
+.fits-settings .tab-box > .tab-body:only-child {
+  flex-basis: auto;
+}
+
 /* What is in the panel's bar, light on its dark. */
 .panel-head {
   --box-rule: var(--hairline) solid color-mix(in srgb, var(--pale-ink) 35%, transparent);

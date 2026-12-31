@@ -4,6 +4,7 @@
 //! The panel under a page's tiles: the settings of the chosen part in columns side by side, its groups one after another
 //! down them, and the panel's top line with the name of each group.
 
+use llamatron_model::pages::page::PanelHeight;
 use llamatron_model::pages::page_tab::PageTab;
 
 use crate::description::details::{
@@ -56,6 +57,7 @@ pub(super) fn tile_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDes
 pub(super) fn panel_of(
     (tab, tabs): (&PageTab, &UiTabRow),
     columns: &[&UiColumnDescription],
+    height: PanelHeight,
     next_target: impl FnMut() -> UiTargetId,
 ) -> Option<UiPartPanel> {
     let tile = tab.tile.as_ref().filter(|tile| !tile.has_settings)?;
@@ -67,6 +69,7 @@ pub(super) fn panel_of(
         detail: tile.panel_detail.clone().unwrap_or_else(|| tile.detail.clone()),
         tabs: has_several_tabs.then(|| names_of_part(tab, &tabs.labels)),
         groups: named_groups(first_name, columns, next_target),
+        height,
     })
 }
 

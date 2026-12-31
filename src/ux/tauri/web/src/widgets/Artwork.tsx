@@ -8,7 +8,7 @@
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ARTWORK_DRAWINGS } from '../artwork';
-import { GAUGE, TOGGLE } from '../classNames';
+import { GAUGE, PART_PANEL, TOGGLE } from '../classNames';
 import type { Artwork as Picture, PageArtwork as Labelled } from '../generated/descriptions';
 
 /** The class that marks the artwork, whose own words the room it needs leaves out. */
@@ -57,8 +57,9 @@ function isOverlapping(one: DOMRect, other: DOMRect): boolean {
   return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
 }
 
-/** What an area shows besides its texts: each shape of its drawings and icons, its text boxes, toggles and gauges. */
-const SHOWN = `svg:not(.artwork-drawing) *, input, .${TOGGLE}, .${GAUGE}`;
+/** What an area shows besides its texts: each shape of its drawings and icons, its text boxes, toggles and gauges, and
+ * the panel under a page's tiles. */
+const SHOWN = `svg:not(.artwork-drawing) *, input, .${TOGGLE}, .${GAUGE}, .${PART_PANEL}`;
 
 /** The boxes of every text an area shows outside the artwork, and of everything else it shows, each measured only when it
  * is asked for. */
