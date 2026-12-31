@@ -28,11 +28,13 @@ use crate::generators::accompaniment::testing::{
     c_in, clip_written, Written, C_TRIAD, F_TRIAD, MIDDLE_OCTAVE, SIXTEENTHS, WRITTEN_LOUDNESS,
 };
 use crate::generators::parts::{parts_of, ClipEvent};
+use crate::generators::GeneratorContext;
 use crate::units::PERCENT;
 
 /// The tempo the clips are played at, in quarter notes a minute, and the seed of the guitar's place.
 const TEMPO: i64 = 120;
 const SEED: i128 = 1;
+const SIXTEENTHS_IN_A_BEAT: i128 = 4;
 /// The notes of a power chord, in half steps above a C.
 const POWER: &[i64] = &[0, 7];
 
@@ -42,6 +44,9 @@ const D: GuitarStroke = GuitarStroke::Down;
 const U: GuitarStroke = GuitarStroke::Up;
 const S: GuitarStroke = GuitarStroke::Stab;
 const M: GuitarStroke = GuitarStroke::MutedBass;
+const B: GuitarStroke = GuitarStroke::Bass;
+const FIRST: GuitarStroke = GuitarStroke::String1;
+const SECOND: GuitarStroke = GuitarStroke::String2;
 
 /// A note that is heard: its start and its length in sixteenths, its half steps above a C, and its loudness as a
 /// percentage of the written note's.
@@ -50,9 +55,12 @@ type Heard = (i128, i128, i64, i64);
 /// A guitar with some settings, on a track whose instrument a hand frets where one is given.
 fn guitar_through(guitar: &GeneratorSettings, instrument: Option<FrettingHand>) -> Guitar {
     let place = GuitarPlace {
-        bar_length: Rational::whole(1),
+        context: GeneratorContext {
+            bar: Rational::whole(1),
+            beat: Rational::new(SIXTEENTHS_IN_A_BEAT, SIXTEENTHS),
+            seed: Some(SEED),
+        },
         tempo: TEMPO.into(),
-        seed: Some(SEED),
         instrument,
     };
     Guitar::of(guitar, &place).expect("the settings can be played")
@@ -203,7 +211,36 @@ fn a_single_note_is_heard_once_at_its_own_time_and_for_its_own_length_under_any_
     assert_heard(&SINGLE_NOTES_UNDER_A_BAR);
 }
 
-const CHORDS_UNDER_A_BAR: [StrokesRow; 10] = [
+const CHORDS_UNDER_A_BAR: [StrokesRow; 12] = [
+    StrokesRow {
+        name: "a picked bar: begun again on a new chord, until the next bar line",
+        bar: &[B, SECOND, FIRST, N, N, N, SECOND, FIRST],
+        accented: &[],
+        own: NOTHING_ELSE,
+        written: &[
+            Written::Chord(C_TRIAD, 8),
+            Written::Chord(F_TRIAD, 4),
+            Written::Chord(F_TRIAD, 8),
+        ],
+        heard: &[
+            (0, 2, 0, 100),
+            (2, 2, 4, 100),
+            (4, 4, 7, 100),
+            (8, 2, 5, 100),
+            (10, 2, 9, 100),
+            (12, 4, 12, 100),
+            (16, 2, 5, 100),
+            (18, 2, 9, 100),
+        ],
+    },
+    StrokesRow {
+        name: "a picked bar under a new chord between two beats: counted from the beat before it",
+        bar: &[B, SECOND, FIRST, N, N, N, N, N],
+        accented: &[],
+        own: NOTHING_ELSE,
+        written: &[Written::Chord(C_TRIAD, 6), Written::Chord(F_TRIAD, 10)],
+        heard: &[(0, 2, 0, 100), (2, 2, 4, 100), (4, 2, 7, 100), (6, 2, 9, 100), (8, 8, 12, 100)],
+    },
     StrokesRow {
         name: "a muted bass on a new chord: the whole chord, then the root alone until it changes",
         bar: &[M, M],

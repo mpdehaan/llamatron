@@ -44,6 +44,7 @@ use llamatron_synthesis::synth::oscillators::guitar::{
 use crate::chord_source::pitch_classes;
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
+use crate::generators::GeneratorContext;
 use crate::positions::{notes_of, total_length};
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
@@ -114,6 +115,12 @@ impl ChordChange {
             cell
         }
     }
+}
+
+/// How the strokes begin on a chord: whether it is a new one, and the time that the bar of strokes is counted from.
+struct ChordStart {
+    change: ChordChange,
+    counted_from: Rational,
 }
 
 /// A cell of the bar whose stroke strikes a chord: when, and the notes it strikes.
@@ -227,7 +234,7 @@ pub(crate) struct Guitar {
     fade: i64,
     loose_timing: i64,
     upstroke: Option<i64>,
-    seed: Option<i128>,
+    context: GeneratorContext,
 }
 
 fn refused<T>(message: &str) -> Rendered<T> {
@@ -240,24 +247,23 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
-/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, and the hand that frets
-/// the track's instrument, tuned as the clip is, where one does.
+/// Where a guitar plays: its place in the song, the song's tempo, and the hand that frets the track's instrument, tuned as
+/// the clip is, where one does.
 #[derive(Clone, Copy)]
 pub(crate) struct GuitarPlace {
-    pub(crate) bar_length: Rational,
+    pub(crate) context: GeneratorContext,
     pub(crate) tempo: Number,
-    pub(crate) seed: Option<i128>,
     pub(crate) instrument: Option<FrettingHand>,
 }
 
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub(crate) fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
-        let GuitarPlace { bar_length, tempo, seed, instrument } = *place;
+        let GuitarPlace { context, tempo, instrument } = *place;
         let bar = bar(settings);
         let cell = cell(settings)
             .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
-            .to_whole_notes(bar_length);
+            .to_whole_notes(context.bar);
         let hand = FrettingHand {
             tuning: settings.get(&TUNING),
             capo: settings.get(&CAPO),
@@ -284,7 +290,7 @@ impl Guitar {
             fade: settings.get(&FADE),
             loose_timing: settings.get(&LOOSE_TIMING),
             upstroke: (upstroke != 0).then_some(upstroke),
-            seed,
+            context,
         })
     }
 
@@ -473,6 +479,7 @@ impl Guitar {
         let mut events: Vec<Timed> = Vec::new();
         let mut before: Option<Vec<i64>> = None;
         let mut chord_before: Option<Vec<i64>> = None;
+        let mut new_since = Rational::ZERO;
         for (place, (sound, sounding)) in sounds.iter().zip(&spans).enumerate() {
             match sounding.played {
                 Playable::Note(note) => {
@@ -482,7 +489,12 @@ impl Guitar {
                 Playable::Chord { .. } => {
                     let pitches = pitches_of(sounding.played);
                     let change = ChordChange::from_pitches(chord_before.as_deref(), &pitches);
-                    let cells = self.struck_cells(*sounding, &single_notes, change)?;
+                    if change == ChordChange::New {
+                        new_since = sounding.start;
+                    }
+                    let counted_from = self.counted_from(new_since, sounding.start);
+                    let begins = ChordStart { change, counted_from };
+                    let cells = self.struck_cells(*sounding, &single_notes, &begins)?;
                     let mut strokes = self.strokes_on(&cells, sounding.end, place);
                     if self.approach != Approach::Off
                         && before.as_ref().is_some_and(|before| *before != pitches)
@@ -575,13 +587,14 @@ impl Guitar {
         &self,
         sounding: SoundingSpan<'_>,
         single_notes: &[FrettedSpan],
-        change: ChordChange,
+        begins: &ChordStart,
     ) -> Rendered<Vec<StruckCell>> {
         let SoundingSpan { played, start, end } = sounding;
+        let ChordStart { change, counted_from } = *begins;
         let mut strings = notes_of(played);
         strings.sort_by_key(|note| note.midi);
         let mut struck: Vec<StruckCell> = Vec::new();
-        for (time, number) in self.cells(start, end) {
+        for (time, number) in self.cells((start, end), counted_from) {
             let cell = self.bar_cell(number);
             let cell = if struck.is_empty() { change.first_cell(cell) } else { cell };
             let strings = free_strings(self.strings_of(cell.stroke, &strings)?, single_notes, time);
@@ -590,7 +603,7 @@ impl Guitar {
             }
         }
         if struck.is_empty() && start < end {
-            let cell = change.first_cell(self.next_stroke(self.cell_at(start)));
+            let cell = change.first_cell(self.next_stroke(self.cell_at(start - counted_from)));
             let strings = self.strings_of(cell.stroke, &strings)?;
             struck.push(StruckCell { time: start, cell, strings });
         }
@@ -643,26 +656,52 @@ impl Guitar {
         BarCell { stroke: self.bar[number], accent: self.accents[number] }
     }
 
-    /// The number of the bar's cell that a time from the clip's start is in.
+    /// The time that the bar of strokes is counted from under a chord that starts at a time and was new since another. A
+    /// hand that picks strings one at a time begins again for a new chord, so that its bass note is heard, and goes back
+    /// to the count from the start of the clip at the next bar line. A strumming hand keeps that count throughout.
+    fn counted_from(&self, new_since: Rational, start: Rational) -> Rational {
+        let is_new_in_this_bar = new_since >= self.context.bar_start(start);
+        if is_new_in_this_bar && is_picked(&self.bar) {
+            self.context.beat_start(new_since)
+        } else {
+            Rational::ZERO
+        }
+    }
+
+    /// The number of the bar's cell that is played some time after the bar of strokes began.
     fn cell_at(&self, time: Rational) -> usize {
         let number = (time / self.cell).floor();
         number.rem_euclid(self.bar.len() as i128) as usize
     }
 
-    /// Where a sound starts and every cell that starts while it sounds, each with its cell of the bar.
-    fn cells(&self, start: Rational, end: Rational) -> Vec<(Rational, usize)> {
-        let mut number = (start / self.cell).floor();
-        let count = self.bar.len() as i128;
-        let mut found = Vec::new();
-        let mut time = start;
-        if self.cell * Rational::whole(number) != start {
-            found.push((start, number.rem_euclid(count) as usize));
-            number += 1;
-            time = self.cell * Rational::whole(number);
+    /// Where a sound starts and every cell that starts while it sounds, each with its cell of the bar, counted from a time
+    /// until the next bar line and from the start of the clip after it.
+    fn cells(
+        &self,
+        (start, end): (Rational, Rational),
+        counted_from: Rational,
+    ) -> Vec<(Rational, usize)> {
+        let next_bar = self.context.bar_start(start) + self.context.bar;
+        let until = end.min(next_bar);
+        let mut found = self.cells_starting((start, until), counted_from);
+        found.extend(self.cells_starting((until, end), Rational::ZERO));
+        if found.first().is_none_or(|(time, _)| *time != start) {
+            found.insert(0, (start, self.cell_at(start - counted_from)));
         }
-        while time < end {
-            found.push((time, number.rem_euclid(count) as usize));
-            number += 1;
+        found
+    }
+
+    /// The cells that start from one time until another.
+    fn cells_starting(
+        &self,
+        (from, until): (Rational, Rational),
+        counted_from: Rational,
+    ) -> Vec<(Rational, usize)> {
+        let number = ((from - counted_from) / self.cell).ceil();
+        let mut time = counted_from + self.cell * Rational::whole(number);
+        let mut found = Vec::new();
+        while time < until {
+            found.push((time, self.cell_at(time - counted_from)));
             time = time + self.cell;
         }
         found
@@ -750,7 +789,7 @@ impl Guitar {
         if count < FEWEST_SPREAD || self.gap <= Rational::ZERO {
             return vec![Rational::ZERO; count];
         }
-        let mut chooser = match self.seed {
+        let mut chooser = match self.context.seed {
             Some(seed) => MersenneTwister::new(Seed::Whole(seed + seed_place)),
             None => MersenneTwister::unseeded(),
         };
@@ -778,6 +817,14 @@ impl Guitar {
             })
             .collect()
     }
+}
+
+/// Whether every stroke of a bar plucks one string alone.
+fn is_picked(bar: &[GuitarStroke]) -> bool {
+    bar.iter().all(|stroke| match stroke {
+        GuitarStroke::Nothing | GuitarStroke::Bass | GuitarStroke::AltBass => true,
+        other => other.string_number().is_some(),
+    })
 }
 
 /// The string a stroke of one string strikes: the one so many from the top of a chord's notes given lowest first.

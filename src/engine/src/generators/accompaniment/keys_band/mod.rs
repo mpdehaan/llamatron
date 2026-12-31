@@ -39,8 +39,7 @@ pub(crate) struct KeysBand {
     limits: NoteLimits,
     voicing: Option<Voicing>,
     follow_by: FollowBy,
-    bar: Rational,
-    beat: Rational,
+    place: GeneratorContext,
 }
 
 impl KeysBand {
@@ -53,15 +52,17 @@ impl KeysBand {
             limits: NoteLimits::from_settings(settings),
             voicing: Voicing::from_settings(settings),
             follow_by: settings.get(&FOLLOW_BY),
-            bar: place.bar,
-            beat: place.beat,
+            place: *place,
         }
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         // The first bars of a clip that are the figure themselves play as they are written.
-        let figured_from =
-            if self.figure.is_first_bars { self.figure.length(self.bar) } else { Rational::ZERO };
+        let figured_from = if self.figure.is_first_bars {
+            self.figure.length(self.place.bar)
+        } else {
+            Rational::ZERO
+        };
         let player = FigurePlayer {
             settings: self,
             scale: clip.scale.as_ref(),
@@ -69,7 +70,7 @@ impl KeysBand {
             figured_from,
             first_bars: notes_before(clip, figured_from)?,
         };
-        let played = player.play(&clip_parts(clip, self.beat)?);
+        let played = player.play(&clip_parts(clip, self.place.beat)?);
         Ok(Clip { sounds: played.iter().flat_map(ClipEvent::sounds).collect(), ..clip.clone() })
     }
 }
@@ -178,12 +179,10 @@ impl FigurePlayer<'_> {
     /// Where the figure starts again inside a stretch, and where each of those runs ends: from the beat at or before
     /// the start of the chord, then at each bar line. A chord struck again inside a bar does not start it again.
     fn runs(&self, stretch: &ChordSpan) -> Vec<(Rational, Rational)> {
-        let (bar, beat) = (self.settings.bar, self.settings.beat);
-        let end = stretch.end;
-        let bar_start = Rational::whole((stretch.start / bar).floor()) * bar;
-        let counted_from = stretch.chord_start.max(bar_start);
-        let mut from =
-            bar_start + Rational::whole(((counted_from - bar_start) / beat).floor()) * beat;
+        let place = &self.settings.place;
+        let (bar, end) = (place.bar, stretch.end);
+        let bar_start = place.bar_start(stretch.start);
+        let mut from = place.beat_start(stretch.chord_start.max(bar_start));
         let mut next_bar = bar_start + bar;
         let mut runs = Vec::new();
         while from < end {
@@ -196,7 +195,7 @@ impl FigurePlayer<'_> {
 
     /// The index of the figure's bar that plays at a time.
     fn figure_bar(&self, stretch: &ChordSpan, time: Rational) -> usize {
-        let bar_of = |time: Rational| (time / self.settings.bar).floor();
+        let bar_of = |time: Rational| (time / self.settings.place.bar).floor();
         let counted_from = match self.settings.figure.start {
             FigureStart::Clip => 0,
             FigureStart::Chord => bar_of(stretch.chord_start),
@@ -229,7 +228,7 @@ impl FigurePlayer<'_> {
         let figure = &self.settings.figure;
         let changes =
             (following.tones.root - stretch.tones.root).rem_euclid(HALF_STEPS_PER_OCTAVE) != 0;
-        let lasts_a_bar = stretch.end - stretch.chord_start >= self.settings.bar;
+        let lasts_a_bar = stretch.end - stretch.chord_start >= self.settings.place.bar;
         let count = lead_in::count_of(figure.lead_in, lasts_a_bar);
         let from = stretch.end - figure.lead_in_length * Rational::whole(count as i128);
         if !changes || count == 0 || from < stretch.start {
@@ -272,7 +271,7 @@ impl FigurePlayer<'_> {
     /// The clip's first bars, repeated from the start of the clip and moved onto the stretch's chord.
     fn first_bars_hits(&self, stretch: &ChordSpan) -> Vec<HitNotes> {
         let mut hits = Vec::new();
-        let length = self.settings.figure.length(self.settings.bar);
+        let length = self.settings.figure.length(self.settings.place.bar);
         let first_root = self.first_bars.iter().filter_map(ClipEvent::lowest).min();
         let mut from = Rational::whole((stretch.start / length).floor()) * length;
         while from < stretch.end {

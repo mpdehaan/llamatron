@@ -310,19 +310,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             GeneratorKind::Arp => {
                 let seed =
                     self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
-                let place = GeneratorContext {
-                    bar,
-                    beat: self.realizer.time_signature().beat_length(),
-                    seed,
-                };
+                let place = self.place_with_seed(seed);
                 Generator::Arp(Box::new(Arp::of(&step.settings, self.pattern_step()?, &place)?))
             }
         };
         Ok(Some(generator))
     }
 
-    fn accompaniment_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {
+    fn place_with_seed(&self, seed: Option<i128>) -> GeneratorContext {
         let signature = self.realizer.time_signature();
+        GeneratorContext { bar: signature.bar_length(), beat: signature.beat_length(), seed }
+    }
+
+    fn accompaniment_of(&self, step: &GeneratorStep, index: usize) -> Rendered<Generator> {
         let generator = match step.settings.get(&MODE) {
             // The chords are strummed after every generator, at the very end.
             AccompanimentMode::Strum | AccompanimentMode::VoiceLeading => {
@@ -330,11 +330,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             AccompanimentMode::Guitar => self.guitar_of(step, index)?,
             AccompanimentMode::KeysBand => {
-                let place = GeneratorContext {
-                    bar: signature.bar_length(),
-                    beat: signature.beat_length(),
-                    seed: None,
-                };
+                let place = self.place_with_seed(None);
                 Generator::KeysBand(KeysBand::from_settings(&step.settings, &place))
             }
         };
@@ -352,9 +348,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
         let placer = self.clip_slot.note_placer(self.realizer.track(self.track)?);
         let place = GuitarPlace {
-            bar_length: self.realizer.time_signature().bar_length(),
+            context: self.place_with_seed(seed),
             tempo: self.tempo(),
-            seed,
             instrument: placer.map(|placer| placer.hand()),
         };
         Ok(Generator::Guitar(Guitar::of(&step.settings, &place)?))

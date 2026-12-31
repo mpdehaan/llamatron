@@ -292,8 +292,9 @@ These settings play a bar of strokes over and over on the chords of the clip. A
 chord that no stroke falls on is struck once, where it starts, with the bar's
 next stroke. Where the bar has a muted bass as a new chord starts, the whole
 chord is struck there, so that every change of chord is heard. C to F in a
-gallop is the C chord, muted notes, the F chord, muted notes. With this box
-off, each chord sounds once, for as long as it was written.
+gallop is the C chord, muted notes, the F chord, muted notes. A bar that only
+picks single strings begins again on each new chord, so that its bass note is
+heard. With this box off, each chord sounds once, for as long as it was written.
 
 Single notes between the chords are not strummed. Each plays where you wrote
 it, for as long as you wrote it, so you can write a tune, a fill or a riff
