@@ -25,11 +25,20 @@ pub enum GuitarStroke {
     String2,
     String3,
     String4,
+    String5,
+    String6,
+    Sixth,
 }
 
-/// The strokes that pluck one string alone, the first string's to the fourth's.
-const STRING_STROKES: [GuitarStroke; 4] =
-    [GuitarStroke::String1, GuitarStroke::String2, GuitarStroke::String3, GuitarStroke::String4];
+/// The strokes that pluck one string alone, the first string's to the sixth's.
+const STRING_STROKES: [GuitarStroke; 6] = [
+    GuitarStroke::String1,
+    GuitarStroke::String2,
+    GuitarStroke::String3,
+    GuitarStroke::String4,
+    GuitarStroke::String5,
+    GuitarStroke::String6,
+];
 
 impl ClosedSet for GuitarStroke {
     const ALL: &'static [GuitarStroke] = &[
@@ -46,6 +55,9 @@ impl ClosedSet for GuitarStroke {
         GuitarStroke::String2,
         GuitarStroke::String3,
         GuitarStroke::String4,
+        GuitarStroke::String5,
+        GuitarStroke::String6,
+        GuitarStroke::Sixth,
     ];
     const WORDS: &'static [&'static str] = &[
         file_format::StrokeWords::NOTHING,
@@ -61,6 +73,9 @@ impl ClosedSet for GuitarStroke {
         file_format::StrokeWords::STRING_2,
         file_format::StrokeWords::STRING_3,
         file_format::StrokeWords::STRING_4,
+        file_format::StrokeWords::STRING_5,
+        file_format::StrokeWords::STRING_6,
+        file_format::StrokeWords::SIXTH,
     ];
     const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
@@ -82,6 +97,9 @@ impl GuitarStroke {
             GuitarStroke::String2 => labels::MSG_STRING_2_STROKE,
             GuitarStroke::String3 => labels::MSG_STRING_3_STROKE,
             GuitarStroke::String4 => labels::MSG_STRING_4_STROKE,
+            GuitarStroke::String5 => labels::MSG_STRING_5_STROKE,
+            GuitarStroke::String6 => labels::MSG_STRING_6_STROKE,
+            GuitarStroke::Sixth => labels::MSG_SIXTH_STROKE,
         }
     }
 
@@ -97,16 +115,21 @@ impl GuitarStroke {
             GuitarStroke::MutedBass => marks::MSG_MUTED_BASS_STROKE_MARK,
             GuitarStroke::AltBass => marks::MSG_ALT_BASS_STROKE_MARK,
             GuitarStroke::Squeal => marks::MSG_SQUEAL_STROKE_MARK,
+            GuitarStroke::Sixth => marks::MSG_SIXTH_STROKE_MARK,
             GuitarStroke::String1
             | GuitarStroke::String2
             | GuitarStroke::String3
-            | GuitarStroke::String4 => return self.string_number().to_string(),
+            | GuitarStroke::String4
+            | GuitarStroke::String5
+            | GuitarStroke::String6 => {
+                return self.string_number().map_or_else(String::new, |number| number.to_string())
+            }
         };
         mark.to_string()
     }
 
     /// The string a stroke plucks alone, counted from the first; none for a stroke of no one string.
-    fn string_number(self) -> usize {
-        STRING_STROKES.iter().position(|stroke| *stroke == self).map_or(0, |place| place + 1)
+    pub fn string_number(self) -> Option<usize> {
+        STRING_STROKES.iter().position(|stroke| *stroke == self).map(|place| place + 1)
     }
 }

@@ -28,10 +28,11 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::{
-    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
+    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_THIRD,
+    PERFECT_FIFTH, PERFECT_FOURTH,
 };
 use llamatron_strings::errors;
-use llamatron_strings::utils::pairs::{lookup, push_onto};
+use llamatron_strings::utils::pairs::push_onto;
 use llamatron_synthesis::synth::note_details::{
     LanePlace, NoteMarks, NoteStyle, NoteToPlace, PickStroke, Techniques,
 };
@@ -48,13 +49,8 @@ use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
 const POWER_CHORD: &[i64] = &[0, 7, 12];
-/// The strokes of one string, each with the string it strikes, counted from the top of the chord.
-const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
-    (GuitarStroke::String1, 1),
-    (GuitarStroke::String2, 2),
-    (GuitarStroke::String3, 3),
-    (GuitarStroke::String4, 4),
-];
+/// The sevenths, which a chord with its fifth raised to its sixth leaves out.
+const SEVENTHS: [i64; 2] = [MINOR_SEVENTH, MAJOR_SEVENTH];
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
 /// The share of a cell that a mute rings, and that a stab rings.
@@ -113,12 +109,15 @@ fn stroke_style(stroke: GuitarStroke, played: TechniqueSlots) -> NoteStyle {
         | GuitarStroke::Bass
         | GuitarStroke::MutedBass
         | GuitarStroke::AltBass
-        | GuitarStroke::Squeal => PickStroke::Down,
+        | GuitarStroke::Squeal
+        | GuitarStroke::Sixth => PickStroke::Down,
         GuitarStroke::Nothing
         | GuitarStroke::String1
         | GuitarStroke::String2
         | GuitarStroke::String3
-        | GuitarStroke::String4 => PickStroke::Unset,
+        | GuitarStroke::String4
+        | GuitarStroke::String5
+        | GuitarStroke::String6 => PickStroke::Unset,
     };
     let techniques = match stroke {
         GuitarStroke::Mute | GuitarStroke::MutedBass => played.marking(GuitarTechnique::PalmMute),
@@ -129,7 +128,7 @@ fn stroke_style(stroke: GuitarStroke, played: TechniqueSlots) -> NoteStyle {
 }
 
 /// The stroke that a single note in a cell of the bar is played with: the cell's where the hand moves down or up over the
-/// strings or mutes them, a plain stroke down for a squeal, and none for a stroke of chosen strings of a chord.
+/// strings or mutes them, a plain stroke down for a squeal or a sixth, and none for a stroke of chosen strings of a chord.
 fn single_note_stroke(stroke: GuitarStroke) -> GuitarStroke {
     match stroke {
         GuitarStroke::Down
@@ -137,14 +136,16 @@ fn single_note_stroke(stroke: GuitarStroke) -> GuitarStroke {
         | GuitarStroke::Mute
         | GuitarStroke::Stab
         | GuitarStroke::MutedBass => stroke,
-        GuitarStroke::Squeal => GuitarStroke::Down,
+        GuitarStroke::Squeal | GuitarStroke::Sixth => GuitarStroke::Down,
         GuitarStroke::Nothing
         | GuitarStroke::Bass
         | GuitarStroke::AltBass
         | GuitarStroke::String1
         | GuitarStroke::String2
         | GuitarStroke::String3
-        | GuitarStroke::String4 => GuitarStroke::Nothing,
+        | GuitarStroke::String4
+        | GuitarStroke::String5
+        | GuitarStroke::String6 => GuitarStroke::Nothing,
     }
 }
 
@@ -683,12 +684,37 @@ impl Guitar {
                         .unwrap_or_default(),
                 }
             }
+            GuitarStroke::Sixth => self.with_sixth(strings)?,
             GuitarStroke::String1
             | GuitarStroke::String2
             | GuitarStroke::String3
-            | GuitarStroke::String4 => lookup(&ONE_STRING_STROKES, &stroke)
-                .map_or_else(Vec::new, |counted| from_the_top(strings, *counted)),
+            | GuitarStroke::String4
+            | GuitarStroke::String5
+            | GuitarStroke::String6 => stroke
+                .string_number()
+                .map_or_else(Vec::new, |counted| from_the_top(strings, counted)),
         })
+    }
+
+    /// The strings of a chord, lowest first, with its fifth raised to its sixth, on the string it is on, and its seventh
+    /// left out; the strings as they are where the chord has no fifth.
+    fn with_sixth(&self, strings: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
+        let above_lowest =
+            |note: &NoteSound| (note.midi - strings[0].midi).rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let is_raised = |note: &NoteSound| {
+            above_lowest(note) == PERFECT_FIFTH && note.midi + MAJOR_SECOND <= MAX_MIDI_NUMBER
+        };
+        if !strings.iter().any(is_raised) {
+            return Ok(strings.to_vec());
+        }
+        let mut struck: Vec<NoteSound> = Vec::new();
+        for note in strings.iter().filter(|note| !SEVENTHS.contains(&above_lowest(note))) {
+            let note = if is_raised(note) { self.fretted_away(note, MAJOR_SECOND)? } else { *note };
+            if struck.iter().all(|other| other.midi != note.midi) {
+                struck.push(note);
+            }
+        }
+        Ok(struck)
     }
 
     /// How much later than the stroke each of its strings starts: a gap more for each after the first, loose by the seed, all

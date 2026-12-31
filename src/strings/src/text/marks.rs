@@ -101,6 +101,7 @@ pub const MSG_BASS_STROKE_MARK: &str = "B";
 pub const MSG_MUTED_BASS_STROKE_MARK: &str = "b";
 pub const MSG_ALT_BASS_STROKE_MARK: &str = "A";
 pub const MSG_SQUEAL_STROKE_MARK: &str = "^";
+pub const MSG_SIXTH_STROKE_MARK: &str = "S";
 pub const MSG_MAJOR_CHORD_SUFFIX: &str = "";
 pub const MSG_MINOR_CHORD_SUFFIX: &str = "m";
 pub const MSG_SUS2_CHORD_SUFFIX: &str = "sus2";

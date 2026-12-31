@@ -95,6 +95,9 @@ impl StrokeWords {
     pub const STRING_2: &'static str = "string_2";
     pub const STRING_3: &'static str = "string_3";
     pub const STRING_4: &'static str = "string_4";
+    pub const STRING_5: &'static str = "string_5";
+    pub const STRING_6: &'static str = "string_6";
+    pub const SIXTH: &'static str = "sixth";
 }
 
 pub const GENERATOR_ENABLED: &str = "enabled";

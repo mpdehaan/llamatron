@@ -52,10 +52,10 @@ the switches of Chords and Strokes off. Every other preset turns both on. A
 preset chosen while Enabled is off turns it on.
 
 A preset writes the Bar. Most also set Tuning, Chord position, Strings played,
-Single notes, Let ring, Spread and Fade to what suits the bar. These set none
-of them: chug, disco, five beat, four stomps, offbeat stabs, pedal riff, power
-groove, roll down, slow pick, and strum and click. No preset changes any other
-setting, so a Capo stays.
+Single notes, Let ring, Spread and Fade to what suits the bar. The others, such
+as chug, half notes and full scratch, leave these as you set them, so a bar can
+be tried with the sound you already have. No preset changes any other setting,
+so a Capo stays.
 
 Change any of the settings afterward to make the part your own. Preset is then
 blank, and names the preset again when the settings are back. The settings of
@@ -342,7 +342,8 @@ Each edit is one undo step.
 | muted bass | `b` | The lowest string, short and softer |
 | alt bass | `A` | The chord's fifth, or the second lowest string |
 | squeal | `^` | A short, loud note two octaves above the lowest; on the [Guitar](../synths/oscillators/GUITAR.md#techniques), a pinched harmonic at the lowest note's fret |
-| string 1 to string 4 | `1` to `4` | One string, counted from the highest |
+| string 1 to string 6 | `1` to `6` | One string, counted from the highest |
+| sixth | `S` | Every string, low to high, the chord's fifth raised to its sixth |
 
 The ready-made bars are the bars of the [presets](#presets), by name. Choosing
 one replaces the bar and changes no other setting. For a rolled chord, use roll

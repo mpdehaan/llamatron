@@ -202,7 +202,7 @@ fn a_single_note_is_heard_once_at_its_own_time_and_for_its_own_length_under_any_
     assert_heard(&SINGLE_NOTES_UNDER_A_BAR);
 }
 
-const CHORDS_UNDER_A_BAR: [StrokesRow; 8] = [
+const CHORDS_UNDER_A_BAR: [StrokesRow; 9] = [
     StrokesRow {
         name: "struck later while it sounds: at that stroke",
         bar: &[N, D, N, N],
@@ -264,6 +264,14 @@ const CHORDS_UNDER_A_BAR: [StrokesRow; 8] = [
             (6, 2, 0, 100),
             (6, 2, 7, 100),
         ],
+    },
+    StrokesRow {
+        name: "a sixth: the fifth raised to it",
+        bar: &[GuitarStroke::Sixth, N],
+        accented: &[],
+        own: NOTHING_ELSE,
+        written: &[Written::Chord(C_TRIAD, 4)],
+        heard: &[(0, 4, 0, 100), (0, 4, 4, 100), (0, 4, 9, 100)],
     },
     StrokesRow {
         name: "a single note made an octave: struck as a chord",
@@ -348,7 +356,7 @@ fn a_chord_that_still_sounds_is_not_struck_on_the_string_that_a_single_note_is_o
 /// percentage of the written note's.
 type SingleNoteStroke = (GuitarStroke, PickStroke, bool, i64);
 
-const SINGLE_NOTE_STROKES: [SingleNoteStroke; 13] = [
+const SINGLE_NOTE_STROKES: [SingleNoteStroke; 16] = [
     (GuitarStroke::Nothing, PickStroke::Unset, false, 100),
     (GuitarStroke::Down, PickStroke::Down, false, 100),
     (GuitarStroke::Up, PickStroke::Up, false, 90),
@@ -362,6 +370,9 @@ const SINGLE_NOTE_STROKES: [SingleNoteStroke; 13] = [
     (GuitarStroke::String2, PickStroke::Unset, false, 100),
     (GuitarStroke::String3, PickStroke::Unset, false, 100),
     (GuitarStroke::String4, PickStroke::Unset, false, 100),
+    (GuitarStroke::String5, PickStroke::Unset, false, 100),
+    (GuitarStroke::String6, PickStroke::Unset, false, 100),
+    (GuitarStroke::Sixth, PickStroke::Down, false, 100),
 ];
 
 #[test]

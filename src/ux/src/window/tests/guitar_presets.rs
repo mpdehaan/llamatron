@@ -16,17 +16,17 @@ use llamatron_model::objects::generators::accompaniment::{
     MSG_UPSTROKE_STRINGS_LABEL, POSITION, SINGLE_NOTES, SPREAD, STRINGS, STROKES_SWITCH, TUNING,
 };
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ready_bars::READY_BARS;
 use llamatron_model::objects::generators::ENABLED;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_AS_WRITTEN_BAR, MSG_BACKBEAT_BAR,
-    MSG_BACKBEAT_EIGHTHS_BAR, MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CHUG_BAR, MSG_CROSSPICK_BAR,
-    MSG_DADGAD_STRUM, MSG_DISCO_BAR, MSG_ENABLED_LABEL, MSG_FIVE_BEAT_BAR, MSG_FOLK_STRUM_BAR,
-    MSG_FOUR_STOMPS_BAR, MSG_FOUR_TO_THE_BAR_BAR, MSG_GALLOP_BAR, MSG_OFFBEAT_STABS_BAR,
-    MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM, MSG_OWN_BAR, MSG_PEDAL_RIFF_BAR, MSG_PICK_THEN_STRUM_BAR,
-    MSG_POWER_GROOVE_BAR, MSG_ROLL_DOWN_BAR, MSG_ROLL_UP_BAR, MSG_SCRATCH_BAR, MSG_SHUFFLE_BAR,
-    MSG_SLOW_PICK_BAR, MSG_STRUM_AND_CLICK_BAR, MSG_THRASH_BAR, MSG_TRAVIS_PICK_BAR,
-    MSG_TREMOLO_BAR, MSG_WHOLE_NOTES_BAR,
+    MSG_BACKBEAT_EIGHTHS_BAR, MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CROSSPICK_BAR,
+    MSG_DADGAD_STRUM, MSG_DISCO_BAR, MSG_ENABLED_LABEL, MSG_FOLK_STRUM_BAR,
+    MSG_FOUR_TO_THE_BAR_BAR, MSG_GALLOP_BAR, MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM, MSG_OWN_BAR,
+    MSG_PICK_THEN_STRUM_BAR, MSG_ROLL_UP_BAR, MSG_SCRATCH_BAR, MSG_SHUFFLE_BAR,
+    MSG_STRUM_AND_CLICK_BAR, MSG_THRASH_BAR, MSG_TRAVIS_PICK_BAR, MSG_TREMOLO_BAR,
+    MSG_TRIPLET_STRUM_BAR, MSG_WHOLE_NOTES_BAR,
 };
 
 use crate::testing::constants::{PRESET_FIELD, UNDO_KEY};
@@ -38,53 +38,21 @@ use crate::window::tests::picker_search::type_text;
 /// The set of the guitar's twenty-one examples, one a scene.
 const GUITAR_SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/learning/21_guitarify.yml");
-/// Every preset, in the order of its list.
-const PRESETS: [&str; 32] = [
-    MSG_ALL_DOWN_BAR,
-    MSG_ARENA_BAR,
-    MSG_AS_WRITTEN_BAR,
-    MSG_BACKBEAT_BAR,
-    MSG_BACKBEAT_EIGHTHS_BAR,
-    MSG_BOOM_CHICK_BAR,
-    MSG_CHIME_BAR,
-    MSG_CHUG_BAR,
-    MSG_CROSSPICK_BAR,
-    MSG_DADGAD_STRUM,
-    MSG_DISCO_BAR,
-    MSG_FIVE_BEAT_BAR,
-    MSG_FOLK_STRUM_BAR,
-    MSG_FOUR_STOMPS_BAR,
-    MSG_FOUR_TO_THE_BAR_BAR,
-    MSG_GALLOP_BAR,
-    MSG_OFFBEAT_STABS_BAR,
-    MSG_OPEN_D_STRUM,
-    MSG_OPEN_G_STRUM,
-    MSG_PEDAL_RIFF_BAR,
-    MSG_PICK_THEN_STRUM_BAR,
-    MSG_POWER_GROOVE_BAR,
-    MSG_ROLL_DOWN_BAR,
-    MSG_ROLL_UP_BAR,
-    MSG_SCRATCH_BAR,
-    MSG_SHUFFLE_BAR,
-    MSG_SLOW_PICK_BAR,
-    MSG_STRUM_AND_CLICK_BAR,
-    MSG_THRASH_BAR,
-    MSG_TRAVIS_PICK_BAR,
-    MSG_TREMOLO_BAR,
-    MSG_WHOLE_NOTES_BAR,
-];
 /// The presets that share the folk strum's bar.
 const SHARING_ITS_BAR: [&str; 3] = [MSG_DADGAD_STRUM, MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM];
 /// Letters typed with a capital, and the presets whose names contain them, in either case.
 const TYPED: &str = "Strum";
-const MATCHING_TYPED: [&str; 6] = [
+const MATCHING_TYPED: [&str; 7] = [
     MSG_DADGAD_STRUM,
     MSG_FOLK_STRUM_BAR,
     MSG_OPEN_D_STRUM,
     MSG_OPEN_G_STRUM,
     MSG_PICK_THEN_STRUM_BAR,
     MSG_STRUM_AND_CLICK_BAR,
+    MSG_TRIPLET_STRUM_BAR,
 ];
+/// A preset with settings of its own, the one that plays what is written, and one that is its bar alone.
+const OF_EACH_KIND: [&str; 3] = [MSG_GALLOP_BAR, MSG_AS_WRITTEN_BAR, MSG_DISCO_BAR];
 
 /// The settings that a preset sets besides its bar.
 const SETUP_LABELS: [&str; 7] = [
@@ -165,6 +133,13 @@ const SCENES: [(&str, &str); 20] = [
 const STEP_UP: Key = Key::Character(']');
 const STEP_DOWN: Key = Key::Character('[');
 
+/// Every preset, in the order of its list: by name, ignoring case.
+fn presets() -> Vec<&'static str> {
+    let mut names: Vec<&str> = READY_BARS.iter().map(|preset| preset.shown).collect();
+    names.sort_by_key(|name| name.to_lowercase());
+    names
+}
+
 /// The Accompaniment of the tests' clip.
 fn on_page() -> UiDescriptionReader {
     reader_on_generator(generators::ACCOMPANIMENT)
@@ -219,20 +194,21 @@ fn switches(reader: &UiDescriptionReader) -> [Option<bool>; SWITCH_LABELS.len()]
 #[test]
 fn presets_are_listed_searched_and_stepped_through_by_name() {
     let mut reader = on_page();
+    let presets = presets();
     reader.move_to(PRESET_FIELD);
     reader.press(Key::Enter);
-    assert_eq!(reader.subwindow_rows(), PRESETS);
+    assert_eq!(reader.subwindow_rows(), presets);
     assert_eq!(reader.list_cursor().as_deref(), Some(MSG_FOLK_STRUM_BAR), "on what plays");
     type_text(&mut reader, TYPED);
     assert_eq!(reader.subwindow_rows(), MATCHING_TYPED);
     reader.press(Key::Escape);
-    let first = PRESETS.iter().position(|name| *name == MSG_FOLK_STRUM_BAR).expect("a preset");
-    for step in 1..=PRESETS.len() {
+    let first = presets.iter().position(|name| *name == MSG_FOLK_STRUM_BAR).expect("a preset");
+    for step in 1..=presets.len() {
         reader.press(STEP_UP);
-        assert_eq!(preset(&reader), PRESETS[(first + step) % PRESETS.len()]);
+        assert_eq!(preset(&reader), presets[(first + step) % presets.len()]);
     }
     reader.press(STEP_DOWN);
-    assert_eq!(preset(&reader), PRESETS[first - 1]);
+    assert_eq!(preset(&reader), presets[first - 1]);
 }
 
 /// Presets stepped through with `]` and `[` one after another are one undo step, and a step after another key starts a
@@ -286,9 +262,10 @@ fn a_preset_that_is_its_bar_alone_changes_only_the_bar() {
     let cell_unit = format!("{}{UNIT_SUFFIX}", CELL.name());
     let bar = [BAR.name(), ACCENTS.name(), CELL.name(), &cell_unit];
     let before = without(&saved(&reader), &bar);
-    for name in PRESETS.iter().filter(|name| SETUPS.iter().all(|(each, _)| each != *name)) {
+    let is_bar_alone = |name: &&str| SETUPS.iter().all(|(each, _)| each != name);
+    for name in presets().into_iter().filter(is_bar_alone) {
         choose(&mut reader, name);
-        assert_eq!((preset(&reader), reader.value(MSG_BAR_LABEL)), (*name, *name));
+        assert_eq!((preset(&reader), reader.value(MSG_BAR_LABEL)), (name, name));
         assert_eq!(setup(&reader), HEAVY, "{name}");
         assert_eq!(without(&saved(&reader), &bar), before, "{name}");
     }
@@ -326,13 +303,14 @@ fn preset_is_blank_while_a_setting_it_sets_differs() {
 #[test]
 fn a_preset_chosen_turns_the_style_on_with_its_chords_and_strokes_and_as_written_turns_both_off() {
     let mut reader = on_page();
-    let changed = SWITCH_LABELS.into_iter().chain([MSG_ENABLED_LABEL]).cycle();
-    for (name, label) in PRESETS.into_iter().zip(changed) {
-        change(&mut reader, label);
-        choose(&mut reader, name);
-        assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(true), "{name}");
+    for name in OF_EACH_KIND {
         let is_on = Some(name != MSG_AS_WRITTEN_BAR);
-        assert_eq!((preset(&reader), switches(&reader)), (name, SWITCH_LABELS.map(|_| is_on)));
+        for label in SWITCH_LABELS.into_iter().chain([MSG_ENABLED_LABEL]) {
+            change(&mut reader, label);
+            choose(&mut reader, name);
+            assert_eq!(reader.is_on(MSG_ENABLED_LABEL), Some(true), "{name}");
+            assert_eq!((preset(&reader), switches(&reader)), (name, SWITCH_LABELS.map(|_| is_on)));
+        }
     }
 }
 
@@ -376,7 +354,7 @@ fn a_preset_leaves_every_other_setting_as_it_is() {
     ];
     let before = without(&saved(&reader), &set);
     assert_eq!(before.pairs().len(), LEFT_ALONE.len(), "each differs from its default");
-    for name in PRESETS {
+    for name in presets() {
         choose(&mut reader, name);
         assert_eq!(without(&saved(&reader), &set), before, "{name}");
     }
