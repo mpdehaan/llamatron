@@ -22,7 +22,7 @@ are pictures without words. Point at one to see its name.
 
 | Window | What it is for |
 | --- | --- |
-| Clip settings | The clip's name, how it repeats, and its scale and velocity. See [Clip Settings](#clip-settings). |
+| Clip settings | The clip's name, its scale and velocity, and how it repeats. See [Clip Settings](#clip-settings). |
 | Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
 | Chords, Arp, Style, Timing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
 
@@ -84,13 +84,13 @@ The button Clip settings on the clip's page opens this window.
 | Setting | What it does |
 | --- | --- |
 | Name | A name for the clip, shown on Arrange. By default it is the pattern's name. `Bksp` clears it. |
+| Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
+| Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
+| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
 | Repeat | How many times the clip plays, from 1 to 9999. It is then silent until the scene ends. |
 | Loop | Plays the clip until the scene ends. |
 | Follow action | What happens after the clip plays live. See [Follow Action](#follow-action). |
 | Morph to, Morph direction | A pattern to change into. These show when Repeat is above 1. See [Morphing](#morphing). |
-| Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
-| Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
-| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity](SCENES.md#velocity). |
 
 ## Pattern Lists
 

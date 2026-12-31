@@ -17,8 +17,8 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_CLIP_SETTINGS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PLAYING_HEADING, MSG_RESET_DRAWS_TAB,
-    MSG_RESET_LABEL, MSG_SCALE_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
+    MSG_NEW_SET_BUTTON, MSG_ORDER_HEADING, MSG_OVER_RAMP_PART, MSG_REPEAT_LABEL,
+    MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
     MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
     MSG_TIME_SIGNATURE_LABEL,
 };
@@ -409,9 +409,8 @@ fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millis
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
     reader.open_clip_settings(TEST_TRACK, TEST_SCENE);
-    let first_of_playing = reader.field_place(Some(MSG_PLAYING_HEADING), MSG_SCALE_LABEL);
-    reader.click_place(&first_of_playing, UiClickCount::Single);
-    reader.press(Key::Escape);
+    let first_of_order = reader.field_place(Some(MSG_ORDER_HEADING), MSG_REPEAT_LABEL);
+    reader.click_place(&first_of_order, UiClickCount::Single);
     reader.arrow_to(Key::Up, reader.field_place(None, MSG_NAME_LABEL));
 }
 

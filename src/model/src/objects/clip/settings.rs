@@ -192,8 +192,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         let settings = SettingsTab {
             top: vec![NAME.id()],
             column_groups: vec![vec![
-                under(labels::MSG_ORDER_HEADING, order).with_room_for_hidden(),
                 under(labels::MSG_PLAYING_HEADING, playing),
+                under(labels::MSG_ORDER_HEADING, order).with_room_for_hidden(),
             ]],
             ..SettingsTab::new(tabs::CLIP_SETTINGS, Vec::new())
         };
