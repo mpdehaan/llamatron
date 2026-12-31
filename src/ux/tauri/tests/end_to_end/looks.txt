@@ -3,6 +3,7 @@
 # pictures/ folder, then what it shows that no other picture does. A name that ends in .moving.png is that of a look
 # that moves by itself, which is pictured as it is; any other look is pictured once nothing on the page moves. It is
 # edited by hand.
+tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_clip_s_Fades_least_size.png a window of settings over a clip's page in the smallest window
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Kit_1024_wide_type_160.png the Kit in the least room: the smallest window, the largest type
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_pattern_s_Roll_1024_wide_type_160.png the Roll in the least room: the smallest window, the largest type
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/Fades_with_Velocity_on_least_size.png a box that is on between two that are off, with their graphs

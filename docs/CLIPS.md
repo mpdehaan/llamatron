@@ -25,6 +25,8 @@ Timing alone. In a narrow window the buttons are pictures without words.
 | Fades | Fades the clip in and out, on top of its scene's fades. See [Fades](SCENES.md#fades). |
 | Chords, Arp, Style, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. Style and Timing have a switch in the heading of each of their boxes in place of it. One that is on replaces the track's of the same kind. See [Generators](GENERATORS.md). |
 
+![The window Fades over a clip's page](screenshots/clip_fades.png)
+
 ## The Clip's Patterns
 
 The Patterns tab shows the clip's patterns in a row, in the order they play. Each

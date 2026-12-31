@@ -21,6 +21,7 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::generators::timing;
 use llamatron_model::objects::global::glass_color::GlassColor;
@@ -47,11 +48,13 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, JUMP, KIT_PATTERN, KIT_PICTURES, LEFT, MELODIC_PATTERN, NEXT_GLASS,
-    NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO,
-    UP,
+    DOUBLE_CLICK, DOWN, JUMP, KIT_PATTERN, KIT_PICTURES, LEAST_SIZE, LEFT, MELODIC_PATTERN,
+    NEXT_GLASS, NOTHING, PICTURES_WINDOW, REMOVE_STEP_KEY, RENAME, RIGHT, ROLL_PICTURES,
+    SINGLE_CLICK, UNDO, UP,
 };
-use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
+use crate::details::{
+    cut_columns, open_tests_clip, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition,
+};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::{choose_mode, close_list, cursor_after, UiCursorWords};
 use crate::pattern_in_use::open_from_sidebar;
@@ -340,7 +343,7 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
 }
 
 /// A pattern's drawings, the top bar, the status, an instrument's tiles, a track's boxes, a mixer's tiles, a scene's
-/// Fades, a scale's page and Help shown whole from the window's least size to its larger ones.
+/// Fades, two windows of a clip, a scale's page and Help shown whole from the window's least size to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
@@ -353,6 +356,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     a_tracks_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(&mut walk);
+    a_clips_windows_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     a_scales_page_shows_whole_at_the_least_size_and_the_pictures(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
@@ -907,6 +911,24 @@ fn a_scenes_fades_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     walk.tour.click(MSG_FADES_TAB);
     show_one_switch_on(walk, MSG_VELOCITY_PERCENT_LABEL, "Fades with Velocity on least size");
     stop_at_both_sizes(walk, "a scene's Fades");
+}
+
+/// The windows Fades and Timing of the tests' clip follow every layout rule at the window's least size and at the
+/// pictures'.
+fn a_clips_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
+    for window in [tabs::FADES, tabs::TIMING] {
+        let title = window.label();
+        open_tests_clip(walk.tour);
+        walk.tour.click(&title);
+        walk.tour.at_least_size(|tour| show_window_of_clip(tour, &title, LEAST_SIZE));
+        show_window_of_clip(walk.tour, &title, "");
+        walk.leave();
+    }
+}
+
+fn show_window_of_clip(tour: &mut UiTour, title: &str, size: &str) {
+    tour.stop_in_any_size();
+    tour.name_look(&format!("a clip's {title}{size}"));
 }
 
 /// The page of the sidebar's first scale, its notes on a keyboard, at the window's least size and at the pictures',
