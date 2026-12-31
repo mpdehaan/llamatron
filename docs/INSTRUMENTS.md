@@ -84,7 +84,7 @@ it plays inside the tile, and nothing shows under the tiles while it is chosen:
 
 | Setting | What it does |
 | --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum track plays the General MIDI drum kit and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
+| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum track plays the General MIDI drum kit and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets the piano again. |
 
 It has the same four effect slots a built-in synth has (see
 [Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches

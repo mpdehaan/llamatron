@@ -210,16 +210,17 @@ fn typed(row: &ResolvedRow, text: &str) -> Edited {
 }
 
 /// Whether `Bksp` gives the setting back once it has a value of its own: where its row takes `Bksp` and can be changed,
-/// and a switch, a choice or a gauge plays something when left out.
+/// and a switch, a choice or a gauge has a value to go back to.
 pub fn can_clear(row: &ResolvedRow) -> bool {
-    let plays_left_out = row.default.is_some()
+    let has_value_to_give = row.default.is_some()
         || row.inherited.is_some()
+        || row.value_to_copy.is_some()
         || row.unset_text.is_some()
         || row.picker.none_label.is_some()
         || row.picker.reset.is_some();
     let needs_something =
         row.choices.is_some() || matches!(row.control, ControlKind::Toggle | ControlKind::Gauge(_));
-    row.can_clear && row.can_be_changed() && (plays_left_out || !needs_something)
+    row.can_clear && row.can_be_changed() && (has_value_to_give || !needs_something)
 }
 
 /// A choice as the setting stores it: the value of the choice with its key, else the word picked, such as a name

@@ -9,6 +9,8 @@ use std::collections::HashSet;
 use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::gm_sounds::gm_sound_text;
+use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, STARTING_GM_SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_session::input::key::Key;
@@ -289,8 +291,6 @@ fn tile_settings(reader: &UiDescriptionReader, title: &str) -> Vec<String> {
     columns.flat_map(|column| &column.fields).map(|field| field.label.clone()).collect()
 }
 
-/// A sampled sound's FLUIDSYNTH tile shows its GM sound inside it, and nothing is under the tiles while it is chosen;
-/// FX 1 chosen shows its settings under the tiles, the FLUIDSYNTH tile still showing its own.
 #[test]
 fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles() {
     let mut reader = on_instrument(TEST_TRACK);
@@ -302,7 +302,11 @@ fn a_sampled_sounds_own_tile_shows_its_settings_and_nothing_is_under_the_tiles()
         reader.details().is_some_and(|page| page.panel.is_none()),
         "nothing is under the tiles"
     );
-    assert!(reader.is_shown(MSG_GM_SOUND_LABEL));
+    let piano = gm_sound_text(STARTING_GM_SOUND);
+    choose_in(&mut reader, MSG_GM_SOUND_LABEL, &gm_sound_text(MAX_GM_SOUND));
+    assert_ne!(reader.value(MSG_GM_SOUND_LABEL), piano);
+    reader.press(Key::Backspace);
+    assert_eq!(reader.value(MSG_GM_SOUND_LABEL), piano, "Bksp sets the piano");
     let first_effect = reader.tab_place(EFFECTS[0]);
     reader.click_place(&first_effect, UiClickCount::Single);
     assert!(

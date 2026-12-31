@@ -88,13 +88,14 @@ pub static DEVICE: Setting<TypedTextKind> =
 /// changed nothing.
 pub(super) static DEVICE_CHANGES: Setting<DeviceChangesKind> =
     Setting::optional(InstrumentWords::DEVICE_CHANGES, synths::MSG_DEVICE_LABEL, DeviceChangesKind);
-/// The General MIDI sound FluidSynth plays it with, by its number from 1; none where it is left out.
+/// The General MIDI sound that FluidSynth plays, by its number from 1. FluidSynth plays the piano where it is left out.
 pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     InstrumentWords::GM_SOUND,
     synths::MSG_GM_SOUND_LABEL,
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 )
 .error_text(errors::ERR_BAD_GM_SOUND)
+.with_unset_value(STARTING_GM_SOUND)
 .drawn(ControlKind::SoundPicker);
 /// Whether a MIDI instrument plays the glides of its track's steps; a built-in synth keeps its Glide in its sound.
 pub static GLIDES: Setting<FlagKind> =
@@ -280,7 +281,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
             .offering(|_, _| gm_sound_choices())
             .titled(messages::MSG_GM_SOUND_TITLE.to_string())
             .grouped(gm_families)
-            .none_labeled(marks::MSG_NONE_SHOWN),
+            .copied_from(|_, _| PlainValue::Whole(STARTING_GM_SOUND)),
         ObjectSetting::of(&PAN).when_in(plays_into_a_submixer),
         ObjectSetting::of(&MIXER).when_in(plays_into_a_submixer),
         ObjectSetting::of(&GLIDES).when(plays_midi),
