@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The panel under a page's tiles: the settings of the chosen part in columns side by side, its groups one after another
-//! down them, and the panel's top line with the name of each group.
+//! The panel under a page's tiles: the settings of the chosen part in columns side by side, each of its groups whole in
+//! one of them, and the panel's top line with the name of each group.
 
 use llamatron_model::pages::page::PanelHeight;
 use llamatron_model::pages::page_tab::PageTab;
@@ -15,33 +15,26 @@ use crate::looks::details::{tiled_column_of, HEADING_LINES};
 use crate::looks::part_tabs::names_of_part;
 use crate::window::targets::UiTargetId;
 
-/// The lines a column of the panel has the room for, its heading among them.
-const LINES_DOWN: u32 = 9;
-/// The fewest rows of a long group that a column has under the group's heading.
-const FEWEST_ROWS: u32 = 2;
+/// The lines a column of the panel has the room for, its heading among them, as `--panel-height` in the style sheet has.
+const LINES_DOWN: u32 = 12;
 
 /// Settings of a part that belong together, under their heading; the part's own first ones have none, since the panel's
-/// top line names the part.
+/// top line names the part. A column of the panel is its first group with the groups under it added.
 struct UiSettingsGroup {
     heading: Option<String>,
     fields: Vec<UiFieldDescription>,
 }
 
-/// A column of the panel as it fills from its top.
-#[derive(Default)]
-struct UiPanelColumn {
-    heading: Option<String>,
-    fields: Vec<UiFieldDescription>,
-}
-
-/// The columns of a panel, filled one after another: a group is whole in one column where it is no longer than one, and
-/// a longer one goes on from column to column.
+/// The columns of a panel, filled one after another, each group whole in one column.
 pub(super) fn panel_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDescription> {
-    let mut filled: Vec<UiPanelColumn> = Vec::new();
+    let mut filled: Vec<UiSettingsGroup> = Vec::new();
     for group in columns.into_iter().flat_map(groups_of) {
-        place_group(&mut filled, group);
+        match filled.last_mut().filter(|last| last.has_room_for(&group)) {
+            Some(last) => last.add_under(group),
+            None => filled.push(group),
+        }
     }
-    filled.into_iter().map(UiPanelColumn::into_description).collect()
+    filled.into_iter().map(UiSettingsGroup::into_description).collect()
 }
 
 /// The columns of settings that a tile shows in place of pictures, side by side as their tab places them, under no
@@ -118,46 +111,21 @@ fn lines_of(fields: &[UiFieldDescription]) -> u32 {
 }
 
 impl UiSettingsGroup {
-    /// Whether the group has more lines than a column.
-    fn is_longer_than_a_column(&self) -> bool {
-        HEADING_LINES + lines_of(&self.fields) > LINES_DOWN
+    /// Whether a column that starts with this group has the room for all of another one under what it has already.
+    fn has_room_for(&self, next: &UiSettingsGroup) -> bool {
+        let own = self.heading.as_ref().map_or(0, |_| HEADING_LINES) + lines_of(&self.fields);
+        own + HEADING_ABOVE_LINES + lines_of(&next.fields) <= LINES_DOWN
     }
 
-    /// Whether the group starts under what a column has already: whole, or where it is longer than a column its first
-    /// rows.
-    fn fits_under(&self, column: &UiPanelColumn) -> bool {
-        let rows =
-            if self.is_longer_than_a_column() { FEWEST_ROWS } else { lines_of(&self.fields) };
-        column.lines() + HEADING_ABOVE_LINES + rows <= LINES_DOWN
-    }
-}
-
-impl UiPanelColumn {
-    fn lines(&self) -> u32 {
-        self.heading.as_ref().map_or(0, |_| HEADING_LINES) + lines_of(&self.fields)
+    /// Adds another group to the column that starts with this one, its heading above its first field.
+    fn add_under(&mut self, mut next: UiSettingsGroup) {
+        if let Some(first) = next.fields.first_mut() {
+            first.heading_above = next.heading;
+        }
+        self.fields.extend(next.fields);
     }
 
     fn into_description(self) -> UiColumnDescription {
         tiled_column_of(self.heading.as_deref(), self.fields, UiColumnFrame::Unboxed)
-    }
-}
-
-/// Places a group after those before it: under them where it fits there, else from the top of the next column, and in the
-/// columns after that as far as it is longer.
-fn place_group(columns: &mut Vec<UiPanelColumn>, mut group: UiSettingsGroup) {
-    let is_under = columns.last().is_some_and(|last| group.fits_under(last));
-    let heading = group.heading.take();
-    if is_under {
-        if let Some(first) = group.fields.first_mut() {
-            first.heading_above = heading;
-        }
-    } else {
-        columns.push(UiPanelColumn { heading, fields: Vec::new() });
-    }
-    for field in group.fields {
-        match columns.last_mut() {
-            Some(last) if last.lines() + field.lines() <= LINES_DOWN => last.fields.push(field),
-            _ => columns.push(UiPanelColumn { heading: None, fields: vec![field] }),
-        }
     }
 }

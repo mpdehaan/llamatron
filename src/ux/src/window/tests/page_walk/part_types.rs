@@ -17,7 +17,7 @@ use crate::testing::{choices_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
 /// The most lines that a column of a part's panel takes.
-const LINES_IN_PANEL: u32 = 9;
+const LINES_IN_PANEL: u32 = 12;
 
 /// What a test does on each tab: the reader with the tab shown, and the words for where it is.
 pub(super) type UiTabVisit<'v> = &'v mut dyn FnMut(&mut UiDescriptionReader, &str);
@@ -89,26 +89,25 @@ pub(super) fn visit_every_part(visit: UiTabVisit<'_>) {
     }
 }
 
-/// Each column of a part's panel has at most the lines that the panel has room for, a group too long for one going on in
-/// the next, which has no heading.
+/// Each column of a part's panel has at most the lines that the panel has room for, and starts with the heading of a
+/// group: only the first column may have none.
 #[test]
 fn the_settings_of_every_type_of_part_fit_the_panels_height() {
-    let (mut too_long, mut going_on) = (Vec::new(), BTreeSet::new());
+    let mut faults = Vec::new();
     visit_every_type(MATRIX_TRACK, &mut |reader, place| {
         let page = reader.details().filter(|page| page.panel.is_some());
         let columns =
             page.into_iter().flat_map(|page| &page.groups).flat_map(|group| &group.columns);
         for (at, column) in columns.enumerate() {
             if column.lines() > LINES_IN_PANEL {
-                too_long.push(format!("{place}, column {at}: {} lines", column.lines()));
+                faults.push(format!("{place}, column {at}: {} lines", column.lines()));
             }
             if at > 0 && column.heading.is_none() {
-                going_on.insert(place.to_string());
+                faults.push(format!("{place}, column {at}: no heading"));
             }
         }
     });
-    assert!(too_long.is_empty(), "{too_long:#?}");
-    assert!(!going_on.is_empty(), "a long group goes on");
+    assert!(faults.is_empty(), "{faults:#?}");
 }
 
 fn assert_tabs_shown(visit_tabs: impl FnOnce(UiTabVisit<'_>)) {

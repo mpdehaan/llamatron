@@ -346,14 +346,17 @@
 }
 
 /* How tall a row of tiles is, the same on every page of tiles, with a line above them or none: a synth's page divides
-   what the line leaves of the glass between its rows of tiles and its panel, which has its least height at least. The
-   tiles alone give the header its room, on a page without one too. */
+   what the line leaves of the glass between its rows of tiles and its panel. The panel has the height of 12 lines, and
+   less on a small glass, once the tiles are at their least, where it scrolls. The tiles alone give the header its room,
+   on a page without one too. */
 .whole-page {
   --header-room: calc(var(--panel-line) + var(--page-header-gap));
-  --panel-least-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
+  --panel-edges: calc(var(--tile-head) + 2 * var(--tile-padding));
+  --panel-height: calc(var(--panel-edges) + 12 * var(--panel-line));
+  --panel-least-height: calc(var(--panel-edges) + 9 * var(--panel-line));
   --tiled-room: calc(100cqh - var(--button-rows-height) - var(--above-tabs-gap) - 2 * var(--panel-gap));
   --tiles-room: calc(
-    min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-least-height)) - var(--header-room)
+    min(var(--tiles-share) * var(--tiled-room), var(--tiled-room) - var(--panel-height)) - var(--header-room)
   );
   --tile-row-height: max(var(--tiles-room) / var(--most-tile-rows), var(--tile-least-height));
 }
@@ -731,11 +734,11 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--tile-padding);
+  gap: calc(var(--tile-padding) * 0.4);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: calc(var(--tile-padding) * 0.8) var(--tile-padding);
+  padding: calc(var(--tile-padding) * 0.4) var(--tile-padding);
 }
 
 /* Its columns side by side, each as wide as the widest, and all of them no wider than the tile, where a longer value is

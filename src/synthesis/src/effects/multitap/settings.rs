@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! MultiTap's settings as an object: its Mode and Sync, how a changed time is reached, its four taps, the tap it feeds
-//! back from and how much, its Tone and Low cut, the analog mode's darkness, noise, drive, wow and flutter, and its
-//! block's Mix.
+//! MultiTap's settings as an object: its Mode and Sync, how a changed time is reached, the tap it feeds back from and
+//! how much, its Tone and Low cut, and its block's Mix; then a column for each of its four taps, and one for the analog
+//! mode's darkness, noise, drive, wow and flutter.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::row::CellLine;
-use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
@@ -150,9 +150,8 @@ impl HasLayout for MultiTapEffect {
     }
 
     fn layout() -> ObjectLayout<MultiTapEffect> {
-        let analog = MultiTapEffect::is_analog;
-        let taps = TAPS.iter().enumerate().flat_map(|(place, tap)| tap.entries(place)).collect();
-        let entries = vec![
+        let is_analog = MultiTapEffect::is_analog;
+        let mut entries = vec![
             ObjectSetting::through(&MODE, MultiTapEffect::set_mode),
             ObjectSetting::of(&SYNC),
             // The analog device's one clock always glides, so it has no choice of how a time changes.
@@ -161,18 +160,28 @@ impl HasLayout for MultiTapEffect {
             ObjectSetting::of(&FEEDBACK),
             ObjectSetting::of(&TONE),
             ObjectSetting::of(&LOW_CUT),
-            ObjectSetting::of(&DARKNESS).when(analog),
-            ObjectSetting::of(&NOISE).when(analog),
-            ObjectSetting::of(&DRIVE).when(analog),
-            ObjectSetting::of(&WOW).when(analog),
-            ObjectSetting::of(&FLUTTER).when(analog),
+            ObjectSetting::of(&DARKNESS).when(is_analog),
+            ObjectSetting::of(&NOISE).when(is_analog),
+            ObjectSetting::of(&DRIVE).when(is_analog),
+            ObjectSetting::of(&WOW).when(is_analog),
+            ObjectSetting::of(&FLUTTER).when(is_analog),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::columns(
-            tabs::FX,
-            vec![(text::MSG_DELAY_HEADING, entries), (text::MSG_TAPS_HEADING, taps)],
-        )
-        .with_last(&[SYNC.id()])
+        let ids = |entries: &[ObjectSetting<MultiTapEffect>]| -> Vec<SettingId> {
+            entries.iter().map(ObjectSetting::id).collect()
+        };
+        let analog = vec![DARKNESS.id(), NOISE.id(), DRIVE.id(), WOW.id(), FLUTTER.id()];
+        let mut delay = ids(&entries);
+        delay.retain(|id| !analog.contains(id));
+
+        let mut columns = vec![(text::MSG_DELAY_HEADING, delay)];
+        for (place, (tap, heading)) in TAPS.iter().zip(text::MSG_TAP_HEADINGS).enumerate() {
+            let of_tap = tap.entries(place);
+            columns.push((heading, ids(&of_tap)));
+            entries.extend(of_tap);
+        }
+        columns.push((text::MSG_ANALOG_HEADING, analog));
+        ObjectLayout::filed(entries).tab(tabs::FX, columns).with_last(&[SYNC.id()])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

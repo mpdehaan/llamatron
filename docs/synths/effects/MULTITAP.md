@@ -8,7 +8,7 @@ default they are on 1/8, 1/4, 1/4d and 1/2.
 | Setting | What it does |
 | --- | --- |
 | Sync | Sets tap times in beats, from 1/32 to 1/1, dotted (`d`) or triplet (`t`). It is on by default. When it is off, times are from 1 to 4000 ms. |
-| Tap 1 to Tap 4 | A switch, a time and a level. Left and Right move between them, and `Space` or `ENTER` turns the switch. |
+| Tap 1 to Tap 4 | A switch, a time and a level. `Space` or `ENTER` turns the switch. |
 | Time change | What happens when a time changes. Fade crossfades, and is the default. Glide bends the pitch. |
 | Feedback from | Which tap is repeated. By default it is Tap 4. |
 | Feedback | How much is repeated, up to 90% |

@@ -4,6 +4,7 @@
 //! The texts Texture Space shows.
 
 pub(crate) const MSG_NAME_SHOWN: &str = "Texture Space";
+pub(crate) const MSG_SHIMMER_HEADING: &str = "SHIMMER";
 pub(crate) const MSG_DECAY_LABEL: &str = "FX {number} decay";
 pub(crate) const MSG_SYNC_LABEL: &str = "FX {number} sync";
 pub(crate) const MSG_SIZE_LABEL: &str = "FX {number} size";

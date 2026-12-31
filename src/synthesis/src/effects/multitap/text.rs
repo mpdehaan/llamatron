@@ -6,10 +6,12 @@
 
 use llamatron_math::Rational;
 
+use super::sound::TAP_COUNT;
 use crate::constants::spec;
 
 pub(crate) const MSG_DELAY_HEADING: &str = "DELAY";
-pub(crate) const MSG_TAPS_HEADING: &str = "TAPS";
+pub(crate) const MSG_TAP_HEADINGS: [&str; TAP_COUNT] = ["TAP 1", "TAP 2", "TAP 3", "TAP 4"];
+pub(crate) const MSG_ANALOG_HEADING: &str = "ANALOG";
 pub const MSG_EFFECT_MODE_LABEL: &str = "FX {number} mode";
 pub(crate) const MSG_EFFECT_SYNC_LABEL: &str = "FX {number} sync";
 pub const MSG_EFFECT_TIME_CHANGE_LABEL: &str = "FX {number} time change";
