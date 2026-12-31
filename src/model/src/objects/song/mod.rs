@@ -58,6 +58,7 @@ use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
     draw_layout, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
 };
+use crate::objects::step_count::resized;
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::{refused_unless, KnownNames};
@@ -142,14 +143,9 @@ impl Draw {
     /// Gives the draw as many slots as the count, adding blank slots at the end or taking the last away; None takes its
     /// slots out.
     pub fn set_slot_count(&mut self, count: Option<i64>) -> Result<(), ValueError> {
-        // A count past the limits stops one past them, so that the slots' own declaration refuses it.
-        let counted = |count: i64| count.clamp(MIN_DRAW_SLOTS - 1, MAX_DRAW_SLOTS + 1) as usize;
-        let resized = count.map(|count| {
-            let mut slots = self.slots();
-            slots.resize(counted(count), None);
-            slots
-        });
-        self.set(&SLOTS, resized)
+        let limits = (MIN_DRAW_SLOTS, MAX_DRAW_SLOTS);
+        let slots = count.map(|count| resized(self.slots(), count, limits, None));
+        self.set(&SLOTS, slots)
     }
 
     /// Whether any of the draw's slots holds a value.

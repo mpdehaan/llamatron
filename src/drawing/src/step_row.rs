@@ -1,21 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of steps a setting is edited as on a page of its own, as every front end draws it at a width: the remarks
-//! saying what a step does, wrapped to the width, why the row cannot be changed where it is locked, and the line saying
-//! what the cursor's step plays with which steps show where not all fit; then the steps' numbers over the row, as many
-//! as fit, those around the cursor's step, the cursor's step outlined; a row of switches as a line of them, a row
-//! of numbers as a vertical gauge rising or falling from its zero line over the line of the numbers, numbers never
-//! blank and a draw's slots as a line of them, a guitar's bar as its strokes' marks over their accents.
+//! Draws a row of steps on a page of its own: remarks that say what a step does, what the cursor's step plays, and a grid
+//! of the steps with a label beside each line. Where not every step fits, it draws those around the cursor and says
+//! which they are.
 
 use llamatron_model::objects::generators::accompaniment;
-use llamatron_model::pages::own_editors::{HeldSteps, OwnEditor};
+use llamatron_model::pages::own_editors::{EditorPlace, HeldSteps, OwnEditor};
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named};
 
 use crate::drawn::{Drawing, LineKind};
 use crate::pattern_grid::{RuledLineKind, CELL_WIDTH};
 use crate::row_grid::{HeadingStyle, RowGrid, RowGridLine, VisibleRowSteps};
+use crate::step_drawing::{step_text, switch_text, StepDrawing, GAUGE_LEVELS};
 use crate::text::Text;
 use crate::vertical_gauge::{gauge_fill, GaugeFill};
 use crate::wrapped;
@@ -26,8 +24,6 @@ const NUMBERS_FROM_REMARKS: usize = 2;
 const STEPS_FROM_NUMBERS: usize = 2;
 /// How far from the drawing's end the row's own line stands: over the bottom rule.
 const OWN_LINE_FROM_END: usize = 2;
-/// How many lines a gauge has each way from its zero line, a level a line.
-pub const GAUGE_LEVELS: i64 = 7;
 
 /// A row of steps as the setting stores them, its cursor on a step, drawn at a width; the reason it cannot be changed
 /// where it is locked.
@@ -39,15 +35,12 @@ pub struct StepRowDrawing<'a> {
     pub width: usize,
 }
 
-impl StepRowDrawing<'_> {
-    /// The row drawn at its width.
-    pub fn drawing(&self) -> Drawing {
+impl StepDrawing for StepRowDrawing<'_> {
+    fn drawing(&self) -> Drawing {
         Drawing { line_kind: LineKind::EditedRow, ..self.grid().drawing(self.width) }
     }
 
-    /// The step whose cell is drawn at a character of the drawing, by its line and column from 0, on any line from the
-    /// steps' numbers down to the row's last; none off the row's cells.
-    pub fn step_on_cell(&self, line: usize, column: usize) -> Option<usize> {
+    fn step_on_cell(&self, line: usize, column: usize) -> Option<usize> {
         let grid = self.grid();
         let last_line = grid.lines.len().checked_sub(OWN_LINE_FROM_END)?;
         let is_on_row = (self.numbers_line()..=last_line).contains(&line);
@@ -55,22 +48,13 @@ impl StepRowDrawing<'_> {
         (step < self.window().last).then_some(step)
     }
 
-    /// The level of a gauge drawn on a line, its zero line 0; none on any other line, or on a row of switches.
-    pub fn level_on_line(&self, line: usize) -> Option<i64> {
-        let level = self.level_toward(line)?;
-        let levels = GAUGE_LEVELS as usize;
-        let is_on_gauge = (self.zero_line() - levels..=self.zero_line() + levels).contains(&line);
-        is_on_gauge.then_some(level)
+    fn zero_line(&self) -> Option<usize> {
+        let zero_line = self.numbers_line() + STEPS_FROM_NUMBERS + GAUGE_LEVELS as usize;
+        matches!(self.held, HeldSteps::Numbers(_)).then_some(zero_line)
     }
+}
 
-    /// The level of a gauge a line stands at, a line above its top standing at the top and one below its bottom at
-    /// the bottom, as a drag past either end holds there; none on a row of switches.
-    pub fn level_toward(&self, line: usize) -> Option<i64> {
-        let HeldSteps::Numbers(_) = self.held else { return None };
-        let from_zero = self.zero_line() as i64 - i64::try_from(line).ok()?;
-        Some(from_zero.clamp(-GAUGE_LEVELS, GAUGE_LEVELS))
-    }
-
+impl StepRowDrawing<'_> {
     /// The remarks, the lock's reason after them, each wrapped to the width.
     fn remarks(&self) -> Vec<Text> {
         let remarks =
@@ -81,11 +65,6 @@ impl StepRowDrawing<'_> {
     /// The line the steps' numbers stand on.
     fn numbers_line(&self) -> usize {
         self.remarks().len() + NUMBERS_FROM_REMARKS
-    }
-
-    /// The line a gauge's zero line, the rule between its levels above and below zero, stands on.
-    fn zero_line(&self) -> usize {
-        self.numbers_line() + STEPS_FROM_NUMBERS + GAUGE_LEVELS as usize
     }
 
     /// The steps shown: as many as the width has room for, those around the cursor's step.
@@ -137,32 +116,24 @@ impl StepRowDrawing<'_> {
         RowGrid { lines, cell_width: CELL_WIDTH, count }
     }
 
-    /// The row's own lines: a line of switches; a gauge; a line of numbers; or a bar's strokes over their accents.
+    /// The line of the steps' values, under the gauge of a row of numbers and over the accents of a bar.
     fn own_lines(&self) -> Vec<RowGridLine> {
+        let values = self.row(StepLine::Own, |step| step_text(self.held, step));
         match self.held {
-            HeldSteps::Switches(switches) => {
-                vec![self.row(StepLine::Own, |step| switch_text(switches[step]))]
-            }
-            HeldSteps::Numbers(numbers) => self.gauge(numbers),
-            HeldSteps::Slots(slots) => {
-                let shown = |step: usize| slots[step].map(|value| value.to_string());
-                vec![self.row(StepLine::Own, |step| shown(step).unwrap_or_default())]
-            }
-            HeldSteps::Amounts(held) => {
-                vec![self.row(StepLine::Own, |step| held.amounts[step].to_string())]
+            HeldSteps::Numbers(numbers) => {
+                let mut lines = self.gauge(numbers);
+                lines.push(values);
+                lines
             }
             HeldSteps::Bar(bar) => {
-                let strokes = &bar.strokes;
-                vec![
-                    self.row(StepLine::Own, |step| strokes[step].stroke.mark()),
-                    self.row(StepLine::Accent, |step| switch_text(strokes[step].is_accented)),
-                ]
+                let accent = |step: usize| switch_text(bar.strokes[step].is_accented);
+                vec![values, self.row(StepLine::Accent, accent)]
             }
+            _ => vec![values],
         }
     }
 
-    /// A gauge's lines: its levels above zero, its zero line, its levels below zero, then the line of its numbers, the
-    /// row's label beside them.
+    /// A gauge's lines: its levels above zero, its zero line and its levels below zero.
     fn gauge(&self, numbers: &[Option<i64>]) -> Vec<RowGridLine> {
         let VisibleRowSteps { first, last } = self.window();
         let level_line = |level: i64| {
@@ -174,15 +145,18 @@ impl StepRowDrawing<'_> {
         let mut lines: Vec<RowGridLine> = (1..=GAUGE_LEVELS).rev().map(level_line).collect();
         lines.push(RowGridLine::Rule(RuledLineKind::Inner));
         lines.extend((1..=GAUGE_LEVELS).map(|level| level_line(-level)));
-        lines.push(self.row(StepLine::Own, |step| number_text(numbers[step])));
         lines
     }
 
     /// A line of the steps shown, each cell's text by its step: the steps' numbers, bold under their label; or the
     /// row's own line under its label, the cursor on the cursor's step.
     fn row(&self, line: StepLine, text: impl Fn(usize) -> String) -> RowGridLine {
+        let numbers_label = match self.editor.place {
+            EditorPlace::Page { numbers_label, .. } => numbers_label,
+            EditorPlace::Field => "",
+        };
         let (label, selected) = match line {
-            StepLine::Numbers => (self.editor.numbers_label, None),
+            StepLine::Numbers => (numbers_label, None),
             StepLine::Own => (self.editor.label, Some(self.step)),
             StepLine::Accent => (accompaniment::MSG_ACCENT_ROW_LABEL, None),
         };
@@ -204,28 +178,11 @@ enum StepLine {
     Accent,
 }
 
-/// A switch's mark, on or off.
-fn switch_text(is_on: bool) -> String {
-    if is_on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string()
-}
-
-/// A step's number, blank for none, marked where it stands past the gauge's top or bottom.
-fn number_text(number: Option<i64>) -> String {
-    let Some(number) = number else { return String::new() };
-    let past = match number {
-        _ if number > GAUGE_LEVELS => marks::MSG_OVER_THE_TOP_MARK,
-        _ if number < -GAUGE_LEVELS => marks::MSG_UNDER_THE_BOTTOM_MARK,
-        _ => "",
-    };
-    format!("{number}{past}")
-}
-
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::generators::arp::OFFSETS;
-    use llamatron_model::objects::generators::timing::RUSH_STEPS;
     use llamatron_model::objects::groove::CELLS;
     use llamatron_model::pages::own_editors::{CellLength, HeldAmounts};
+    use llamatron_synthesis::synth::oscillators::sid::ARPEGGIO;
 
     use super::*;
     use crate::drawn::{Role, DOTS_DOWN};
@@ -247,26 +204,13 @@ mod tests {
     }
 
     #[test]
-    fn a_click_on_a_switch_finds_its_step_and_nothing_off_the_row() {
-        let held = HeldSteps::Switches(vec![false, true, false]);
-        let drawing = drawing(editor(RUSH_STEPS.id()), &held, 0, WIDE);
-        let lines = drawing.drawing().lines;
-        let first_step_line = drawing.numbers_line() + STEPS_FROM_NUMBERS;
-        let on = lines[first_step_line].find(marks::MSG_TOGGLE_ON).expect("a switch on");
-        let column = lines[first_step_line][..on].chars().count();
-        assert_eq!(drawing.step_on_cell(first_step_line, column), Some(1));
-        assert_eq!(drawing.step_on_cell(first_step_line, 0), None, "the label");
-        assert_eq!(drawing.level_on_line(first_step_line), None, "switches have no levels");
-    }
-
-    #[test]
     fn a_gauge_rises_to_its_number_and_tells_each_lines_level() {
         let number = 2;
         let held = HeldSteps::Numbers(vec![Some(number), None]);
-        let drawing = drawing(editor(OFFSETS.id()), &held, 0, WIDE);
+        let drawing = drawing(editor(ARPEGGIO.id()), &held, 0, WIDE);
         let drawn = drawing.drawing();
         let lines = &drawn.lines;
-        let zero_line = drawing.zero_line();
+        let zero_line = drawing.zero_line().expect("a gauge");
         let top_lit = zero_line - number as usize;
         let lit: Vec<usize> =
             drawn.boxes_of(Role::Gauge).iter().map(|bar| (bar.top / DOTS_DOWN) as usize).collect();
@@ -285,6 +229,7 @@ mod tests {
         let second = numbers.find(" 2 ").expect("the second step's number");
         let column = numbers[..=second].chars().count();
         assert_eq!(drawing.step_on_cell(top_lit, column), Some(1));
+        assert_eq!(drawing.step_on_cell(top_lit, 0), None, "the label");
     }
 
     #[test]

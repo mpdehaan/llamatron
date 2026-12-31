@@ -28,5 +28,6 @@ pub mod scale;
 pub mod scene;
 pub mod setlist;
 pub mod song;
+pub(crate) mod step_count;
 pub mod track;
 pub mod track_type;

@@ -1309,7 +1309,12 @@ impl UiWindow {
                 visit.cursor = Some(place);
                 self.land_in_drawing();
             }
-            UiPageMove::Cursor(place) => visit.cursor = Some(place),
+            UiPageMove::Cursor(place) => {
+                visit.cursor = Some(place);
+                if let UiPageInput::Key(key) = input {
+                    self.enter_own_editor(*key);
+                }
+            }
             UiPageMove::Open(address) => {
                 self.open(address);
             }

@@ -35,3 +35,6 @@ pub const GAUGE_SEGMENTS: u32 = 20;
 pub const GAUGE_CELLS: u32 = 15;
 /// The cells that a gauge takes in the panel under a page's tiles, beside the pictures of what it moves.
 pub const PANEL_GAUGE_CELLS: u32 = 9;
+/// The size of the type in a row of steps in a box, as a percentage of the type of the box's values. Two boxes with 16
+/// steps each fit side by side in the smallest window.
+pub const STEPS_TYPE_PERCENT: u32 = 80;

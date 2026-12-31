@@ -57,19 +57,20 @@ impl UiWindow {
         }
     }
 
-    /// Change the cell under the cursor of a pattern's drawing or of a setting's own editor, in the undo step that the
-    /// change belongs to; any change but a digit typed ends the number being typed.
+    /// Changes the cell that the cursor is on in the drawing at a place of the page, in the undo step that the change
+    /// belongs to. Any change but a digit typed ends the number being typed.
     pub(crate) fn change_cell(
         &mut self,
+        place: Focus,
         grouping: UndoGrouping,
         change: impl FnOnce(&mut UiWindow),
     ) {
         if let UndoGrouping::Digits(text) = grouping {
-            return self.change_by_digits(TypedDigits::on(Focus::GridCell, text), change);
+            return self.change_by_digits(TypedDigits::on(place, text), change);
         }
         self.session.navigation.trail_mut().top_mut().typed = None;
         if grouping == UndoGrouping::Steps {
-            self.change_by_steps(Focus::GridCell, change);
+            self.change_by_steps(place, change);
         } else {
             change(self);
         }

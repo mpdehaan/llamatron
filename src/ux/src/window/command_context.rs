@@ -465,8 +465,9 @@ impl UiWindow {
         };
         let under_cursor = self.field_under_cursor();
         let field = under_cursor.as_ref().map(|(_, field)| field);
-        // Space and ENTER on a field are the field's own, which the legend does not name.
-        let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
+        // Space and ENTER on a field are the field's own, which the legend does not name, but for a row of steps.
+        let is_on_cell = field.is_none_or(|field| field.steps().is_some());
+        let is_cells = |fact: &Fact| is_on_cell || *fact != Fact::CanEditCell;
         let has_fields = details.is_some_and(|details| details.fields().next().is_some());
         let has_name = self.has_name_field() || self.item_to_rename().is_some();
         let on_page = [

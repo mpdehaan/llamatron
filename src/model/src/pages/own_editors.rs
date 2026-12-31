@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages a setting is edited on of its own, which ENTER or a double click on its field opens, each declared once by
-//! its setting: the row of steps it edits the setting's value as, and what a person's edit of that row stores.
+//! The settings that are edited as a row of steps, each declared once: where the row is, what its steps are, and what an
+//! edit of the row stores.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
@@ -30,10 +30,11 @@ use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::accompaniment::{
     self, accents_of, bar_of, ACCENTS, BAR, CELL, MOST_BAR_CELLS,
 };
-use crate::objects::generators::arp::{self, MOST_OFFSET_STEPS, OFFSETS};
+use crate::objects::generators::arp::{self, FEWEST_OFFSET_STEPS, MOST_OFFSET_STEPS, OFFSETS};
 use crate::objects::generators::ready_bars::READY_BAR;
 use crate::objects::generators::timing::{
-    self, DRAG_STEPS, GLIDE_STEPS, MAX_STEP_ROW, MIN_STEP_ROW, RUSH_STEPS, SHORTEN_STEPS,
+    self, shown_steps, steps_data, DRAG_STEPS, GLIDE_STEPS, MAX_STEP_ROW, MIN_STEP_ROW, RUSH_STEPS,
+    SHORTEN_STEPS,
 };
 use crate::objects::groove::{self, CELLS, CELL_LENGTH, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS};
 use crate::objects::song::draw_settings::{
@@ -42,8 +43,6 @@ use crate::objects::song::draw_settings::{
 use crate::pages::pattern_rows::edits::number_title;
 use crate::pages::undo_grouping::UndoGrouping;
 
-/// How many steps a row of switches has where its setting holds none, every one off.
-const NEW_SWITCH_STEPS: usize = 4;
 /// A step put into a row of switches: off.
 const NEW_SWITCH: bool = false;
 /// A step put into a row of numbers, and the number a blank step is stepped from: none.
@@ -56,8 +55,9 @@ const NEW_STROKE: HeldStroke = HeldStroke { stroke: GuitarStroke::Nothing, is_ac
 /// The fewest and the most steps a Timing part's row holds.
 const TIMING_STEP_COUNTS: StepCounts =
     StepCounts { fewest: MIN_STEP_ROW as usize, most: MAX_STEP_ROW as usize };
-/// The fewest and the most steps an Arp's offsets hold: none, which leaves them out.
-const OFFSET_STEP_COUNTS: StepCounts = StepCounts { fewest: 0, most: MOST_OFFSET_STEPS };
+/// The fewest and the most steps an Arp's offsets have.
+const OFFSET_STEP_COUNTS: StepCounts =
+    StepCounts { fewest: FEWEST_OFFSET_STEPS, most: MOST_OFFSET_STEPS };
 /// The fewest and the most steps the SID's arpeggio holds: none, which leaves it out.
 const ARPEGGIO_STEP_COUNTS: StepCounts = StepCounts { fewest: 0, most: sid::MOST_ARPEGGIO_STEPS };
 /// The fewest and the most cells a guitar's bar holds.
@@ -69,18 +69,25 @@ const GROOVE_CELL_COUNTS: StepCounts =
 const SLOT_COUNTS: StepCounts =
     StepCounts { fewest: MIN_DRAW_SLOTS as usize, most: MAX_DRAW_SLOTS as usize };
 
-/// A setting's own editor: the row its value is edited as, the row's label and the label of the steps' numbers over
-/// it, the remarks above it saying what a step does, the fewest and most steps it holds, the setting saying how long its
-/// cells last where they last a length of their own, and the choice of ready-made rows written over it where it offers
-/// one.
+/// The label is also the title of the box that asks a step's number. The cell is the setting that says how long the
+/// row's cells last, where they have a length of their own.
 pub struct OwnEditor {
     pub row: EditedRow,
+    pub place: EditorPlace,
     pub label: &'static str,
-    pub numbers_label: &'static str,
-    pub remarks: &'static [&'static str],
     pub counts: StepCounts,
     pub cell: Option<CellLengths>,
     pub ready_made: Option<&'static Operation>,
+}
+
+/// Where a row of steps is edited.
+#[derive(Clone, Copy)]
+pub enum EditorPlace {
+    /// Among the other settings of its box.
+    Field,
+    /// Alone, on a page that the setting's field opens or as the body of its object's page: with a label beside the
+    /// steps' numbers, and remarks over them that say what a step does.
+    Page { numbers_label: &'static str, remarks: &'static [&'static str] },
 }
 
 /// The setting saying how long a row's cells last, and the lengths Cell length steps it through, in order, each as the
@@ -165,94 +172,72 @@ pub enum StepRowEdit {
     ClearCellLength,
 }
 
-/// Every setting edited on a page of its own, a line each.
 pub static OWN_EDITORS: [OwnEditor; 9] = [
-    timing_part(
-        &RUSH_STEPS,
-        timing::MSG_RUSH_ROW_NAME,
-        &timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE,
-    ),
-    timing_part(
-        &DRAG_STEPS,
-        timing::MSG_DRAG_ROW_NAME,
-        &timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE,
-    ),
-    timing_part(
-        &SHORTEN_STEPS,
-        timing::MSG_SHORTEN_ROW_NAME,
-        &timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE,
-    ),
-    timing_part(
-        &GLIDE_STEPS,
-        timing::MSG_GLIDE_ROW_NAME,
-        &timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE,
-    ),
+    timing_part(&RUSH_STEPS, timing::MSG_RUSH_STEPS_LABEL),
+    timing_part(&DRAG_STEPS, timing::MSG_DRAG_STEPS_LABEL),
+    timing_part(&SHORTEN_STEPS, timing::MSG_SHORTEN_STEPS_LABEL),
+    timing_part(&GLIDE_STEPS, timing::MSG_GLIDE_STEPS_LABEL),
     OwnEditor {
         row: EditedRow::Gauge(&OFFSETS),
-        label: arp::MSG_OFFSET_ROW_NAME,
-        numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
-        remarks: &[arp::MSG_STEPS_START_AGAIN_WITH_EACH_CHORD_AND_A_BLANK_STEP_IS_SILENT_NOTE],
+        place: EditorPlace::Field,
+        label: arp::MSG_OFFSET_LABEL,
         counts: OFFSET_STEP_COUNTS,
         cell: None,
         ready_made: None,
     },
     OwnEditor {
         row: EditedRow::Gauge(&sid::ARPEGGIO),
+        place: EditorPlace::Page { numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL, remarks: &[] },
         label: synths::MSG_ARPEGGIO_LABEL,
-        numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
-        remarks: &[],
         counts: ARPEGGIO_STEP_COUNTS,
         cell: None,
         ready_made: None,
     },
     OwnEditor {
         row: EditedRow::Bar,
+        place: EditorPlace::Page {
+            numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
+            remarks: &[accompaniment::MSG_GUITAR_BAR_NOTE],
+        },
         label: accompaniment::MSG_STROKE_ROW_LABEL,
-        numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
-        remarks: &[accompaniment::MSG_GUITAR_BAR_NOTE],
         counts: BAR_CELL_COUNTS,
         cell: Some(CellLengths { setting: CELL.id(), lengths: accompaniment::cell_lengths }),
         ready_made: Some(&READY_BAR),
     },
     OwnEditor {
         row: EditedRow::Amounts(&CELLS),
+        place: EditorPlace::Page {
+            numbers_label: labels::MSG_CELL_ROW_LABEL,
+            remarks: &[messages::MSG_GROOVE_NOTE, messages::MSG_GROOVE_REPEATS_NOTE],
+        },
         label: labels::MSG_AMOUNT_ROW_LABEL,
-        numbers_label: labels::MSG_CELL_ROW_LABEL,
-        remarks: &[messages::MSG_GROOVE_NOTE, messages::MSG_GROOVE_REPEATS_NOTE],
         counts: GROOVE_CELL_COUNTS,
         cell: Some(CellLengths { setting: CELL_LENGTH.id(), lengths: groove::cell_lengths }),
         ready_made: None,
     },
     OwnEditor {
         row: EditedRow::Slots,
+        place: EditorPlace::Page { numbers_label: labels::MSG_DRAW_STRIP_SLOT_ROW, remarks: &[] },
         label: labels::MSG_DRAW_STRIP_VALUE_ROW,
-        numbers_label: labels::MSG_DRAW_STRIP_SLOT_ROW,
-        remarks: &[],
         counts: SLOT_COUNTS,
         cell: None,
         ready_made: None,
     },
 ];
 
-/// A Timing part's row of steps, switched on where a note starting on the step is changed.
-const fn timing_part(
-    setting: &'static Setting<CheckedDataKind>,
-    label: &'static str,
-    remark: &'static &'static str,
-) -> OwnEditor {
+const fn timing_part(setting: &'static Setting<CheckedDataKind>, label: &'static str) -> OwnEditor {
     OwnEditor {
         row: EditedRow::Switches(setting),
+        place: EditorPlace::Field,
         label,
-        numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
-        remarks: std::slice::from_ref(remark),
         counts: TIMING_STEP_COUNTS,
         cell: None,
         ready_made: None,
     }
 }
 
-/// A setting edited on a page of its own, by the rows it is read and changed through, the same as another where its
-/// rows' address and its setting are.
+/// A setting edited as a row of steps, by the rows it is read and changed through, the same as another where its rows'
+/// address and its setting are.
 #[derive(Clone, Debug)]
 pub struct EditedSetting {
     pub rows: SharedRows,
@@ -272,10 +257,15 @@ impl EditedSetting {
     pub fn editor(&self) -> Option<&'static OwnEditor> {
         OwnEditor::of(self.setting)
     }
+
+    /// Whether the setting is edited among the other settings of its box.
+    pub fn is_in_field(&self) -> bool {
+        self.editor().is_some_and(|editor| matches!(editor.place, EditorPlace::Field))
+    }
 }
 
 impl OwnEditor {
-    /// The editor of a setting; none for a setting not edited on a page of its own.
+    /// The editor of a setting; none for a setting not edited as a row of steps.
     pub fn of(setting: SettingId) -> Option<&'static OwnEditor> {
         OWN_EDITORS.iter().find(|editor| editor.setting() == setting)
     }
@@ -291,18 +281,15 @@ impl OwnEditor {
         }
     }
 
-    /// The row's steps as the setting of the rows holds them: switches as their data holds them, a new row's where it
-    /// holds none; numbers as the setting's row holds them, none where it holds none; numbers never blank as they
-    /// play, with their cells' length; a bar as its strokes, accents and cell play, the folk strum where it writes none.
-    /// None where there are no such rows.
+    /// The row's steps as they play, those of a new row where the setting has none; None where there are no such rows.
     pub fn held(&self, rows: &SharedRows, scope: ReadScope<'_>) -> Option<HeldSteps> {
         let row = rows.row(scope, self.setting())?;
         Some(match self.row {
             EditedRow::Switches(setting) => {
-                HeldSteps::Switches(switches(rows.data(scope, setting).as_ref()))
+                HeldSteps::Switches(shown_steps(rows.data(scope, setting).as_ref()))
             }
             EditedRow::Gauge(setting) => {
-                HeldSteps::Numbers(setting.kind().value_of(&row.own).unwrap_or_default())
+                HeldSteps::Numbers(setting.kind().value_of(&row.effective).unwrap_or_default())
             }
             EditedRow::Amounts(setting) => HeldSteps::Amounts(HeldAmounts {
                 amounts: setting.kind().value_of(&row.effective).unwrap_or_default(),
@@ -344,11 +331,9 @@ impl OwnEditor {
 
     /// The remarks above the row saying what a step does, each naming the length the cells last where they have one.
     pub fn remarks(&self, held: &HeldSteps) -> Vec<String> {
+        let EditorPlace::Page { remarks, .. } = self.place else { return Vec::new() };
         let cell = held.cell().map(|cell| cell.shown.clone()).unwrap_or_default();
-        self.remarks
-            .iter()
-            .map(|remark| named(remark, &[(fill::CELL, cell.as_str().into())]))
-            .collect()
+        remarks.iter().map(|remark| named(remark, &[(fill::CELL, cell.as_str().into())])).collect()
     }
 
     /// The line under the remark saying what the cursor's step plays: a bar's cell's stroke and whether it is
@@ -511,8 +496,7 @@ impl OwnEditor {
     ) -> Result<(), Refused> {
         match (self.row, steps) {
             (EditedRow::Switches(setting), HeldSteps::Switches(steps)) => {
-                let written = Data::List(steps.into_iter().map(Data::Bool).collect());
-                rows.write_data(edited, setting, Some(written))
+                rows.write_data(edited, setting, Some(steps_data(steps)))
             }
             (EditedRow::Gauge(setting), HeldSteps::Numbers(steps)) => {
                 let written = (!steps.is_empty())
@@ -651,12 +635,6 @@ impl StepCounts {
     }
 }
 
-/// A row's switches as its data holds them, each on or off; where it holds none, a new row's, every one off.
-fn switches(held: Option<&Data>) -> Vec<bool> {
-    let steps = held.and_then(Data::as_list).map(|steps| steps.iter().map(Data::is_true));
-    steps.map_or_else(|| vec![NEW_SWITCH; NEW_SWITCH_STEPS], Iterator::collect)
-}
-
 /// A row's steps with an edit made: the kind's new step put in, a step taken out, or a step changed as the row's kind
 /// changes it; none where the counts do not allow the edit, the kind makes no such change, or the steps stay as they
 /// are.
@@ -686,6 +664,7 @@ fn edited_steps<T: Clone + PartialEq>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::objects::generators::timing::NEW_ROW_STEPS;
 
     fn editor(setting: SettingId) -> &'static OwnEditor {
         OwnEditor::of(setting).expect("the setting has an editor")
@@ -715,18 +694,13 @@ mod tests {
     }
 
     #[test]
-    fn a_row_left_out_shows_a_new_rows_steps_every_one_off() {
-        assert_eq!(switches(None), vec![false; NEW_SWITCH_STEPS]);
-    }
-
-    #[test]
     fn flipping_a_step_switches_it_alone() {
         let rush = editor(RUSH_STEPS.id());
-        let new = switch_row(&[false; NEW_SWITCH_STEPS]);
+        let new = switch_row(&[false; NEW_ROW_STEPS]);
         let step = 1;
         let flipped = rush.edited(&new, StepRowEdit::Flip(step));
         assert_eq!(flipped, Some(switch_row(&[false, true, false, false])));
-        let past_the_end = StepRowEdit::Flip(NEW_SWITCH_STEPS);
+        let past_the_end = StepRowEdit::Flip(NEW_ROW_STEPS);
         assert_eq!(rush.edited(&new, past_the_end), None, "no step past the end");
         assert_eq!(
             rush.edited(&new, StepRowEdit::Set(step, None)),
@@ -773,14 +747,15 @@ mod tests {
     }
 
     #[test]
-    fn offsets_take_their_last_step_out_and_put_a_first_in() {
-        let offsets = editor(OFFSETS.id());
+    fn an_arpeggio_takes_its_last_step_out_and_puts_a_first_in() {
+        let arpeggio = editor(sid::ARPEGGIO.id());
         let step = 0;
         let one = HeldSteps::Numbers(vec![Some(1)]);
         let none = Some(HeldSteps::Numbers(Vec::new()));
-        assert_eq!(offsets.edited(&one, StepRowEdit::Remove(step)), none);
+        assert_eq!(arpeggio.edited(&one, StepRowEdit::Remove(step)), none);
         let new = Some(HeldSteps::Numbers(vec![Some(NEW_NUMBER)]));
-        assert_eq!(offsets.edited(&HeldSteps::Numbers(Vec::new()), StepRowEdit::Insert(step)), new);
+        let inserted = arpeggio.edited(&HeldSteps::Numbers(Vec::new()), StepRowEdit::Insert(step));
+        assert_eq!(inserted, new);
     }
 
     fn bar(strokes: &[(GuitarStroke, bool)]) -> HeldSteps {

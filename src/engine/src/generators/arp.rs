@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Arp generator: each chord played one note at a time, a step long, for as long as
 //! the chord lasts, in its order, climbing through its octave range, each note moved along the scale by its offsets, a
-//! silent offset a rest that uses up no note. With offsets or an octave range a single note is a chord of one.
+//! silent offset a rest that uses up no note. With an offset that is not 0, or an octave range, a single note is a chord
+//! of one.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
@@ -55,7 +56,7 @@ impl Arp {
             seed,
             octave_range: settings.get(&OCTAVE_RANGE),
             after_each_note: settings.get(&OCTAVE_JUMP) == OctaveJump::AfterEachNote,
-            offsets: settings.own(&OFFSETS),
+            offsets: settings.own(&OFFSETS).filter(|steps| steps.iter().any(moves_or_rests)),
         })
     }
 
@@ -193,6 +194,11 @@ impl Arp {
             ArpOrder::Random => return None,
         })
     }
+}
+
+/// Whether a step's offset changes anything. Offsets that are all 0 play as no offsets do.
+fn moves_or_rests(offset: &Option<i64>) -> bool {
+    *offset != Some(0)
 }
 
 /// A chord's notes from lowest to highest, each pitch once, the first of a pitch kept.

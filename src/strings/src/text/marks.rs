@@ -37,7 +37,6 @@ pub const MSG_MORE_PATTERNS_SHOWN: &str = "+{more}";
 pub(crate) const MSG_SCALE_NOTES_TEXT: &str = "{root} {kind}";
 pub const MSG_NO_TIME: &str = "--:--";
 pub const MSG_CLOCK: &str = "{minutes}:{seconds:02}";
-pub const MSG_CONFIGURE_STEPS: &str = "[configure]";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
 pub const MSG_SECTION_CLOSED_MARK: &str = "▸";
 pub const MSG_SECTION_OPEN_MARK: &str = "▾";

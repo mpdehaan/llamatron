@@ -795,13 +795,15 @@ static DEFINITIONS: [(Command, CommandDefinition); 116] = [
         Command::InsertStep,
         CommandDefinition::new(ActionTitle::INSERT_STEP, Some(Icon::SquarePlus), Steps, &NotBuilt)
             .when(EnabledWhen(Fact::OnSteps))
-            .keyed_when(Fact::OnSteps),
+            .keyed_when(Fact::OnSteps)
+            .in_dialog_when(Fact::OnPageInWindow),
     ),
     (
         Command::RemoveStep,
         CommandDefinition::new(ActionTitle::REMOVE_STEP, Some(Icon::SquareMinus), Steps, &NotBuilt)
             .when(EnabledWhen(Fact::CanRemoveStep))
-            .keyed_when(Fact::OnSteps),
+            .keyed_when(Fact::OnSteps)
+            .in_dialog_when(Fact::OnPageInWindow),
     ),
     (
         Command::CellLength,

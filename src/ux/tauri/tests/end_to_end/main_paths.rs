@@ -25,7 +25,7 @@ use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::generators::{accompaniment, timing};
+use llamatron_model::objects::generators::{accompaniment, arp, timing};
 use llamatron_model::objects::global::glass_color::GlassColor;
 use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
@@ -885,8 +885,8 @@ fn a_mixers_tiles_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMai
     stop_at_both_sizes(walk, "a mixer's page");
 }
 
-/// The windows of the first track follow every layout rule at the window's least size, Timing with one of its boxes on
-/// and Style in a mode with an empty place too, and at the pictures'.
+/// The windows of the first track follow every layout rule at the window's least size, Timing with one of its boxes on,
+/// Arp with its Offsets on and Style in a mode with an empty place too, and at the pictures'.
 fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
     for window in TRACK_WINDOWS {
         walk.tour.open_track_page(&first_track());
@@ -899,6 +899,15 @@ fn a_tracks_windows_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiM
         tour.press(&[NEXT_GLASS]);
         tour.name_look("Timing over the blue page least size");
         tour.press(&[NEXT_GLASS]);
+    });
+    walk.leave();
+    walk.tour.open_track_page(&first_track());
+    walk.tour.click(arp::MSG_TAB_LABEL);
+    walk.tour.at_least_size(|tour| {
+        tour.turn_on_switches();
+        tour.stop_in_any_size();
+        tour.name_look("Arp with Offsets on least size");
+        tour.press(&[UNDO, UNDO]);
     });
     walk.leave();
     walk.tour.open_track_page(&first_track());

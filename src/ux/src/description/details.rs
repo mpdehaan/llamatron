@@ -16,6 +16,7 @@ use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -279,7 +280,7 @@ impl UiDetailsDescription {
 
     /// Every field of the header, above the tabs, of the chosen tab's columns and of the tiles that show their settings, to
     /// be marked.
-    fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
+    pub(crate) fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
@@ -613,6 +614,14 @@ impl UiFieldDescription {
         }
     }
 
+    /// The row of steps that the field is; None for any other field.
+    pub fn steps(&self) -> Option<&UiDrawing> {
+        match &self.control {
+            UiFieldControl::Steps { steps } => Some(steps),
+            _ => None,
+        }
+    }
+
     /// What the field is, by which the cursor finds it; none on a field that no cursor goes to, or read back from its
     /// text.
     pub fn id(&self) -> Option<&FieldId> {
@@ -664,6 +673,10 @@ pub enum UiFieldControl {
     Prompted,
     /// ENTER opens a page of the field's own.
     OwnEditor,
+    /// A row of steps drawn across the box, with the cursor on one of them and no label.
+    Steps {
+        steps: UiDrawing,
+    },
     MultiPicker,
     Fixed,
     /// The level of the sound that comes in on one of an instrument's audio inputs, from 0, as the lights report it.
@@ -719,6 +732,13 @@ impl UiFieldSubject {
             }
             _ => None,
         }
+    }
+
+    /// The setting that the field changes, where it is edited as a row of steps.
+    pub fn edited_setting(&self) -> Option<EditedSetting> {
+        let (rows, setting) = self.row()?;
+        Some(EditedSetting { rows: rows.clone(), setting })
+            .filter(|edited| edited.editor().is_some())
     }
 }
 

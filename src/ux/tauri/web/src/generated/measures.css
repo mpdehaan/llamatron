@@ -13,6 +13,7 @@
   --header-indent: 2ch;
   --gauge-width: 15ch;
   --panel-gauge-width: 9ch;
+  --steps-type-percent: 80;
   --gauge-segments: 20;
   --dots-across: 4;
   --dots-down: 8;

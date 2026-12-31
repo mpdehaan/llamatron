@@ -20,7 +20,7 @@ use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::bespoke_page;
 use crate::looks::chord::describe_chord;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
-use crate::looks::own_editor::describe_own_editor;
+use crate::looks::own_editor::{describe_own_editor, show_cursor_step};
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
@@ -55,7 +55,11 @@ pub fn describe_live_page(
     match (bespoke, &object) {
         (Some(bespoke), _) => (bespoke.describe)(document, &page, shown),
         (None, PageObject::Chord(chord)) => describe_chord(document, chord, (&page, shown)),
-        (None, _) => describe_sourced_page(&page, tab, document),
+        (None, _) => {
+            let mut details = describe_sourced_page(&page, tab, document)?;
+            show_cursor_step(&mut details, document, visit.editor_step);
+            Some(details)
+        }
     }
 }
 

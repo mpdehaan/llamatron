@@ -64,7 +64,6 @@ fn a_switch_turns_the_fields_it_covers_on_and_off() {
                 reader.turn_on(&switch);
                 assert_eq!(are_fields_off(&reader, &switch), Some(false), "{name}: {switch}");
                 assert_eq!(shown_values(&reader, &switch), values, "{name}: {switch}");
-                reader.turn_off(&switch);
                 seen += 1;
             }
         }

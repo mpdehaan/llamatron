@@ -1,20 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A setting's own editor on a page: the row it edits drawn as every front end draws it at the glass's width, under a
-//! page's settings, or as a page of its own, the cursor in it; and the step and the gauge's level drawn under the
-//! pointer.
+//! Draws the row of steps that a setting is edited as: among the settings of a box, under a page's settings, or alone on
+//! a page of its own. Also finds the step and the gauge's level that are under the pointer.
 
 use llamatron_document::Document;
+use llamatron_drawing::step_boxes::StepBoxesDrawing;
+use llamatron_drawing::step_drawing::StepDrawing;
 use llamatron_drawing::step_row::StepRowDrawing;
 use llamatron_model::pages::artwork::PageArtwork;
-use llamatron_model::pages::own_editors::EditedSetting;
+use llamatron_model::pages::own_editors::{EditedSetting, EditorPlace};
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::EditorPage;
 
-use crate::description::details::UiDetailsDescription;
+use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldSubject};
 use crate::description::drawing::UiDrawing;
 use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::pages::UiShownVisit;
@@ -58,6 +59,37 @@ pub fn edited_row(
     Some(UiDrawing::new(Some(target), drawing))
 }
 
+/// The steps of a setting that is edited among the settings of its box, with the cursor on a step; None for any other
+/// setting. The drawing has the field's own target.
+pub(super) fn steps_in_field(
+    document: &Document,
+    subject: &UiFieldSubject,
+    (target, step): (UiTargetId, usize),
+) -> Option<UiDrawing> {
+    let edited = subject.edited_setting().filter(EditedSetting::is_in_field)?;
+    let page = EditorPage { document, edited: &edited, step };
+    let drawing = with_drawing(&page, None, |steps| steps.drawing())?;
+    Some(UiDrawing::new(Some(target), drawing))
+}
+
+/// Puts the cursor of each row of steps among a page's settings on a step. The page draws it only in the row that the
+/// page's own cursor is on.
+pub(super) fn show_cursor_step(
+    details: &mut UiDetailsDescription,
+    document: &Document,
+    step: usize,
+) {
+    for field in details.fields_mut() {
+        let (UiFieldControl::Steps { steps }, Some(subject)) = (&mut field.control, &field.subject)
+        else {
+            continue;
+        };
+        if let Some(shown) = steps_in_field(document, subject, (field.target, step)) {
+            *steps = shown;
+        }
+    }
+}
+
 /// The picture of the object's page where the editor is that page's body, as a groove's cells are its page; none for
 /// a setting's own editor opened from another page.
 fn body_artwork(object: &PageObject, address: &PageAddress) -> Option<PageArtwork> {
@@ -94,11 +126,16 @@ pub(crate) fn level_toward(
 fn with_drawing<T>(
     page: &EditorPage<'_>,
     room: Option<UiGlassRoom>,
-    read: impl FnOnce(&StepRowDrawing<'_>) -> T,
+    read: impl FnOnce(&dyn StepDrawing) -> T,
 ) -> Option<T> {
     let editor = page.edited.editor()?;
-    let held = page.held()?;
-    let lock = page.lock();
-    let width = drawing_room(room).width;
-    Some(read(&StepRowDrawing { editor, held: &held, step: page.cursor(), lock, width }))
+    let held = &page.held()?;
+    let step = page.cursor();
+    Some(match editor.place {
+        EditorPlace::Field => read(&StepBoxesDrawing { held, step, most: editor.counts.most }),
+        EditorPlace::Page { .. } => {
+            let (lock, width) = (page.lock(), drawing_room(room).width);
+            read(&StepRowDrawing { editor, held, step, lock, width })
+        }
+    })
 }

@@ -10,7 +10,7 @@ use llamatron_math::Rational;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
-use llamatron_model::objects::generators::{accompaniment, timing};
+use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
@@ -23,7 +23,6 @@ use llamatron_strings::labels::{
     MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL,
     MSG_TIME_SIGNATURE_LABEL,
 };
-use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
 use llamatron_strings::text::window::ActionTitle;
@@ -541,24 +540,20 @@ fn any_key_on_the_stress_table_changes_every_cell() {
     assert!(before.iter().zip(&after).all(|(was, now)| was != now));
 }
 
-/// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
-/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor over
-/// the track's page, which a click on the track's place on the context bar leaves the editor for.
+/// A Style's Bar shows the name of the ready-made bar it plays. ENTER opens its editor over the track's page, and a click
+/// on the track's place on the context bar goes back to that page.
 #[test]
-fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
+fn a_styles_bar_shows_its_name_and_enter_opens_its_editor_over_the_tracks_page() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
     reader.click(bass, UiClickCount::Double);
     let places = reader.context_bar().map(|bar| bar.places.clone());
     reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), folk_strum);
-    reader.press(Key::Escape);
-    reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single);
-    assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), MSG_CONFIGURE_STEPS);
     reader.turn_on_switches();
-    reader.move_to(timing::MSG_RUSH_STEPS_LABEL);
+    reader.move_to(accompaniment::MSG_BAR_LABEL);
     reader.press(Key::Enter);
-    assert!(!reader.is_shown(timing::MSG_RUSH_STEPS_LABEL), "the editor opens");
+    assert!(!reader.is_shown(accompaniment::MSG_BAR_LABEL), "the editor opens");
     let places_of_editor = reader.context_bar().map(|bar| bar.places.clone());
     assert_eq!(places_of_editor, places, "the places are the track's page's");
     reader.click_context(PageName::TRACK);

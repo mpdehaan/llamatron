@@ -37,8 +37,9 @@ steps a second, slow enough to hear each note.
 
 Arpeggio shows `set` where it has steps, and `(none)` where it has none.
 Press `ENTER` on Arpeggio, or double click it, to edit it on a page of its
-own. The page works as the
-arpeggiator's [Offsets](../../generators/ARPEGGIATOR.md#offsets) page does.
+own, and `ESC` to go back. The keys and the mouse work as they do on the
+arpeggiator's [Offsets](../../generators/ARPEGGIATOR.md#offsets). `I` adds the
+first step, and `D` on the only step removes the arpeggio.
 
 ## Presets
 

@@ -11,12 +11,13 @@ use llamatron_strings::template::FIELD_OPENING;
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::UiDescriptionReader;
 
-/// Whether a field is a setting's that shows no value: a switch's mark says its value, and an instrument's Preset is
-/// blank where its sound is no preset's.
+/// Whether a field is a setting's that shows no value. A switch and a row of steps show theirs without text, and an
+/// instrument's Preset is blank where its sound is no preset's.
 fn is_blank_setting(field: &UiFieldDescription) -> bool {
     let is_setting = matches!(field.id(), Some(FieldId::Setting { .. }));
-    let is_switch = matches!(field.control, UiFieldControl::Toggle { .. });
-    is_setting && !is_switch && field.label != MSG_PRESET_LABEL && field.value_text.is_empty()
+    let is_drawn =
+        matches!(field.control, UiFieldControl::Toggle { .. } | UiFieldControl::Steps { .. });
+    is_setting && !is_drawn && field.label != MSG_PRESET_LABEL && field.value_text.is_empty()
 }
 
 /// Every place of the page shown that a click or the cursor goes to.

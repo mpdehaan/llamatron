@@ -44,22 +44,23 @@ such as `(from pattern)`.
 ## Rows of Steps
 
 [Timing](generators/TIMING.md) uses rows of 1 to 16 steps, and changes notes
-that start on a step that is on (`▣`). A row repeats from the start of the
-clip. A row of 5 or 7 steps falls in a new place each time.
+that start on a step that is on. A row repeats from the start of the clip. A row
+of 5 or 7 steps falls in a new place each time.
 
-Press `ENTER` on a row's field, or double click it, to edit the row on a page
-of its own. The page says what a step that is on does, and shows the steps'
-numbers over their switches. `ESC` goes back.
+The row is at the bottom of its box. A step that is on is dark. Steps, above the
+row, sets how many steps there are. A longer row has new steps at its end, which
+are off.
 
 | Key | What it does |
 | --- | --- |
-| Left, Right, `Home`, `End` | Move along the steps |
-| `Space` or `ENTER` | Turns the cursor's step on or off. A click on any step does the same and moves the cursor there. |
+| Left, Right | Move along the steps, and past the first or last step to the box beside it |
+| `Home`, `End` | Go to the first or last step |
+| `Space` or `ENTER` | Turns the step on or off. A click on a step does the same. |
 | `I` | Inserts a step, up to 16 |
 | `D` | Removes a step, down to 1 |
 
-Each edit is one undo step. When the steps do not fit, the page shows those
-around the cursor and says which, such as `‹ steps 1-15 ›`.
+Each edit is one undo step. The [Arpeggiator](generators/ARPEGGIATOR.md#offsets)'s
+Offsets are a row too, with a number on each step.
 
 ## Chance
 

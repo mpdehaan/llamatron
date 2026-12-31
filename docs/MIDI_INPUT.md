@@ -94,7 +94,7 @@ On a track's page and a clip's Settings tab, the keys always play that track's
 instrument, every key held sounding as long as it is held, at Audition
 velocity, and write nothing. They play it too on a page of its own
 opened from one of these to edit a setting, such as the steps of SID's
-Arpeggio or an arpeggiator's Offsets. On Arrange the keys
+Arpeggio. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. The keys play the track's own instrument, whatever its Engine,
 a plugin included, while the song is stopped and while it plays; a key on a

@@ -206,6 +206,10 @@ export function LayerShapes({ primitives }: { primitives: Primitive[] }) {
   );
 }
 
+/** How many characters a drawing's longest line has. */
+export const columnsOf = (drawing: DrawingShown) =>
+  Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
+
 /** The drawing's primitives laid under its text, cell for cell, in dots, as wide as its longest line and as tall as its
  * lines; where the line of the moment playing can stand down the drawing, its first and last dot down, which the tab
  * box's one play head reads. */
@@ -214,7 +218,7 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
   const names = drawing.primitives.filter(isName);
   const shapes = drawing.primitives.filter(isShape);
   const shown = shapes.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
-  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
+  const columns = columnsOf(drawing);
   const lines = drawing.lines.length;
   const dots = cellDots();
   const size = { across: columns * dots.across, down: lines * dots.down };

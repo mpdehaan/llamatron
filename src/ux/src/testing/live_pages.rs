@@ -143,9 +143,10 @@ pub fn every_page_address() -> Vec<PageAddress> {
     live_addresses(&Document::open(Path::new(TEST_SET)).expect("the tests' set opens"))
 }
 
-/// The editor of the setting the page shown edits as a row of its own; none for any other page.
+/// The editor of the setting that the page edits as a row of steps, or of the one that the cursor is in among a page's
+/// settings.
 pub fn shown_editor(window: &UiWindow) -> Option<&'static OwnEditor> {
-    window.page_address().edited_setting()?.editor()
+    window.page_address().edited_setting().or_else(|| window.own_editor())?.editor()
 }
 
 /// Open Arrange, or a page of the window's set over it, a window of settings over the page it belongs to, the keys on it.

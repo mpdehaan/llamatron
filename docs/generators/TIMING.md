@@ -22,22 +22,20 @@ rows of 5, 7 and 3 steps.
 | Shorten | Plays it short |
 | Glide | Slides it into the next note |
 
-No steps are on by default. [Rows of Steps](../GENERATORS.md#rows-of-steps)
-describes how to edit them.
+No steps are on by default. Click a step at the bottom of a box to turn it on or
+off. [Rows of Steps](../GENERATORS.md#rows-of-steps) lists the keys.
 
 ## Settings
 
 ![The window Timing of a track](../screenshots/timing.png)
 
-Each row has a column of its own, headed by its name, such as RUSH, and its
-switch. The arrow at the right edge shows the next row's column, and the arrow
-at the left edge the one before.
+Rush, Drag, Shorten and Glide each have a box with the same settings.
 
 | Setting | What it does |
 | --- | --- |
-| Rush step, Drag step, and so on | How long each step of the row is. By default it is `(from pattern)`. |
-| Rush amount, Drag amount, and so on | How much. Rush is 15% of a step by default and Drag is 20%, and both go up to half a step. Shorten is 70% of the note by default, from 10% to 95%. Glide is 1/128 by default, from 1/256 to 1/16. |
-| Rush steps, Drag steps, and so on | The row of steps. `ENTER` edits it on a page of its own ([Rows of Steps](../GENERATORS.md#rows-of-steps)). |
+| Step length | How long each step of the row is. By default it is `(from pattern)`. |
+| Amount | How much. Rush is 15% of a step by default and Drag is 20%, and both go up to half a step. Shorten is 70% of the note by default, from 10% to 95%. Glide is 1/128 by default, from 1/256 to 1/16. |
+| Steps | How many steps the row has, from 1 to 16. The default is 4. New steps are off. |
 
 A note with both Rush and Drag moves by the difference. A note with both Glide
 and Shorten glides and is not shortened. The first note of a clip cannot play

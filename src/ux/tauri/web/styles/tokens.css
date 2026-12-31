@@ -79,6 +79,8 @@
   /* Type: labels and headings; and numbers, values and lists, one character of which is one cell. */
   --font-labels: 'labels', sans-serif;
   --font-numbers: 'numbers', monospace;
+  /* How wide a character of the numbers' type is, as a share of its size. */
+  --number-width-share: 0.66;
   --label-size: 13px;
   --label-weight: 600;
   --label-spacing: 0.1em;

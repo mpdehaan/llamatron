@@ -168,11 +168,12 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
 
 ## Own Editors
 
-A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and a Style's bar, opened
-by `ENTER` on their fields, a groove's page, its cells, and the row of slots under a draw's settings, where Down from
-Slots and a click on a slot go.
+A row of steps: a Timing part's steps and an Arp's offsets, each at the bottom of its box; a Style's bar, on a page of
+its own that `ENTER` on its field opens; a groove's page, its cells; and the row of slots under a draw's settings, where
+Down from Slots and a click on a slot go.
 
-- Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
+- Left and Right, `Home` and `End` move along the row. On a page the cells scroll sideways to show the cursor's. In a box,
+  Left from the first step and Right from the last go to the box beside it
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
 - The steps of `[` and `]` through an offset, a slot or a groove's amount are one undo step until the cursor leaves the
   cell or something else changes

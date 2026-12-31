@@ -1,13 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A setting's own editor by keys and by the mouse: the arrows, Home and End move its cursor along the row, stopping at
-//! either end, from where the keys go on as from a page's edge; the keys of the row's kind edit the cursor's step, a
-//! number's digits one undo step, and the steps of `[` and `]` through an amount one until the cursor leaves the cell; a
-//! click on a gauge's level sets the step there, and a drag up and down sets it where the pointer is, one undo step; a
-//! click on the step the cursor is on flips a switch, a right click does what `Bksp` does; ENTER or a double click on a
-//! number asks it in a box; Insert step and Remove step put in and take out the cursor's step. The session says what
-//! each does (session/own_editor.rs); any other change is one undo step, and a refusal is lit in the status.
+//! Sends keys, clicks and drags to the row of steps that a setting is edited as, and makes the changes that the session
+//! says they do (`src/session/src/own_editor.rs`). A key that the row does not use goes on to the page.
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
@@ -19,6 +14,7 @@ use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
+use crate::description::page::UiPageDescription;
 use crate::looks::own_editor::{level_toward, step_on_cell};
 use crate::window::dragging::UiPressOrigin;
 use crate::window::input::{UiDragStep, UiPointerPress};
@@ -27,11 +23,23 @@ use crate::window::pattern_mouse::pointer_press;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The setting whose own editor the page's cursor is in: on a page that is the editor alone, always; on a page of
-    /// settings over a row, such as a draw's, where the cursor is on a step of the row.
+    /// The setting whose row of steps the page's cursor is in.
     pub(crate) fn own_editor(&self) -> Option<EditedSetting> {
-        let edited = self.page_address().edited_setting()?;
-        (self.page_cursor_place() == Some(Focus::GridCell)).then_some(edited)
+        self.editor_at(&self.page_cursor_place()?)
+    }
+
+    /// The setting whose row of steps is at a place of the page: a field's, or that of the page's own drawing.
+    fn editor_at(&self, place: &Focus) -> Option<EditedSetting> {
+        match place {
+            Focus::GridCell => self.page_address().edited_setting(),
+            Focus::Field(id) => {
+                let (_, page) = self.laid_out_page();
+                let UiPageDescription::Details(details) = &*page else { return None };
+                let edited = details.field(id)?.subject.as_ref()?.edited_setting()?;
+                edited.is_in_field().then_some(edited)
+            }
+            _ => None,
+        }
     }
 
     /// Whether the cursor is in a setting's own editor whose setting cannot be changed, such as a factory groove's cells,
@@ -53,7 +61,8 @@ impl UiWindow {
     /// What a key does on a setting's own editor; false where the cursor is in none, or where the key does nothing
     /// there and continues to the page, as from a page's edge.
     pub(crate) fn press_on_own_editor(&mut self, key: Key) -> bool {
-        let Some(edited) = self.own_editor() else { return false };
+        let Some(place) = self.page_cursor_place() else { return false };
+        let Some(edited) = self.editor_at(&place) else { return false };
         let visit = self.session.navigation.trail().top();
         let page = EditorPage {
             document: &self.session.document,
@@ -67,20 +76,31 @@ impl UiWindow {
             visit.typed = None;
             return true;
         }
-        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&Focus::GridCell));
+        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&place));
         let Some(act) = page.act(key, typed.unwrap_or_default()) else { return false };
-        self.make_own_act(&edited, act);
+        self.make_own_act((place, &edited), act);
         true
+    }
+
+    /// Puts the cursor on the nearest step of the row that Left or Right has moved it to: the first after Right, the
+    /// last after Left.
+    pub(crate) fn enter_own_editor(&mut self, key: Key) {
+        if !matches!(key, Key::Left | Key::Right) {
+            return;
+        }
+        let Some(edited) = self.own_editor() else { return };
+        let page = EditorPage { document: &self.session.document, edited: &edited, step: 0 };
+        let last = page.held().map_or(0, |held| held.count().saturating_sub(1));
+        let step = if key == Key::Left { last } else { 0 };
+        self.session.navigation.trail_mut().top_mut().editor_step = step;
     }
 
     /// A press of the pointer on a step of a setting's own editor: the cursor put there, and what the session says the
     /// press does there done, a click on a gauge beginning what a drag along it continues; false for a press anywhere
     /// else.
     pub(crate) fn click_on_own_editor(&mut self, press: &UiPointerPress) -> bool {
-        let Some(edited) = self.page_address().edited_setting() else { return false };
-        if self.page_place(press.target) != Some(Focus::GridCell) {
-            return false;
-        }
+        let Some(place) = self.page_place(press.target) else { return false };
+        let Some(edited) = self.editor_at(&place) else { return false };
         let visit = self.session.navigation.trail().top();
         let page = EditorPage {
             document: &self.session.document,
@@ -92,10 +112,12 @@ impl UiWindow {
         let pressed = page.press(step, level, pointer_press(press));
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.editor_step = pressed.step;
-        visit.cursor = Some(Focus::GridCell);
+        visit.cursor = Some(place.clone());
         visit.typed = None;
         if let Some(act) = pressed.act {
-            self.change_in_gesture(GestureOwner::Press, |window| window.make_own_act(&edited, act));
+            self.change_in_gesture(GestureOwner::Press, |window| {
+                window.make_own_act((place, &edited), act);
+            });
         }
         if pointer_press(press) == PointerPress::Click && level.is_some() {
             self.begin_press(UiPressOrigin::GaugeStep);
@@ -173,13 +195,13 @@ impl UiWindow {
 
     /// A key's or a press's act on a setting's own editor: a step's number asked in a box; or the edit made, in the undo
     /// step it belongs to.
-    fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
+    fn make_own_act(&mut self, (place, edited): (Focus, &EditedSetting), act: EditorAct) {
         match act {
             EditorAct::Ask { step, dialog } => {
                 self.session.ask_on_page(PageQuestion::EditorStep(step), dialog);
             }
             EditorAct::Edit { edit, grouping } => {
-                self.change_cell(grouping, |window| window.edit_own(edited, edit));
+                self.change_cell(place, grouping, |window| window.edit_own(edited, edit));
             }
         }
     }

@@ -837,15 +837,23 @@ impl UiDescriptionReader {
         report
     }
 
-    /// The details page's drawing; none on a page of none.
-    pub fn drawing(&self) -> Option<&Drawing> {
-        self.details()?.grid.as_ref().map(|grid| &grid.drawing)
+    /// The row of steps that the cursor is in, or the details page's drawing where the cursor is in none.
+    pub(crate) fn placed_drawing(&self) -> Option<&UiDrawing> {
+        let details = self.details()?;
+        let steps = match self.cursor() {
+            Some(Focus::Field(id)) => details.field(&id).and_then(UiFieldDescription::steps),
+            _ => None,
+        };
+        steps.or(details.grid.as_ref())
     }
 
-    /// The shapes the details page's drawing draws in a role, such as the piano roll's notes or its cursor's outline.
+    pub fn drawing(&self) -> Option<&Drawing> {
+        self.placed_drawing().map(|placed| &placed.drawing)
+    }
+
+    /// The shapes of the drawing in a role, such as the piano roll's notes or its cursor's outline.
     pub fn drawn_shapes(&self, role: Role) -> Vec<&Primitive> {
-        let grid = self.details().and_then(|details| details.grid.as_ref());
-        let primitives = grid.into_iter().flat_map(|grid| &grid.drawing.primitives);
+        let primitives = self.drawing().into_iter().flat_map(|drawing| &drawing.primitives);
         primitives.filter(|primitive| primitive.role() == role).collect()
     }
 
@@ -952,7 +960,7 @@ impl UiDescriptionReader {
     }
 
     /// The fields that a switch of the tab shown turns off, by the switch's label: those of the box whose heading it is
-    /// in, else every other field of the tab.
+    /// in, else every other field of the tab but those of a box with a switch of its own.
     #[track_caller]
     pub fn switched_fields(&self, switch: &str) -> Vec<&UiFieldDescription> {
         let is_in_heading = |column: &&UiColumnDescription| {
@@ -961,8 +969,9 @@ impl UiDescriptionReader {
         if let Some(column) = self.boxes().find(is_in_heading) {
             return column.fields.iter().collect();
         }
-        let every_field = self.boxes().flat_map(|column| &column.fields);
-        every_field.filter(|field| field.label != switch).collect()
+        let others = self.boxes().filter(|column| column.switch.is_none());
+        let fields = others.flat_map(|column| &column.fields);
+        fields.filter(|field| field.label != switch).collect()
     }
 
     #[track_caller]
@@ -1536,14 +1545,14 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
     }
 }
 
-/// Each switch of a page's tab that turns other fields off: that in the heading of each box, and the tab's Enabled or a
-/// modulator's On.
+/// Each switch of a page's tab that turns other fields off: the tab's Enabled or a modulator's On, then that in the
+/// heading of each box, which the first may turn off too.
 pub fn switches_of(details: &UiDetailsDescription) -> impl Iterator<Item = &UiFieldDescription> {
     let columns = || details.groups.iter().flat_map(|group| &group.columns);
     let of_tab = columns().flat_map(|column| &column.fields);
     let of_tab = of_tab
         .filter(|field| [MSG_ENABLED_LABEL, MODULATOR_SWITCH].contains(&field.label.as_str()));
-    columns().filter_map(|column| column.switch.as_ref()).chain(of_tab)
+    of_tab.chain(columns().filter_map(|column| column.switch.as_ref()))
 }
 
 /// The name of a page's tab of a title, as a person reads it.

@@ -100,6 +100,19 @@ const shownAround = (at: string) => at.split('|').slice(0, TARGET_PART).join('|'
 
 const targetOf = (at: string) => (at.split('|')[TARGET_PART] ?? '').split('@')[0];
 
+/** The places that a step made again and again passes, from the first to the one it no longer leaves. */
+async function placesToEnd(from: string, step: () => Promise<string>): Promise<string[]> {
+  const passed = [from];
+  while (passed.length < LONGEST_WALK) {
+    const at = await step();
+    if (at === passed[passed.length - 1]) {
+      break;
+    }
+    passed.push(at);
+  }
+  return passed;
+}
+
 /** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
  * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step
  * (on the top row the row over it walked too, as Arrange's headers stand over its scenes' row but not over the Scenes
@@ -119,17 +132,7 @@ export async function reach(): Promise<object> {
     }
     return at;
   };
-  const toEnd = async (key: string, from: string): Promise<string[]> => {
-    const passed = [from];
-    while (passed.length < LONGEST_WALK) {
-      const at = await step(key);
-      if (at === passed[passed.length - 1]) {
-        break;
-      }
-      passed.push(at);
-    }
-    return passed;
-  };
+  const toEnd = (key: string, from: string) => placesToEnd(from, () => step(key));
   const walkTo = async (line: string[], from: string, index: number): Promise<string> => {
     let at = from;
     const distance = index - line.indexOf(from);

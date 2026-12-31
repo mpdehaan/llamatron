@@ -5,6 +5,8 @@
 //! through its declaration (`rush.get(&RUSH_AMOUNT)`): a row of steps lit or not, how long each step is, and how much a
 //! lit step changes a note; and the one layout of the four.
 
+use std::ops::RangeInclusive;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::column::{ColumnHeading, PlacedColumn};
 use llamatron_core::editing::control::ControlKind;
@@ -13,11 +15,12 @@ use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::value_error::NearestValueError;
 #[cfg(any(test, feature = "testing"))]
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, marks};
+use llamatron_strings::{errors, labels, marks};
 
 use crate::constants::tabs;
 use crate::kinds::checked::CheckedDataKind;
@@ -25,6 +28,7 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
+use crate::objects::step_count::resized;
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The first step a timing generator's step rows name.
@@ -39,34 +43,28 @@ const MIN_SHORTEN: i64 = 10;
 const MAX_SHORTEN: i64 = 95;
 
 pub const MSG_TAB_LABEL: &str = "Timing";
+pub const MSG_STEP_LENGTH_LABEL: &str = "Step length";
+pub const MSG_AMOUNT_LABEL: &str = "Amount";
 pub const MSG_RUSH_HEADING: &str = "Rush";
-pub const MSG_RUSH_STEP_LABEL: &str = "Rush step";
+pub const MSG_RUSH_STEP_LABEL: &str = "Rush step length";
 pub const MSG_RUSH_AMOUNT_LABEL: &str = "Rush amount";
 pub const MSG_RUSH_STEPS_LABEL: &str = "Rush steps";
-pub const MSG_RUSH_ROW_NAME: &str = "Rush";
-pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE: &str =
-    "a note starting on a step that is on plays early";
 pub const MSG_DRAG_HEADING: &str = "Drag";
-pub const MSG_DRAG_STEP_LABEL: &str = "Drag step";
+pub const MSG_DRAG_STEP_LABEL: &str = "Drag step length";
 pub const MSG_DRAG_AMOUNT_LABEL: &str = "Drag amount";
 pub const MSG_DRAG_STEPS_LABEL: &str = "Drag steps";
-pub const MSG_DRAG_ROW_NAME: &str = "Drag";
-pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE: &str =
-    "a note starting on a step that is on plays late";
 pub const MSG_SHORTEN_HEADING: &str = "Shorten";
-pub const MSG_SHORTEN_STEP_LABEL: &str = "Shorten step";
+pub const MSG_SHORTEN_STEP_LABEL: &str = "Shorten step length";
 pub const MSG_SHORTEN_AMOUNT_LABEL: &str = "Shorten amount";
 pub const MSG_SHORTEN_STEPS_LABEL: &str = "Shorten steps";
-pub const MSG_SHORTEN_ROW_NAME: &str = "Shorten";
-pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE: &str =
-    "a note starting on a step that is on plays short";
 pub const MSG_GLIDE_HEADING: &str = "Glide";
-pub const MSG_GLIDE_STEP_LABEL: &str = "Glide step";
+pub const MSG_GLIDE_STEP_LABEL: &str = "Glide step length";
 pub const MSG_GLIDE_AMOUNT_LABEL: &str = "Glide amount";
 pub const MSG_GLIDE_STEPS_LABEL: &str = "Glide steps";
-pub const MSG_GLIDE_ROW_NAME: &str = "Glide";
-pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE: &str =
-    "a note starting on a step that is on glides into the next note";
+
+pub(crate) const NEW_ROW_STEPS: usize = 4;
+/// A new step is off.
+const NEW_STEP: bool = false;
 
 /// How many percent of its step a lit Shorten, Rush or Drag step changes a note by where the Timing names none.
 const DEFAULT_SHORTEN_PERCENT: i64 = 70;
@@ -128,9 +126,24 @@ const fn steps_of(name: &'static str, label: &'static str) -> Setting<CheckedDat
         .drawn(ControlKind::OwnEditor)
 }
 
-/// A part's row of steps as its row shows it: the word that its editor opens on ENTER.
-fn steps_shown(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> String {
-    marks::MSG_CONFIGURE_STEPS.to_string()
+/// The count of a row's steps. A longer row has new steps at its end, off; a shorter one loses its last.
+fn step_count(steps: &'static Setting<CheckedDataKind>) -> ValueAccess<GeneratorSettings> {
+    let count = |steps: Vec<bool>| steps.len() as i64;
+    ValueAccess::of(
+        move |timing: &GeneratorSettings| {
+            timing.own(steps).map(|own| count(shown_steps(Some(&own))))
+        },
+        move |timing, set: Option<i64>| {
+            let shown = shown_steps(timing.own(steps).as_ref());
+            let limits = (MIN_STEP_ROW, MAX_STEP_ROW);
+            timing.set(steps, set.map(|set| steps_data(resized(shown, set, limits, NEW_STEP))))
+        },
+        move |timing| count(shown_steps(timing.own(steps).as_ref())),
+    )
+}
+
+fn step_counts(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> RangeInclusive<i64> {
+    MIN_STEP_ROW..=MAX_STEP_ROW
 }
 
 /// A row of steps on or off, of a count within its bounds.
@@ -144,7 +157,7 @@ fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), N
 
 /// The length each step of a row lasts, such as 1/8, or a count of bars; left out, the pattern's step.
 const fn step_of(name: &'static str, label: &'static str) -> Setting<TimeKind> {
-    Setting::optional(name, label, TimeKind)
+    Setting::optional(name, label, TimeKind).short(MSG_STEP_LENGTH_LABEL)
 }
 
 /// How many percent of its step a lit step changes a note by, between its limits, drawn as a gauge.
@@ -156,6 +169,7 @@ const fn amount_of(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(limits.0, limits.1))
         .defaulting_to(default)
+        .short(MSG_AMOUNT_LABEL)
         .drawn(ControlKind::GAUGE)
 }
 
@@ -196,7 +210,8 @@ pub(crate) static GLIDE_AMOUNT: Setting<ListedRationalKind> = Setting::new(
     MSG_GLIDE_AMOUNT_LABEL,
     ListedRationalKind::shown_by(glide_amounts, |length| length.to_string()),
 )
-.defaulting_to(DEFAULT_GLIDE_AMOUNT);
+.defaulting_to(DEFAULT_GLIDE_AMOUNT)
+.short(MSG_AMOUNT_LABEL);
 
 /// The lengths a Glide is chosen from.
 fn glide_amounts() -> &'static [Rational] {
@@ -204,8 +219,21 @@ fn glide_amounts() -> &'static [Rational] {
 }
 
 pub fn part_steps(timing: &GeneratorSettings, part: TimingPart) -> Option<Vec<bool>> {
-    let steps = timing.own(part.settings().steps)?;
-    Some(steps.as_list()?.iter().map(Data::is_true).collect())
+    timing.own(part.settings().steps).as_ref().map(steps_in)
+}
+
+fn steps_in(row: &Data) -> Vec<bool> {
+    row.items().iter().map(Data::is_true).collect()
+}
+
+/// The steps of a row as its data has them; where it has none, those of a new row.
+pub(crate) fn shown_steps(row: Option<&Data>) -> Vec<bool> {
+    row.map_or_else(|| vec![NEW_STEP; NEW_ROW_STEPS], steps_in)
+}
+
+/// A row's steps as its data has them.
+pub(crate) fn steps_data(steps: Vec<bool>) -> Data {
+    Data::List(steps.into_iter().map(Data::Bool).collect())
 }
 
 /// Stores a part's row of steps, or takes it out with None.
@@ -215,8 +243,7 @@ pub fn set_part_steps(
     part: TimingPart,
     steps: Option<Vec<bool>>,
 ) -> Result<(), ValueError> {
-    let listed = steps.map(|steps| Data::List(steps.into_iter().map(Data::Bool).collect()));
-    timing.set(part.settings().steps, listed)
+    timing.set(part.settings().steps, steps.map(steps_data))
 }
 
 /// How long each step of a part's row is; None where the row plays its clip's pattern's step.
@@ -265,11 +292,16 @@ fn layout_of_part(
     step: &'static Setting<TimeKind>,
     amount: TimingSetting,
 ) -> TimingLayout {
-    let steps = ObjectSetting::of(steps).shown_by(steps_shown);
+    let count = ObjectSetting::with_access(steps, move || step_count(steps))
+        .again()
+        .labeled(labels::MSG_STEPS_SHORT_LABEL)
+        .drawn(ControlKind::Stepped)
+        .ranged(step_counts);
+    let steps = ObjectSetting::of(steps);
     let step = ObjectSetting::of(step).none_labeled(marks::MSG_PATTERN_STEP_SHOWN);
-    let placed = vec![step.id(), amount.id(), steps.id()];
+    let placed = vec![step.id(), amount.id(), count.id(), steps.id()];
     let column = PlacedColumn::new(ColumnHeading::Own(heading.to_string()), placed);
-    ObjectLayout::filed(vec![enabled_entry(), steps, step, amount]).with_tab(SettingsTab {
+    ObjectLayout::filed(vec![enabled_entry(), steps, count, step, amount]).with_tab(SettingsTab {
         column_groups: vec![vec![column.with_switch(&ENABLED)]],
         ..SettingsTab::new(tabs::TIMING, Vec::new())
     })

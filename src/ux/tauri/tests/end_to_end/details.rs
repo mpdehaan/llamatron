@@ -44,8 +44,8 @@ const DRAG_MOVES: u32 = 5;
 const STEPS_PAST_THE_END: usize = 12;
 /// The window of a track's page that has gauges, one of them, and one of its fields that has a list.
 const WINDOW_WITH_GAUGES: &str = "Timing";
-const GAUGE: &str = "Rush amount";
-const LISTED: &str = "Rush step";
+const GAUGE: &str = "Amount";
+const LISTED: &str = "Step length";
 /// The windows of a track's page whose boxes change with their Mode, each with fields that it has in every mode, and the
 /// most modes that one of them has.
 const WINDOWS_WITH_MODES: [(&str, &[&str]); 2] =

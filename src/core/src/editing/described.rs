@@ -282,6 +282,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { label, ..self }
     }
 
+    /// The entry, drawn as a control of its own in place of its setting's, such as the count of a list's places.
+    pub fn drawn(self, control: ControlKind) -> ObjectSetting<O, C> {
+        ObjectSetting { control, ..self }
+    }
+
     /// The entry, shown only while the object says so.
     pub fn when(self, shows: fn(&O) -> bool) -> ObjectSetting<O, C> {
         ObjectSetting { visibility: Visibility::When(shows), ..self }
@@ -789,13 +794,15 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self
     }
 
-    /// Whether a switch that shows for the object where it is, is on.
+    /// Whether a switch is on that shows for the object where it is and that no other switch turns off.
     pub fn is_switched_on(&self, object: &O, context: &C) -> bool {
-        let shows = |switch: &Setting<FlagKind>| {
-            self.setting(switch.id()).is_some_and(|entry| entry.is_visible(object, context))
+        let has_effect = |switch: &Setting<FlagKind>| {
+            self.setting(switch.id()).is_some_and(|entry| {
+                entry.is_visible(object, context) && !entry.has_no_effect(object, context)
+            })
         };
         let switches = self.tabs.iter().flat_map(SettingsTab::switches);
-        switches.into_iter().any(|(switch, _)| shows(switch) && object.get(switch))
+        switches.into_iter().any(|(switch, _)| has_effect(switch) && object.get(switch))
     }
 
     /// The object's settings as it plays, without those that have no effect.
@@ -1206,7 +1213,16 @@ mod tests {
         assert_eq!(locked.locked, Some(PANEL_LABEL));
         assert_eq!(locked.unavailable, LEVELS_OFFERED.map(PlainValue::Whole));
         assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).can_clear);
-        let used = |is_used| resolved(ObjectSetting::of(&LEVEL).used_while(is_used), &shallow);
+    }
+
+    #[test]
+    fn a_row_that_its_object_does_not_use_shows_and_cannot_be_changed() {
+        let around = Around { depth: 0, levels: Vec::new() };
+        let panel = PlacedPanel { settings: Settings::default() };
+        let used = |is_used| {
+            let entry = ObjectSetting::of(&LEVEL).used_while(is_used);
+            ResolvedRow::of(&entry, &panel, &around, &panel)
+        };
         for (row, is_used) in [(used(|_| true), true), (used(|_| false), false)] {
             assert_eq!((row.is_visible, row.can_be_changed()), (true, is_used));
         }

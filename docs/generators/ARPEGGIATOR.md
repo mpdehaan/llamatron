@@ -22,23 +22,20 @@ order and octave setting.
 | Order | `up`, `down`, `up_down`, `down_up` or `random` |
 | Octave range | Repeats the chord over 1 to 4 octaves. The default is 1. |
 | Octave jump | With `after chord`, C E G becomes C E G C E G. With `after each note`, it becomes C C E E G G. |
-| Offsets | Moves notes along the scale in a rhythm of its own. See [Offsets](#offsets). `Bksp` removes them. |
+| Offsets | Moves notes along the scale in a rhythm of its own. See [Offsets](#offsets). |
 
-Rests stay rests. A single note changes only if there are offsets or an octave
-range above 1.
+Rests stay rests. A single note changes only if Offsets is on or Octave range is
+above 1.
 
 ## Offsets
 
-Offsets are 1 to 16 steps. Each one plays the next note of the chord, moved
-along the scale by its number. A blank step is silent. Offsets start again
-with each chord.
+Turn on Offsets to move the arpeggio's notes up or down the scale. Each step plays
+the next note of the chord, moved along the scale by the step's number. A blank
+step is silent. The steps start again with each chord.
 
-Offsets shows `set` where the arpeggiator has some, and `(none)` where it has
-none. Press `ENTER` on Offsets, or double click it, to edit them on a page of
-their own. Each step
-has a gauge that rises or falls from its zero line, over the steps' numbers.
-A number past the gauge's top or bottom is marked with an arrow. `ESC` goes
-back.
+Steps sets how many steps there are, from 1 to 16. You start with 8 steps at 0,
+which change nothing. Drag a step's bar up or down to move its note. The number is
+under the bar.
 
 | Key | What it does |
 | --- | --- |
@@ -48,8 +45,8 @@ back.
 | `-` | Makes the number negative, or positive again. Type it first for a new negative number. |
 | `ENTER` | Asks for the number in a box |
 | `Bksp` | Blanks the step, which is then silent |
-| `I` | Inserts a step. With no offsets, it adds the first. |
-| `D` | Removes a step. Removing the last step leaves no offsets. |
+| `I` | Inserts a step, up to 16 |
+| `D` | Removes a step, down to 1 |
 
 | Mouse | What it does |
 | --- | --- |

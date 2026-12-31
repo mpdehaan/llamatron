@@ -19,7 +19,6 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
 use llamatron_session::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -27,7 +26,7 @@ use llamatron_session::navigation::open_pages::PageVisit;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
 };
 use crate::description::pattern_row::UiPatternRow;
 use crate::window::field_arrows::{field_toward, upper_left_field};
@@ -124,6 +123,8 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     let input = match (key, &field.control) {
         // A fixed text has nothing typed to give back.
         (Key::Backspace, UiFieldControl::Fixed) => return UiPageMove::Nothing,
+        // The step under the cursor has taken any key that it uses.
+        (_, UiFieldControl::Steps { .. }) => return UiPageMove::Nothing,
         (Key::Character('['), _) => UiFieldInput::Step(-1),
         (Key::Character(']'), _) => UiFieldInput::Step(1),
         (Key::Backspace, _) => UiFieldInput::Clear,
@@ -132,7 +133,7 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
         }
         (Key::Enter, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
         (Key::Enter, UiFieldControl::OwnEditor) => {
-            return match own_editor_of(field) {
+            return match field.subject.as_ref().and_then(UiFieldSubject::edited_setting) {
                 Some(edited) => UiPageMove::Open(PageAddress::OwnEditor(edited)),
                 None => UiPageMove::NotBuilt(Focus::Field(name.clone()), field.label.clone()),
             }
@@ -164,13 +165,6 @@ pub(crate) fn can_step(field: &UiFieldDescription) -> bool {
             | UiFieldControl::Toggle { .. }
     );
     is_stepped && !field.is_locked
-}
-
-/// The setting a field edits on a page of its own, where the model declares that page; none for any other field.
-fn own_editor_of(field: &UiFieldDescription) -> Option<EditedSetting> {
-    let (rows, setting) = field.subject.as_ref()?.row()?;
-    OwnEditor::of(setting)?;
-    Some(EditedSetting { rows: rows.clone(), setting })
 }
 
 /// The digit a key types; none for any other key.

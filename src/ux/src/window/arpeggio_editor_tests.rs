@@ -7,7 +7,7 @@
 //! click blanks it; `[` and `]` step it and its digits type it.
 
 use llamatron_drawing::row_grid::LABEL_WIDTH;
-use llamatron_drawing::step_row::GAUGE_LEVELS;
+use llamatron_drawing::step_drawing::GAUGE_LEVELS;
 use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;

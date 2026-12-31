@@ -233,7 +233,7 @@ impl UiWindow {
                 self.run_on_cell(operation, target);
             }
             CellAct::StepNoteLength(operation, target) => {
-                self.change_cell(UndoGrouping::Steps, |window| {
+                self.change_cell(Focus::GridCell, UndoGrouping::Steps, |window| {
                     window.run_on_cell(operation, target);
                 });
             }
@@ -251,7 +251,7 @@ impl UiWindow {
     /// Make a row's edit of a step: a question asked first, else the change made, in the undo step it belongs to.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
         let RowEdit { rows, grouping, question } = edit;
-        self.change_cell(grouping, |window| {
+        self.change_cell(Focus::GridCell, grouping, |window| {
             if let Some(question) = question {
                 window.ask_on_row(at, question);
             } else if rows.changes() {

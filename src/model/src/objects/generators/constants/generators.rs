@@ -34,6 +34,7 @@ pub(crate) const NOTE_ON_TOP: &str = "note_on_top";
 pub(crate) const OCTAVE_JUMP: &str = "octave_jump";
 pub(crate) const OCTAVE_RANGE: &str = "octave_range";
 pub(crate) const OFFSETS: &str = "offsets";
+pub(crate) const OFFSETS_ENABLED: &str = "offsets_enabled";
 pub const ORDER: &str = "order";
 pub const PHRASING: &str = "phrasing";
 pub const PLAYER: &str = "player";

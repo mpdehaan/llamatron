@@ -16,6 +16,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
+use llamatron_math::constants::units::PERCENT;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
@@ -37,12 +38,15 @@ use crate::description::details::{
     UiFieldTableRow, UiGaugeTextCells, UiGroupStyle, UiPlacedButton, UiTabBoxMeasure, UiTabLabel,
     UiTabRow, UiTileSettings, HEADING_ABOVE_LINES,
 };
+use crate::description::drawing::UiDrawing;
 use crate::description::list::UiListHeading;
 use crate::looks::gauges::{gauge_cells, gauge_of, widest_gauge_text};
 use crate::looks::measures::{
-    GAUGE_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LEAST_BOX_CELLS,
-    MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
+    GAUGE_CELLS, HEADER_FIELD_EDGE_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_GAP_CELLS,
+    LEAST_BOX_CELLS, MARKS_CELLS, PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, STEPS_TYPE_PERCENT,
+    TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
+use crate::looks::own_editor::steps_in_field;
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
 use crate::looks::ramp_graphs::UiColumnFacts;
@@ -291,7 +295,7 @@ pub(super) fn line_fields(
 ) -> Vec<UiFieldDescription> {
     let mut fields = Vec::new();
     for (field, facts) in line.iter().zip(shown_facts(&line_rows(line), document)) {
-        for shown in fields_of(&field.row, facts, numbers) {
+        for shown in fields_of(&field.row, facts, document, numbers) {
             let label = field.label.map_or_else(|| shown.label.clone(), str::to_string);
             fields.push(UiFieldDescription { label, ..shown });
         }
@@ -582,7 +586,7 @@ fn align_first_boxes(
 pub(super) fn every_field(rows: &[PageRow], document: &Document) -> Vec<UiFieldDescription> {
     let mut numbers = UiDetailsNumbers::default();
     let facts = all_facts(rows, document);
-    let fields = |(row, facts)| fields_of(row, facts, &mut numbers);
+    let fields = |(row, facts)| fields_of(row, facts, document, &mut numbers);
     rows.iter().zip(facts).flat_map(fields).collect()
 }
 
@@ -598,7 +602,7 @@ pub(super) fn row_fields(
         if let PageRow::Heading(text) = row {
             heading = Some(text.clone());
         }
-        let mut shown = fields_of(row, facts, numbers);
+        let mut shown = fields_of(row, facts, document, numbers);
         if let Some(first) = shown.first_mut() {
             first.heading_above = heading.take();
         }
@@ -613,6 +617,7 @@ pub(super) fn row_fields(
 fn fields_of(
     row: &PageRow,
     facts: Option<ResolvedRow>,
+    document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
     match row {
@@ -621,7 +626,9 @@ fn fields_of(
             if facts.control == ControlKind::MultiPicker {
                 return switches_of(&facts, (rows, *setting), numbers);
             }
-            vec![setting_field((rows, *setting), &facts, numbers)]
+            let subject = UiFieldSubject::setting(rows, *setting);
+            let field = field_of(&facts, rows.labels(&facts).shown, numbers.target());
+            vec![with_steps(UiFieldDescription { subject: Some(subject), ..field }, document)]
         }
         PageRow::Fixed { label, text } => {
             let id = FieldId::Fixed(label);
@@ -653,15 +660,17 @@ fn input_level_field(input: usize, number: i64, target: UiTargetId) -> UiFieldDe
     UiFieldDescription::shown_only(target, label, UiFieldControl::Level { input })
 }
 
-/// The field of a setting of rows by its facts, under the label its column shows.
-fn setting_field(
-    (rows, setting): (&SharedRows, SettingId),
-    facts: &ResolvedRow,
-    numbers: &mut UiDetailsNumbers,
-) -> UiFieldDescription {
-    let subject = Some(UiFieldSubject::setting(rows, setting));
-    let label = rows.labels(facts).shown;
-    UiFieldDescription { subject, ..field_of(facts, label, numbers.target()) }
+/// The field, drawn as a row of steps where its setting is edited as one among the settings of its box.
+fn with_steps(field: UiFieldDescription, document: &Document) -> UiFieldDescription {
+    let subject = field.subject.as_ref();
+    match subject.and_then(|subject| steps_in_field(document, subject, (field.target, 0))) {
+        Some(steps) => UiFieldDescription {
+            control: UiFieldControl::Steps { steps },
+            value_text: String::new(),
+            ..field
+        },
+        None => field,
+    }
 }
 
 /// A row of several names: a switch for each name it offers, on where the object stores the name.
@@ -742,23 +751,32 @@ fn widest_value(field: &UiFieldDescription, gauge_text: UiGaugeTextCells) -> u32
     }
 }
 
+/// The width of a row of steps in the cells of its box, whose type is larger.
+fn steps_cells(steps: &UiDrawing) -> u32 {
+    let widest = steps.drawing.lines.iter().map(|line| cells(line)).max().unwrap_or(0);
+    (widest * STEPS_TYPE_PERCENT).div_ceil(PERCENT as u32)
+}
+
 /// Whether fields are switches alone, whose values are all one width.
 fn are_switches(fields: &[UiFieldDescription]) -> bool {
     fields.iter().all(|field| matches!(field.control, UiFieldControl::Toggle { .. }))
 }
 
 /// A column's widths by its fields: its longest label, and the widest value any of them can show, with the marks after
-/// it; a column in a box of its own no narrower than a box's least, but for a column of switches alone.
+/// it; a column in a box of its own no narrower than a box's least, but for a column of switches alone. A row of steps
+/// goes across both the labels and the values.
 fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColumnMeasure {
-    let label_cells = fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0);
+    let labeled = fields.iter().filter(|field| field.steps().is_none());
+    let label_cells = labeled.map(|field| cells(&field.label)).max().unwrap_or(0);
     let gauge_text = widest_gauge_text(fields);
     let widest = |field| widest_value(field, gauge_text);
-    let least = match frame {
-        UiColumnFrame::Unboxed if !are_switches(fields) => {
-            LEAST_BOX_CELLS.saturating_sub(label_cells)
-        }
+    let steps = fields.iter().filter_map(UiFieldDescription::steps).map(steps_cells).max();
+    let least_box = match frame {
+        UiColumnFrame::Unboxed if !are_switches(fields) => LEAST_BOX_CELLS,
         _ => 0,
     };
+    let across_steps = steps.unwrap_or(0).saturating_sub(LABEL_GAP_CELLS);
+    let least = least_box.max(across_steps).saturating_sub(label_cells);
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
     UiColumnMeasure { label_cells, value_cells: value_cells.max(least), gauge_text }
 }

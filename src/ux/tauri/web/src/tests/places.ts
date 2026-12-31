@@ -4,10 +4,10 @@
 // The places of the glass a cursor can be on, each looked at where a person's pointer would press it, so that a place
 // that is covered, cut off or too small to see is found; and the glass's drawing, pressed at one of its characters.
 import { lastAnswer } from '../bridge';
-import { CHARACTER_GRID } from '../classNames';
+import { CHARACTER_GRID, CURSOR } from '../classNames';
 import { RoleValues } from '../generated/descriptions';
 import { SECONDARY_BUTTON, targetElement } from '../input';
-import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
+import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { HALF } from '../widgets/sheet';
 import { shownGlass } from '../shell/shownGlass';
 import { FIELD_PLACE } from './layoutRules';
@@ -66,19 +66,41 @@ function cursorCharacter(drawing: HTMLElement): [number, number] | null {
   return [Math.floor((y - top) / (bottom - top) + HALF), Math.floor((x - left) / (right - left) + HALF)];
 }
 
-/** The glass's drawing as it is shown: its text, a line each, and where its cursor is. */
+/** The glass's drawing that the cursor is in, or its first where the cursor is in none. */
+function shownDrawing(): HTMLElement | null {
+  const glass = shownGlass();
+  const drawn = `.${CHARACTER_GRID}`;
+  return glass?.querySelector<HTMLElement>(`${drawn}.${CURSOR}`) ?? glass?.querySelector<HTMLElement>(drawn) ?? null;
+}
+
+/** A drawing's lines of text, a character for each of its columns: a value centered across a cell has spaces around it
+ * in place of the cell's other columns. */
+function textLines(drawing: HTMLElement): string[] {
+  const parts = [...drawing.childNodes].map((node) => {
+    const text = node.textContent ?? '';
+    if (!(node instanceof HTMLElement) || !node.classList.contains(CENTERED_CELL_CLASS)) {
+      return text;
+    }
+    const width = Number(node.style.getPropertyValue(CELL_WIDTH_TOKEN));
+    return text.padStart(Math.ceil((width + text.length) * HALF)).padEnd(width);
+  });
+  return parts.join('').split('\n');
+}
+
+/** The glass's drawing as it is shown: its text, a line each, how many solid bars it has, and where its cursor is. */
 export function drawing(): object {
-  const shown = shownGlass()?.querySelector<HTMLElement>(`.${CHARACTER_GRID}`);
+  const shown = shownDrawing();
   if (!shown) {
     return { error: 'the glass shows no drawing' };
   }
-  return { lines: shown.textContent.split('\n'), cursor: cursorCharacter(shown) };
+  const bars = shown.querySelectorAll(`.${SHAPES_CLASS} .${roleClass(RoleValues.Gauge)}`).length;
+  return { lines: textLines(shown), bars, cursor: cursorCharacter(shown) };
 }
 
 /** A character of the glass's drawing scrolled into view and pressed, by the main button or the second: the drawing
  * then shown. */
 export async function clickDrawing(at: [number, number], isSecond: boolean): Promise<object> {
-  const shown = shownGlass()?.querySelector<HTMLElement>(`.${CHARACTER_GRID}`);
+  const shown = shownDrawing();
   if (!shown) {
     return { error: 'the glass shows no drawing' };
   }

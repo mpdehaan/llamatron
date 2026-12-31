@@ -7,11 +7,12 @@
 
 use std::collections::BTreeMap;
 use std::mem::discriminant;
+use std::ops::RangeInclusive;
 
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES};
 use llamatron_model::objects::generators::accompaniment::{self, MSG_BAR_LABEL};
-use llamatron_model::objects::generators::arp::{self, MSG_OFFSETS_LABEL};
+use llamatron_model::objects::generators::arp::{self, MSG_OFFSET_STEPS_LABEL};
 use llamatron_model::objects::generators::timing::{
     self, MSG_DRAG_STEPS_LABEL, MSG_GLIDE_STEPS_LABEL, MSG_RUSH_STEPS_LABEL,
     MSG_SHORTEN_STEPS_LABEL,
@@ -47,8 +48,7 @@ const FEWEST_CELLS: usize = 3;
 const CELL_CHANGED: usize = 2;
 /// How far from its number's column a cell's cursor may be drawn, in characters.
 const CELL_REACH: u32 = 3;
-/// The lines under its numbers a press on a cell is made on, down to the cell's value, and the line under them, another
-/// level of a gauge.
+/// The most lines under a cell's number that a press is made on, and the line under them, another level of a gauge.
 const LINES_PRESSED: u32 = 2;
 const NEXT_LEVEL: u32 = LINES_PRESSED + 1;
 /// Presses of Insert step that take a row past what the least window shows of it.
@@ -60,10 +60,11 @@ const DRAG_MOVES: u32 = 3;
 const TYPED_TEXT: &str = "Typed text";
 const TYPED_NUMBERS: [i64; 2] = [7, 9];
 
-/// The glass's drawing: its text, a line each, and the line and column its cursor is on.
+/// The glass's drawing: its text, a line each, how many solid bars it has, and the line and column its cursor is on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 struct UiRowDrawn {
     lines: Vec<String>,
+    bars: usize,
     cursor: Option<(u32, u32)>,
 }
 
@@ -72,6 +73,17 @@ impl UiRowDrawn {
     fn cells(&self) -> (u32, Vec<u32>) {
         let numbered = (0..).zip(&self.lines).map(|(line, text)| (line, numbers_in(text)));
         numbered.max_by_key(|(_, columns)| columns.len()).unwrap_or_default()
+    }
+
+    /// The last line that a press on a cell is made on, under a line of numbers.
+    fn last_pressed(&self, numbers: u32) -> u32 {
+        let last = (self.lines.len() as u32).saturating_sub(1);
+        last.min(numbers + LINES_PRESSED)
+    }
+
+    /// Whether a row shows other values than it did.
+    fn has_changed_from(&self, before: &UiRowDrawn) -> bool {
+        self.lines != before.lines || self.bars != before.bars
     }
 
     /// Whether the cursor is drawn over a cell, by the column of its number.
@@ -121,14 +133,13 @@ fn press_cell_with_second(tour: &mut UiTour, at: (u32, u32)) -> UiRowDrawn {
     tour.ask(&UiDoorStep::ClickDrawing { at, is_second: true })
 }
 
-/// The settings of a track's generators that have an editor of their own, by the generator's button and the field.
-const GENERATOR_ROWS: [(&str, &str); 6] = [
+/// The settings of a track's generators that are a row of steps in their window, by the generator's button and the field.
+const ROWS_IN_WINDOWS: [(&str, &str); 5] = [
     (timing::MSG_TAB_LABEL, MSG_RUSH_STEPS_LABEL),
     (timing::MSG_TAB_LABEL, MSG_DRAG_STEPS_LABEL),
     (timing::MSG_TAB_LABEL, MSG_SHORTEN_STEPS_LABEL),
     (timing::MSG_TAB_LABEL, MSG_GLIDE_STEPS_LABEL),
-    (arp::MSG_TAB_LABEL, MSG_OFFSETS_LABEL),
-    (accompaniment::MSG_TAB_LABEL, MSG_BAR_LABEL),
+    (arp::MSG_TAB_LABEL, MSG_OFFSET_STEPS_LABEL),
 ];
 
 fn open_item(tour: &mut UiTour, mode: SidebarMode, name: String) {
@@ -186,11 +197,13 @@ pub(crate) fn a_row_of_each_kind_of_cell_takes_the_pointer(tour: &mut UiTour) {
 }
 
 /// The page of each setting edited as a row of cells following every rule of the layout in the window as it is, and the
-/// first given more cells than it has room for.
+/// first in a window and the first on a page of its own given as many cells as it takes.
 pub(crate) fn every_row_shows_whole_and_one_of_many_cells_has_each_in_reach(tour: &mut UiTour) {
-    let mut is_first = true;
+    let mut places_tried = Vec::new();
     visit_every_row(tour, |tour, editor| {
-        if std::mem::take(&mut is_first) {
+        let place = discriminant(&editor.place);
+        if !places_tried.contains(&place) {
+            places_tried.push(place);
             a_row_of_many_cells_has_each_in_reach(tour, editor.label);
         }
     });
@@ -208,12 +221,17 @@ fn visit_every_row(tour: &mut UiTour, mut visit: impl FnMut(&mut UiTour, &'stati
         visit(tour, editor);
         walked.push(editor);
     };
-    for (tab, label) in GENERATOR_ROWS {
+    for (tab, label) in ROWS_IN_WINDOWS {
         open_track_on(tour, tab);
         tour.turn_on_switches();
-        enter_field(tour, label);
+        put_cursor_on(tour, label);
         stop_at_row(tour);
+        tour.press(&[ESCAPE]);
     }
+    open_track_on(tour, accompaniment::MSG_TAB_LABEL);
+    tour.turn_on_switches();
+    enter_field(tour, MSG_BAR_LABEL);
+    stop_at_row(tour);
     open_arpeggio(tour);
     stop_at_row(tour);
     tour.press(&[GROOVES_KEY, ADD]);
@@ -241,7 +259,8 @@ fn cells_take_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
         columns.len() >= FEWEST_CELLS,
         format!("{name}'s row shows the cells {columns:?}: {:#?}", row.lines),
     );
-    the_cells_at_the_ends_take_the_pointer(tour, name, (numbers, &columns));
+    let lines = numbers..=row.last_pressed(numbers);
+    the_cells_at_the_ends_take_the_pointer(tour, name, (lines, &columns));
     a_cell_takes_a_value_by_the_pointer(tour, editor, (numbers, &columns));
 }
 
@@ -250,14 +269,17 @@ fn cells_take_the_pointer(tour: &mut UiTour, editor: &OwnEditor) {
 fn the_cells_at_the_ends_take_the_pointer(
     tour: &mut UiTour,
     name: &str,
-    (line, columns): (u32, &[u32]),
+    (lines, columns): (RangeInclusive<u32>, &[u32]),
 ) {
     for column in [columns.first(), columns.last()].into_iter().flatten() {
-        for below in 0..=LINES_PRESSED {
-            let pressed = press_cell(tour, (line + below, *column));
+        for line in lines.clone() {
+            let pressed = press_cell(tour, (line, *column));
             tour.expect(
                 pressed.has_cursor_at(*column),
-                format!("a click {below} lines under {name}'s cell at {column} leaves the cursor at {:?}", pressed.cursor),
+                format!(
+                    "a click on line {line} of {name}'s cell at {column} leaves the cursor at {:?}",
+                    pressed.cursor
+                ),
             );
         }
     }
@@ -272,28 +294,34 @@ fn a_cell_takes_a_value_by_the_pointer(
 ) {
     let Some(&column) = columns.get(CELL_CHANGED) else { return };
     let name = editor.label;
-    let before = drawn(tour).lines;
-    let value = line + LINES_PRESSED;
-    let pressed = press_cell(tour, (value, column)).lines;
+    let before = drawn(tour);
+    let value = before.last_pressed(line);
+    let pressed = press_cell(tour, (value, column));
     match editor.row {
         EditedRow::Switches(_) | EditedRow::Bar => {
-            tour.expect(pressed != before, format!("a click on {name}'s cell changes nothing"));
+            tour.expect(
+                pressed.has_changed_from(&before),
+                format!("a click on {name}'s cell changes nothing"),
+            );
         }
         EditedRow::Gauge(_) => {
-            let set = press_cell(tour, (line + NEXT_LEVEL, column)).lines;
-            tour.expect(set != pressed, format!("a click on {name}'s gauge changes nothing"));
+            let set = press_cell(tour, (line + NEXT_LEVEL, column));
+            tour.expect(
+                set.has_changed_from(&pressed),
+                format!("a click on {name}'s gauge changes nothing"),
+            );
         }
         EditedRow::Amounts(_) | EditedRow::Slots => {
             tour.press(&[&DIGIT.to_string()]);
-            let typed = drawn(tour).lines;
+            let typed = drawn(tour);
             tour.expect(
-                typed != pressed,
+                typed.has_changed_from(&pressed),
                 format!("{DIGIT} typed in {name}'s cell a click is in changes nothing"),
             );
             if matches!(editor.row, EditedRow::Slots) {
-                let blanked = press_cell_with_second(tour, (value, column)).lines;
+                let blanked = press_cell_with_second(tour, (value, column));
                 tour.expect(
-                    blanked == pressed,
+                    !blanked.has_changed_from(&pressed),
                     format!("the second button on {name}'s cell does not blank it"),
                 );
             }
@@ -344,6 +372,7 @@ fn kind_changed(control: &UiFieldControl) -> Option<UiKindChanged> {
         UiFieldControl::MultiPicker
         | UiFieldControl::Prompted
         | UiFieldControl::OwnEditor
+        | UiFieldControl::Steps { .. }
         | UiFieldControl::Button { .. }
         | UiFieldControl::Level { .. }
         | UiFieldControl::Fixed => None,

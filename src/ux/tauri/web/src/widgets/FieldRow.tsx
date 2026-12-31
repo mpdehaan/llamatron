@@ -12,6 +12,7 @@
 // lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
 // among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
 // The heading of a box may have a switch, and the fields that a switch turns off are gray.
+// A row of steps is a drawing across the whole box.
 import { CURSOR, GREYED } from '../classNames';
 import {
   type UiBarButton,
@@ -24,6 +25,7 @@ import {
 import { ICONS, Icon } from '../icons';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { ButtonBar } from './ButtonBar';
+import { Drawing, columnsOf } from './Drawing';
 import { Gauge } from './Gauge';
 import { ScrollBox } from './ScrollBox';
 import { COLUMN_HEADING, FIELD, FIELD_REMARK } from './scrolling';
@@ -31,6 +33,8 @@ import { Toggle } from './Toggle';
 
 /** The class of a text area's lines, inside the box that scrolls them. */
 export const TEXT_LINES = 'text-lines';
+/** The class of the box around a row of steps. */
+const STEPS = 'field-steps';
 /** The class of the bar of an audio input's level, and the attribute that names which input it shows, by which the
  * lights find it. */
 const LEVEL = 'level';
@@ -69,7 +73,9 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.MultiPicker:
     case UiFieldControlKinds.Fixed:
       return <ValueText field={field} />;
+    // Each is drawn across its box by the row, with no label beside it.
     case UiFieldControlKinds.Button:
+    case UiFieldControlKinds.Steps:
       return null;
   }
 }
@@ -138,9 +144,9 @@ type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 
 /** The heading of a box that a switch turns on and off, which is a place of the cursor as a field's row is. */
 export function SwitchedHeading({ field, cursor }: UiFieldShown) {
-  const classes = field.target === cursor ? `${COLUMN_HEADING} ${CURSOR}` : COLUMN_HEADING;
+  const marks = [field.target === cursor && CURSOR, field.has_no_effect && GREYED].filter(Boolean);
   return (
-    <div class={classes} data-target={field.target}>
+    <div class={[COLUMN_HEADING, ...marks].join(' ')} data-target={field.target}>
       <span>{field.label}</span>
       <Value field={field} />
     </div>
@@ -167,6 +173,15 @@ export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?:
         <LinesAbove field={field} />
         <FieldButton button={field.control.button} target={field.target} isCursor={isCursor} />
       </>
+    );
+  }
+  if (field.control.kind === UiFieldControlKinds.Steps) {
+    const { steps } = field.control;
+    const classes = field.has_no_effect ? `${STEPS} ${GREYED}` : STEPS;
+    return (
+      <div class={classes} style={{ '--steps-columns': columnsOf(steps.drawing) }}>
+        <Drawing shown={steps} cursor={cursor} />
+      </div>
     );
   }
   const ownMarks = [isCursor && CURSOR, field.has_no_effect && GREYED];

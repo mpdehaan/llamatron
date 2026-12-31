@@ -203,7 +203,7 @@ impl UiDescriptionReader {
         cell: UiGridCell,
         (button, clicks): (UiPointerButton, UiClickCount),
     ) -> UiTargetId {
-        let target = self.details().and_then(|page| page.grid.as_ref()?.target);
+        let target = self.placed_drawing().and_then(|drawing| drawing.target);
         let target = expect_shown(target, "drawing that takes a press", "", || self.tab_titles());
         let press = UiPointerPress { target, button, clicks, cell: Some(cell) };
         self.send(UiUserInput::Pointer(press));

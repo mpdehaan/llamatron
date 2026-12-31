@@ -25,6 +25,8 @@ pub mod route_flows;
 pub mod row_grid;
 pub mod scale_keyboard;
 pub mod scene;
+pub mod step_boxes;
+pub mod step_drawing;
 pub mod step_grid;
 pub mod step_row;
 pub mod style;

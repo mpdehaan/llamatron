@@ -1458,16 +1458,16 @@
 }
 
 /* The lists of a window of settings are drawings, whose cursor is lit as every list's is. The room at their left and
-   right is for its outline, which a drawing otherwise cuts at its edge. */
+   right is for its outline, which a drawing otherwise cuts at its edge. A row of steps has that room already. */
 .settings-window .drawing-shapes .role-Cursor {
   fill: var(--lit-fill);
 }
 
-.settings-window .character-grid[data-target] {
+.settings-window .character-grid[data-target]:not(.lines-EditedRow) {
   padding-inline: var(--cursor-outline);
 }
 
-.settings-window .character-grid[data-target] .drawing-shapes {
+.settings-window .character-grid[data-target]:not(.lines-EditedRow) .drawing-shapes {
   left: var(--cursor-outline);
 }
 
@@ -1744,8 +1744,22 @@
   gap: var(--label-value-gap);
 }
 
+/* A row of steps across a box, in line with the labels over it, in smaller type than the box's values, and smaller still
+   where the box has no room for all of the steps. */
+.field-steps {
+  --steps-size: calc(var(--glass-size) * var(--steps-type-percent) / 100);
+  --steps-line: round(calc(var(--glass-line) * var(--steps-type-percent) / 100), 1px);
+  container-type: inline-size;
+  padding: calc(var(--glass-line) / 2) calc(var(--box-paddings) / 2);
+}
+
+.field-steps > .character-grid {
+  --glass-size: min(var(--steps-size), calc(100cqi / (var(--steps-columns) * var(--number-width-share))));
+  --glass-line: var(--steps-line);
+}
+
 /* What a switch turns off is in the ink of a button that cannot be pressed, its graph too, and takes no press. */
-:is(.field, .ramp-graph).greyed {
+:is(.field, .field-steps, .column-heading, .ramp-graph).greyed {
   --glass-ink: var(--off-ink);
   --over-steps-ink: var(--off-ink);
   --octave-line-ink: var(--off-ink);

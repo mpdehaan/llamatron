@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page a setting is edited on of its own, as every front end shows it while it is open: the step its cursor is on
-//! along the row it edits, what a key or a press of the pointer does there, and each edit made as one undo step.
+//! Editing a setting as a row of steps, on a page of its own or in a box: the step the cursor is on, what a key or a
+//! press of the pointer does there, and each edit made as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
@@ -22,10 +22,8 @@ use crate::set_session::SetSession;
 /// The one line of cells of an editor's row, and how many there are.
 const ROW_LINE: usize = 0;
 const LINE_COUNT: usize = 1;
-/// The key that types the sign of a number below zero.
 const MINUS_KEY: Key = Key::Character(MINUS);
 
-/// A setting's own editor as it is now: the set, the setting edited, and the step its cursor is on.
 #[derive(Clone, Copy)]
 pub struct EditorPage<'a> {
     pub document: &'a Document,

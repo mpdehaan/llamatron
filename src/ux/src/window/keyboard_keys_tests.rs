@@ -22,7 +22,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
-use llamatron_model::objects::generators::{arp, timing};
+use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::objects::ids::ClipId;
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
@@ -518,22 +518,16 @@ fn assert_heard_on_editor(reader: &mut UiDescriptionReader, field: &str) {
 }
 
 /// A field edited on a page of its own sounds the keys there as the page it is on does: SID's Arpeggio on a track's
-/// page, and an Arpeggiator's Offsets and a Timing's Rush steps on a track's and on a clip's.
+/// page, and a Style's Bar on a track's and on a clip's.
 #[test]
 fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_was_opened_from() {
     assert_heard_on_editor(&mut on_arpeggio_field(), MSG_ARPEGGIO_LABEL);
-    let tabs = [
-        (arp::MSG_TAB_LABEL, arp::MSG_OFFSETS_LABEL),
-        (timing::MSG_TAB_LABEL, timing::MSG_RUSH_STEPS_LABEL),
-    ];
     for open in OPEN_TRACK_OR_CLIP {
-        for (tab, field) in tabs {
-            let mut reader = UiDescriptionReader::new();
-            open(&mut reader);
-            reader.click(tab, UiClickCount::Single);
-            reader.turn_on_switches();
-            assert_heard_on_editor(&mut reader, field);
-        }
+        let mut reader = UiDescriptionReader::new();
+        open(&mut reader);
+        reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single);
+        reader.turn_on_switches();
+        assert_heard_on_editor(&mut reader, accompaniment::MSG_BAR_LABEL);
     }
 }
 
