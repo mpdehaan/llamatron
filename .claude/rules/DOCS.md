@@ -26,6 +26,7 @@ For `README.md` and every page of `docs/` and `development/developer_docs/`. The
 - A guide other than `README.md` MUST NOT stand at the top folder.
 - The built website and `docs/screenshots/` MUST NOT be committed to `main`, nor the website rebuilt (`make build-site`) except before a push or when the user asks.
 - The website MUST NOT show anything of the genre library until the user says so.
+- Don't edit the docs to say a bug was fixed.
 
 ## Writing for the reader
 

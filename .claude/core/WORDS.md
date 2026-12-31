@@ -1,16 +1,5 @@
 # Exact words
 
-Claude MUST NOT write "hold", "keep", "stand" or "carry" in any form, except:
-- of a key, a button, a note or a chord that is down or still sounding;
-- of a lock (the thread holds the lock);
-- in a name the program shows (Hold, Sample & Hold);
-- "keeps" before a verb in -ing (the song keeps playing), and a drummer who keeps time;
-- "stands for", of a mark, a number or a name that has a meaning (the llama stands for Arrange);
-- "stands out", of what is easy to see or to hear;
-- of an instrument, a voice or a chord that carries the tune, the harmony or the time;
-- of a row that the arrow keys carry in Move mode, the word that the legend shows;
-- in words quoted from the user or a source.
-
 Claude MUST write the word this table gives:
 
 | When you mean that | Write |

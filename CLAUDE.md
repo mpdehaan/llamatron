@@ -145,7 +145,7 @@ This section comes before every rule but the section above.
 | Job | The one way |
 | --- | --- |
 | test a change | `make -f Makefile.dev check` |
-| try only some tests | `make -f Makefile.dev check TESTS='WORD ...'` |
+| test what changed since the last pass | `make -f Makefile.dev check-changes` |
 | write new answers of the exports, for a change of the music the user asked for | `make -f Makefile.dev check RECORD='STEP ...'` |
 | commit | `make -f Makefile.dev commit FILES='FILE ...'`, the message in a heredoc |
 | commit rule files alone | `git commit -F - -- FILE ...`, the message in a heredoc |
