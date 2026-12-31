@@ -366,6 +366,12 @@ ends in `.moving.png`, and the check says only how many of these differ. The
 pictures of `main` are those of the last landing that changed the page, and the
 check names their commit.
 
+The walks that `TESTS=` names take pictures under the same condition, into
+`scratch/run/pictures_of_asked_walks/`, a folder a walk, in place of the pictures
+there before. They are compared with nothing, and the next whole check takes its
+own. So `make -f Makefile.dev check TESTS='patterns_tabs'` gives the pictures of
+one walk.
+
 What follows the time is not in the record: the lights and the clock while
 anything plays or blinks, that Play is lit, and what the window describes while
 an export runs. So a change of these alone, such as the words beside an export's

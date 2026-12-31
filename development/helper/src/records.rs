@@ -14,31 +14,61 @@ use llamatron_checks::command_line::MISUSED;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
 
 use crate::constants::records::{
-    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, RECORDS, RUN_WALKS,
-    TAKEN_PICTURES,
+    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, PICTURES_OF_ASKED_WALKS,
+    RECORDS, RUN_WALKS, TAKEN_PICTURES,
 };
 use crate::program_output::run_shown;
 use crate::record_comparison::{compare_descriptions, compare_pictures};
 use crate::recorded_passes::forget_passes;
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};
-use crate::text::{MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_WINDOW_SAME};
+use crate::text::{
+    MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_PICTURES_TAKEN, MSG_WINDOW_SAME,
+};
 use crate::work_lanes::WorkLanes;
 
 /// The record of the window as the files are now: the digest of what its tests read, and, where the page itself has
 /// changed, the folder of its pictures.
 pub(crate) struct WindowRecord {
     tests_digest: String,
-    pictures: Option<PathBuf>,
+    pictures: Option<PictureFolder>,
+}
+
+/// Where the pictures that the walks take go. Those of asked walks are only some of the pictures, so they have a folder
+/// apart from the records, which a whole check takes as complete.
+pub(crate) enum PictureFolder {
+    TakenOnce(PathBuf),
+    ReplacedByEachRun(PathBuf),
+}
+
+impl PictureFolder {
+    pub(crate) fn of_record(walks_digest: &str) -> PictureFolder {
+        PictureFolder::TakenOnce(record_folder(PICTURES, walks_digest))
+    }
+
+    pub(crate) fn of_asked_walks(top: &Path) -> PictureFolder {
+        PictureFolder::ReplacedByEachRun(top.join(PICTURES_OF_ASKED_WALKS))
+    }
+
+    fn path(&self) -> &Path {
+        match self {
+            PictureFolder::TakenOnce(path) | PictureFolder::ReplacedByEachRun(path) => path,
+        }
+    }
+
+    fn lacks_pictures(&self) -> bool {
+        match self {
+            PictureFolder::TakenOnce(path) => !path.exists(),
+            PictureFolder::ReplacedByEachRun(_) => true,
+        }
+    }
 }
 
 impl WindowRecord {
-    /// The record by the digest of what the window's tests read, and by that of the walks, where it is to have
-    /// pictures.
-    pub(crate) fn new(tests_digest: &str, walks_digest: Option<&str>) -> WindowRecord {
+    pub(crate) fn new(tests_digest: &str, pictures: Option<PictureFolder>) -> WindowRecord {
         WindowRecord {
             tests_digest: tests_digest.to_string(),
-            pictures: walks_digest.map(|digest| record_folder(PICTURES, digest)),
+            pictures,
         }
     }
 
@@ -53,11 +83,11 @@ impl WindowRecord {
         Ok(())
     }
 
-    /// Whether the record is to have pictures and has none yet.
+    /// Whether the walks of this run are to take pictures.
     pub(crate) fn lacks_pictures(&self) -> bool {
         self.pictures
             .as_ref()
-            .is_some_and(|folder| !folder.exists())
+            .is_some_and(PictureFolder::lacks_pictures)
     }
 
     /// The variable, as a shell reads it, that gives the walks the folder in a run's own that they write pictures into.
@@ -66,15 +96,19 @@ impl WindowRecord {
         format!("'{PICTURES_VARIABLE}={}'", folder.display())
     }
 
-    /// Move the pictures that the walks took in a run that passed into the record.
+    /// Move the pictures that the walks took in a run that passed into their folder, in place of those there.
     pub(crate) fn take_pictures(&self, run_folder: &Path) -> Result<(), String> {
         let taken = run_folder.join(TAKEN_PICTURES);
-        match &self.pictures {
-            Some(folder) if taken.exists() => {
-                fs::rename(&taken, folder).map_err(problem_at(folder.display()))
-            }
-            _ => Ok(()),
+        let Some(folder) = self.pictures.as_ref().filter(|_| taken.exists()) else {
+            return Ok(());
+        };
+        let path = folder.path();
+        if path.exists() {
+            fs::remove_dir_all(path).map_err(problem_at(path.display()))?;
         }
+        fs::rename(&taken, path).map_err(problem_at(path.display()))?;
+        println!("{MSG_PICTURES_TAKEN}{}", path.display());
+        Ok(())
     }
 
     /// Say what the window shows that main's does not, and delete the records that are neither main's nor this one.
@@ -88,7 +122,7 @@ impl WindowRecord {
             println!("{MSG_WINDOW_SAME}");
         }
         if let Some(own) = &self.pictures {
-            main.compare_pictures(own);
+            main.compare_pictures(own.path());
         }
         self.delete_replaced(&main)
     }
@@ -97,7 +131,7 @@ impl WindowRecord {
     fn delete_replaced(&self, main: &MainRecord) -> Result<(), String> {
         let mut needed = vec![main.descriptions(), descriptions_folder(&self.tests_digest)];
         needed.extend(main.pictures());
-        needed.extend(self.pictures.clone());
+        needed.extend(self.pictures.iter().map(|own| own.path().to_path_buf()));
         let records = records_folder();
         for name in file_names(&records) {
             let folder = records.join(&name);
@@ -116,7 +150,8 @@ impl WindowRecord {
             let name = folder.file_name().unwrap_or_default();
             name.to_string_lossy().into_owned()
         };
-        let own = self.pictures.as_ref().filter(|folder| folder.exists());
+        let own = self.pictures.as_ref().map(PictureFolder::path);
+        let own = own.filter(|folder| folder.exists());
         let own = own.map(|folder| (name_of(folder), commit.to_string()));
         let main = MainRecord {
             descriptions: name_of(&descriptions_folder(&self.tests_digest)),

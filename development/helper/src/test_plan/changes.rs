@@ -13,11 +13,11 @@ use super::plan::Plan;
 use super::read_digests::ReadDigests;
 use super::selection::StepChoice;
 use crate::constants::records::{PAGE_FILES, WINDOW_PACKAGE};
-use crate::constants::test_plan::{CHECK, DIFF, TAKE_PICTURES};
+use crate::constants::test_plan::{DIFF, TAKE_PICTURES};
 use crate::constants::worktrees::{MAIN_BRANCH, OPTIONS_END};
 use crate::program_output::git;
 use crate::recorded_passes::package_of;
-use crate::records::WindowRecord;
+use crate::records::{PictureFolder, WindowRecord};
 use crate::text::{
     ERR_NO_SUCH_CRATE, MSG_CHANGED_FILES, MSG_NOTHING_CHANGED, MSG_ONLY_LINTS, MSG_RUN_STEPS,
     MSG_STEPS_PASSED, MSG_TESTS_OF_CRATES,
@@ -97,20 +97,25 @@ fn groups(choices: &[StepChoice<'_>], is_wanted: impl Fn(&StepChoice<'_>) -> boo
     said.collect()
 }
 
-/// The record of the window as the files are now, with pictures where a file of the page itself has changed.
+/// The record of the window that a stage makes of the files as they are now, with pictures where a file of the page
+/// itself has changed.
 pub(super) fn windows_record(
     plan: &Plan,
+    stage: &str,
     top: &Path,
     digests: &ReadDigests<'_>,
 ) -> Result<WindowRecord, String> {
     let tests = digests.of_test_programs().get(WINDOW_PACKAGE);
     let tests = tests.ok_or_else(|| format!("{ERR_NO_SUCH_CRATE}{WINDOW_PACKAGE}"))?;
-    let steps = plan.steps_of(CHECK);
+    let steps = plan.steps_of(stage);
     let walks = steps.iter().find(|step| step.is_given(TAKE_PICTURES));
     let has_page_changed = !changed_files(top, &[PAGE_FILES])?.is_empty();
-    let digest = match walks {
-        Some(walks) if has_page_changed => digests.of_step(walks)?,
+    let pictures = match walks {
+        Some(walks) if has_page_changed => Some(match digests.of_step(walks)? {
+            Some(digest) => PictureFolder::of_record(&digest),
+            None => PictureFolder::of_asked_walks(top),
+        }),
         _ => None,
     };
-    Ok(WindowRecord::new(tests, digest.as_deref()))
+    Ok(WindowRecord::new(tests, pictures))
 }

@@ -100,7 +100,7 @@ pub(crate) fn explain(arguments: &[String]) -> ExitCode {
         let mut run = StageRun::new(plan, stage, top);
         if [CHECK, ASKED_TESTS].contains(&stage.as_str()) {
             let digests = ReadDigests::new(plan, top)?;
-            let window = windows_record(plan, top, &digests)?;
+            let window = windows_record(plan, stage, top, &digests)?;
             run.passes = Some(UsedPasses { digests, window });
         }
         for StepChoice { step, command, .. } in run.choose(plan.steps_of(stage))? {
@@ -179,7 +179,7 @@ fn no_such_stage(plan: &Plan) -> String {
 /// show that main's does not; whether it passed.
 fn check(top: &Path, plan: &Plan) -> Result<bool, String> {
     let _lock = take_lock(top, CHECK_LOCK, MSG_CHECK_WAITS)?;
-    let passes = start_with_passes(top, plan)?;
+    let passes = start_with_passes(top, plan, CHECK)?;
     let everything = passes.digests.of_everything();
     if let Some(pass) = recorded_pass(&everything) {
         let time = [(fill::TIME, time_of_pass(&pass)?.into())];
@@ -221,17 +221,22 @@ fn time_of_pass(pass: &str) -> Result<String, String> {
 fn run_asked_tests(top: &Path, plan: &Plan) -> Result<bool, String> {
     let _lock = take_lock(top, CHECK_LOCK, MSG_CHECK_WAITS)?;
     let mut run = StageRun::new(plan, ASKED_TESTS, top);
-    let passes = run.passes.insert(start_with_passes(top, plan)?);
+    let passes = start_with_passes(top, plan, ASKED_TESTS)?;
+    let passes = run.passes.insert(passes);
     passes.window.make_folder()?;
     println!("{MSG_ONLY_ASKED}{}", asked_words().join(" "));
     run_and_report(&run, plan.steps_of(ASKED_TESTS))
 }
 
 /// What a run that starts now needs to use the passes recorded, once what the runs before it left is taken in.
-fn start_with_passes<'plan>(top: &Path, plan: &'plan Plan) -> Result<UsedPasses<'plan>, String> {
+fn start_with_passes<'plan>(
+    top: &Path,
+    plan: &'plan Plan,
+    stage: &str,
+) -> Result<UsedPasses<'plan>, String> {
     let digests = ReadDigests::new(plan, top)?;
     clean_left_folders(top, &digests)?;
-    let window = windows_record(plan, top, &digests)?;
+    let window = windows_record(plan, stage, top, &digests)?;
     Ok(UsedPasses { digests, window })
 }
 
@@ -328,7 +333,7 @@ fn land(top: &Path, plan: &Plan) -> Result<bool, String> {
         if !run_landing_steps(&plan, top, |step| !step.runs_in_main_checkout)? {
             return Err(ERR_LAND_NO_PROGRAM.to_string());
         }
-        let window = windows_record(&plan, top, &ReadDigests::new(&plan, top)?)?;
+        let window = windows_record(&plan, CHECK, top, &ReadDigests::new(&plan, top)?)?;
         Ok((plan, window))
     };
     MadeSize::from_disk(WorkLanes::of_this_build().main(), top)?.refuse_too_large()?;

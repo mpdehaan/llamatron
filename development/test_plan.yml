@@ -12,7 +12,8 @@
 #                           that has one that has not passed on the files as they are now, or those that TESTS= asks
 #                           for, {time_each_test} what records each test's time, {nextest_config} the file that starts
 #                           the tests that took the longest first, and {take_pictures} what gives the walks of the page
-#                           a folder for their pictures, where a file of the page itself has changed
+#                           a folder for their pictures, where a file of the page itself has changed, in the whole check
+#                           and for the walks that TESTS= names
 #   each                    one step for each item, named by its first word, which fills {each}
 #   stages                  the stages that run it; one of by_hand runs by its name
 #   after                   the steps that must pass first, of those the stage runs
@@ -169,8 +170,8 @@ steps:
     clock_seconds_limit: 420
   asked_walks:
     command: >-
-      cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile {profile} --test end_to_end
-      -- $TESTS --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
+      env {take_pictures} cargo test --manifest-path src/Cargo.toml --workspace --features {features} --profile
+      {profile} --test end_to_end -- $TESTS --skip tour::the_boot_left_alone_draws_each_frame_within_its_budget
     stages: [asked_tests]
     after: [build, page_browser]
     clock_seconds_limit: 420

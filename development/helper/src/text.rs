@@ -367,6 +367,7 @@ pub(crate) const MSG_RECORD_WINDOW_FOR_ARGUMENTS: &str = "PROGRAM [ARGUMENT ...]
 pub(crate) const MSG_RECORD_WINDOW_FOR: &str =
     "Takes the pictures of the walks of the window for one program: runs the walks, then the program with the folder that \
 contains pictures/ after its arguments, and deletes the folder; the check's own pictures stay.";
+pub(crate) const MSG_PICTURES_TAKEN: &str = "the pictures that the walks took are in ";
 /// What the check says of the window beside main's.
 pub(crate) const MSG_WINDOW_SAME: &str = "the window shows the same as main in every test";
 pub(crate) const MSG_NO_RECORD_OF_MAIN: &str =
