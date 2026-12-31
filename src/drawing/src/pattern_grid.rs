@@ -336,14 +336,6 @@ impl StepColumns<'_> {
         across.map_or_else(Vec::new, |across| cursor_frame_around(across, down))
     }
 
-    /// The cursor's frame around some columns from the first step on screen.
-    pub fn cursor_frame_from_start(&self, width: usize, down: (u32, u32)) -> Vec<Primitive> {
-        let left = self.cell_dot(self.span.first);
-        left.map_or_else(Vec::new, |left| {
-            cursor_frame_around((left, left + width as u32 * DOTS_ACROSS), down)
-        })
-    }
-
     /// The cursor's frame alone, around a step's cell, down from a dot to a dot; none for a step off screen.
     pub fn cursor_outline(&self, step: usize, down: (u32, u32)) -> Option<Primitive> {
         Some(cell_outline(self.cell_across(step)?, down))

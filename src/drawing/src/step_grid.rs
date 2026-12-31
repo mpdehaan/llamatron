@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 
-use crate::drawn::{Drawing, PlayHeadSpan, Primitive, DOTS_DOWN};
+use crate::drawn::{Drawing, PlayHeadSpan, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
@@ -14,14 +14,12 @@ use crate::pattern_grid::{
     EDGE_WIDTH,
 };
 use crate::text::Text;
-use crate::whole_row_choice::WholeRowChoice;
 use crate::SPACE;
 
 pub enum StepGridPart {
     Rule(RuledLineKind),
     /// Boxed, as a row is many times the size of the other parts.
     Row(Box<StepGridRow>),
-    Choice(WholeRowChoice),
 }
 
 impl From<StepGridRow> for StepGridPart {
@@ -42,16 +40,12 @@ impl StepGridPart {
     fn height(&self) -> usize {
         match self {
             StepGridPart::Rule(kind) => kind.height(),
-            StepGridPart::Row(_) | StepGridPart::Choice(_) => 1,
+            StepGridPart::Row(_) => 1,
         }
     }
 
     fn has_cursor(&self) -> bool {
-        match self {
-            StepGridPart::Row(row) => row.selected,
-            StepGridPart::Choice(row) => row.is_selected,
-            StepGridPart::Rule(_) => false,
-        }
+        matches!(self, StepGridPart::Row(row) if row.selected)
     }
 
     /// The dots down of the cell the cursor is on, the part drawn on a line; none where the cursor is on no cell of it.
@@ -59,23 +53,18 @@ impl StepGridPart {
         self.has_cursor().then(|| row_down(line))
     }
 
-    /// Whether the part has a cell a step, which the lines between steps run down.
-    fn has_cells(&self) -> bool {
-        matches!(self, StepGridPart::Row(_))
-    }
-
     fn is_row(&self) -> bool {
-        matches!(self, StepGridPart::Row(_) | StepGridPart::Choice(_))
+        matches!(self, StepGridPart::Row(_))
     }
 }
 
-/// The dots down a grid's lines of cells, from the frame's top, else from the first of them, to the foot of the last;
-/// none where no part has cells.
+/// The dots down a grid's rows, from the frame's top, else from the first of them, to the foot of the last; none where
+/// the grid has no row.
 fn cells_span(
     placed: &[(u32, &StepGridPart)],
     rules: &[(u32, RuledLineKind)],
 ) -> Option<(u32, u32)> {
-    let mut cells = placed.iter().filter(|(_, part)| part.has_cells());
+    let mut cells = placed.iter().filter(|(_, part)| part.is_row());
     let (first, _) = cells.clone().next()?;
     let (last, part) = cells.next_back()?;
     let frame_top = rules.iter().find(|(_, kind)| *kind == RuledLineKind::Top);
@@ -119,7 +108,7 @@ impl StepGrid {
 
     /// Where the line of the moment playing can be, down the rows; none where the grid has no row.
     fn play_head(&self, placed: &[(u32, &StepGridPart)]) -> Option<PlayHeadSpan> {
-        let mut rows = placed.iter().filter(|(_, part)| matches!(part, StepGridPart::Row(_)));
+        let mut rows = placed.iter().filter(|(_, part)| part.is_row());
         let (first, _) = rows.clone().next()?;
         let (last, _) = rows.next_back()?;
         self.columns().play_head_span((*first, *last))
@@ -136,7 +125,7 @@ impl StepGrid {
             .iter()
             .filter_map(|(line, part)| match part {
                 StepGridPart::Rule(kind) => Some((kind.dot_down(*line), *kind)),
-                _ => None,
+                StepGridPart::Row(_) => None,
             })
             .collect();
         let end = top + self.height();
@@ -149,39 +138,25 @@ impl StepGrid {
         }
         for (line, part) in &placed {
             let cursor = part.cursor_down(*line);
-            let frame = cursor.map(|down| self.cursor_frame(part, down));
+            let frame = cursor.map(|down| columns.cursor_frame(self.cursor_step, down));
             drawing.primitives.extend(frame.into_iter().flatten());
         }
         drawing.widen_to_shapes();
     }
 
-    /// The cursor's frame in a part, down from a dot to a dot: around its choice, else around the cursor's step.
-    fn cursor_frame(&self, part: &StepGridPart, down: (u32, u32)) -> Vec<Primitive> {
-        let columns = self.columns();
-        match part {
-            StepGridPart::Choice(row) => {
-                columns.cursor_frame_from_start(row.choice_width(&columns), down)
-            }
-            _ => columns.cursor_frame(self.cursor_step, down),
-        }
-    }
-
     /// The row and step of the cell drawn at a line of the grid, from its top, and a column, from its left, the line at a
-    /// step's left counted as the step's: the row counted among the grid's rows, from its first; the cursor's step in a
-    /// row with one choice; none on a rule or a label.
+    /// step's left counted as the step's: the row counted among the grid's rows, from its first; none on a rule or a
+    /// label.
     pub fn cell_at(&self, line: usize, column: usize) -> Option<(usize, usize)> {
-        let mut rows = self.row_parts().enumerate();
-        let (place, part) =
-            rows.find_map(|(place, (top, part))| (top == line).then_some((place, part)))?;
+        let place = self.row_lines().position(|row_line| row_line == line)?;
         let step = (self.first..self.last).find(|step| self.is_cell_at(*step, column))?;
-        let has_one_choice = matches!(part, StepGridPart::Choice(_));
-        Some((place, if has_one_choice { self.cursor_step } else { step }))
+        Some((place, step))
     }
 
-    /// The grid's rows, each with the line it is drawn on, from the grid's top.
-    fn row_parts(&self) -> impl Iterator<Item = (usize, &StepGridPart)> + '_ {
+    /// The lines that the grid's rows are drawn on, from the grid's top.
+    fn row_lines(&self) -> impl Iterator<Item = usize> + '_ {
         let rows = self.placed_parts(0).into_iter().filter(|(_, part)| part.is_row());
-        rows.map(|(top, part)| (top as usize, part))
+        rows.map(|(top, _)| top as usize)
     }
 
     /// Whether a step's cell, or the line at its left, is drawn across a column.
@@ -191,24 +166,18 @@ impl StepGrid {
     }
 
     fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {
-        let columns = self.columns();
         match part {
             StepGridPart::Rule(kind) => {
-                vec![Text::plain(&SPACE.repeat(columns.right_column() + 1)); kind.height()]
+                vec![Text::plain(&SPACE.repeat(self.columns().right_column() + 1)); kind.height()]
             }
             StepGridPart::Row(row) => vec![row_line(row, self.widths)],
-            StepGridPart::Choice(row) => vec![row.line(&columns)],
         }
     }
 
-    /// The cell or the choice the cursor is on in a part drawn on a line; none where the cursor is not in the part.
+    /// The cell the cursor is on in a part drawn on a line; none where the cursor is not in the part.
     fn cursor_cell(&self, part: &StepGridPart, line: usize) -> Option<WidgetArea> {
-        let (step, width) = match part {
-            StepGridPart::Choice(row) => (self.first, row.choice_width(&self.columns())),
-            _ => (self.cursor_step, self.widths.cell),
-        };
-        let left = self.widths.cell_column(self.first, step)?;
-        let size = Size { width, height: 1 };
+        let left = self.widths.cell_column(self.first, self.cursor_step)?;
+        let size = Size { width: self.widths.cell, height: 1 };
         part.has_cursor().then_some(WidgetArea { left, top: line, size })
     }
 }

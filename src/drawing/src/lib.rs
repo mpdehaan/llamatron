@@ -34,7 +34,6 @@ pub mod text;
 pub mod theme;
 pub mod vertical_gauge;
 pub mod viewport;
-pub mod whole_row_choice;
 
 use crate::constants::styles;
 use crate::text::{cell_width, Text};

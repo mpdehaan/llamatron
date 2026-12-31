@@ -63,7 +63,6 @@ pub(crate) const MSG_FLYOUT_CLOSED: &str = "[ {name} ]";
 pub const MSG_FLYOUT_TITLE: &str = "Scale: {name}";
 pub const MSG_FIELD_TOGGLE_OFF: &str = "□";
 pub const MSG_PICKER_MARK: &str = "▾";
-pub const MSG_CHOICE_SHOWN: &str = "{value} ▼";
 pub const MSG_REGISTER_ADDS: &str = "+";
 pub const MSG_REGISTER_SUBTRACTS: &str = "-";
 pub const MSG_UNSET_MARK: &str = ".";

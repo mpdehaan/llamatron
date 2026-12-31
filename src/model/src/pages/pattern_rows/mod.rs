@@ -4,7 +4,6 @@
 //! The settings of a pattern's steps, a row each, as the box of a section under the notes lists them: which rows a
 //! section has for the pattern, and what they read from it.
 
-pub mod box_lines;
 pub mod edits;
 pub mod shown;
 
@@ -36,7 +35,6 @@ pub struct PatternRows<'a> {
     scope: ReadScope<'a>,
     pattern: &'a Pattern,
     name: &'a str,
-    opened_from: OpenedFrom,
     keyswitch_slots: Vec<usize>,
     slot_names: Vec<String>,
     players: OnceCell<Vec<(String, TrackId)>>,
@@ -94,7 +92,6 @@ impl<'a> PatternRows<'a> {
             scope,
             pattern,
             name,
-            opened_from,
             keyswitch_slots,
             slot_names,
             players: OnceCell::new(),
@@ -141,6 +138,12 @@ impl<'a> PatternRows<'a> {
         };
         let is_drum = self.pattern.is_drum();
         rows.into_iter().filter(|row| !is_drum || described(row).in_drum_patterns).collect()
+    }
+
+    /// The row at a place among a section's rows, the last where there are fewer; none where the section has none.
+    pub fn row_at(&self, section: RowSection, place: usize) -> Option<&'static str> {
+        let rows = self.section_rows(section);
+        rows.get(place).or(rows.last()).copied()
     }
 
     /// The sections with a row that the pattern has, each of which has a box under the notes.

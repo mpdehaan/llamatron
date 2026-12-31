@@ -5,7 +5,6 @@
 //! rows as there is room for; and finds the row and step under a character.
 
 use llamatron_model::pages::pattern_cursor::PatternCursor;
-use llamatron_model::pages::pattern_rows::box_lines::BoxLine;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_strings::marks;
 
@@ -15,7 +14,6 @@ use crate::pattern_grid::{LabelKind, StepColumns, StepGridRow, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::Text;
 use crate::viewport::ScrollingList;
-use crate::whole_row_choice::WholeRowChoice;
 
 /// The line of the box's frame over its rows.
 pub(super) const FRAME_LINES: usize = 1;
@@ -33,7 +31,7 @@ pub(super) trait BoxRows {
 /// The settings of one section of a pattern's steps.
 pub(super) struct SectionRows<'a> {
     pub(super) settings: PatternRows<'a>,
-    pub(super) lines: Vec<BoxLine>,
+    pub(super) names: Vec<&'static str>,
 }
 
 impl SectionRows<'_> {
@@ -60,7 +58,7 @@ impl SectionRows<'_> {
 
 impl BoxRows for SectionRows<'_> {
     fn count(&self) -> usize {
-        self.lines.len()
+        self.names.len()
     }
 
     fn cursor_row(&self, cursor: &PatternCursor) -> usize {
@@ -68,15 +66,7 @@ impl BoxRows for SectionRows<'_> {
     }
 
     fn part(&self, place: usize, steps: StepSpan<'_>, selected: bool) -> StepGridPart {
-        let line = self.lines[place];
-        match line {
-            BoxLine::Steps(name) => self.setting_row(name, steps, selected).into(),
-            BoxLine::Clip(setting) => StepGridPart::Choice(WholeRowChoice {
-                label: self.settings.line_label(line),
-                value: self.settings.clip_value(setting),
-                is_selected: selected,
-            }),
-        }
+        self.setting_row(self.names[place], steps, selected).into()
     }
 }
 

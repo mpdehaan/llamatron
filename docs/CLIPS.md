@@ -118,8 +118,7 @@ follows the bass.
 1. Open the clip, and click [Advanced](PATTERNS.md#advanced) under its notes.
 2. In the row Grab, press `Space` or click on each step that should grab. A step
    with no note can grab too.
-3. Choose the track to grab from with Grab track, right under that row or on the
-   Settings tab.
+3. Click the Settings tab, and choose the track to grab from with Grab track.
 
 Each grab step plays the note that the other track started most recently. A
 step keeps its own note if the other track has not played yet. Grabs use the

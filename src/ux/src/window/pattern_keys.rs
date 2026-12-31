@@ -13,14 +13,10 @@
 
 use llamatron_drawing::pattern::scroll::TopRow;
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::pages::pattern_rows::box_lines::ClipSetting;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_model::pages::undo_grouping::UndoGrouping;
 use llamatron_session::input::key::Key;
@@ -29,10 +25,8 @@ use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
-use llamatron_session::prompts::Dropdown;
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::description::details::UiFieldSubject;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{lay_out_drawing, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
@@ -51,10 +45,6 @@ pub(crate) fn move_of(key: Key) -> Option<GridMove> {
         Key::PageDown => GridMove::SectionAfter,
         _ => return None,
     })
-}
-
-fn clip_field(of_clip: ClipSetting) -> UiFieldSubject {
-    UiFieldSubject::setting(&of_clip.clip.shared(), of_clip.setting)
 }
 
 impl UiWindow {
@@ -226,8 +216,6 @@ impl UiWindow {
     pub(crate) fn perform_cell_act(&mut self, shown: &UiShownPattern, act: CellAct) {
         match act {
             CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
-            CellAct::EditClip(of_clip, edit) => self.change_field(&clip_field(of_clip), edit),
-            CellAct::ChooseForClip(of_clip) => self.ask_for_clip(of_clip),
             CellAct::PlaceNote => self.place_note(),
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
@@ -259,23 +247,6 @@ impl UiWindow {
                 window.run_on_cell(&WRITE_STEP, Target::Step(write));
             }
         });
-    }
-
-    fn ask_for_clip(&mut self, of_clip: ClipSetting) {
-        let field = clip_field(of_clip);
-        if let Some(row) = self.field_row(&field) {
-            let dropdown = Dropdown::Cell(PageQuestion::Clip(of_clip));
-            self.session.ask_in_dropdown(dropdown, field.rows, &FieldPicker::of(&row));
-        }
-    }
-
-    /// Choose the choice at a place in the list that a setting of the clip asked.
-    pub(crate) fn choose_for_clip(&mut self, of_clip: ClipSetting, place: usize) {
-        let field = clip_field(of_clip);
-        let choices = self.field_row(&field).map(|row| FieldPicker::of(&row));
-        if let Some(key) = choices.as_ref().and_then(|choices| choices.keys.get(place)) {
-            self.change_field(&field, FieldEdit::Choose(key.as_deref()));
-        }
     }
 
     /// Ask what a row asks before it changes, by the prompt it asks.

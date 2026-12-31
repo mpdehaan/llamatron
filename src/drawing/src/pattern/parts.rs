@@ -29,8 +29,8 @@ pub(super) struct PatternParts<'a> {
 /// that the steps of both are in line and opening a box moves none.
 fn roll_label_width(settings: &PatternRows<'_>, roll: &Roll<'_>) -> usize {
     let sections = settings.boxed_sections();
-    let lines = sections.into_iter().flat_map(|section| settings.box_lines(section));
-    let widest_setting = lines.map(|line| cell_width(&settings.line_label(line))).max();
+    let rows = sections.into_iter().flat_map(|section| settings.section_rows(section));
+    let widest_setting = rows.map(|row| cell_width(&settings.label(row))).max();
     let pitches = roll.widest_row_labels();
     let widest_pitch = pitches.iter().map(|label| cell_width(label)).max();
     widest_setting.max(widest_pitch).unwrap_or(0) + LABEL_GAP
@@ -49,8 +49,8 @@ impl<'a> PatternDrawing<'a> {
         let roll = Roll::of(self.scope, self.name).over(self.backdrop);
         let label_width = roll_label_width(&settings, &roll);
         let box_rows = self.open_box.map(|section| -> Box<dyn BoxRows + 'a> {
-            let lines = settings.box_lines(section);
-            Box::new(SectionRows { settings, lines })
+            let names = settings.section_rows(section);
+            Box::new(SectionRows { settings, names })
         });
         PatternParts {
             rows: Box::new(roll.with_fixed_rows(self.fixed_rows)),

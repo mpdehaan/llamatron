@@ -369,10 +369,6 @@ other row a double click does what `ENTER` does. A right click clears the value,
 as `Bksp` does. One `Ctrl+Z` takes back every step of `[` and `]` you took on a
 cell since the cursor came to it.
 
-In the box Advanced on a clip's page, the line Grab track is one
-choice for the whole clip. `Space`, `ENTER` or a click opens the list of tracks,
-`[` and `]` step through it, and `Bksp` chooses none.
-
 ## Kit Grid
 
 A drum kit pattern is shown as a grid of drum hits. Each row is a
@@ -696,8 +692,7 @@ time a step plays. The box Draws is there once a draw has numbers in it. See
 | Setting | What it does |
 | --- | --- |
 | Probability | The chance that the step plays, from 0 to 100. The default is 100. See [Glide and Probability](#glide-and-probability). |
-| Grab | Plays the note another track played most recently, in place of the step's own. It also works on an empty step. |
-| Grab track | The track to grab from, for the whole clip. It is there on a clip's page alone. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
+| Grab | Plays the note another track played most recently, in place of the step's own. It also works on an empty step. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
 
 ## Play Directions
 

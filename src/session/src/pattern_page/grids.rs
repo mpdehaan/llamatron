@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 use llamatron_math::constants::characters::DECIMAL_RADIX;
 use llamatron_model::commands::operation::{Operation, Target};
-use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, PUT_HIT, RESET_VELOCITY,
@@ -21,7 +20,6 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::{copies_song_value, RowKind};
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
-use llamatron_model::pages::pattern_rows::box_lines::{BoxLine, ClipSetting};
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
 use llamatron_model::pages::row_sections::RowSection;
 
@@ -36,8 +34,6 @@ use crate::pattern_page::{CellPlace, CursorGrid, PatternPage, PatternView};
 /// lane stepped, up as a positive number; or the number in the lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
-    EditClip(ClipSetting, FieldEdit<'static>),
-    ChooseForClip(ClipSetting),
     PlaceNote,
     Edit(&'static Operation, Target),
     StepNoteLength(&'static Operation, Target),
@@ -100,19 +96,9 @@ pub(crate) fn row_click_act(kind: RowKind, click: CellClick) -> Option<RowAct> {
     }
 }
 
-fn clip_act(of_clip: ClipSetting, key: Key) -> Option<CellAct> {
-    Some(match key {
-        Key::Space | Key::Enter => CellAct::ChooseForClip(of_clip),
-        Key::Character('[') => CellAct::EditClip(of_clip, FieldEdit::Step(-1)),
-        Key::Character(']') => CellAct::EditClip(of_clip, FieldEdit::Step(1)),
-        Key::Backspace => CellAct::EditClip(of_clip, FieldEdit::Clear),
-        _ => return None,
-    })
-}
-
 impl BoxCells<'_> {
-    fn cursor_line(&self) -> Option<BoxLine> {
-        self.page.rows().box_line_at(self.section, self.page.view.row())
+    fn cursor_row(&self) -> Option<&'static str> {
+        self.page.rows().row_at(self.section, self.page.view.row())
     }
 
     fn row_edit(&self, row: &str, input: &RowInput<'_>) -> CellAct {
@@ -133,7 +119,7 @@ impl Grid for BoxCells<'_> {
     }
 
     fn line_count(&self) -> usize {
-        self.page.rows().box_lines(self.section).len()
+        self.page.rows().section_rows(self.section).len()
     }
 
     fn place(&self) -> GridPlace {
@@ -146,24 +132,15 @@ impl Grid for BoxCells<'_> {
     }
 
     fn act(&self, key: Key, typed: &str) -> Option<CellAct> {
-        match self.cursor_line()? {
-            BoxLine::Steps(row) => {
-                let act = row_act(RowKind::of(row), key)?;
-                Some(self.row_edit(row, &RowInput { act, character: key.character(), typed }))
-            }
-            BoxLine::Clip(of_clip) => clip_act(of_clip, key),
-        }
+        let row = self.cursor_row()?;
+        let act = row_act(RowKind::of(row), key)?;
+        Some(self.row_edit(row, &RowInput { act, character: key.character(), typed }))
     }
 
     fn click(&self, click: CellClick) -> Option<CellAct> {
-        match (self.cursor_line()?, click) {
-            (BoxLine::Steps(row), click) => {
-                let act = row_click_act(RowKind::of(row), click)?;
-                Some(self.row_edit(row, &RowInput { act, character: None, typed: "" }))
-            }
-            (BoxLine::Clip(of_clip), CellClick::Single) => Some(CellAct::ChooseForClip(of_clip)),
-            (BoxLine::Clip(_), CellClick::Double) => None,
-        }
+        let row = self.cursor_row()?;
+        let act = row_click_act(RowKind::of(row), click)?;
+        Some(self.row_edit(row, &RowInput { act, character: None, typed: "" }))
     }
 }
 
