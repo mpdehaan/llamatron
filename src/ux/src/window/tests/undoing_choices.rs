@@ -231,7 +231,6 @@ const DIALOGS: [UiDialogOpening; 7] = [
     }),
     ("a dropdown", |reader| {
         reader.click(TEST_SCENE, UiClickCount::Double);
-        reader.click(labels::MSG_SETTINGS_TAB, UiClickCount::Single);
         reader.click(labels::MSG_GROOVE_LABEL, UiClickCount::Single);
     }),
     ("a picker", |reader| {

@@ -18,8 +18,8 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_REPEAT_LABEL,
-    MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
+    MSG_NEW_SET_BUTTON, MSG_OVER_RAMP_PART, MSG_PATTERNS_LABEL, MSG_RESET_DRAWS_TAB,
+    MSG_RESET_LABEL, MSG_SETTINGS_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
     MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
@@ -233,14 +233,11 @@ fn page_problems(reader: &UiDescriptionReader, names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn a_scenes_page_opens_on_its_first_button_and_enter_on_a_button_opens_its_window() {
+fn a_scenes_page_opens_on_its_name_and_enter_on_a_button_over_it_opens_its_window() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
-    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_SETTINGS_TAB));
-    reader.press(Key::Enter);
-    assert!(reader.is_shown(MSG_REPEAT_LABEL), "the window Settings");
-    reader.press(Key::Escape);
-    reader.arrow_to(Key::Right, MSG_FADES_TAB);
+    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL));
+    reader.arrow_to(Key::Up, MSG_FADES_TAB);
     reader.arrow_to(Key::Right, MSG_RESET_DRAWS_TAB);
     reader.press(Key::Enter);
     let first = named(MSG_RESET_LABEL, &[(fill::NAME, DRAW_NAMES[0].into())]);

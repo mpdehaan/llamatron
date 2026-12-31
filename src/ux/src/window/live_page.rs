@@ -461,7 +461,7 @@ mod tests {
     use llamatron_model::commands::command::Command;
     use llamatron_model::objects::pattern::kit_lanes::LANES;
     use llamatron_session::input::key::Key;
-    use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL};
+    use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_STEPS_SHORT_LABEL};
 
     use crate::description::subwindow::UiSubwindowDescription;
     use crate::testing::constants::TEST_SCENE;
@@ -486,7 +486,6 @@ mod tests {
     fn a_double_click_on_a_typed_field_opens_its_box_as_enter_does() {
         let mut reader = UiDescriptionReader::new();
         reader.click(TEST_SCENE, UiClickCount::Double);
-        reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
         reader.click(MSG_NAME_LABEL, UiClickCount::Double);
         let is_box = |reader: &UiDescriptionReader| {
             let open = reader.subwindow();

@@ -6,7 +6,7 @@
 
 use llamatron_document::testing::test_names::HOOK;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SETTINGS_TAB};
+use llamatron_strings::labels::MSG_NAME_LABEL;
 
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
@@ -45,7 +45,6 @@ fn the_box_that_renames_a_scene_is_titled_with_the_name_it_is_shown_by() {
         reader.press(RENAME_KEY);
         assert_eq!(reader.subwindow_title(), Some(title), "by the key on the scene's page");
         reader.press(Key::Escape);
-        reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
         assert_eq!(open_name_box(&mut reader).as_deref(), Some(title), "on Name");
     }
 }

@@ -26,7 +26,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_FADES_TAB,
-    MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_SETTINGS_TAB, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_OVER_RAMP_PART, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
@@ -171,9 +171,7 @@ fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
     let scene = document.song().scenes()[0].id();
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(PageAddress::Scene { scene }));
-    let mut reader = UiDescriptionReader::of(window);
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
-    let mut walk = UiFieldEditWalk { window: reader.into_window() };
+    let mut walk = UiFieldEditWalk { window };
     assert!(!walk.window.session.document.is_dirty(), "the set opens with nothing unsaved");
     let at_lowest = walked_fields(&walk.window).into_iter().find(|field| {
         walk.row(field).is_some_and(|row| {

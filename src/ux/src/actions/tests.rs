@@ -26,7 +26,7 @@ use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
-    MSG_SETTINGS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+    MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
@@ -517,7 +517,6 @@ fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
     let stepped = |step: fn(&mut UiDescriptionReader)| {
         let mut reader = on_arranges(TEST_SCENE);
         reader.press(Key::Enter);
-        reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
         reader.move_to(MSG_REPEAT_LABEL);
         let before = reader.value(MSG_REPEAT_LABEL).to_string();
         step(&mut reader);

@@ -22,12 +22,13 @@ Where several tracks play one note at the same time, the note is striped in
 their colors. Where the stripes would be too thin to see, it is hatched with
 diagonal lines instead.
 
-At the top right are three buttons. Each opens a window, which `ESC`, its X or a
+Above the notes are the [scene's settings](#scene-settings).
+
+At the top right are two buttons. Each opens a window, which `ESC`, its X or a
 click outside closes. In a narrow window the buttons are pictures without words.
 
 | Window | What it is for |
 | --- | --- |
-| Settings | The scene's name, repeats, scale, groove, tempo and velocity. See [Scene Settings](#scene-settings). |
 | Fades | How the volume, the velocity and the tempo fade in and out. See [Fades](#fades). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
 
@@ -46,9 +47,7 @@ An empty scene stops playback. In an export it is
 
 ## Scene Settings
 
-The button Settings on the Scene page opens them.
-
-![The window Settings over a scene's page](screenshots/scene_settings.png)
+These are at the top of the Scene page.
 
 | Setting | What it does |
 | --- | --- |
@@ -62,9 +61,9 @@ The button Settings on the Scene page opens them.
 
 ## Velocity
 
-Velocity, in the window Settings, sets how loud the scene is, as a percentage of
-each note's written velocity. At 100% notes play as written, at 50% they play
-half as hard, and above 100% they play harder, up to MIDI's limit.
+Velocity sets how loud the scene is, as a percentage of each note's written
+velocity. At 100% notes play as written, at 50% they play half as hard, and
+above 100% they play harder, up to MIDI's limit.
 
 The velocities of the instrument, the track, the scene and the clip multiply.
 In an example scenario, a scene at 80% has a clip at 50%, so the clip plays at

@@ -137,7 +137,8 @@ fn describe(
     let mut described = describe_sourced_page(layout, tab, document)?;
     let mut numbers = UiDetailsNumbers::from_page(&described);
     let room = drawing_room(shown.room);
-    described.groups = lines_over_notes(&page, &header_room(shown.room), &mut numbers);
+    let fields_room = header_room(shown.room, least_value_cells);
+    described.groups = lines_over_notes(&page, &fields_room, &mut numbers);
     let drawn = drawing_of(&page, shown.scroll).body(room).drawing;
     let drawn = UiDrawing::new(Some(numbers.target()), drawn);
     described.grid = Some(UiDrawing { height: UiDrawingHeight::Room, ..drawn });
@@ -184,8 +185,11 @@ fn on_one_line(field: UiFieldDescription) -> UiFieldDescription {
     UiFieldDescription { control: UiFieldControl::Typed, value_text, ..field }
 }
 
-/// The room of the fields over the drawing, in the cells of their own type.
-fn header_room(room: Option<UiGlassRoom>) -> UiHeaderRoom {
+/// The room of the fields over a drawing, in the cells of their own type, and the least cells that each value is given.
+pub(crate) fn header_room(
+    room: Option<UiGlassRoom>,
+    least_value_cells: fn(&UiFieldDescription) -> u32,
+) -> UiHeaderRoom {
     let cells = room.map_or(BODY.width as u32, |room| room.field_columns.into());
     UiHeaderRoom { cells, least_value_cells }
 }

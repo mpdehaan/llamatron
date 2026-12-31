@@ -137,8 +137,7 @@ pub static TRACK_TAB_ROW: Bar = Bar::new(&[
     ],
 ]);
 
-pub static SCENE_TAB_ROW: Bar =
-    Bar::new(&[&[Command::Settings, Command::Fades, Command::ResetDraws]]);
+pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades, Command::ResetDraws]]);
 
 /// Each button that opens a window of the clip, then the two marks of the global MIDI Input.
 pub static CLIP_TAB_ROW: Bar = Bar::new(&[

@@ -8,7 +8,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MENU_BAR};
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_SETTINGS_TAB};
+use llamatron_strings::labels::MSG_GROOVE_LABEL;
 
 use super::choose;
 use crate::testing::constants::{JUMP_KEY, MANIPULATE_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY};
@@ -56,11 +56,10 @@ fn on_question() -> UiDescriptionReader {
     reader
 }
 
-/// The settings over a scene's page, their Groove's choices dropped down.
+/// A scene's page, its Groove's choices dropped down.
 fn on_dropdown() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_SCENE, UiClickCount::Double);
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     reader.click(MSG_GROOVE_LABEL, UiClickCount::Single);
     assert!(reader.is_subwindow_open(), "a click drops the grooves down");
     reader

@@ -28,6 +28,7 @@ pub mod undo_grouping;
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_math::constants::units::PAIR;
 use llamatron_strings::labels;
 use llamatron_strings::labels::PageName;
 
@@ -45,7 +46,7 @@ use crate::objects::pattern::{
 };
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
-use crate::objects::scene::Scene;
+use crate::objects::scene::{Scene, GROOVE, LAUNCH_TOGETHER, REPEAT, SCALE, TEMPO, VELOCITY};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Draw;
 use crate::objects::track::settings::TrackContext;
@@ -79,15 +80,15 @@ pub static TRACK_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
-/// A scene's: the notes of its tracks, drawn, and the scene's own settings in windows.
+/// A scene's: its settings over the notes of its tracks, drawn, and its fades and the draws it resets in windows.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
-    PageHead::Name,
+    PageHead::Nothing,
     PageTabs::new(&[
-        TabSource::Drawings(TabDrawings { names: |_, _| &[tabs::SCENE], lines: |_, _| Vec::new() }),
+        TabSource::Drawings(TabDrawings { names: |_, _| &[tabs::SCENE], lines: scene_lines }),
         TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
     ])
-    .with_windows(&[tabs::SETTINGS, tabs::FADES, tabs::RESET_DRAWS])
+    .with_windows(&[tabs::FADES, tabs::RESET_DRAWS])
     .with_tab_row_buttons(&SCENE_TAB_ROW),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
@@ -200,6 +201,21 @@ pub static TAB_WINDOW: Page = Page::new(
 
 /// The current song's picture, which its tabs have on any page.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
+
+/// The lines of fields over a scene's notes; none for another object. A front end puts the scene's name first.
+fn scene_lines(object: &PageObject, _scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
+    let PageObject::Scene(scene) = object else { return Vec::new() };
+    let rows = scene.shared();
+    let line = |settings: [SettingId; PAIR]| {
+        let rows = PageRow::settings(&rows, &settings);
+        rows.into_iter().map(|row| PageField { label: None, row }).collect()
+    };
+    vec![
+        line([REPEAT.id(), LAUNCH_TOGETHER.id()]),
+        line([SCALE.id(), GROOVE.id()]),
+        line([TEMPO.id(), VELOCITY.id()]),
+    ]
+}
 
 /// The tab a pattern is drawn on: the grid of its voices for a kit's, the piano roll for a melodic
 /// one and a drum voice's; none for another object.

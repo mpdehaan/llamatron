@@ -68,9 +68,6 @@ const ADD_SCENE: UiPlaceFacts =
 const TAB: UiPlaceFacts = &[Fact::HasOtherTabs];
 const NOTES_TAB: UiPlaceFacts = &[Fact::OnPattern, Fact::ManipulateKeyReaches, Fact::HasOtherTabs];
 
-/// A button of a page that has a name and no settings of its own on it.
-const PAGE_BUTTON: UiPlaceFacts = &[Fact::HasName];
-
 /// The places of a page of settings: a setting beside the page's name; and one that a click alone changes, as a scale's
 /// do.
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
@@ -246,7 +243,6 @@ impl UiWindow {
             PageAddress::Track { .. } | PageAddress::Item { mode: SidebarMode::Mixers, .. } => {
                 vec![SOUND_TAB, SOUND_SETTING, WORDS_SETTING]
             }
-            PageAddress::Scene { .. } => vec![PAGE_BUTTON],
             PageAddress::Clip { .. } => {
                 let patterns =
                     self.visit_on_first_tab().clip_patterns(self.session.document.scope());
@@ -259,7 +255,9 @@ impl UiWindow {
                 iter::once(PATTERN_SETTING).chain(self.drawing_places()).collect()
             }
             PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![CLICKED_SETTING],
-            PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
+            PageAddress::SetFile | PageAddress::Scene { .. } | PageAddress::Item { .. } => {
+                vec![NAMED_SETTING]
+            }
             PageAddress::Global
             | PageAddress::Window { .. }
             | PageAddress::Chord(_)

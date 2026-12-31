@@ -926,8 +926,8 @@ fn show_switch_on(tour: &mut UiTour, switch: &str, look: &str) {
     tour.press(&[UNDO]);
 }
 
-/// The first scene's page, with the notes of its tracks, and its windows follow every layout rule at the window's least
-/// size, Fades with one of its boxes on too, and at the pictures'.
+/// The first scene's page, with its settings over the notes of its tracks, and its windows follow every layout rule at
+/// the window's least size, Fades with one of its boxes on too, and at the pictures'.
 fn a_scenes_page_and_windows_show_whole_at_the_least_size_and_the_pictures(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -935,7 +935,7 @@ fn a_scenes_page_and_windows_show_whole_at_the_least_size_and_the_pictures(
     let owner = "a scene's";
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     show_at_both_sizes(walk, &format!("{owner} notes"));
-    for window in [tabs::SETTINGS, tabs::FADES, tabs::RESET_DRAWS] {
+    for window in [tabs::FADES, tabs::RESET_DRAWS] {
         walk.tour.click_place(scene.target, DOUBLE_CLICK);
         show_window_whole(walk, owner, &window.label());
     }

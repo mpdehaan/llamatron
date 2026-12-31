@@ -540,7 +540,7 @@ fn tab_labels(
 }
 
 /// The field that the name of what a tab shows is typed in.
-fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
+pub(super) fn name_field(name: &str, target: UiTargetId) -> UiFieldDescription {
     let subject = UiFieldSubject::of(FieldId::Name);
     let label = labels::MSG_NAME_LABEL.to_string();
     UiFieldDescription::edited(target, label, UiFieldControl::Typed, subject)

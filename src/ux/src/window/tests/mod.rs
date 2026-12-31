@@ -112,7 +112,7 @@ use llamatron_strings::errors::{
     ERR_ADD_INSTRUMENT_FIRST, ERR_CANT_PLAY_TITLE, ERR_NO_INSTRUMENTS_TITLE,
 };
 use llamatron_strings::labels::{
-    PageName, MSG_KIND_LABEL, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ROOT_LABEL, MSG_SETTINGS_TAB,
+    PageName, MSG_KIND_LABEL, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ROOT_LABEL,
 };
 use llamatron_strings::text::window::{
     ActionTitle, MSG_ADD_SONG_BUTTON, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_HELP_ABOUT,
@@ -217,7 +217,7 @@ fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
     assert!(sent.has(UiSentPart::Page), "another page shows");
     assert!(!sent.has(UiSentPart::PageCursor));
     let cursor = reader.cursor_name();
-    assert_eq!(cursor.as_deref(), Some(MSG_SETTINGS_TAB), "the page sent has its cursor");
+    assert_eq!(cursor.as_deref(), Some(MSG_NAME_LABEL), "the page sent has its cursor");
 }
 
 #[test]

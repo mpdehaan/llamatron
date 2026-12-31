@@ -53,8 +53,9 @@ is fixed.
   Keyswitch map, and Preview words for a Speech instrument): Right from Preset goes to the first, Left from the first of a
   row back to Preset, Left and Right along a row, Up and Down from one row to the other, Down from the lower row to the
   tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has one row of buttons at the
-  top right (Settings, Fades, Reset Draws) and opens with the cursor on the first: `ENTER` or a click opens the window of
-  the button, and `Space` plays the song from the scene there too.
+  top right (Fades, Reset Draws) over the scene's settings, and opens with the cursor on Name: `ENTER` or a click opens
+  the window of the button. `Space` plays the song from the scene everywhere on the page but on the switch Launch
+  together, which it flips.
 - The context bar, under the top bar (the llama, the places of the page's scene, track, clip and pattern, and at its
   right end the square `?` over the square `L`): Left and Right move, Up and Down go from one square to the other, `ENTER`
   shows the thing's page or presses the square, Up goes to the top bar, Down to the page.
@@ -127,7 +128,7 @@ is fixed.
 
 The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
 Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
-writing nothing), a track's page, a clip's Settings, a scale's, a draw's and a mixer's page, and the
+writing nothing), a track's and a scene's page, a clip's Settings, a scale's, a draw's and a mixer's page, and the
 windows that a track's, a scene's, a clip's and a pattern's page open.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it

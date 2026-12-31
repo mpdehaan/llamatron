@@ -9,14 +9,13 @@ use std::path::Path;
 use llamatron_document::global_file::GlobalFile;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_REPEAT_LABEL, MSG_SETTINGS_TAB};
+use llamatron_strings::labels::{MSG_GROOVE_LABEL, MSG_REPEAT_LABEL};
 use llamatron_strings::text::window::ActionTitle;
 
 use super::choose;
 use super::context_bar::on_scene;
 use super::set_page::saved_path;
 use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::input::UiClickCount;
 
 /// The file of the test's global settings.
 const SETTINGS_FILE: &str = "legend settings.yml";
@@ -65,7 +64,6 @@ fn a_click_on_the_square_hides_and_shows_the_legend_and_the_choice_is_remembered
 #[test]
 fn the_legend_leaves_out_what_a_dropdown_does() {
     let mut reader = on_scene();
-    reader.click(MSG_SETTINGS_TAB, UiClickCount::Single);
     for (field, is_offered) in [(MSG_GROOVE_LABEL, false), (MSG_REPEAT_LABEL, true)] {
         reader.move_to(field);
         let titles: Vec<&str> =

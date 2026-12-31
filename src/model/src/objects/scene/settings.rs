@@ -55,7 +55,7 @@ pub const DEFAULT_REPEAT: i64 = 1;
 /// The fewest times a scene plays in a row.
 const MIN_SCENE_REPEAT: i64 = 1;
 /// The most times a scene plays in a row.
-const MAX_SCENE_REPEAT: i64 = 999;
+pub const MAX_SCENE_REPEAT: i64 = 999;
 /// The least a scene scales the song's tempo to, as a percent.
 pub const MIN_TEMPO_PERCENT: i64 = 10;
 /// The most a scene scales the song's tempo to, as a percent.
@@ -299,17 +299,8 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_FADE.entries());
         entries.extend(VOLUME_FADE.entries());
-        let playing = vec![
-            REPEAT.id(),
-            LAUNCH_TOGETHER.id(),
-            SCALE.id(),
-            GROOVE.id(),
-            TEMPO.id(),
-            VELOCITY.id(),
-        ];
         let ramps = loudness_ramp_boxes().into_iter().chain([tempo_ramps_box()]);
         ObjectLayout::filed(entries)
-            .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing)])
             .with_tab(fades_tab(ramps.collect()))
             .with_tab(reset_draws_tab())
     }
