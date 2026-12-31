@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a keyboard of whole octaves from C, every key hollow but the chosen ones, each darker with its name under it:
-//! three octaves for a scale, its notes chosen in the middle one, two for a chord, and one for a note; and finds the
-//! key under a dot.
+//! three octaves for a scale, its notes chosen up from the root in the middle one, two for a chord, and one for a note;
+//! and finds the key under a dot.
 
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_model::addresses::chord_ref::ChordNote;
@@ -18,9 +18,11 @@ use crate::{Styles, SPACE};
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
-/// The octaves drawn for a chord, and those for a scale where they fit, the scale's own among them by its place from 0.
+/// The octaves drawn for a chord, those for a scale where they fit and the fewest for one, and the place from 0 of the
+/// middle octave of a scale's three, where its root is.
 const CHORD_OCTAVES: i64 = 2;
 const SCALE_OCTAVES: i64 = 3;
+const LEAST_SCALE_OCTAVES: i64 = 2;
 const SCALE_OCTAVE: i64 = 1;
 /// The characters across a white key, the lines down it and those down a black one, and the dots across a black one.
 const KEY_COLUMNS: usize = 4;
@@ -67,17 +69,22 @@ fn octaves_across(width: usize) -> i64 {
 }
 
 impl Keyboard {
-    /// The notes of a scale, by their names from its root, chosen in the middle of three octaves; where three do not fit
-    /// across a width, in the first of two, and where two do not, in the one there is.
+    /// The notes of a scale, by their names from its root, chosen from the root up: the root is in the middle of three
+    /// octaves, or in the first of two where three do not fit across a width.
     pub fn from_scale(note_names: &[String], width: usize) -> Keyboard {
-        let fitting = octaves_across(width);
-        let octave = if fitting < SCALE_OCTAVES { 0 } else { SCALE_OCTAVE };
-        let chosen = note_names.iter().enumerate().map(|(place, name)| ChosenKey {
-            key: octave * HALF_STEPS_PER_OCTAVE + pitch_class_of(name),
-            name: name.clone(),
-            is_root: place == 0,
+        // Never one octave: the notes above a root other than C reach into the next.
+        let octaves = octaves_across(width).clamp(LEAST_SCALE_OCTAVES, SCALE_OCTAVES);
+        let root_octave = if octaves == SCALE_OCTAVES { SCALE_OCTAVE } else { 0 };
+        let root = note_names.first().map_or(0, |name| pitch_class_of(name));
+        let chosen = note_names.iter().enumerate().map(|(place, name)| {
+            let above_root = (pitch_class_of(name) - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+            ChosenKey {
+                key: root_octave * HALF_STEPS_PER_OCTAVE + root + above_root,
+                name: name.clone(),
+                is_root: place == 0,
+            }
         });
-        Keyboard { octaves: fitting.clamp(1, SCALE_OCTAVES), chosen: chosen.collect() }
+        Keyboard { octaves, chosen: chosen.collect() }
     }
 
     /// The notes that a chord sounds, chosen on two octaves from the C under the lowest of them, those over the second
@@ -194,12 +201,13 @@ mod tests {
 
     use super::*;
 
-    /// The roots the tests draw from: one on a white key and one on a black.
+    /// The roots the tests draw from.
+    const C: &str = "C";
     const G: &str = "G";
+    const B: &str = "B";
     const C_SHARP: &str = "C#";
-    /// A width that three octaves fit in, and the first key of the middle one of them.
+    /// A width that three octaves fit in.
     const WIDE: usize = 100;
-    const MIDDLE_C: i64 = 12;
 
     fn major_on(root: &str, width: usize) -> Keyboard {
         let scale = ChordScale::new(root, ScaleTypeWords::MAJOR).expect("the scale is known");
@@ -217,28 +225,34 @@ mod tests {
         drawing.boxes_of(role).len()
     }
 
-    /// The keyboard is whole in every width: as many octaves from C as fit, the scale's own always among them, whose
-    /// notes alone are chosen.
+    /// The keyboard shows three whole octaves, or two in a narrower width. The scale's notes go up from its root, which is
+    /// in the middle octave of three and in the first of two, into the next octave where the root is not C.
     #[test]
-    fn a_scales_keyboard_draws_the_whole_octaves_that_fit_and_chooses_the_scales_notes_in_one() {
-        let widths_and_octaves = [(100, 3), (85, 3), (84, 2), (57, 2), (56, 1), (10, 1)];
-        for (width, octaves) in widths_and_octaves {
-            let drawing = drawn(&major_on(G, width));
-            let keys = count(&drawing, Role::PianoKey) + count(&drawing, Role::ChosenPianoKey);
-            assert_eq!(keys, octaves * HALF_STEPS_PER_OCTAVE as usize, "{width}");
-            assert_eq!(count(&drawing, Role::ChosenPianoKey), WHITE_KEYS.len(), "{width}");
+    fn a_scales_keyboard_chooses_its_notes_up_from_the_root() {
+        let rows = [
+            (C, 100, 3, [12, 14, 16, 17, 19, 21, 23]),
+            (G, 85, 3, [19, 21, 23, 24, 26, 28, 30]),
+            (B, 85, 3, [23, 25, 27, 28, 30, 32, 34]),
+            (G, 84, 2, [7, 9, 11, 12, 14, 16, 18]),
+            (B, 57, 2, [11, 13, 15, 16, 18, 20, 22]),
+            (B, 10, 2, [11, 13, 15, 16, 18, 20, 22]),
+        ];
+        for (root, width, octaves, chosen) in rows {
+            let keyboard = major_on(root, width);
+            let keys: Vec<i64> = keyboard.chosen.iter().map(|chosen| chosen.key).collect();
+            assert_eq!(keys, chosen, "{root} {width}");
+            let drawing = drawn(&keyboard);
+            let shown = count(&drawing, Role::PianoKey) + count(&drawing, Role::ChosenPianoKey);
+            assert_eq!(shown, octaves * HALF_STEPS_PER_OCTAVE as usize, "{root} {width}");
+            assert_eq!(count(&drawing, Role::ChosenPianoKey), chosen.len(), "{root} {width}");
         }
-        let chosen = major_on(G, WIDE).chosen;
-        let is_in_middle =
-            |key: &ChosenKey| (MIDDLE_C..MIDDLE_C + HALF_STEPS_PER_OCTAVE).contains(&key.key);
-        assert!(chosen.iter().all(is_in_middle), "{chosen:?}");
     }
 
-    /// The names of the scale's notes are under the keyboard in the order of the keys, the root's alone marked as the
-    /// root, a white root and a black one alike.
+    /// The names of the scale's notes are under the keyboard from the root up, the root's alone marked as the root, a
+    /// white root and a black one alike.
     #[test]
     fn a_scales_notes_are_named_under_their_keys_and_its_root_once() {
-        let names_of = [(G, "CDEF#GAB"), (C_SHARP, "B#C#D#E#F#G#A#")];
+        let names_of = [(G, "GABCDEF#"), (C_SHARP, "C#D#E#F#G#A#B#")];
         for (root, names) in names_of {
             let drawing = drawn(&major_on(root, WIDE));
             let line = &drawing.lines[KEY_LINES];

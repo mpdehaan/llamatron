@@ -50,9 +50,10 @@ top, plays the scale once on the way up.
 ## Scale Keyboard
 
 The keyboard under the settings shows three octaves, each starting at C. The
-notes of the scale are dark in the middle octave only. The root is in
-brackets, once, in the middle octave, such as `[G]`. A window too narrow for
-three octaves shows the scale's own and the one above it.
+notes of the scale are dark and go up from the root, which is in the middle
+octave and has its name underlined. In G Major, the dark keys are G A B C D E
+F#. A window too narrow for three octaves shows two, with the root in the
+first.
 
 A scale with a flat root is spelled with flats.
 
