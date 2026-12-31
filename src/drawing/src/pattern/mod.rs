@@ -9,7 +9,9 @@ pub mod header;
 pub mod kit;
 pub mod overview;
 pub mod roll;
+pub mod rows_map;
 pub mod scroll;
+pub mod small_map;
 pub mod step_box;
 
 use llamatron_model::addresses::scope::ReadScope;

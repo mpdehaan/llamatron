@@ -20,6 +20,7 @@ use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
 use crate::pattern::roll::{description_lines, LINES_AFTER_GRID};
+use crate::pattern::rows_map::MappedRows;
 use crate::pattern::step_box::FRAME_LINES;
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{LabelKind, PatternGridWidths, RuledLineKind, StepGridRow, StepSpan};
@@ -197,6 +198,19 @@ impl<'a> PatternDrawing<'a> {
         StepGridPart::framed(LANES.map(|lane| self.lane_row(lane, &hits, steps)))
     }
 
+    /// The kit's voices for their map, from the top, those with a hit marked.
+    fn mapped_voices(&self, pattern: &Pattern, window: &ScrollingList) -> MappedRows {
+        let voices = self.voices();
+        let sounds = pattern.hits().sounds();
+        let has_hit = |line: &usize| sounds.contains(&voices[voice_line(*line, voices.len())].sound);
+        MappedRows {
+            on_screen: window.visible_items(),
+            count: voices.len(),
+            with_notes: (0..voices.len()).filter(has_hit).collect(),
+            octaves: Vec::new(),
+        }
+    }
+
     /// The line that describes the cursor's step on its voice, the velocity of the hit there with it.
     fn kit_description(&self, pattern: &Pattern) -> String {
         let voices = self.voices();
@@ -218,9 +232,9 @@ impl<'a> PatternDrawing<'a> {
         let lanes_top = drawn.lanes_top();
         drawn.grid.add_shapes(&mut drawing, DrawnKit::GRID_TOP);
         drawn.lanes.add_shapes(&mut drawing, lanes_top);
-        let voices = &drawn.voices;
-        drawing.scrolled_rows =
-            drawn.grid.scrolled_rows(DrawnKit::GRID_TOP, voices.visible_items(), voices.item_count);
+        let rows_top = (DrawnKit::GRID_TOP + drawn.grid.lines_over_rows()) as u32;
+        let rows = self.mapped_voices(pattern, &drawn.voices);
+        drawing.rows_map = Some(rows.map(&drawn.grid.columns(), rows_top, size.width));
         let map = match self.cursor.kit {
             KitCursorRow::Voice(_) => voices_map.below(DrawnKit::GRID_TOP),
             KitCursorRow::Lane { .. } => lanes_map.below(lanes_top),

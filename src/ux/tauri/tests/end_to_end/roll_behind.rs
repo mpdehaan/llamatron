@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What is behind the notes of a pattern's Roll and over them, used on the real page as a person uses it: the chords of
 //! the scene, the lines between octaves over them, another pattern compared, the whole pattern drawn small, by which the
-//! steps scroll, and the bar of the rows beside the Roll whatever its number of steps.
+//! steps scroll, and the map of the rows beside the Roll whatever its number of steps.
 
 use llamatron_math::Rational;
 use serde_json::Value;
@@ -73,7 +73,7 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     tour.name_look(&format!("roll over its chords{size}"));
     the_rows_of_a_chord_have_one_shade(tour, size);
     the_overview_scrolls_the_steps(tour, size);
-    the_bar_is_beside_a_roll_of_any_steps(tour, size);
+    the_map_is_beside_a_roll_of_any_steps(tour, size);
     a_pattern_dragged_over_compare_with_outlines_it(tour, size);
     a_pattern_chosen_is_compared(tour, size);
 }
@@ -155,23 +155,23 @@ fn the_overview_scrolls_the_steps(tour: &mut UiTour, size: &str) {
     tour.expect(is_back, format!("a cursor key after a press shows steps {moved:?}"));
 }
 
-/// The bar of the rows is right beside the Roll's own right side, whether the Roll is as wide as the page or narrower.
-fn the_bar_is_beside_a_roll_of_any_steps(tour: &mut UiTour, size: &str) {
-    the_bar_is_beside_a_roll_of(tour, MANY_STEPS);
+/// The map of the rows is right beside the Roll's own right side, whether the Roll is as wide as the page or narrower.
+fn the_map_is_beside_a_roll_of_any_steps(tour: &mut UiTour, size: &str) {
+    the_map_is_beside_a_roll_of(tour, MANY_STEPS);
     tour.click(STEPS_FIELD);
     tour.press(&[ENTER]);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: FEW_STEPS.to_string() });
     // The first ENTER answers the number of steps, the second that the notes past them are removed.
     tour.press(&[ENTER, ENTER]);
-    the_bar_is_beside_a_roll_of(tour, FEW_STEPS);
+    the_map_is_beside_a_roll_of(tour, FEW_STEPS);
     tour.stop_in_any_size();
     tour.name_look(&format!("roll of {FEW_STEPS} steps{size}"));
     tour.press(&[UNDO]);
 }
 
 /// The Roll shows a number of steps, by its field and by the numbers over its steps, as many as fit in its room, and the
-/// bar is right beside it.
-fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
+/// map of the rows is right beside it.
+fn the_map_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
     let steps = value_of(tour, STEPS_FIELD).value;
     tour.expect(steps == Some(count.to_string()), format!("Steps shows {steps:?}, not {count}"));
     let roll = shown(tour);
@@ -179,8 +179,8 @@ fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
     let last = Rational::parse_whole::<i64>(numbers.last().map_or("", String::as_str));
     let is_shown = last.is_ok_and(|last| last <= count);
     tour.expect(is_shown, format!("{count} steps end at {numbers:?}"));
-    let is_beside = roll.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
-    tour.expect(is_beside, format!("no bar beside a Roll of {count} steps: {:?}", roll.bar));
+    let is_beside = roll.is_map_beside_rows();
+    tour.expect(is_beside, format!("no map beside a Roll of {count} steps: {roll:?}"));
 }
 
 /// A pattern of the sidebar dragged over Compare with outlines the field, and let go there it is compared until Bksp

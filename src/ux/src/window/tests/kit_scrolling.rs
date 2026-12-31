@@ -4,7 +4,7 @@
 //! The voices of a kit's grid that do not all fit the glass: scrolled by the wheel and the bar beside them, and by PgUp
 //! and PgDn.
 
-use llamatron_drawing::drawn::{Role, ScrolledRows, DOTS_DOWN};
+use llamatron_drawing::drawn::{Role, DOTS_DOWN};
 use llamatron_model::objects::pattern::kit_lanes::LANES;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_session::input::key::Key;
@@ -17,10 +17,19 @@ use crate::window::kit_keys_tests::on_kit;
 /// A glass with room for every voice of a kit of the tests.
 const TALL_GLASS: UiGlassRoom = UiGlassRoom { lines: 60, columns: 97 };
 
-/// Which of the kit's voices are on screen, and where they are drawn.
-fn voices(reader: &UiDescriptionReader) -> ScrolledRows {
-    let shown = reader.drawing().and_then(|drawing| drawing.scrolled_rows);
-    shown.expect("the Kit has a bar beside its voices")
+/// Which of the kit's voices are on screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct UiVoicesShown {
+    first: u32,
+    shown: u32,
+    count: u32,
+    top: u32,
+}
+
+fn voices(reader: &UiDescriptionReader) -> UiVoicesShown {
+    let map = reader.drawing().and_then(|drawing| drawing.rows_map.as_ref());
+    let map = map.expect("the Kit has a map beside its voices");
+    UiVoicesShown { first: map.first, shown: map.shown, count: map.count, top: map.top }
 }
 
 /// The row of the kit's grid the cursor is on.
@@ -55,7 +64,7 @@ fn a_kits_voices_scroll_with_the_cursor_staying_until_a_key_moves_it() {
     assert_eq!(opened.first + opened.shown, opened.count, "it opens on its bottom voice");
 
     scroll_to(&mut reader, 0);
-    assert_eq!(voices(&reader), ScrolledRows { first: 0, ..opened }, "the highest voices");
+    assert_eq!(voices(&reader), UiVoicesShown { first: 0, ..opened }, "the highest voices");
     assert!(!is_cursor_shown(&reader), "the cursor's voice is off screen");
     assert_eq!(cursor(&reader), bottom_voice, "the cursor stays on its voice");
     scroll_to(&mut reader, u32::MAX);

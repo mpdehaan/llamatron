@@ -248,13 +248,7 @@ impl UiOverviewShown<'_> {
 
     /// How many bar lines cross it.
     pub fn bar_lines(&self) -> usize {
-        let is_across = |shape: &&Primitive| match shape {
-            Primitive::Line { from, to, role: Role::StepLine } => {
-                from.x == to.x && from.y / DOTS_DOWN == self.line()
-            }
-            _ => false,
-        };
-        self.drawing.primitives.iter().filter(is_across).count()
+        self.drawing.primitives.iter().filter(|shape| shape.role() == Role::MapLine).count()
     }
 
     /// The character of its first line a share of the way across it, from 0 at its left to 1 at its right.

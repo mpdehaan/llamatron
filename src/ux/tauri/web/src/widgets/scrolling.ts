@@ -437,10 +437,10 @@ function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
 
 /** The properties on a scroll mark of how far along its holder its track starts, level with its area, of its track's
  * length, and of its block's start and length, as lengths or as shares of the track. */
-export const TRACK_START = '--track-start';
-export const TRACK_LENGTH = '--track-length';
-export const BLOCK_START = '--block-start';
-export const BLOCK_LENGTH = '--block-length';
+const TRACK_START = '--track-start';
+const TRACK_LENGTH = '--track-length';
+const BLOCK_START = '--block-start';
+const BLOCK_LENGTH = '--block-length';
 
 /** One way an area scrolls, up and down or across: how far it has scrolled, how far it shows, how far it holds, and
  * where it starts in its holder. */

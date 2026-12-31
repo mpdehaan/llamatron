@@ -183,11 +183,20 @@ note at a time is shown whole.
 ### The Whole Pattern
 
 Over the Roll, the whole pattern is drawn small, with its number of bars, its
-bar lines, its chords' names and all of its notes. A frame shows the part you
-see in the Roll. Click anywhere on it to see the steps there, or drag to scroll.
+bar lines, its chords' names and all of its notes. The names are of the chords
+you wrote in the pattern and, where it has none, of the chords of the track in
+Chords from. The part you see in the Roll is light and in a heavy frame, and the
+rest is darker. Click anywhere on it to see the steps there, or drag to scroll.
 The cursor stays where it is, and the next key that moves it brings its step
 back. While the pattern plays, a thin line crosses it. In a window too low for
 an octave of rows under it, it is not drawn.
+
+At the right of the Roll, a second map shows all of its rows, from the highest
+note to the lowest. A dark band marks each row that has a note, and a line under
+each C starts a new octave. The rows you see are light and in a heavy frame.
+Click on the map to see the rows there, or drag to scroll, with the cursor
+staying as above. Where there is room, the map is wider and names each C, such
+as `C3`.
 
 ### Comparing Two Patterns
 
@@ -209,7 +218,7 @@ The choice lasts while the set is open and is not saved in it.
 | --- | --- |
 | Arrows | Move along the steps, and up and down the scale |
 | `PgUp`, `PgDn` | Move up or down an octave, and scroll the rows as far |
-| Mouse wheel | Scrolls the rows, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
+| Mouse wheel | Scrolls the rows, as the map at their right does when you drag on it or click it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `C` | Opens the [Chord window](#chord-window) for the note under the cursor. On an empty step, it draws a note there first. |
 | `I` | Inserts a step before the cursor |
@@ -392,7 +401,7 @@ roll does.
 | `I` | Inserts a step before the cursor |
 | `D` | Removes the cursor's step |
 | `PgUp`, `PgDn` | Move to the top drum, or to the [lanes](#kit-lanes) under the drums |
-| Mouse wheel | Scrolls the drums, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
+| Mouse wheel | Scrolls the drums, as the map at their right does when you drag on it or click it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `H` | Plays the drum under the cursor |
 
 A click on a drum's cell does what `Space` does, and a right click what `Bksp`

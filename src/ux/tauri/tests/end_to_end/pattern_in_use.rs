@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's Roll and Kit used by the keys and the pointer as a person uses them, on the real page: PgUp and PgDn
 //! move the Roll's cursor and its rows by an octave, and the Kit's between its voices and its lanes; the wheel and the
-//! bar of the Roll and of the Kit scroll their rows, the cursor staying until a key moves it.
+//! map beside the rows of the Roll and of the Kit scroll them, the cursor staying until a key moves it.
 
 use std::collections::BTreeMap;
 
@@ -52,29 +52,29 @@ const QUICK_TURNS: u32 = 6;
 const HALF_A_ROW: f64 = 0.5;
 /// More rows than a Roll has, turned past its end.
 const PAST_THE_END: f64 = 200.0;
-/// The ends of the bar's track, as shares of its length, and less of it than a row takes.
-const TRACK_START: f64 = 0.0;
-const TRACK_END: f64 = 1.0;
+/// The ends of the map, as shares of its height, and less of it than a row takes.
+const MAP_TOP: f64 = 0.0;
+const MAP_FOOT: f64 = 1.0;
 const ALMOST_A_ROW: f64 = 0.01;
 
-/// The bar of the Roll's rows or of a kit's voices: where its block starts and ends, as shares of its track, and whether
-/// the bar is whole in the glass, right beside the grid's right side and level with the rows.
+/// The map of the Roll's rows or of a kit's voices: where the part on screen starts and ends, as shares of the map, and
+/// whether the map is whole in the glass, right beside the grid's right side and level with the rows.
 #[derive(Deserialize, Debug)]
-pub(crate) struct UiBarShown {
+pub(crate) struct UiRowsMapShown {
     from: f64,
     to: f64,
     pub(crate) is_beside_rows: bool,
 }
 
 /// A pattern's tab as the page shows it: its drawing's lines and the line its cursor is on, whether the cursor is in
-/// view, the bar of the rows, the colors the cells of its chords' rows are painted in, each once, whether the cursor is
+/// view, the map of the rows, the colors the cells of its chords' rows are painted in, each once, whether the cursor is
 /// on such a cell, and the notes whose rows have an octave's line under them, over every shade.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiPatternOnPage {
     lines: Vec<String>,
     cursor_line: Option<usize>,
     pub(crate) is_cursor_in_view: bool,
-    pub(crate) bar: Option<UiBarShown>,
+    pub(crate) rows_map: Option<UiRowsMapShown>,
     pub(crate) chord_shades: Vec<String>,
     pub(crate) is_cursor_on_chord: bool,
     pub(crate) octave_rows: Vec<String>,
@@ -87,7 +87,7 @@ impl UiPatternOnPage {
         names.filter(|name| name.starts_with(char::is_alphabetic)).filter(ends_in_octave).collect()
     }
 
-    /// The names of the rows on screen that a bar scrolls, from the top, under the steps' numbers: the Roll's notes, or a
+    /// The names of the rows on screen that the map scrolls, from the top, under the steps' numbers: the Roll's notes, or a
     /// kit's voices, which end over its lanes.
     fn rows(&self) -> Vec<&str> {
         let numbers = self.lines.iter().position(|line| line.trim().starts_with(STEP_HEADING));
@@ -116,9 +116,14 @@ impl UiPatternOnPage {
         Some((line as u32, columns.saturating_sub(1) as u32))
     }
 
-    /// Where the bar's block starts and ends on its track.
-    fn block(&self) -> (f64, f64) {
-        self.bar.as_ref().map_or((f64::NAN, f64::NAN), |bar| (bar.from, bar.to))
+    /// Where the part on screen starts and ends on the map.
+    fn part_on_screen(&self) -> (f64, f64) {
+        self.rows_map.as_ref().map_or((f64::NAN, f64::NAN), |map| (map.from, map.to))
+    }
+
+    /// Whether the map of the rows is right beside them.
+    pub(crate) fn is_map_beside_rows(&self) -> bool {
+        self.rows_map.as_ref().is_some_and(|map| map.is_beside_rows)
     }
 
     /// The note's name the cursor's row is labelled with.
@@ -177,35 +182,35 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     open_first_pattern(tour, &crate::test_arrange());
     page_keys_move_the_roll_by_an_octave(tour, size);
     the_wheel_scrolls_the_rows(tour, &format!("roll scrolled by the wheel{size}"));
-    the_bar_scrolls_the_rows(tour, &format!("roll scrolled by its bar{size}"));
+    the_map_scrolls_the_rows(tour, &format!("roll scrolled by its map{size}"));
     the_fields_over_the_drawing_are_in_columns(tour, size);
     a_kits_voices_scroll_as_the_rolls_rows_do(tour, size);
 }
 
-/// A kit's bar is beside its voices at either size: at the pictures' size as long as all of them, for which the window
-/// has the room; at the least size it has not, and the wheel and the bar scroll them. PgDn goes to the first lane, and
+/// A kit's map is beside its voices at either size: at the pictures' size all of it is on screen, for which the window
+/// has the room; at the least size it has not, and the wheel and the map scroll them. PgDn goes to the first lane, and
 /// PgUp back to the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
     choose_mode(tour, PATTERNS);
     tour.click_row(KIT_PATTERN);
     tour.click(KIT_TAB);
     let opened = shown(tour);
-    let is_beside = opened.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
-    tour.expect(is_beside, format!("the Kit's bar is not beside its voices: {:?}", opened.bar));
-    tour.name_look(&format!("kit with its bar{size}"));
+    let is_beside = opened.is_map_beside_rows();
+    tour.expect(is_beside, format!("the Kit's map is not beside its voices: {opened:?}"));
+    tour.name_look(&format!("kit with its map{size}"));
     if size == LEAST_SIZE {
         the_wheel_scrolls_the_rows(tour, &format!("kit scrolled by the wheel{size}"));
-        the_bar_scrolls_the_rows(tour, &format!("kit scrolled by its bar{size}"));
+        the_map_scrolls_the_rows(tour, &format!("kit scrolled by its map{size}"));
     } else {
-        let (from, to) = opened.block();
-        let is_whole = from.abs() < ALMOST_A_ROW && (TRACK_END - to).abs() < ALMOST_A_ROW;
-        tour.expect(is_whole, format!("the block of all voices is {from} to {to}"));
+        let (from, to) = opened.part_on_screen();
+        let is_whole = from.abs() < ALMOST_A_ROW && (MAP_FOOT - to).abs() < ALMOST_A_ROW;
+        tour.expect(is_whole, format!("the part on screen of all voices is {from} to {to}"));
     }
     let lanes = pressed(tour, PAGE_DOWN).cursor_row();
     tour.expect(lanes.as_deref() == Some(FIRST_LANE), format!("PgDn goes to {lanes:?}"));
     let voices = pressed(tour, PAGE_UP);
     let is_highest = voices.cursor_row().as_deref() == voices.rows().first().copied();
-    let is_at_start = voices.block().0.abs() < ALMOST_A_ROW;
+    let is_at_start = voices.part_on_screen().0.abs() < ALMOST_A_ROW;
     tour.expect(is_highest && is_at_start, format!("PgUp does not go to the top: {voices:?}"));
 }
 
@@ -271,14 +276,14 @@ fn page_keys_move_the_roll_by_an_octave(tour: &mut UiTour, size: &str) {
     }
 }
 
-/// The rows turned past an end by the wheel: the last ones that way stay on screen, the bar's block at that end.
+/// The rows turned past an end by the wheel: the last ones that way stay on screen, the map's light part at that end.
 fn turned_to_end(tour: &mut UiTour, lines: f64) -> UiPatternOnPage {
     let shown: UiPatternOnPage = tour.ask(&UiDoorStep::TurnWheel { lines, turns: 1 });
-    let (from, to) = shown.block();
-    let gap = if lines > 0.0 { TRACK_END - to } else { from };
+    let (from, to) = shown.part_on_screen();
+    let gap = if lines > 0.0 { MAP_FOOT - to } else { from };
     tour.expect(
         gap.abs() < ALMOST_A_ROW,
-        format!("{lines} rows leave the block at {from} to {to}"),
+        format!("{lines} rows leave the part on screen at {from} to {to}"),
     );
     shown
 }
@@ -295,32 +300,32 @@ fn the_wheel_scrolls_the_rows(tour: &mut UiTour, look: &str) {
     let (before, after) = (top.rows(), turned.rows());
     let is_scrolled = before.len() == after.len() && before.get(TURNED_ROWS) == after.first();
     tour.expect(is_scrolled, format!("the wheel turned {TURNED_ROWS} rows: {before:?}, {after:?}"));
-    let is_beside = turned.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
-    tour.expect(is_beside, format!("the bar is not beside the rows: {:?}", turned.bar));
+    let is_beside = turned.is_map_beside_rows();
+    tour.expect(is_beside, format!("the map is not beside the rows: {turned:?}"));
     tour.name_look(look);
     turned_to_end(tour, PAST_THE_END);
     let back = pressed(tour, LEFT).cursor_row();
     tour.expect(cursor == back, format!("the wheel moved the cursor from {cursor:?} to {back:?}"));
 }
 
-/// The bar beside the rows: a click on its track shows the rows there, its block dragged scrolls them to either end,
-/// and the cursor stays on its row.
-fn the_bar_scrolls_the_rows(tour: &mut UiTour, look: &str) {
+/// The map beside the rows: a click on it shows the rows there, its light part dragged scrolls them to either end, and
+/// the cursor stays on its row.
+fn the_map_scrolls_the_rows(tour: &mut UiTour, look: &str) {
     let cursor = shown(tour).cursor_row();
-    for (from, to) in [(TRACK_END, TRACK_END), (TRACK_START, TRACK_START)] {
-        let clicked: UiPatternOnPage = tour.ask(&UiDoorStep::DragBar { from, to });
-        let (start, end) = clicked.block();
+    for (from, to) in [(MAP_FOOT, MAP_FOOT), (MAP_TOP, MAP_TOP)] {
+        let clicked: UiPatternOnPage = tour.ask(&UiDoorStep::DragMap { from, to });
+        let (start, end) = clicked.part_on_screen();
         let is_there = start - ALMOST_A_ROW < from && from < end + ALMOST_A_ROW;
-        tour.expect(is_there, format!("a click at {from} leaves the block at {start} to {end}"));
+        tour.expect(is_there, format!("a click at {from} shows the part from {start} to {end}"));
     }
     let top = shown(tour);
     let dragged: UiPatternOnPage =
-        tour.ask(&UiDoorStep::DragBar { from: ALMOST_A_ROW, to: TRACK_END });
-    let is_at_end = TRACK_END - dragged.block().1 < ALMOST_A_ROW;
-    tour.expect(is_at_end, format!("the block dragged down stops at {:?}", dragged.block()));
+        tour.ask(&UiDoorStep::DragMap { from: ALMOST_A_ROW, to: MAP_FOOT });
+    let end = dragged.part_on_screen().1;
+    tour.expect(MAP_FOOT - end < ALMOST_A_ROW, format!("the part dragged down stops at {end}"));
     let is_scrolled = top.rows().first() != dragged.rows().first();
-    tour.expect(is_scrolled, format!("the block dragged leaves {:?}", dragged.rows()));
+    tour.expect(is_scrolled, format!("the part dragged leaves {:?}", dragged.rows()));
     tour.name_look(look);
     let back = pressed(tour, RIGHT).cursor_row();
-    tour.expect(cursor == back, format!("the bar moved the cursor from {cursor:?} to {back:?}"));
+    tour.expect(cursor == back, format!("the map moved the cursor from {cursor:?} to {back:?}"));
 }

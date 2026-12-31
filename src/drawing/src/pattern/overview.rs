@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The whole of a pattern drawn small over its piano roll: its notes, its bar lines and the names of the chords under it,
-//! with a frame around the part on screen.
+//! The whole of a pattern drawn small over its piano roll: its notes, its bar lines and the names of its chords and of
+//! those under it, with a frame around the part on screen.
 
 use std::ops::Range;
 
@@ -14,6 +14,7 @@ use llamatron_strings::shown;
 use crate::clip_picture::{whole_pattern_boxes, PictureBox};
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::pattern::chord_row::{chord_places, ChordPlace};
+use crate::pattern::small_map::SmallMap;
 use crate::pattern_grid::{column_middle, PatternGridWidths, StepSpan, EDGE_WIDTH};
 use crate::text::{cell_width, Text};
 use crate::{fit, Styles, SPACE};
@@ -50,7 +51,8 @@ impl Overview {
         let whole = Rational::whole(steps as i128);
         let steps_a_bar = bar_starts.get(1).copied().unwrap_or(whole);
         let named = |place: &ChordPlace<'_>| Some((place.step, roll.chord_name(place.chord?)));
-        let places = chord_places(roll, StepSpan { first: 0, last: steps, beats });
+        let chords = roll.chords_with_own();
+        let places = chord_places(&chords, StepSpan { first: 0, last: steps, beats });
         Overview {
             steps,
             on_screen,
@@ -115,29 +117,30 @@ impl Overview {
         lines
     }
 
-    /// Its shapes over its lines, from a line of the drawing: its frame and its bar lines, the notes, under the chords'
-    /// names where it has them, the frame around the part on screen, and where the line of the moment playing can be.
+    /// Its shapes over its lines, from a line of the drawing: the small map of the pattern with its bar lines, its notes
+    /// under the chords' names where it has them, and where the line of the moment playing can be.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let (left, width) = self.across();
         let first = top as u32 * DOTS_DOWN;
         let foot = first + OVERVIEW_LINES as u32 * DOTS_DOWN;
         let notes_top = first + if self.chords.is_empty() { FRAME_MARGIN } else { DOTS_DOWN };
         let notes_foot = foot - FRAME_MARGIN;
-        let bars = self.bar_starts.iter().map(|start| {
+        let bar = |start: &Rational| {
             let x = self.dot(*start);
-            let (from, to) = (Dot { x, y: first }, Dot { x, y: foot });
-            Primitive::Line { from, to, role: Role::StepLine }
-        });
-        drawing.primitives.extend(bars);
-        let frame = DotArea { left, top: first, width, height: foot - first };
-        drawing.primitives.push(Primitive::Box { area: frame, role: Role::GridFrame });
+            (Dot { x, y: first }, Dot { x, y: foot })
+        };
         let area = DotArea { left, top: notes_top, width, height: notes_foot - notes_top };
         let notes = Primitive::Notes { area, boxes: self.notes.clone(), role: Role::Note };
-        drawing.primitives.push(notes);
+        let whole = DotArea { left, top: first, width, height: foot - first };
         let shown = self.step_dot(self.on_screen.start);
         let end = self.step_dot(self.on_screen.end);
-        let area = DotArea { left: shown, top: first, width: end - shown, height: foot - first };
-        drawing.primitives.push(Primitive::Box { area, role: Role::PartOnScreen });
+        let map = SmallMap {
+            whole,
+            on_screen: DotArea { left: shown, width: end - shown, ..whole },
+            lines: self.bar_starts.iter().map(bar).collect(),
+            notes: vec![notes],
+        };
+        drawing.primitives.extend(map.into_shapes());
         drawing.overview_play_head = Some(PlayHeadSpan {
             first_step: 0,
             last_step: self.steps as u32,

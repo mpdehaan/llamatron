@@ -59,22 +59,25 @@ pub(super) struct ChordPlace<'a> {
 }
 
 /// The steps, among some, that a bar or a chord starts on, and the first of them.
-fn starting_steps(roll: &Roll<'_>, span: StepSpan<'_>) -> BTreeSet<usize> {
+fn starting_steps(chords: &[SoundingChord], span: StepSpan<'_>) -> BTreeSet<usize> {
     let bars = span.beats.bar_starts().map(|start| start.ceil() as usize);
-    let chords = roll.chords().iter().map(|chord| chord.steps().start);
+    let chords = chords.iter().map(|chord| chord.steps().start);
     let steps = bars.chain(chords).chain([span.first]);
     steps.filter(|step| (span.first..span.last).contains(step)).collect()
 }
 
-/// The places among some steps where a bar starts or a chord's name is, the first of the steps always one. A chord
-/// struck again in its bar with no other chord between is named once, so that its name has room.
-pub(super) fn chord_places<'a>(roll: &Roll<'a>, span: StepSpan<'_>) -> Vec<ChordPlace<'a>> {
+/// The places among some steps where a bar starts or one of some chords has its name, the first of the steps always one. A
+/// chord struck again in its bar with no other chord between is named once, so that its name has room.
+pub(super) fn chord_places<'a>(
+    chords: &'a [SoundingChord],
+    span: StepSpan<'_>,
+) -> Vec<ChordPlace<'a>> {
     let mut places: Vec<ChordPlace<'a>> = Vec::new();
     let mut before = None;
-    for step in starting_steps(roll, span) {
+    for step in starting_steps(chords, span) {
         let now = span.beats.bar(step);
         let bar = (before != Some(now)).then_some(now);
-        let chord = roll.chord_at(step);
+        let chord = chords.iter().find(|chord| chord.steps().contains(&step));
         let named = places.last().and_then(|place| place.chord);
         let is_named = named.zip(chord).is_some_and(|(named, chord)| named.is_named_as(chord));
         if bar.is_some() || !is_named {
@@ -93,7 +96,7 @@ impl ChordRow {
             bar: bar.map(|bar| (bar + 1).to_string()),
             chord: chord.map(|chord| shown(roll, chord)),
         };
-        ChordRow { places: chord_places(roll, span).into_iter().map(place).collect() }
+        ChordRow { places: chord_places(roll.chords(), span).into_iter().map(place).collect() }
     }
 
     /// The words of the row's places, from the left: at each the bar's number, the chord's name and its notes, as many of

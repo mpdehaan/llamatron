@@ -171,6 +171,18 @@ const hasNoteFill = (primitive: ShapeShown) =>
 /** A shape drawn again only when its primitive changes. */
 const ShownShape = memo(Shape);
 
+/** Some primitives as the shapes of one layer; none for a sign at a note's corner, which is in a layer of its own. */
+export function LayerShapes({ primitives }: { primitives: Primitive[] }) {
+  const shapes = primitives.filter((primitive) => !isCorner(primitive));
+  return (
+    <>
+      {shapes.map((primitive) => (
+        <ShownShape primitive={primitive} />
+      ))}
+    </>
+  );
+}
+
 /** The drawing's primitives laid under its text, cell for cell, in dots, as wide as its longest line and as tall as its
  * lines; where the line of the moment playing can stand down the drawing, its first and last dot down, which the tab
  * box's one play head reads. */
@@ -201,9 +213,7 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
         {...playHeads}
       >
         {shown.some(hasNoteFill) && <NoteFills />}
-        {shown.map((primitive) => (
-          <ShownShape primitive={primitive} />
-        ))}
+        <LayerShapes primitives={shown} />
       </svg>
       {corners.length > 0 && (
         <CornerSigns corners={corners} size={size} place={place} kind={roleClass(RoleValues.CornerMark)} />

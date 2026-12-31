@@ -21,7 +21,7 @@ import { useRef } from 'preact/hooks';
 import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
 import {
   type LineKind,
-  type ScrolledRows,
+  type RowsMap as RowsMapShown,
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
@@ -44,7 +44,7 @@ import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
 import { PANEL_ROOM, PartPanel } from '../widgets/PartPanel';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
 import { dragOf } from '../widgets/dragMarks';
-import { RowsBar } from '../widgets/RowsBar';
+import { RowsMap } from '../widgets/RowsMap';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { useGlassRoom } from '../widgets/room';
 import { AREA_END, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
@@ -111,8 +111,8 @@ type UiTabBox = {
 };
 
 /** The box of a tab whose drawing Rust gives as many lines as the box has room for, so that it never scrolls, beside the
- * bar of its rows where Rust scrolls those. */
-function DrawnTab({ lineKind, groupsAbove, children, rows }: UiTabBox & { rows: ScrolledRows | null }) {
+ * map of its rows where Rust scrolls those. */
+function DrawnTab({ lineKind, groupsAbove, children, rows }: UiTabBox & { rows: RowsMapShown | null }) {
   const box = useRef<HTMLDivElement>(null);
   useGlassRoom(box, lineKind, groupsAbove);
   return (
@@ -120,7 +120,7 @@ function DrawnTab({ lineKind, groupsAbove, children, rows }: UiTabBox & { rows: 
       <div class="tab-box drawing" ref={box}>
         {children}
       </div>
-      {rows && <RowsBar rows={rows} />}
+      {rows && <RowsMap rows={rows} />}
     </div>
   );
 }
@@ -245,7 +245,7 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
   };
   const contents = <TabContents details={details} drag={drag} />;
   const tabBox = isRoomFilled ? (
-    <DrawnTab key={page} {...box} rows={details.grid?.drawing.scrolled_rows ?? null}>
+    <DrawnTab key={page} {...box} rows={details.grid?.drawing.rows_map ?? null}>
       {contents}
     </DrawnTab>
   ) : (

@@ -13,7 +13,7 @@ use llamatron_model::objects::pattern::note_settings::NoteSettings;
 use llamatron_strings::{labels, marks};
 
 use crate::drawn::{
-    Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
+    Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN,
 };
 use crate::text::Text;
 use crate::theme::style_of;
@@ -466,19 +466,6 @@ impl StepColumns<'_> {
             top: top * DOTS_DOWN,
             bottom: (bottom + 1) * DOTS_DOWN,
         })
-    }
-
-    /// The rows on screen of a grid whose rows scroll by themselves, a line each from a line of the drawing: those of a
-    /// range of a count of rows.
-    pub fn scrolled_rows(&self, top: u32, shown: Range<usize>, count: usize) -> ScrolledRows {
-        ScrolledRows {
-            first: shown.start as u32,
-            shown: shown.len() as u32,
-            count: count as u32,
-            top: top * DOTS_DOWN,
-            bottom: (top + shown.len() as u32) * DOTS_DOWN,
-            right: column_middle(self.right_column()),
-        }
     }
 }
 

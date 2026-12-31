@@ -4,12 +4,10 @@
 //! Draws a grid of steps, such as a kit's voices or the settings under a piano roll: its labels and cells as text, and
 //! its rules, the lines between its steps, its cursor and the step playing as shapes over the text.
 
-use std::ops::Range;
-
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::note_settings::NoteSettings;
 
-use crate::drawn::{DotArea, Drawing, PlayHeadSpan, Primitive, Role, ScrolledRows, DOTS_DOWN};
+use crate::drawn::{DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::note_bar::{corner_signs, note_bar};
@@ -110,7 +108,7 @@ pub struct StepGrid {
 
 impl StepGrid {
     /// Where the grid's steps are across.
-    fn columns(&self) -> StepColumns<'_> {
+    pub fn columns(&self) -> StepColumns<'_> {
         StepColumns {
             span: StepSpan { first: self.first, last: self.last, beats: &self.beats },
             widths: self.widths,
@@ -214,16 +212,9 @@ impl StepGrid {
         Some((place, if has_one_choice { self.cursor_step } else { step }))
     }
 
-    /// The rows on screen of a grid whose rows scroll, drawn from a line of a drawing: those of a range of a count of
-    /// rows; none on a grid of no rows.
-    pub fn scrolled_rows(
-        &self,
-        top: usize,
-        shown: Range<usize>,
-        count: usize,
-    ) -> Option<ScrolledRows> {
-        let (first, _) = self.row_parts().next()?;
-        Some(self.columns().scrolled_rows((top + first) as u32, shown, count))
+    /// The lines of the grid over its first row, from its top.
+    pub fn lines_over_rows(&self) -> usize {
+        self.row_parts().next().map_or(self.height(), |(first, _)| first)
     }
 
     /// The grid's rows, each with the line it is drawn on, from the grid's top.

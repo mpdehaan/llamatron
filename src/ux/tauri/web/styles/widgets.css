@@ -984,13 +984,32 @@
   margin-left: calc(var(--gap) / 2);
 }
 
-/* The bar of a drawing's rows, always shown, takes no width from the drawing or from the fields over it: right beside
-   the rows' own right side, and where they fill the glass in the margin a row of boxes has its chevron in, which is over
-   the rows. */
-.tab-frame > .rows-bar {
+/* The map of a drawing's rows takes no width from the drawing or from the fields over it: beside the rows, and where
+   they fill the glass in its margin. */
+.tab-frame:has(> .rows-map) {
   position: relative;
-  right: var(--room-beside-rows, 0px);
-  margin-right: calc(-1 * (var(--gap) / 2 + var(--scroll-block-width)));
+}
+
+.rows-map {
+  position: absolute;
+  font-size: var(--grid-size);
+  cursor: grab;
+  touch-action: none;
+}
+
+.rows-map > .drawing-shapes {
+  z-index: auto;
+  width: 100%;
+  height: 100%;
+}
+
+/* A name beside the map, over the line at the foot of its row. */
+.rows-map > span {
+  position: absolute;
+  bottom: calc(100% * (1 - var(--name-foot)));
+  left: calc(100% + var(--map-name-gap));
+  color: var(--over-steps-ink);
+  line-height: var(--map-name-line);
 }
 
 /* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
@@ -1288,10 +1307,20 @@
   shape-rendering: auto;
 }
 
-/* The part of the whole pattern, drawn small, that is on screen. */
+/* A small map of a whole pattern: the part on screen light, in a heavy box, the rest dark, and the lines across it. */
 .drawing-shapes .role-PartOnScreen {
+  fill: var(--lit-fill);
   stroke: var(--glass-ink);
   stroke-width: var(--heaviest-line);
+}
+
+.drawing-shapes .role-OffScreen {
+  fill: var(--map-shade);
+}
+
+.drawing-shapes .role-MapLine {
+  stroke: var(--map-line-ink);
+  stroke-width: var(--hairline);
 }
 
 /* The rows of a drum voice's piano roll outside the octave its drum is played in, in the lightest tint of the ink. */

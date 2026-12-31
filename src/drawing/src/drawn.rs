@@ -85,8 +85,10 @@ pub enum Role {
     OverSteps,
     /// A note of another pattern compared with the one drawn, behind its notes.
     NoteBehind,
-    /// The part of a whole pattern drawn small that is on screen.
+    /// The part of a small map that is on screen, the part that is not, and a line across the map.
     PartOnScreen,
+    OffScreen,
+    MapLine,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
     /// The line from the end of a note to the start of the one it glides into.
@@ -112,7 +114,7 @@ pub enum LineKind {
 /// A drawing: its lines, each character one cell, and what kind of line each is; the role each run of text plays; the
 /// cells whose values are centered across them, such as a grid's steps; the primitives drawn with the text; where the
 /// line of the moment playing can be, in a drawing of steps that shows one, and in the whole pattern drawn small over
-/// it, where it is; and the rows on screen, in a drawing whose rows scroll by themselves.
+/// it, where it is; and the map of its rows, in a drawing whose rows scroll by themselves.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
@@ -123,20 +125,33 @@ pub struct Drawing {
     pub primitives: Vec<Primitive>,
     pub play_head: Option<PlayHeadSpan>,
     pub overview_play_head: Option<PlayHeadSpan>,
-    pub scrolled_rows: Option<ScrolledRows>,
+    pub rows_map: Option<RowsMap>,
 }
 
-/// The rows a drawing shows of all it can scroll to: the first on screen, counted from 0, how many are on screen and how
-/// many there are; the dots they are drawn between, down from the drawing's top; and the dot across of their right side.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+/// The map of all the rows a drawing can scroll to, beside those it shows: the first on screen, counted from 0, how many
+/// are on screen and how many there are; the dots down the rows on screen are drawn between, which the map is as tall as;
+/// the dot across the map starts at and its width; its shapes, in dots of its own, every row as tall as a line of the
+/// drawing; and the names beside it.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ScrolledRows {
+pub struct RowsMap {
     pub first: u32,
     pub shown: u32,
     pub count: u32,
     pub top: u32,
     pub bottom: u32,
-    pub right: u32,
+    pub left: u32,
+    pub width: u32,
+    pub shapes: Vec<Primitive>,
+    pub names: Vec<RowName>,
+}
+
+/// A name beside the map of a drawing's rows, over the line under a row, counted from 0.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RowName {
+    pub row: u32,
+    pub name: String,
 }
 
 /// Where the line of the moment playing can be, in dots: the steps drawn, from the first to before the last; the dot
@@ -359,7 +374,7 @@ impl Drawing {
             primitives: Vec::new(),
             play_head: None,
             overview_play_head: None,
-            scrolled_rows: None,
+            rows_map: None,
         };
         for (line, text) in (0..).zip(lines) {
             drawing.push_line(line, text);

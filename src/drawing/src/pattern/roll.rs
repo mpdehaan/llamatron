@@ -25,6 +25,7 @@ use crate::map::{Map, PageImage};
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern::header::{places_line, settings_shown_text, steps_shown_text};
 use crate::pattern::overview::{Overview, OVERVIEW_LINES};
+use crate::pattern::rows_map::MappedRows;
 use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, PitchSpan, RollTop};
 use crate::pattern::step_box::{BoxCursor, StepBox, FRAME_LINES};
 use crate::pattern::PatternDrawing;
@@ -81,11 +82,13 @@ impl BoxRows {
 }
 
 /// The piano roll as it is drawn in a room: the line of the steps on screen, the whole pattern small, where there is room
-/// for it, the grid under them, the lines from the grid to the box under it, and the box, where one is open.
+/// for it, the grid under them, all of its rows, the lines from the grid to the box under it, and the box, where one is
+/// open.
 struct RollDrawn {
     places: Text,
     overview: Option<Overview>,
     grid: RollGrid,
+    rows: MappedRows,
     lines_after_grid: usize,
     step_box: Option<StepBox>,
 }
@@ -231,6 +234,8 @@ impl<'a> PatternDrawing<'a> {
             overview.add_shapes(&mut drawing, OVERVIEW_TOP);
         }
         drawn.grid.add_shapes(&mut drawing, above);
+        let rows_top = (above + drawn.grid.lines_over_rows()) as u32;
+        drawing.rows_map = Some(drawn.rows.map(&drawn.grid.columns(), rows_top, body.width));
         if let Some(step_box) = &drawn.step_box {
             step_box.add_shapes(&mut drawing, box_top);
         }
@@ -351,11 +356,16 @@ impl<'a> PatternDrawing<'a> {
             vec![RollPart::Top, RollPart::Chords(ChordRow::new(roll, span)), RollPart::StepNumbers];
         parts.extend(pitches.iter().map(|each| self.pitch_row(roll, *each, &window)));
         let glides = roll.glides().into_iter().map(|[from, to]| RollGlide { from, to }).collect();
-        let row_count = rows.len();
-        let grid =
-            RollGrid { parts, first, last, first_row, row_count, beats, glides, label_width };
+        let grid = RollGrid { parts, first, last, beats, glides, label_width };
         let step_box = self.step_box(&settings, &grid, body.height);
-        let mut drawn = RollDrawn { places, overview, grid, lines_after_grid: 1, step_box };
+        let has_note = |place: &usize| roll.has_note(rows[*place]);
+        let rows = MappedRows {
+            on_screen: first_row..first_row + pitches.len(),
+            count: rows.len(),
+            with_notes: (0..rows.len()).filter(has_note).collect(),
+            octaves: roll.octave_ends(&rows),
+        };
+        let mut drawn = RollDrawn { places, overview, grid, rows, lines_after_grid: 1, step_box };
         if drawn.height_above() + drawn.grid.parts.len() + LINES_AFTER_GRID <= height {
             drawn.lines_after_grid = LINES_AFTER_GRID;
         }

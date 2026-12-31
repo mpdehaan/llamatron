@@ -57,7 +57,7 @@ import {
   subwindow,
   topBarShown,
 } from './reading';
-import { dragBar, patternShown, turnWheel } from './patternInUse';
+import { dragMap, patternShown, turnWheel } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
@@ -126,7 +126,7 @@ const STEP = {
   ClickTabCorner: 'ClickTabCorner',
   PatternShown: 'PatternShown',
   TurnWheel: 'TurnWheel',
-  DragBar: 'DragBar',
+  DragMap: 'DragMap',
   KeyWork: 'KeyWork',
 } as const;
 
@@ -193,7 +193,7 @@ type DoorStep =
   | { step: typeof STEP.ClickTabCorner; text: string }
   | { step: typeof STEP.PatternShown }
   | { step: typeof STEP.TurnWheel; lines: number; turns: number }
-  | { step: typeof STEP.DragBar; from: number; to: number }
+  | { step: typeof STEP.DragMap; from: number; to: number }
   | { step: typeof STEP.KeyWork; key: string };
 
 /** The steps a key or a click takes, whose answer also says what holds the web engine's focus after them, as the tour
@@ -233,7 +233,7 @@ const POINTER_STEPS = [
   STEP.HoldPlace,
   STEP.ClickTabCorner,
   STEP.TurnWheel,
-  STEP.DragBar,
+  STEP.DragMap,
 ] as const;
 
 type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
@@ -287,8 +287,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return clickTabCorner(step.text);
     case STEP.TurnWheel:
       return turnWheel(step.lines, step.turns);
-    case STEP.DragBar:
-      return dragBar(step.from, step.to);
+    case STEP.DragMap:
+      return dragMap(step.from, step.to);
   }
 }
 

@@ -190,15 +190,10 @@ impl<'a> Roll<'a> {
         chord.note_names(self.context.chord_scale.as_ref())
     }
 
-    /// The chord that sounds under a step.
-    pub fn chord_at(&self, step: usize) -> Option<&'a SoundingChord> {
-        self.backdrop.chord_at(step)
-    }
-
     /// The chord under a step whose notes a row's pitch is one of.
     pub fn chord_with(&self, pitch: i64, step: usize) -> Option<&'a SoundingChord> {
         let key = self.sounding_key(pitch)?;
-        self.chord_at(step).filter(|chord| chord.has_note(key))
+        self.backdrop.chord_at(step).filter(|chord| chord.has_note(key))
     }
 
     /// The steps over which a row's pitch is a note of the chord under the pattern, each chord's by themselves.
@@ -216,7 +211,7 @@ impl<'a> Roll<'a> {
     }
 
     /// The MIDI number a row's pitch sounds; none where the rows are degrees of no scale.
-    fn sounding_key(&self, pitch: i64) -> Option<i64> {
+    pub(super) fn sounding_key(&self, pitch: i64) -> Option<i64> {
         Some(self.context.lowest_key? + pitch)
     }
 
@@ -576,6 +571,31 @@ impl<'a> Roll<'a> {
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {
         pitch.rem_euclid(self.context.per_octave) == 0
+    }
+
+    /// Among some rows from the highest down, those that an octave from C ends under, by their places, named by that C:
+    /// a scale that has no C still has the line. Rows that are degrees of no scale have the octave's number.
+    pub fn octave_ends(&self, rows: &[i64]) -> Vec<(usize, String)> {
+        let ends = (0..).zip(rows).filter_map(|(place, row)| {
+            let below = rows.get(place + 1).copied().unwrap_or(row - 1);
+            Some((place, self.octave_ended(*row, below)?))
+        });
+        ends.collect()
+    }
+
+    fn octave_ended(&self, row: i64, below: i64) -> Option<String> {
+        let Some(key) = self.sounding_key(row) else {
+            let octave = row.div_euclid(self.context.per_octave);
+            return self.starts_an_octave(row).then(|| self.octave_label(octave));
+        };
+        let octave_of = |key: i64| key.div_euclid(HALF_STEPS_PER_OCTAVE);
+        let lowest = octave_of(key) * HALF_STEPS_PER_OCTAVE;
+        let is_ended = octave_of(self.sounding_key(below)?) < octave_of(key);
+        is_ended.then(|| shown_key_name(&key_name(None, lowest), lowest))
+    }
+
+    pub fn has_note(&self, pitch: i64) -> bool {
+        self.drawn_notes.on_row(pitch).next().is_some()
     }
 
     pub fn is_long_by_ties(&self, start: usize) -> bool {

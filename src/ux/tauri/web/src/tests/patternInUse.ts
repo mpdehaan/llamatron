@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the tests read of a pattern's drawing as it is used, the rows on screen, the row the cursor is on and the bar of
-// the rows; and the wheel turned over them and the bar dragged.
+// What the tests read of a pattern's drawing as it is used, the rows on screen, the row the cursor is on and the map of
+// the rows; and the wheel turned over them and the map dragged.
 import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { shownGlass } from '../shell/shownGlass';
 import { cellDots, roleClass } from '../widgets/Drawing';
-import { ROWS_BAR } from '../widgets/RowsBar';
-import { SCROLL_BLOCK, lineOf } from '../widgets/scrolling';
+import { ROWS_MAP } from '../widgets/RowsMap';
+import { lineOf } from '../widgets/scrolling';
 import { HALF } from '../widgets/sheet';
 import { pointer } from './inputs';
 import { gridPlace } from './layoutRules';
@@ -29,30 +29,30 @@ function isCursorInView(box: HTMLElement): boolean {
   return place !== undefined && place.top >= room.top - 1 && place.bottom <= room.bottom + 1;
 }
 
-/** The bar of the rows Rust scrolls: where its block starts and ends, as shares of its track, and whether the bar is
- * whole inside the glass, right beside the grid's right side and level with its rows; none where the page shows no such
- * bar. */
-function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
-  const track = glass.querySelector(`.${ROWS_BAR}`)?.getBoundingClientRect();
-  const block = glass.querySelector(`.${ROWS_BAR} > .${SCROLL_BLOCK}`)?.getBoundingClientRect();
-  if (!track || !block || track.height === 0) {
+/** The map of the rows Rust scrolls: where the part on screen starts and ends, as shares of the map, and whether the map
+ * is whole inside the glass, right beside the grid's right side and level with its rows; none where the page shows no
+ * such map. */
+function mapShown(glass: HTMLElement, drawing: HTMLElement): object | null {
+  const map = glass.querySelector(`.${ROWS_MAP}`)?.getBoundingClientRect();
+  const part = glass.querySelector(`.${ROWS_MAP} .${roleClass(RoleValues.PartOnScreen)}`)?.getBoundingClientRect();
+  if (!map || !part || map.height === 0) {
     return null;
   }
   const [room, rows] = [glass.getBoundingClientRect(), drawing.getBoundingClientRect()];
-  const apart = track.left - gridPlace(drawing).right;
+  const apart = map.left - gridPlace(drawing).right;
   return {
-    from: (block.top - track.top) / track.height,
-    to: (block.bottom - track.top) / track.height,
+    from: (part.top - map.top) / map.height,
+    to: (part.bottom - map.top) / map.height,
     is_beside_rows:
       apart >= 0 &&
       apart <= lineOf(drawing) &&
-      track.right <= room.right &&
-      track.top >= rows.top - 1 &&
-      track.bottom <= rows.bottom + 1,
+      map.right <= room.right &&
+      map.top >= rows.top - 1 &&
+      map.bottom <= rows.bottom + 1,
   };
 }
 
-/** The drawing's lines and the line its cursor is on; whether the cursor is in view; the bar of the rows; and how the
+/** The drawing's lines and the line its cursor is on; whether the cursor is in view; the map of the rows; and how the
  * Roll's rows are shaded. */
 export function patternShown(): object {
   const glass = shownGlass();
@@ -65,7 +65,7 @@ export function patternShown(): object {
     lines: drawing.textContent.split('\n'),
     cursor_line: cursorLine(drawing),
     is_cursor_in_view: isCursorInView(box),
-    bar: barShown(glass, drawing),
+    rows_map: mapShown(glass, drawing),
     ...rollShades(drawing),
   };
 }
@@ -95,17 +95,17 @@ export async function turnWheel(lines: number, turns: number): Promise<object> {
   return answered();
 }
 
-/** The bar of the rows pressed at a share of its track, moved to another and let go, as a person clicks or drags
+/** The map of the rows pressed at a share of its height, moved to another and let go, as a person clicks or drags
  * it: what the page shows after. */
-export async function dragBar(from: number, to: number): Promise<object> {
-  const bar = shownGlass()?.querySelector(`.${ROWS_BAR}`);
-  if (!bar) {
-    return { error: 'the page shows no bar of rows' };
+export async function dragMap(from: number, to: number): Promise<object> {
+  const map = shownGlass()?.querySelector(`.${ROWS_MAP}`);
+  if (!map) {
+    return { error: 'the page shows no map of rows' };
   }
-  const track = bar.getBoundingClientRect();
-  const [x] = middle(bar);
-  const at = (share: number) => Math.min(track.top + track.height * share, track.bottom - 1);
-  const pressed = document.elementFromPoint(x, at(from)) ?? bar;
+  const box = map.getBoundingClientRect();
+  const [x] = middle(map);
+  const at = (share: number) => Math.min(box.top + box.height * share, box.bottom - 1);
+  const pressed = document.elementFromPoint(x, at(from)) ?? map;
   pointer('pointerdown', pressed, x, at(from));
   if (from !== to) {
     pointer('pointermove', pressed, x, at(to));

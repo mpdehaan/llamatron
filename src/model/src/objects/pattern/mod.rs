@@ -20,6 +20,7 @@ pub mod kit_lanes;
 pub mod kit_rows;
 pub mod manipulation_table;
 mod manipulations;
+mod named_chords;
 pub mod note_edits;
 pub mod note_ends;
 pub mod note_settings;

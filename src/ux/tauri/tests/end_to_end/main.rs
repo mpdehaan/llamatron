@@ -363,7 +363,7 @@ pub enum UiDoorStep {
     ClickTabCorner { text: String },
     PatternShown,
     TurnWheel { lines: f64, turns: u32 },
-    DragBar { from: f64, to: f64 },
+    DragMap { from: f64, to: f64 },
     KeyWork { key: String },
 }
 

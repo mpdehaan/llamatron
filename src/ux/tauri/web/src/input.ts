@@ -36,7 +36,7 @@ import {
 import { followPointer, startAtPointer } from './shell/DragBlock';
 import { SETTINGS_WINDOW, SHADE } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
-import { dragRowsBar, scrollRowsByWheel } from './widgets/RowsBar';
+import { dragRowsMap, scrollRowsByWheel } from './widgets/RowsMap';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
 
 /** The pointer's main button and the one that opens a menu, as the web engine numbers them. */
@@ -344,7 +344,7 @@ function onPointerDown(event: PointerEvent): void {
   }
   leaveTextBox(target);
   sendPressOutside(event, target);
-  if (dragRowsBar(event) || dragScrollBlock(event) || scrollByChevron(target)) {
+  if (dragRowsMap(event) || dragScrollBlock(event) || scrollByChevron(target)) {
     event.preventDefault();
     return;
   }

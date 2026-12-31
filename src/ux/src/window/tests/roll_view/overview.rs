@@ -14,6 +14,10 @@ use super::constants::OVERVIEW_WORDS;
 use super::*;
 use crate::window::tests::choose;
 
+/// The pattern of the chorus's tune, and the degree and the name of a chord written in it, not the one under it there.
+const CHORUS_TUNE: &str = "chorus tune";
+const OWN_DEGREE: i64 = 4;
+const OWN_CHORD: &str = "C";
 /// The bars and the steps of the chorus's tune.
 const CHORUS_BARS: usize = 8;
 const TUNE_STEPS: usize = 128;
@@ -74,6 +78,27 @@ fn over_the_roll_is_the_whole_pattern_small_with_its_bars_chords_and_the_part_on
     let steps = reader.steps_on_screen().expect("the steps on screen");
     assert!(steps.len() < TUNE_STEPS, "some of the steps are off screen: {steps:?}");
     assert_frame_is_around(&reader, TUNE_STEPS);
+    assert_own_chords_are_named_first();
+}
+
+/// The overview names the chords written in the pattern too, and of two that start together the pattern's own.
+fn assert_own_chords_are_named_first() {
+    let mut window = test_window();
+    let written = window.session.document.change_pattern(CHORUS_TUNE, |tune| {
+        tune.set_value(PatternRowWords::DEGREE, FIRST_HALF, Some(Data::whole(OWN_DEGREE)))?;
+        tune.set_value(PatternRowWords::CHORD, FIRST_HALF, Some(Data::text(DIATONIC_TRIAD)))?;
+        Ok::<_, Refused>(())
+    });
+    written.expect("the chord is written");
+    let mut reader = on_clips_roll(window, TUNES, CHORUS);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let words = |reader: &UiDescriptionReader| roll(reader).overview().expect("it").words();
+    let [bars, label, under @ ..] = OVERVIEW_WORDS;
+    assert_eq!(words(&reader), [bars, label, OWN_CHORD], "with no track in Chords from");
+    choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, &format!("{TEST_TRACK} ({CHORUS})"));
+    // The first bar's chord under the tune is struck again later in the bar, and has its name there.
+    let expected = [&[bars, label, OWN_CHORD], &under[..]].concat();
+    assert_eq!(words(&reader), expected, "over the chords of another track");
 }
 
 /// A click on the overview shows the steps there, and a drag of the frame scrolls with the pointer; the cursor and the

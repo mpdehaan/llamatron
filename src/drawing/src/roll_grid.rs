@@ -108,13 +108,11 @@ pub struct RollGlide {
     pub to: (usize, i64),
 }
 
-/// `first` to `last` are the steps on screen, and `first_row` the highest pitch row on screen of `row_count`.
+/// `first` to `last` are the steps on screen.
 pub struct RollGrid {
     pub parts: Vec<RollPart>,
     pub first: usize,
     pub last: usize,
-    pub first_row: usize,
-    pub row_count: usize,
     pub beats: BeatSteps,
     pub glides: Vec<RollGlide>,
     pub label_width: usize,
@@ -200,8 +198,7 @@ impl RollGrid {
         }
     }
 
-    /// Where the grid's steps stand across.
-    fn columns(&self) -> StepColumns<'_> {
+    pub fn columns(&self) -> StepColumns<'_> {
         StepColumns {
             span: StepSpan { first: self.first, last: self.last, beats: &self.beats },
             widths: PatternGridWidths::with_label(self.label_width),
@@ -446,7 +443,7 @@ impl RollGrid {
 
     /// The grid's shapes over its text, which is in a drawing from a line: the rows shaded, the cursor's row's name and
     /// its step's number lit, the rules, the notes as bars with their drag handles, the cursor's frame, the notes' ties,
-    /// glides and signs, where the line of the moment playing can be, and which rows are on screen.
+    /// glides and signs, and where the line of the moment playing can be.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -456,9 +453,7 @@ impl RollGrid {
             })
             .collect();
         let (Some((first, _)), Some((last, _))) = (rows.first(), rows.last()) else { return };
-        let shown = self.first_row..self.first_row + rows.len();
         drawing.play_head = self.columns().play_head_span((*first, *last));
-        drawing.scrolled_rows = Some(self.columns().scrolled_rows(*first, shown, self.row_count));
         let top = top as u32;
         self.add_outside_rows(drawing, &rows);
         self.add_chord_cells(drawing, &rows);
@@ -484,6 +479,12 @@ impl RollGrid {
 }
 
 impl RollGrid {
+    /// The lines of the grid over its first row, from its top.
+    pub fn lines_over_rows(&self) -> usize {
+        let is_row = |part: &RollPart| matches!(part, RollPart::Pitch(_));
+        self.parts.iter().position(is_row).unwrap_or(self.parts.len())
+    }
+
     pub fn draw(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for part in &self.parts {
@@ -566,8 +567,6 @@ mod tests {
             parts,
             first: FIRST,
             last: LAST,
-            first_row: 0,
-            row_count: 1,
             beats: BeatSteps::default(),
             glides: Vec::new(),
             label_width: LABEL_WIDTH,
