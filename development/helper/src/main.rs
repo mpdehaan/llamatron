@@ -34,6 +34,8 @@ mod recorded_passes;
 mod records;
 mod renders;
 mod replaced_builds;
+mod run_lock;
+mod shared_records;
 mod shell_command;
 mod stale_build;
 mod steps;

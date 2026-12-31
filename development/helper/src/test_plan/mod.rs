@@ -12,7 +12,6 @@ mod landing;
 mod lane_state;
 mod plan;
 mod read_digests;
-mod run_lock;
 mod selection;
 mod step_runs;
 mod test_names;
@@ -37,7 +36,6 @@ use self::disk_use::{say_what_is_left, MadeSize};
 pub(crate) use self::lane_state::show_lane;
 use self::plan::{Plan, PlanStep};
 use self::read_digests::ReadDigests;
-use self::run_lock::take_lock;
 use self::selection::{
     clean_left_folders, helper_of, record_results, StageRun, StepChoice, UsedPasses,
 };
@@ -54,6 +52,7 @@ use crate::constants::worktrees::MAIN_BRANCH;
 use crate::program_output::{git, run_shown};
 use crate::recorded_passes::{list_tests, record_pass, recorded_pass, CheckedTest, RunDigests};
 use crate::replaced_builds::delete_replaced_builds;
+use crate::run_lock::take_lock;
 use crate::shell_command::repository;
 use crate::test_results::TestOutcome;
 use crate::test_times::{exit_code, problem_at, time_now, times_folder, RunTimes};
@@ -230,7 +229,7 @@ fn check_stage(run: &StageRun<'_>) -> Result<Vec<String>, String> {
     let end = run_steps(run, plan.steps_of(stage))?;
     if end.has_passed() {
         if stage == CHECK {
-            window.compare_with_main();
+            window.compare_with_main()?;
         }
         record_stage_pass(run, digests, &digest)?;
     }

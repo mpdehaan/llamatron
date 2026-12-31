@@ -12,56 +12,68 @@ use std::{env, fs};
 
 use llamatron_checks::command_line::MISUSED;
 
-use crate::constants::records::{
-    DESCRIPTIONS, DIGEST_LENGTH, OF_MAIN, PICTURES, PICTURES_FOR_PROGRAM, RECORDS, RUN_WALKS,
-    TAKEN_PICTURES,
-};
+use crate::constants::records::{OF_MAIN, PICTURES_FOR_PROGRAM, RUN_WALKS, TAKEN_PICTURES};
 use crate::program_output::run_shown;
 use crate::record_comparison::{compare_descriptions, compare_pictures};
 use crate::record_names::PICTURES_VARIABLE;
 use crate::recorded_passes::forget_passes;
+use crate::shared_records::{name_of, SharedRecords};
 use crate::shell_command::repository;
 use crate::test_times::{exit_code, problem_at};
 use crate::text::{
     MSG_NO_PICTURES_OF_MAIN, MSG_NO_RECORD_OF_MAIN, MSG_PICTURES_TAKEN, MSG_WINDOW_SAME,
 };
-use crate::work_lanes::WorkLanes;
 
-/// The record of the window as the files are now: the digest of what its tests read, and, where the page itself has
-/// changed, the digest of what the tours read, which then take pictures.
+/// The record of the window as the files of a copy of the repository are now: the digest of what its tests read, and,
+/// where the page itself has changed, the digest of what the tours read, which then take pictures.
 pub(crate) struct WindowRecord {
+    records: SharedRecords,
+    copy: PathBuf,
     tests_digest: String,
     tours_digest: Option<String>,
 }
 
 impl WindowRecord {
-    pub(crate) fn new(tests_digest: &str, tours_digest: Option<&str>) -> WindowRecord {
+    pub(crate) fn new(
+        records: SharedRecords,
+        copy: &Path,
+        tests_digest: &str,
+        tours_digest: Option<&str>,
+    ) -> WindowRecord {
         WindowRecord {
+            records,
+            copy: copy.to_path_buf(),
             tests_digest: tests_digest.to_string(),
             tours_digest: tours_digest.map(str::to_string),
         }
     }
 
-    /// Make the folders that the window's tests and the tours write into, and delete those of every record but main's and
-    /// this one. Where a folder is not there, none of its tests counts as passed, so that each writes into it.
+    /// Make the folders that the window's tests and the tours write into, and delete those that neither main nor any
+    /// copy of the repository uses. Where a folder is not there, none of its tests counts as passed, so that each writes
+    /// into it.
     pub(crate) fn make_folders(&self) -> Result<(), String> {
-        let descriptions = descriptions_folder(&self.tests_digest);
-        let pictures = self.tours_digest.as_ref();
-        let pictures = pictures.map(|digest| (digest, pictures_folder(digest)));
-        for (digest, folder) in pictures
-            .into_iter()
-            .chain([(&self.tests_digest, descriptions)])
-        {
+        let _lock = self.records.lock()?;
+        let mut folders = vec![self.descriptions()];
+        folders.extend(self.pictures());
+        self.records.save_uses_of(&self.copy, &folders)?;
+        let digests = [&self.tests_digest].into_iter().chain(&self.tours_digest);
+        for (digest, folder) in digests.zip(&folders) {
             if !folder.exists() {
                 forget_passes(digest)?;
-                fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
+                fs::create_dir_all(folder).map_err(problem_at(folder.display()))?;
             }
         }
-        MainRecord::read().map_or(Ok(()), |main| self.delete_replaced(&main))
+        let of_main = MainRecord::read(&self.records).map(|main| main.folders());
+        self.records.delete_unused(&of_main.unwrap_or_default())
+    }
+
+    fn descriptions(&self) -> PathBuf {
+        self.records.descriptions(&self.tests_digest)
     }
 
     fn pictures(&self) -> Option<PathBuf> {
-        self.tours_digest.as_deref().map(pictures_folder)
+        let digest = self.tours_digest.as_deref()?;
+        Some(self.records.pictures(digest))
     }
 
     /// Say where the tours of this run save their pictures.
@@ -72,31 +84,18 @@ impl WindowRecord {
     }
 
     /// Say what the window shows that main's does not.
-    pub(crate) fn compare_with_main(&self) {
-        let Some(main) = MainRecord::read() else {
+    pub(crate) fn compare_with_main(&self) -> Result<(), String> {
+        let _lock = self.records.lock()?;
+        let Some(main) = MainRecord::read(&self.records) else {
             println!("{MSG_NO_RECORD_OF_MAIN}");
-            return;
+            return Ok(());
         };
-        let (mains, own) = (main.descriptions(), descriptions_folder(&self.tests_digest));
-        if mains == own || compare_descriptions(&mains, &own) {
+        let own = self.descriptions();
+        if main.descriptions == own || compare_descriptions(&main.descriptions, &own) {
             println!("{MSG_WINDOW_SAME}");
         }
         if let Some(own) = self.pictures() {
             main.compare_pictures(&own);
-        }
-    }
-
-    fn delete_replaced(&self, main: &MainRecord) -> Result<(), String> {
-        let mut needed = vec![main.descriptions(), descriptions_folder(&self.tests_digest)];
-        needed.extend(main.pictures());
-        needed.extend(self.pictures());
-        let records = records_folder();
-        for name in file_names(&records) {
-            let folder = records.join(&name);
-            let is_of_record = name.starts_with(DESCRIPTIONS) || name.starts_with(PICTURES);
-            if is_of_record && !needed.contains(&folder) {
-                fs::remove_dir_all(&folder).map_err(problem_at(folder.display()))?;
-            }
         }
         Ok(())
     }
@@ -104,64 +103,59 @@ impl WindowRecord {
     /// Make this record main's, once main is the commit it was made of. Where it has no pictures, main's stay those of
     /// the commit they were taken of.
     pub(crate) fn save_as_mains(&self, commit: &str) -> Result<(), String> {
-        let name_of = |folder: &Path| {
-            let name = folder.file_name().unwrap_or_default();
-            name.to_string_lossy().into_owned()
-        };
+        let _lock = self.records.lock()?;
         let own = self.pictures().filter(|folder| folder.exists());
-        let own = own.map(|folder| (name_of(&folder), commit.to_string()));
+        let own = own.map(|folder| (folder, commit.to_string()));
         let main = MainRecord {
-            descriptions: name_of(&descriptions_folder(&self.tests_digest)),
-            pictures: own.or_else(|| MainRecord::read()?.pictures),
+            descriptions: self.descriptions(),
+            pictures: own.or_else(|| MainRecord::read(&self.records)?.pictures),
         };
-        main.write()
+        main.write(&self.records)
     }
 }
 
 /// Which folders are main's: that of the descriptions, and that of the pictures with the commit they were taken of.
 struct MainRecord {
-    descriptions: String,
-    pictures: Option<(String, String)>,
+    descriptions: PathBuf,
+    pictures: Option<(PathBuf, String)>,
 }
 
 impl MainRecord {
     /// Main's record; none where none was made, or its descriptions are gone.
-    fn read() -> Option<MainRecord> {
-        let written = fs::read_to_string(records_folder().join(OF_MAIN)).ok()?;
+    fn read(records: &SharedRecords) -> Option<MainRecord> {
+        let folder = records.path();
+        let written = fs::read_to_string(folder.join(OF_MAIN)).ok()?;
         let mut lines = written.lines();
         let record = MainRecord {
-            descriptions: lines.next()?.to_string(),
+            descriptions: folder.join(lines.next()?),
             pictures: lines
                 .next()
                 .and_then(|line| line.split_once(' '))
-                .map(|(folder, commit)| (folder.to_string(), commit.to_string())),
+                .map(|(pictures, commit)| (folder.join(pictures), commit.to_string())),
         };
-        Some(record).filter(|record| record.descriptions().exists())
+        Some(record).filter(|record| record.descriptions.exists())
     }
 
-    fn write(&self) -> Result<(), String> {
-        let line = |(folder, commit): &(String, String)| format!("{folder} {commit}\n");
+    fn write(&self, records: &SharedRecords) -> Result<(), String> {
+        let line = |(folder, commit): &(PathBuf, String)| format!("{} {commit}\n", name_of(folder));
         let pictures = self.pictures.as_ref().map(line).unwrap_or_default();
-        let file = records_folder().join(OF_MAIN);
-        fs::write(&file, format!("{}\n{pictures}", self.descriptions))
-            .map_err(problem_at(file.display()))
+        let file = records.path().join(OF_MAIN);
+        fs::write(
+            &file,
+            format!("{}\n{pictures}", name_of(&self.descriptions)),
+        )
+        .map_err(problem_at(file.display()))
     }
 
-    fn descriptions(&self) -> PathBuf {
-        records_folder().join(&self.descriptions)
-    }
-
-    fn pictures(&self) -> Option<PathBuf> {
-        let (folder, _) = self.pictures.as_ref()?;
-        Some(records_folder().join(folder))
+    fn folders(self) -> Vec<PathBuf> {
+        let pictures = self.pictures.map(|(folder, _)| folder);
+        [self.descriptions].into_iter().chain(pictures).collect()
     }
 
     /// Say which pictures of a record differ from main's, and of which commit main's are.
     fn compare_pictures(&self, own: &Path) {
         match &self.pictures {
-            Some((folder, commit)) => {
-                compare_pictures((&records_folder().join(folder), commit), own);
-            }
+            Some((folder, commit)) => compare_pictures((folder, commit), own),
             None => println!("{MSG_NO_PICTURES_OF_MAIN}"),
         }
     }
@@ -190,26 +184,6 @@ pub(crate) fn record_window_for(arguments: &[String]) -> ExitCode {
         Ok(ExitCode::SUCCESS)
     };
     exit_code(make_and_use())
-}
-
-/// The folder in the main checkout, which every worktree shares, of all the records.
-fn records_folder() -> PathBuf {
-    WorkLanes::of_this_build().main().join(RECORDS)
-}
-
-/// The folder that the window's tests write into while the files they read have a digest.
-pub(crate) fn descriptions_folder(tests_digest: &str) -> PathBuf {
-    record_folder(DESCRIPTIONS, tests_digest)
-}
-
-/// The folder that the tours save their pictures into while the files they read have a digest.
-pub(crate) fn pictures_folder(tours_digest: &str) -> PathBuf {
-    record_folder(PICTURES, tours_digest)
-}
-
-fn record_folder(start: &str, digest: &str) -> PathBuf {
-    let digest: String = digest.chars().take(DIGEST_LENGTH).collect();
-    records_folder().join(format!("{start}{digest}"))
 }
 
 /// The names of the files in a folder; none where it cannot be read.

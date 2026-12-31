@@ -5,9 +5,13 @@
 
 use crate::constants::subcommands::RUN;
 
-/// The folder of the records in the main checkout, and the file in it that names main's.
+/// The folder of the records in the main checkout, and the files in it: the one that names main's, the one that says
+/// which copy of the repository uses which, that one while it is written, and, from the scratch folder, their lock.
 pub(crate) const RECORDS: &str = "scratch/records";
 pub(crate) const OF_MAIN: &str = "of_main";
+pub(crate) const IN_USE: &str = "in_use";
+pub(crate) const NEW_IN_USE: &str = "in_use.new";
+pub(crate) const RECORDS_LOCK: &str = "records/in_use.lock";
 /// The starts of the names of a folder of descriptions and of one of pictures, before the digest of what the tests that
 /// made it read, and how much of the digest the name has.
 pub(crate) const DESCRIPTIONS: &str = "descriptions_";
@@ -28,8 +32,9 @@ pub(crate) const RUN_WALKS: [&str; 2] = [RUN, "walks"];
 /// How far apart the web engine draws one color from run to run at most, in steps of a pixel's red, green and blue: it
 /// rounds a tinted area's colors up in one run and down in the next.
 pub(crate) const ROUNDED_BY: u8 = 2;
-/// The ending of the file of a test's descriptions, and the file of the threads with no name, whose entries interleave
-/// from run to run.
+/// The folder of a run of the check that its tests write their descriptions into, the ending of the file of a test's
+/// descriptions, and the file of the threads with no name, whose entries interleave from run to run.
+pub(crate) const DESCRIPTIONS_OF_RUN: &str = "descriptions";
 pub(crate) const DESCRIPTION_END: &str = ".jsonl";
 pub(crate) const UNNAMED: &str = "unnamed.jsonl";
 /// What a path in a description contains when the code ran in a worktree, up to the worktree's own name, and what the

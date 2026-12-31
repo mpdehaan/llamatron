@@ -9,12 +9,12 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use super::plan::Plan;
-use super::run_lock::take_lock;
 use crate::constants::made_paths::TEMPORARY;
 use crate::constants::test_plan::{LANDING_LOCK, LIST_WORKTREES, REBASE};
 use crate::constants::worktrees::{BRANCHES, FILES_NOT_COMMITTED, MAIN_BRANCH, MOVE_FORWARD};
 use crate::made_paths::paths_where;
 use crate::program_output::git;
+use crate::run_lock::take_lock;
 use crate::test_times::problem_at;
 use crate::text::{
     ERR_LAND_CONFLICT, ERR_LAND_MAIN_MOVED, ERR_LAND_NOT_COMMITTED, ERR_LAND_NO_MAIN,

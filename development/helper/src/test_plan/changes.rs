@@ -19,6 +19,7 @@ use crate::constants::test_plan::DIFF;
 use crate::constants::worktrees::{MAIN_BRANCH, OPTIONS_END};
 use crate::program_output::git;
 use crate::records::WindowRecord;
+use crate::shared_records::SharedRecords;
 use crate::text::{
     ERR_NO_SUCH_CRATE, MSG_CHANGED_SINCE_MAIN, MSG_CHANGED_SINCE_PASS, MSG_MORE_FILES,
     MSG_NO_FILE_CHANGED, MSG_ONLY_LINTS, MSG_RUN_STEPS, MSG_STEPS_PASSED,
@@ -137,5 +138,11 @@ pub(super) fn windows_record(
     let page_files = changed_files(top, &left_main, &digests.files().stamp, &[PAGE_FILES])?;
     let tours = digest_of(TOURS_PROGRAM)?;
     let tours = (!page_files.is_empty()).then_some(tours.as_str());
-    Ok(WindowRecord::new(digest_of(WINDOW_PACKAGE)?, tours))
+    let tests = digest_of(WINDOW_PACKAGE)?;
+    Ok(WindowRecord::new(
+        SharedRecords::of_this_build(),
+        top,
+        tests,
+        tours,
+    ))
 }

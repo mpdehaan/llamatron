@@ -195,7 +195,7 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     if running.as_ref().is_some_and(RunningTest::has_passed) {
         return Ok(ExitCode::SUCCESS);
     }
-    let descriptions = running.as_ref().map(RunningTest::descriptions);
+    let descriptions = running.as_ref().map(RunningTest::make_descriptions_folder);
     if let Some(folder) = descriptions.transpose()?.flatten() {
         env::set_var(RECORD_VARIABLE, folder);
     }
@@ -204,6 +204,7 @@ fn run_test(program: &str, given: &[String]) -> Result<ExitCode, String> {
     }
     let (mut code, times) = time_one_test(program, test, given)?;
     if let Some(running) = running {
+        running.save_descriptions()?;
         if let Some(took) = time_limit_passed(running.test(), times)?.filter(|_| code == 0) {
             eprintln!("{took}");
             code = 1;

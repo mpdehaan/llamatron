@@ -6,14 +6,18 @@
 //! program's names the tests that passed, and says where every one did.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 use std::{env, fs};
 
 use crate::constants::check_runs::PASSES;
-use crate::constants::records::{DESCRIPTION_END, TOURS_PROGRAM, WINDOW_PACKAGE};
+use crate::constants::records::{
+    DESCRIPTIONS_OF_RUN, DESCRIPTION_END, TOURS_PROGRAM, WINDOW_PACKAGE,
+};
 use crate::constants::test_plan::{TEST_DIGESTS, TEST_LIST};
-use crate::records::{descriptions_folder, file_names, pictures_folder};
+use crate::records::file_names;
+use crate::shared_records::SharedRecords;
 use crate::test_results::{TestOutcome, TestResult};
 use crate::test_times::{append_text, problem_at, time_now};
 use crate::work_lanes::WorkLanes;
@@ -56,11 +60,7 @@ pub(crate) fn has_every_test_passed(digest: &str) -> bool {
 
 /// Remove what is recorded under a digest, so that its tests run again.
 pub(crate) fn forget_passes(digest: &str) -> Result<(), String> {
-    let file = passes_folder().join(digest);
-    if file.exists() {
-        fs::remove_file(&file).map_err(problem_at(file.display()))?;
-    }
-    Ok(())
+    delete_if_there(&passes_folder().join(digest))
 }
 
 /// The digests of what the test programs of a run read, by the name of a package or of a single program.
@@ -212,24 +212,32 @@ impl RunningTest {
         recorded(&self.digest).lines().any(|test| test == name)
     }
 
-    /// The folder that the test writes what the window describes into, where it is one of the window's, what an earlier
-    /// run of it wrote there deleted.
-    pub(crate) fn descriptions(&self) -> Result<Option<PathBuf>, String> {
+    /// The folder of its run that the test writes what the window describes into, where it is one of the window's.
+    pub(crate) fn make_descriptions_folder(&self) -> Result<Option<PathBuf>, String> {
         if package_of(&self.test.program) != WINDOW_PACKAGE {
             return Ok(None);
         }
-        let folder = descriptions_folder(&self.digest);
-        let file = self.test.name.replace(AFTER_PACKAGE, ".") + DESCRIPTION_END;
-        let file = folder.join(file);
-        if file.exists() {
-            fs::remove_file(&file).map_err(problem_at(file.display()))?;
-        }
+        let folder = self.run_folder.join(DESCRIPTIONS_OF_RUN);
+        fs::create_dir_all(&folder).map_err(problem_at(folder.display()))?;
         Ok(Some(folder))
+    }
+
+    /// Move what the window described in the test that has ended into the record. Two copies of the repository may run
+    /// one test on the same files at once: the file of a test comes into the record whole, never while it is written.
+    pub(crate) fn save_descriptions(&self) -> Result<(), String> {
+        let file = self.test.name.replace(AFTER_PACKAGE, ".") + DESCRIPTION_END;
+        let written = self.run_folder.join(DESCRIPTIONS_OF_RUN).join(&file);
+        if !written.exists() {
+            return Ok(());
+        }
+        let records = SharedRecords::of_this_build();
+        let saved = records.descriptions(&self.digest).join(file);
+        fs::rename(written, &saved).map_err(problem_at(saved.display()))
     }
 
     /// The folder that the test saves its pictures into, where it is a tour and the run takes pictures.
     pub(crate) fn pictures(&self) -> Option<PathBuf> {
-        let folder = pictures_folder(&self.digest);
+        let folder = SharedRecords::of_this_build().pictures(&self.digest);
         (self.test.program == TOURS_PROGRAM && folder.exists()).then_some(folder)
     }
 
@@ -262,12 +270,21 @@ fn record(digest: &str, lines: &str) -> Result<(), String> {
 /// Delete the files of a record that were last written longer ago than a file of a record stays.
 pub(crate) fn delete_old_files(folder: &Path) -> Result<(), String> {
     for file in file_names(folder).iter().map(|name| folder.join(name)) {
-        let written = fs::metadata(&file).and_then(|file| file.modified());
-        let written = written.map_err(problem_at(file.display()))?;
+        // Another check may have deleted a file since the names were read.
+        let Ok(written) = fs::metadata(&file).and_then(|file| file.modified()) else {
+            continue;
+        };
         let age = SystemTime::now().duration_since(written);
         if age.unwrap_or_default() > STAYS_FOR {
-            fs::remove_file(&file).map_err(problem_at(file.display()))?;
+            delete_if_there(&file)?;
         }
     }
     Ok(())
+}
+
+fn delete_if_there(file: &Path) -> Result<(), String> {
+    match fs::remove_file(file) {
+        Err(problem) if problem.kind() == ErrorKind::NotFound => Ok(()),
+        deleted => deleted.map_err(problem_at(file.display())),
+    }
 }

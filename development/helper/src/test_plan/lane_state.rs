@@ -14,7 +14,6 @@ use super::disk_use::MadeSize;
 use super::landing::{checked_out_branch, refuse_unready};
 use super::plan::Plan;
 use super::read_digests::ReadDigests;
-use super::run_lock::is_taken;
 use super::{time_of_pass, with_plan_of};
 use crate::check_runs::CheckRuns;
 use crate::constants::test_plan::{CHECK, CHECK_LOCK, COMMITS_ABOVE_MAIN, LANDING_LOCK};
@@ -22,6 +21,7 @@ use crate::constants::worktrees::FILES_NOT_COMMITTED;
 use crate::fresh::newer_than_build;
 use crate::program_output::git;
 use crate::recorded_passes::recorded_pass;
+use crate::run_lock::is_taken;
 use crate::test_times::exit_code;
 use crate::text::{
     MSG_ABOVE_MAIN, MSG_BRANCH_HAS_MAIN, MSG_CHECK_FIRST, MSG_CHECK_NOT_PASSED, MSG_CHECK_RUNS,

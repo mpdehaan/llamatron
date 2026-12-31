@@ -445,8 +445,11 @@ where a preview ended one key earlier, the check names the tests on one line.
 
 The files are in the main checkout's `scratch/records/`, the descriptions in a
 folder of their own and the pictures in another, each named for the files that its
-tests read. A landing makes the branch's folders `main`'s, and those that are
-neither `main`'s nor the last check's are deleted.
+tests read. A landing makes the branch's folders `main`'s. The file `in_use` there
+says which folders the last check of the main checkout and of each worktree uses. A
+check deletes only the folders that are not `main`'s and that none of them uses; a
+worktree that is gone uses none. A test's descriptions come into the record when
+the test ends.
 
 The pictures of an instrument's parts are drawn by a thread and arrive in an
 earlier description in one run and in a later one in the next. The record writes
