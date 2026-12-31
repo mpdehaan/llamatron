@@ -43,6 +43,7 @@ pub(crate) mod test_modules;
 pub mod touched_functions;
 pub mod type_names;
 pub mod unused_items;
+pub mod window_tests;
 
 /// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
 /// tools' crates.

@@ -80,6 +80,10 @@ files named, or else every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";
+pub(crate) const MSG_CHECK_WINDOW_TESTS: &str =
+    "Each place of the window's tests and walks that reads inside the \
+window, writes a place by hand, names an arrow key or presses keys without the tests' reader, then the number of \
+tests, of assertions and of such places in each file; the files named, or else all of them.";
 pub(crate) const MSG_COUNT_CODE_LINES_ARGUMENTS: &str = "BEFORE AFTER";
 pub(crate) const MSG_COUNT_CODE_LINES: &str =
     "The lines of code of each crate at two commits and how far they moved, program and tests apart, and of all crates \

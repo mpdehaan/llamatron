@@ -220,7 +220,7 @@ show-picture-times:  ## how long each picture of the Instrument page takes to wo
 
 .PHONY: build-diagrams commit-diagrams build-notices unused-code-scan loc loc_ts show-code-line-changes \
 	show-library-users sort-rust-imports check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures \
-	check-repeated-matches
+	check-repeated-matches check-window-tests
 
 build-diagrams:  ## rewrite the architecture diagram from the code
 	sh development/scripts/make_diagrams.sh
@@ -252,6 +252,7 @@ check-duplicate-functions:  ## list the functions that repeat another; ARGUMENTS
 check-repeated-chains:  ## list the runs of calls written in several places; ARGUMENTS= files, or none for all
 check-repeated-closures:  ## list the closures written in several places; ARGUMENTS= files, or none for all
 check-repeated-matches:  ## list the groups of an enum's cases written in several places; ARGUMENTS= files, or none for all
+check-window-tests:  ## list where a test of the window does not act and find things as a person does, and count each file's tests and assertions; ARGUMENTS= files, or none for all
 
 ##@ Work lanes, trials and old builds
 
@@ -319,7 +320,7 @@ push: build-helper  ## build the program and the documents, push main as it is, 
 # The subcommands of llamatron-helper that a target of the same name runs, each in its group above.
 HELPER_COMMANDS := show-times show-step show-headroom show-pictures show-picture-times sort-rust-imports \
 	check-bool-parameters check-duplicate-functions check-repeated-chains check-repeated-closures check-repeated-matches \
-	open-lane close-lane prune-builds
+	check-window-tests open-lane close-lane prune-builds
 .PHONY: $(HELPER_COMMANDS)
 $(HELPER_COMMANDS): build-helper
 	$(HELPER) $@ $(ARGUMENTS)

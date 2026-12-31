@@ -31,6 +31,7 @@ pub(crate) const CHECK_TOUCHED_FUNCTIONS: &str = "check-touched-functions";
 pub(crate) const CHECK_TRIAL: &str = "check-trial";
 pub(crate) const CHECK_TYPE_NAMES: &str = "check-type-names";
 pub(crate) const CHECK_UNUSED_ITEMS: &str = "check-unused-items";
+pub(crate) const CHECK_WINDOW_TESTS: &str = "check-window-tests";
 pub(crate) const CLOSE_LANE: &str = "close-lane";
 pub(crate) const COMMIT_DESIGNS: &str = "commit-designs";
 pub(crate) const COMPARE_EDITS: &str = "compare-edits";
