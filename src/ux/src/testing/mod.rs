@@ -6,6 +6,7 @@
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
 mod arrange;
+mod arrows;
 mod bars;
 pub mod constants;
 mod finding;

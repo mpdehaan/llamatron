@@ -40,66 +40,58 @@ use crate::window::tests::context_bar::test_names::CLIP;
 use crate::window::tests::part_tiles::choose_in;
 use crate::window::UiWindow;
 
-/// Press a key until the cursor stops moving, and say where it stopped.
-fn press_to_edge(reader: &mut UiDescriptionReader, key: Key) -> Option<Focus> {
-    loop {
-        let before = reader.cursor();
-        reader.step(key);
-        if reader.cursor() == before {
-            return before;
-        }
-    }
-}
+/// The place of the row of Arrange's grid that has the tracks' names, over the row of its first scene.
+const HEADERS_ROW: usize = 0;
+const FIRST_SCENE_ROW: usize = HEADERS_ROW + 1;
 
 #[test]
 fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let mut reader = UiDescriptionReader::new();
-    press_to_edge(&mut reader, Key::Left);
+    reader.arrow_at_edge(Key::Left);
     let (first_scene, first_track) = ("intro", "chords");
-    let corner = Some(reader.corner());
-    let over_the_scenes = press_to_edge(&mut reader, Key::Up);
-    assert_eq!(over_the_scenes, corner, "the song's square is over the scenes");
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(reader.scene_header(first_scene)));
-    reader.press(Key::Right);
-    let first_header = Some(reader.track_header(first_track));
-    assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
-    assert_eq!(press_to_edge(&mut reader, Key::Left), corner);
-    let drums_plus = Some(reader.add_drum_track_place(None));
-    assert_eq!(press_to_edge(&mut reader, Key::Right), drums_plus);
+    reader.arrow_to(Key::Up, reader.corner());
+    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Down, reader.corner());
+    reader.arrow_to(Key::Down, reader.scene_header(first_scene));
+    reader.arrow_to(Key::Right, reader.cell(first_track, first_scene));
+    reader.arrow_to(Key::Up, reader.track_header(first_track));
+    reader.arrow_to(Key::Left, reader.corner());
+    go_right_to_end(&mut reader, HEADERS_ROW);
+    assert_eq!(reader.cursor(), Some(reader.add_drum_track_place(None)));
+    let scenes = reader.scene_names();
+    for scene in &scenes {
+        reader.arrow_to(Key::Down, reader.add_drum_track_place(Some(scene)));
+    }
+    reader.arrow_at_edge(Key::Down);
     let (last_track, last_scene) = ("drums", "ending");
-    let lowest_plus = Some(reader.add_drum_track_place(Some(last_scene)));
-    assert_eq!(press_to_edge(&mut reader, Key::Down), lowest_plus, "the + column runs down");
-    reader.press(Key::Left);
-    assert_eq!(reader.cursor(), Some(reader.cell(last_track, last_scene)));
-    press_to_edge(&mut reader, Key::Left);
-    let add_scene = Some(reader.add_scene_place());
-    assert_eq!(press_to_edge(&mut reader, Key::Down), add_scene);
-    assert_eq!(press_to_edge(&mut reader, Key::Right), add_scene);
+    assert_eq!(scenes.last().map(String::as_str), Some(last_scene));
+    reader.arrow_to(Key::Left, reader.cell(last_track, last_scene));
+    reader.click_scene(last_scene, UiClickCount::Single);
+    reader.arrow_to(Key::Down, reader.add_scene_place());
+    reader.arrow_at_edge(Key::Right);
+    reader.arrow_at_edge(Key::Down);
 }
 
-/// Right pressed until the cursor stops: each place it was on after the one it started on.
-fn walk_right(reader: &mut UiDescriptionReader) -> Vec<Focus> {
-    let mut reached = Vec::new();
-    loop {
-        let before = reader.cursor();
-        reader.step(Key::Right);
-        match reader.cursor() {
-            Some(place) if reader.cursor() != before => reached.push(place),
-            _ => return reached,
-        }
+fn go_right_to_end(reader: &mut UiDescriptionReader, row: usize) {
+    for place in row_places(reader, row).into_iter().skip(1) {
+        reader.arrow_to(Key::Right, place);
+    }
+    reader.arrow_at_edge(Key::Right);
+}
+
+fn go_left_to_start(reader: &mut UiDescriptionReader, row: usize) {
+    for place in row_places(reader, row).into_iter().rev().skip(1) {
+        reader.arrow_to(Key::Left, place);
     }
 }
 
-/// The places of a row of Arrange's grid after its first, as the window describes them, the row of the headers being the
-/// first.
-fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
+fn row_places(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
     let grid = match reader.page() {
         Some(UiPageDescription::Arrange(arrange)) => arrange.grid(),
         _ => Vec::new(),
     };
     let places = grid.into_iter().nth(row).into_iter().flatten().flatten();
-    places.map(|(_, place)| place).skip(1).collect()
+    places.map(|(_, place)| place).collect()
 }
 
 /// On a set whose file lists its drum tracks first, Right from the first scene's header goes to each track's cell of
@@ -113,15 +105,14 @@ fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_header
         "/../../examples/by_genre/video_game/incoming_message.yml"
     );
     let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
-    let (headers, first_scene) = (0, 1);
     let pluses = both_pluses(&reader, reader.cursor_name().as_deref());
-    let reached = walk_right(&mut reader);
-    assert!(pluses.iter().all(|plus| reached.contains(plus)), "{reached:?}");
-    assert_eq!(reached, row_after_its_first(&reader, first_scene));
-    press_to_edge(&mut reader, Key::Up);
-    press_to_edge(&mut reader, Key::Left);
+    let row = row_places(&reader, FIRST_SCENE_ROW);
+    assert!(pluses.iter().all(|plus| row.contains(plus)), "{row:?}");
+    go_right_to_end(&mut reader, FIRST_SCENE_ROW);
+    reader.arrow_to(Key::Up, reader.add_drum_track_place(None));
+    go_left_to_start(&mut reader, HEADERS_ROW);
     assert_eq!(reader.cursor(), Some(reader.corner()));
-    assert_eq!(walk_right(&mut reader), row_after_its_first(&reader, headers));
+    go_right_to_end(&mut reader, HEADERS_ROW);
 }
 
 /// The melodic tracks' "+" and the drums', on a scene's row or beside the tracks' names.
@@ -137,24 +128,23 @@ fn on_a_song_of_no_scenes_the_cursor_starts_on_the_corner_and_reaches_every_plus
         concat!(env!("CARGO_MANIFEST_DIR"), "/../tests_sets/data/opening/kit_voices_short.yml");
     let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
     assert_eq!(reader.cursor(), Some(reader.corner()));
-    let headers = 0;
-    let reached = walk_right(&mut reader);
     let pluses = both_pluses(&reader, None);
-    assert!(pluses.iter().all(|plus| reached.contains(plus)), "{reached:?}");
-    assert_eq!(reached, row_after_its_first(&reader, headers));
-    press_to_edge(&mut reader, Key::Left);
-    let add_scene = reader.add_scene_place();
-    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(add_scene));
+    let row = row_places(&reader, HEADERS_ROW);
+    assert!(pluses.iter().all(|plus| row.contains(plus)), "{row:?}");
+    go_right_to_end(&mut reader, HEADERS_ROW);
+    go_left_to_start(&mut reader, HEADERS_ROW);
+    reader.arrow_to(Key::Down, reader.add_scene_place());
+    reader.arrow_at_edge(Key::Down);
 }
 
 #[test]
 fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_a_scene() {
     let mut reader = UiDescriptionReader::new();
-    press_to_edge(&mut reader, Key::Left);
     let both_kinds = both_pluses(&reader, reader.cursor_name().as_deref());
-    let mut reached = walk_right(&mut reader);
-    reached.retain(|place| both_kinds.contains(place));
-    assert_eq!(reached, both_kinds, "a scene's row has both + columns");
+    let mut row = row_places(&reader, FIRST_SCENE_ROW);
+    row.retain(|place| both_kinds.contains(place));
+    assert_eq!(row, both_kinds, "a scene's row has both + columns");
+    go_right_to_end(&mut reader, FIRST_SCENE_ROW);
     assert_eq!(reader.cursor(), Some(both_kinds[1].clone()), "the last place");
     reader.press(Key::Enter);
     let kinds: Vec<String> =
@@ -248,13 +238,10 @@ fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_dow
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
     let second = reader.tab_titles().get(1).cloned().expect("a track has tabs");
-    reader.press(Key::Right);
-    assert_eq!(reader.cursor(), Some(reader.tab_place(&second)));
+    reader.arrow_to(Key::Right, reader.tab_place(&second));
     assert_eq!(reader.chosen_tab(), Some(second.as_str()));
-    reader.press(Key::Down);
-    let labels: Vec<&str> = reader.tab_fields_first().map(|field| field.label.as_str()).collect();
-    let on = reader.cursor_name().unwrap_or_default();
-    assert!(labels.contains(&on.as_str()), "{on} is one of {labels:?}");
+    let first = reader.tab_fields_first().next().map(|field| field.label.clone());
+    reader.arrow_to(Key::Down, first.expect("the tab has fields").as_str());
 }
 
 /// The clips of Arrange, each by its track's name and its scene's.
@@ -333,12 +320,11 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
     assert_eq!(reader.cursor(), Some(reader.tab_place("Track Settings")));
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(reader.field_place(None, "Name")));
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(reader.field_place(Some("Routing"), "Kind")));
-    let groove = reader.field_place(Some("Routing"), "Groove");
-    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(groove));
+    reader.arrow_to(Key::Down, reader.field_place(None, "Name"));
+    for label in ["Kind", "Mute", "Groove"] {
+        reader.arrow_to(Key::Down, reader.field_place(Some("Routing"), label));
+    }
+    reader.arrow_at_edge(Key::Down);
 }
 
 #[test]
@@ -360,11 +346,10 @@ fn tab_and_a_click_on_a_tab_show_that_tab() {
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.press(Key::Right);
+    reader.arrow_to(Key::Right, reader.tab_place("MIDI CCs"));
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    assert_eq!(reader.cursor(), Some(reader.tab_place("MIDI CCs")));
-    reader.press(Key::Left);
-    reader.press(Key::Left);
+    reader.arrow_to(Key::Left, reader.tab_place("Track Settings"));
+    reader.arrow_at_edge(Key::Left);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
@@ -433,17 +418,10 @@ fn a_gauge_of_times_lights_no_segment_at_its_lowest_and_one_at_least_at_a_millis
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
-        let from = reader.field_place(Some(heading), label);
-        reader.click_place(&from, UiClickCount::Single);
-        reader.press(Key::Up);
-        reader.cursor()
-    };
-    let name = reader.field_place(None, "Name");
-    assert_eq!(up_from(&mut reader, "Notes", "Accent"), Some(name));
-    reader.press(Key::Up);
-    let tab = Some(reader.tab_place(MSG_TRACK_SETTINGS_TAB));
-    assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
+    let accent = reader.field_place(Some("Notes"), "Accent");
+    reader.click_place(&accent, UiClickCount::Single);
+    reader.arrow_to(Key::Up, reader.field_place(None, "Name"));
+    reader.arrow_to(Key::Up, reader.tab_place(MSG_TRACK_SETTINGS_TAB));
 }
 
 /// A ramp's Over, on a scene's tab Fades, steps from the length left out through the pattern's gate lengths up
@@ -491,32 +469,22 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     assert_eq!(reader.tab_titles().first().map(String::as_str), Some(settings));
     assert_eq!(reader.chosen_tab(), Some(settings));
     assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "Down reaches the Name");
-    reader.press(Key::Down);
-    let first_pattern = Some(CLIP);
-    assert_eq!(reader.cursor_name().as_deref(), first_pattern, "then the first pattern");
-    reader.press(Key::Down);
-    let along = reader.cursor_name();
-    assert_eq!(along.as_deref(), Some(MSG_WINDOW_ADD_ROW), "Down goes along the list");
-    reader.press(Key::Up);
-    reader.press(Key::Right);
-    let beside = reader.cursor_name();
-    assert_eq!(beside.as_deref(), Some(MSG_PATTERN_ORDER_LABEL), "Right reaches Pattern order");
-    reader.press(Key::Up);
-    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "Up from it the Name");
-    reader.press(Key::Down);
-    reader.press(Key::Right);
-    reader.press(Key::Left);
-    assert_eq!(reader.cursor_name().as_deref(), first_pattern, "Left the first pattern again");
-    reader.press(Key::Up);
-    assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "Up from it the Name");
-    reader.press(Key::Down);
+    reader.arrow_to(Key::Down, MSG_NAME_LABEL);
+    reader.arrow_to(Key::Down, CLIP);
+    reader.arrow_to(Key::Down, MSG_WINDOW_ADD_ROW);
+    reader.arrow_to(Key::Up, CLIP);
+    reader.arrow_to(Key::Right, MSG_PATTERN_ORDER_LABEL);
+    reader.arrow_to(Key::Up, MSG_NAME_LABEL);
+    reader.arrow_to(Key::Down, CLIP);
+    reader.arrow_to(Key::Right, MSG_PATTERN_ORDER_LABEL);
+    reader.arrow_to(Key::Left, CLIP);
+    reader.arrow_to(Key::Up, MSG_NAME_LABEL);
+    reader.move_to(CLIP);
     reader.press(Key::Enter);
     assert_eq!(reader.shown_place(), Some((PageName::PATTERN, CLIP)));
     reader.press(Key::Escape);
     assert_eq!(reader.chosen_tab(), Some(settings), "ESC comes back to the clip's Settings");
-    assert_eq!(reader.cursor_name().as_deref(), first_pattern, "on the pattern's row");
+    assert_eq!(reader.cursor_name().as_deref(), Some(CLIP), "on the pattern's row");
 }
 
 /// The kind and the name of the page shown, as the line over the page says them; none on Arrange.
@@ -630,8 +598,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     assert_eq!(on(&reader), None, "no row is chosen before a click or an arrow");
     reader.click(second, UiClickCount::Single);
     assert_eq!(on(&reader).as_deref(), Some(second));
-    reader.press(Key::Up);
-    assert_eq!(on(&reader).as_deref(), Some(first));
+    reader.arrow_to(Key::Up, first);
 }
 
 #[test]

@@ -4,8 +4,8 @@
 //! The check that a test of the window acts only as a person can and finds each thing by its words, through the tests'
 //! reader (.claude/rules/TESTING.md, "The kinds of test"). In the tests of `src/ux/src` and in the walks of the real
 //! page it reports each place that reads a field, the lights or the page's address of the window, writes a place or a
-//! target by hand, names an arrow key outside the test of the arrows, sends an input that the test built, or defines a
-//! helper that presses keys or clicks on a window without the reader.
+//! target by hand, names an arrow key without saying where it lands, outside the one test of the arrows on every page,
+//! sends an input that the test built, or defines a helper that presses keys or clicks on a window without the reader.
 //!
 //! Run with no arguments, it reads every such file; with files named, each of them. It prints each place, then the
 //! number of tests, of assertions and of places of each file, then of all. It reports, and fails nothing.
@@ -32,6 +32,9 @@ use crate::{
 const WINDOW_FOLDER: &str = "src/ux/src/";
 const READER_FOLDER: &str = "src/ux/src/testing/";
 const WALKS_FOLDER: &str = "src/ux/tauri/tests/end_to_end/";
+/// The reader's functions for a test of an arrow, whose first argument names it: each presses it once and says where it
+/// must land.
+const ARROW_METHODS: [&str; 2] = [rust_names::ARROW_TO, rust_names::ARROW_AT_EDGE];
 /// The one test of the arrows on every page, which has to name them.
 const ARROWS_FILE: &str = "src/ux/src/window/tests/page_walk/arrows.rs";
 const WINDOW_TYPE: &str = "UiWindow";
@@ -59,7 +62,8 @@ const ASSERTIONS: [&str; 3] = [
 /// What the report says of each kind of place, and what it calls the files read together.
 const READS_INSIDE: &str = "reads inside the window: read what the page shows";
 const WRITES_A_PLACE: &str = "writes a place by hand: find the thing by its words";
-const NAMES_AN_ARROW: &str = "names an arrow key: go to the thing by its words";
+const NAMES_AN_ARROW: &str =
+    "names an arrow key: go to the thing by its words, or say where it lands";
 const ACTS_ON_WINDOW: &str = "defines a helper that presses or clicks without the reader";
 const PERFORMS_AN_INPUT: &str = "gives the window an input: press the key or click the thing";
 const SENDS_AN_INPUT: &str =
@@ -95,7 +99,13 @@ impl<'tree> Visit<'tree> for WindowTestFinder {
         if let Some(form) = old_form_of(call) {
             self.push(call.method.span(), form);
         }
-        visit::visit_expr_method_call(self, call);
+        if !ARROW_METHODS.iter().any(|method| call.method == method) {
+            return visit::visit_expr_method_call(self, call);
+        }
+        self.visit_expr(&call.receiver);
+        for thing in call.args.iter().skip(1) {
+            self.visit_expr(thing);
+        }
     }
 
     fn visit_expr_field(&mut self, field: &'tree ExprField) {

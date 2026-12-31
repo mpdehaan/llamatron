@@ -168,8 +168,10 @@ pub(crate) const BELOW: &str = "below";
 
 /// The name of a value of the window's type; the window's methods that answer what its page does not say; what sends an
 /// input to a window without the tests' reader, the window's own methods and the functions beside the reader; and the
-/// reader's own method that sends one.
+/// reader's own methods that send one and that press an arrow.
 pub(crate) const WINDOW: &str = "window";
+pub(crate) const ARROW_TO: &str = "arrow_to";
+pub(crate) const ARROW_AT_EDGE: &str = "arrow_at_edge";
 pub(crate) const LIGHTS: &str = "lights";
 pub(crate) const PAGE_ADDRESS: &str = "page_address";
 pub(crate) const SEND: &str = "send";

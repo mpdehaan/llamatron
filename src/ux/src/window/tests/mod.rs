@@ -111,9 +111,12 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::errors::{
     ERR_ADD_INSTRUMENT_FIRST, ERR_CANT_PLAY_TITLE, ERR_NO_INSTRUMENTS_TITLE,
 };
-use llamatron_strings::labels::{PageName, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON};
+use llamatron_strings::labels::{
+    PageName, MSG_KIND_LABEL, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ROOT_LABEL,
+};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_ADD_SONG_BUTTON, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS,
+    ActionTitle, MSG_ADD_SONG_BUTTON, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_HELP_ABOUT,
+    MSG_WINDOW_HELP_KEYS,
 };
 
 use self::adding::add_song;
@@ -124,7 +127,7 @@ use crate::testing::constants::{
     ADD_KEY, NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SET,
 };
 use crate::testing::{
-    item_names, key_stroke, subwindow_marks, subwindow_tabs, test_window, window_on,
+    held_stroke, item_names, key_stroke, subwindow_marks, subwindow_tabs, test_window, window_on,
     UiDescriptionReader,
 };
 use crate::window::input::UiChosenAction;
@@ -276,9 +279,7 @@ pub(super) fn choose(action: Command) -> UiUserInput {
 #[test]
 fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
     let mut reader = UiDescriptionReader::new();
-    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar), "Up from the page's top");
-    let first = Some(MSG_NEW_SET_BUTTON);
-    assert_eq!(reader.button_under_cursor(), first, "the bar's first button first");
+    go_up_to_top_bar(&mut reader);
     let after_first = [
         ActionTitle::OPEN,
         PageName::SAVE,
@@ -289,19 +290,16 @@ fn the_keys_go_up_to_the_top_bar_and_along_it_and_enter_presses() {
         PageName::SONGS,
     ];
     for title in after_first {
-        reader.press(Key::Right);
-        assert_eq!(reader.button_under_cursor(), Some(title));
+        reader.arrow_to(Key::Right, title);
     }
-    reader.press(Key::Down);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     assert_eq!(reader.button_under_cursor(), None);
     assert_eq!(reader.keys_region(), KeyRegion::ContextBar, "Down to the line");
-    reader.press(Key::Down);
+    reader.arrow_to(Key::Down, reader.corner());
     assert_eq!(reader.keys_region(), KeyRegion::Page, "and to the page");
-    for _ in [KeyRegion::ContextBar, KeyRegion::TopBar] {
-        reader.press(Key::Up);
-    }
-    let on = reader.button_under_cursor();
-    assert_eq!(on, Some(PageName::SONGS), "Up returns to where the keys left");
+    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
+    // Up returns to where the keys left the bar.
+    reader.arrow_to(Key::Up, PageName::SONGS);
     reader.press(Key::Enter);
     let opened = reader.subwindow_title();
     assert_eq!(opened, Some(PageName::SONGS), "ENTER opens the window of the songs");
@@ -651,7 +649,7 @@ fn f3_opens_help_on_about_and_f1_closes_it() {
     reader.press(Key::F3);
     assert_eq!(reader.subwindow_title(), Some(ActionTitle::HELP));
     assert_eq!(shown_tab(&reader).as_deref(), Some(MSG_WINDOW_HELP_ABOUT));
-    reader.press(Key::Left);
+    reader.arrow_to(Key::Left, MSG_WINDOW_HELP_KEYS);
     assert_eq!(shown_tab(&reader).as_deref(), Some(MSG_WINDOW_HELP_KEYS), "Left shows the keys");
     reader.press(Key::F1);
     assert!(!reader.is_subwindow_open(), "F1 closes Help");
@@ -717,13 +715,13 @@ fn a_click_on_a_lists_button_opens_it_lit_and_a_click_on_the_same_button_closes_
 #[test]
 fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open() {
     let mut reader = UiDescriptionReader::new();
-    reader.press(Key::Left);
+    reader.arrow_at_edge(Key::Left);
     assert_eq!(reader.keys_region(), KeyRegion::Page, "no list is open");
     reader.click_mode(PageName::PATTERNS);
     reader.click_region(KeyRegion::Page);
-    reader.step(Key::Left);
+    reader.arrow_at_edge(held_stroke(Key::Left));
     assert_eq!(reader.keys_region(), KeyRegion::Page, "a held Left stops at the page's edge");
-    reader.press(Key::Left);
+    reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());
     assert_eq!(reader.keys_region(), KeyRegion::List);
 }
 
@@ -1059,7 +1057,7 @@ fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
     assert_eq!(on.as_ref(), Some(last), "the cursor is on the open pattern");
     assert_eq!(reader.dotted_row().as_ref(), Some(last), "its dot marks it");
     reader.click_region(KeyRegion::Page);
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::List), "Left goes to the list");
+    reader.arrow_to(Key::Left, last.as_str());
     reader.move_to_sidebar_row(first);
     let on = reader.sidebar_cursor_name();
     assert_eq!(on.as_ref(), Some(first), "the cursor is on another row");
@@ -1099,52 +1097,37 @@ fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     let rows = sidebar_items(&reader);
     let walked = 3;
     for row in &rows[..walked] {
-        reader.press(Key::Down);
+        reader.arrow_to(Key::Down, row.as_str());
         assert_eq!(reader.shown_place(), browsed_page(row));
-        assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(row));
     }
-    reader.press(Key::Up);
+    reader.arrow_to(Key::Up, rows[1].as_str());
     assert_eq!(reader.shown_place(), browsed_page(&rows[1]));
     assert_eq!(reader.keys_region(), KeyRegion::List);
     reader.press(Key::Escape);
     assert!(reader.is_on_arrange(), "browsing leaves one page open");
 }
 
-/// The most presses any walk below takes to reach an edge.
-const PRESSES_TO_AN_EDGE: usize = 60;
-
-/// Press a key until the keys reach a region, at most to an edge's presses; whether they did.
-fn press_until(reader: &mut UiDescriptionReader, pressed: Key, region: KeyRegion) -> bool {
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        if reader.keys_region() == region {
-            return true;
-        }
-        reader.press(pressed);
-    }
-    reader.keys_region() == region
+/// Up from the first scene of Arrange, on which the window opens, to the first button of the top bar.
+fn go_up_to_top_bar(reader: &mut UiDescriptionReader) {
+    reader.arrow_to(Key::Up, reader.corner());
+    reader.arrow_to(Key::Up, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Up, MSG_NEW_SET_BUTTON);
 }
 
-/// Press a key along a bar until the keys' cursor is on the button of a title.
-fn press_to_button(reader: &mut UiDescriptionReader, pressed: Key, title: &str) {
-    while reader.button_under_cursor() != Some(title) {
-        let before = reader.button_under_cursor().map(str::to_string);
-        reader.press(pressed);
-        let after = reader.button_under_cursor().map(str::to_string);
-        assert_ne!(after, before, "{pressed:?} reaches the button {title}");
-    }
-}
-
-/// The titles of the bar's buttons the cursor is on, pressing Left to the bar's first and then Right to its last.
-fn walked_along(reader: &mut UiDescriptionReader, region: KeyRegion) -> Vec<String> {
+/// Right from the first button of a bar to the one of a title.
+fn go_right_to_button(reader: &mut UiDescriptionReader, region: KeyRegion, title: &str) {
     let titles = reader.button_titles(region);
-    let first = titles.first().expect("the bar has a button");
-    press_to_button(reader, Key::Left, first);
-    let mut walked = vec![first.clone()];
-    for _ in 1..titles.len() {
-        reader.press(Key::Right);
-        walked.extend(reader.button_under_cursor().map(str::to_string));
+    let end = titles.iter().position(|each| each == title).expect("the bar shows the button");
+    for passed in titles.iter().take(end + 1).skip(1) {
+        reader.arrow_to(Key::Right, passed.as_str());
     }
-    walked
+}
+
+/// Left from the last button of a bar to its first.
+fn go_left_to_first_button(reader: &mut UiDescriptionReader, region: KeyRegion) {
+    for passed in reader.button_titles(region).iter().rev().skip(1) {
+        reader.arrow_to(Key::Left, passed.as_str());
+    }
 }
 
 /// The whole window by the arrows alone: Up from the page's top reaches the top bar, and Left and Right every button of
@@ -1154,24 +1137,30 @@ fn walked_along(reader: &mut UiDescriptionReader, region: KeyRegion) -> Vec<Stri
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let mut reader = UiDescriptionReader::new();
-    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar), "Up from the page");
-    let along = walked_along(&mut reader, KeyRegion::TopBar);
-    let every = reader.button_titles(KeyRegion::TopBar);
-    assert_eq!(along, every, "Left and Right reach every top-bar button");
-    let last = along.last().map(String::as_str);
-    assert_eq!(last, Some(ActionTitle::SILENCE), "Silence is the bar's last");
-    assert!(press_until(&mut reader, Key::Down, KeyRegion::Page), "Down from the bar");
+    go_up_to_top_bar(&mut reader);
+    go_right_to_button(&mut reader, KeyRegion::TopBar, ActionTitle::SILENCE);
+    reader.arrow_at_edge(Key::Right);
+    go_left_to_first_button(&mut reader, KeyRegion::TopBar);
+    reader.arrow_at_edge(Key::Left);
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Down, reader.corner());
 
     reader.click_mode(PageName::PATTERNS);
-    assert!(press_until(&mut reader, Key::Down, KeyRegion::Foot), "Down off the list's end");
-    let foot = walked_along(&mut reader, KeyRegion::Foot);
-    let every = reader.button_titles(KeyRegion::Foot);
-    assert_eq!(foot, every, "Left and Right reach every foot button");
-    reader.press(Key::Right);
-    assert_eq!(reader.keys_region(), KeyRegion::Page, "Right from the foot's last button");
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
-    reader.press(Key::Up);
-    assert_eq!(reader.keys_region(), KeyRegion::List, "Up from the foot");
+    reader.click_region(KeyRegion::Page);
+    let rows = reader.sidebar_rows();
+    let (first, below) = rows.split_first().expect("the list has rows");
+    reader.arrow_to(Key::Left, first.as_str());
+    for row in below {
+        reader.arrow_to(Key::Down, row.as_str());
+    }
+    let foot = reader.button_titles(KeyRegion::Foot);
+    let (first, last) = (foot[0].as_str(), foot[foot.len() - 1].as_str());
+    reader.arrow_to(Key::Down, first);
+    go_right_to_button(&mut reader, KeyRegion::Foot, last);
+    reader.arrow_to(Key::Right, reader.corner());
+    reader.arrow_to(Key::Left, last);
+    go_left_to_first_button(&mut reader, KeyRegion::Foot);
+    reader.arrow_to(Key::Up, rows[rows.len() - 1].as_str());
 }
 
 /// A mode's list of no rows, such as Grooves where a search finds none, never has the keys: Left from the glass lands on
@@ -1183,10 +1172,9 @@ fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box
     reader.type_in_filter("no such groove");
     assert!(reader.sidebar_rows().is_empty(), "the search finds no groove");
     reader.click_region(KeyRegion::Page);
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
-    let on = reader.button_under_cursor();
-    assert_eq!(on, Some(ActionTitle::ADD), "the foot's first button");
-    reader.press(Key::Up);
+    reader.arrow_to(Key::Left, ActionTitle::ADD);
+    assert_eq!(reader.keys_region(), KeyRegion::Foot, "Left from the glass's edge");
+    reader.arrow_to(Key::Up, MSG_WINDOW_FILTER_PLACEHOLDER);
     assert_eq!(reader.keys_region(), KeyRegion::Filter, "Up from the foot");
 }
 
@@ -1210,8 +1198,8 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
     let titles = UiDescriptionReader::new().button_titles(KeyRegion::TopBar);
     for title in titles.iter().filter(|title| !NOT_PRESSED_BY_ENTER.contains(&title.as_str())) {
         let mut by_keys = UiDescriptionReader::new();
-        assert!(press_until(&mut by_keys, Key::Up, KeyRegion::TopBar));
-        press_to_button(&mut by_keys, Key::Right, title);
+        go_up_to_top_bar(&mut by_keys);
+        go_right_to_button(&mut by_keys, KeyRegion::TopBar, title);
         by_keys.press(Key::Enter);
         let mut clicked = UiDescriptionReader::new();
         clicked.click_titled(KeyRegion::TopBar, title);
@@ -1253,14 +1241,15 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     reader.click_mode(PageName::PATTERNS);
     reader.click_scene(TEST_SCENE, UiClickCount::Single);
     assert_eq!(shown_cursors(&reader), (true, false, None), "on the scene's header");
-    reader.press(Key::Left);
+    reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());
     let (page, _, top) = shown_cursors(&reader);
     assert!(!page && top.is_none(), "the keys in the sidebar leave the header dark");
-    assert!(press_until(&mut reader, Key::Right, KeyRegion::Page));
-    assert!(press_until(&mut reader, Key::Up, KeyRegion::TopBar));
-    press_to_button(&mut reader, Key::Right, ActionTitle::POWER);
+    reader.arrow_to(Key::Right, TEST_SCENE);
+    go_up_to_top_bar(&mut reader);
+    go_right_to_button(&mut reader, KeyRegion::TopBar, ActionTitle::POWER);
     assert_eq!(shown_cursors(&reader), (false, false, Some(ActionTitle::POWER)));
-    assert!(press_until(&mut reader, Key::Down, KeyRegion::Page));
+    reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
+    reader.arrow_to(Key::Down, reader.corner());
     assert_eq!(shown_cursors(&reader), (true, false, None), "back on the page");
 }
 
@@ -1318,15 +1307,13 @@ fn left_from_the_page_lands_in_the_sidebar_just_opened() {
         reader.click_mode(title);
         reader.press(ARRANGE_KEY);
         reader.click_region(KeyRegion::Page);
-        for _ in 0..PRESSES_TO_AN_EDGE {
-            if reader.keys_region().is_in_sidebar() {
-                break;
-            }
-            reader.press(Key::Left);
-        }
-        let is_empty = reader.sidebar_rows().is_empty();
-        let expected = if is_empty { KeyRegion::Foot } else { KeyRegion::List };
-        assert_eq!(reader.keys_region(), expected, "{title}: Left from the glass");
+        let rows = reader.sidebar_rows();
+        let (first, region) = match rows.first() {
+            Some(row) => (row.as_str(), KeyRegion::List),
+            None => (ActionTitle::ADD, KeyRegion::Foot),
+        };
+        reader.arrow_to(Key::Left, first);
+        assert_eq!(reader.keys_region(), region, "{title}: Left from the glass");
     }
 }
 
@@ -1340,10 +1327,8 @@ fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     if reader.is_subwindow_open() {
         reader.press(Key::Escape);
     }
-    reader.press(Key::Left);
+    reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());
     assert_eq!(reader.keys_region(), KeyRegion::List, "Left from the field");
-    let first = reader.sidebar_rows().into_iter().next();
-    assert_eq!(reader.sidebar_cursor_name(), first, "the cursor is on the first row");
     let shown = reader.shown_place();
     assert_eq!(shown, Some((PageName::TRACK, TEST_TRACK)), "the track's page stays");
 }
@@ -1353,7 +1338,9 @@ fn on_scales_buttons(reader: &mut UiDescriptionReader, scale: &str) {
     reader.show_mode(PageName::SCALES);
     reader.click(scale, UiClickCount::Single);
     reader.press(Key::Enter);
-    assert!(press_until(reader, Key::Down, KeyRegion::PageButtons));
+    reader.arrow_to(Key::Down, MSG_ROOT_LABEL);
+    reader.arrow_to(Key::Down, MSG_KIND_LABEL);
+    reader.arrow_to(Key::Down, ActionTitle::COPY);
 }
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
@@ -1368,19 +1355,15 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     on_scales_buttons(&mut reader, scale);
     assert_eq!(reader.cursor(), None, "one cursor");
     let buttons = reader.button_titles(KeyRegion::PageButtons);
-    reader.press(Key::Left);
-    let on = reader.button_under_cursor();
-    assert_eq!(on, Some(ActionTitle::COPY), "Left stops at the first");
-    for title in buttons.iter().skip(1).chain(buttons.last()) {
-        reader.press(Key::Right);
-        let on = reader.button_under_cursor();
-        assert_eq!(on, Some(title.as_str()), "Right stops at the last");
-    }
-    reader.press(Key::Up);
+    let last = buttons.last().expect("the page has buttons").as_str();
+    reader.arrow_at_edge(Key::Left);
+    go_right_to_button(&mut reader, KeyRegion::PageButtons, last);
+    reader.arrow_at_edge(Key::Right);
+    go_left_to_first_button(&mut reader, KeyRegion::PageButtons);
+    reader.arrow_to(Key::Up, MSG_KIND_LABEL);
     assert_eq!(reader.keys_region(), KeyRegion::Page, "Up goes back to the page");
     assert!(reader.cursor().is_some(), "the page shows its cursor again");
-    assert!(press_until(&mut reader, Key::Down, KeyRegion::PageButtons));
-    press_to_button(&mut reader, Key::Left, ActionTitle::COPY);
+    reader.arrow_to(Key::Down, ActionTitle::COPY);
     reader.press(Key::Enter);
     let count = sidebar_items(&reader).len();
     assert_eq!(count, before.len() + 1, "ENTER on the first copies the scale");
@@ -1401,23 +1384,21 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
         panic!("the browsed mode has four rows: {rows:?}");
     };
     reader.click_region(KeyRegion::Page);
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
-    let on = reader.sidebar_cursor_name();
-    assert_eq!(on.as_ref(), Some(first), "Left lands on the first row");
+    reader.arrow_to(Key::Left, first.as_str());
     assert!(reader.is_on_arrange(), "the page worked on stays");
     reader.press(Key::Enter);
     assert_eq!(reader.shown_place(), browsed_page(first), "ENTER opens the row's page");
     assert_eq!(reader.keys_region(), KeyRegion::Page, "ENTER gives the keys to the page");
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
-    reader.press(Key::Down);
+    reader.arrow_to(Key::Left, first.as_str());
+    reader.move_to_sidebar_row(second);
     assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(second));
     assert_eq!(reader.shown_place(), browsed_page(first), "the opened page stays");
     reader.click(third, UiClickCount::Single);
     assert_eq!(reader.shown_place(), browsed_page(third), "a click shows the row's page");
-    reader.press(Key::Down);
+    reader.move_to_sidebar_row(fourth);
     assert_eq!(reader.shown_place(), browsed_page(fourth), "after a click, Down browses");
-    assert!(press_until(&mut reader, Key::Right, KeyRegion::Page));
-    assert!(press_until(&mut reader, Key::Left, KeyRegion::List));
-    reader.press(Key::Up);
+    reader.click_region(KeyRegion::Page);
+    reader.arrow_to(Key::Left, fourth.as_str());
+    reader.move_to_sidebar_row(third);
     assert_eq!(reader.shown_place(), browsed_page(fourth), "back from the glass, no browsing");
 }
