@@ -9,9 +9,7 @@ use std::collections::BTreeSet;
 
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_ux::testing::live_pages::{
-    every_page_address, is_on_glass, open_page, page_on_glass,
-};
+use llamatron_ux::testing::live_pages::{every_page_address, open_page, page_on_glass};
 
 use crate::constants::{LARGER_TYPE, NOTHING, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE};
 use crate::dialog_tabs::problems_of_rule;
@@ -30,7 +28,7 @@ const LOOK_JOIN: &str = "|";
 /// the time that a walk of every page takes.
 fn show(tour: &mut UiTour, address: &PageAddress) {
     let page = address.on_glass();
-    if !is_on_glass(address) && tour.door_window(|window| page_on_glass(window)) != page {
+    if page != *address && tour.door_window(|window| page_on_glass(window)) != page {
         show(tour, &page);
     }
     let opened = address.clone();

@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::column::ColumnShare;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::inherited::InheritedFrom;
@@ -102,7 +103,7 @@ pub fn describe_sourced_page(
     let mut tabs = UiTabRow::new(tab_labels(page, chosen, document, &mut numbers));
     let tab_row_buttons = placed_buttons(page.tab_row_buttons.clone(), &mut numbers);
     page.show_tile_settings(&mut tabs, document, &mut numbers);
-    let (mut groups, columns) = placed_tab(shown, document, &mut numbers);
+    let (mut groups, columns) = placed_tab(page, shown, document, &mut numbers);
     let tab_buttons = placed_buttons(foot_buttons(shown), &mut numbers);
     let first_of_columns = groups.len();
     groups.extend(columns);
@@ -165,8 +166,11 @@ fn groups_above_columns(
     let header = lines.into_iter().filter(|line| !line.is_empty());
     let header = header.map(|line| header_group(line, |_| 0));
     let top = row_fields(&tab.top, document, numbers);
-    let top = (!top.is_empty())
-        .then(|| UiColumnGroupDescription::new(vec![column_of(None, top, UiColumnFrame::Unboxed)]));
+    let share = if tab.has_shared_width() { ColumnShare::Whole } else { ColumnShare::OfSettings };
+    let top = (!top.is_empty()).then(|| UiColumnGroupDescription {
+        columns: vec![column_of(None, top, UiColumnFrame::Unboxed)],
+        style: UiGroupStyle::from_share(share),
+    });
     header.chain(top).collect()
 }
 
@@ -180,10 +184,11 @@ fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDe
     })
 }
 
-/// The groups above the columns of the tab shown and those of its columns, its places numbered on: one of the several
-/// tabs of a part as its layout places it; any other tab with its first boxes as wide as each other, and its boxes with
-/// graphs too.
+/// The groups above the columns of a page's tab shown and those of its columns, its places numbered on: one of the
+/// several tabs of a part as its layout places it; one whose boxes take shares of its width with their values in one
+/// line; any other tab with its first boxes as wide as each other, and its boxes with graphs too.
 fn placed_tab(
+    page: &UiSourcedPage,
     tab: &PageTab,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
@@ -193,12 +198,45 @@ fn placed_tab(
     }
     let mut above = groups_above_columns(tab, document, numbers);
     let mut columns = column_groups(tab, document, numbers);
+    if tab.has_shared_width() {
+        let label_cells = shared_label_cells(&page.tabs, document);
+        align_shared_boxes(above.iter_mut().chain(&mut columns), label_cells);
+        return (above, columns);
+    }
     if tab.tile.is_none() {
         align_boxes_in_places(&mut columns);
     }
     align_first_boxes(&mut above, columns.first_mut());
     align_graphed_boxes(&mut columns);
     (above, columns)
+}
+
+/// The cells of the longest label in the boxes of a page's tabs that take half of the width and in those at the top of
+/// each tab, so that their values start in one line on every tab.
+fn shared_label_cells(tabs: &[PageTab], document: &Document) -> u32 {
+    let is_half = |column: &&PageColumn| column.share == ColumnShare::Half;
+    let of_halves = |tab: &PageTab| -> Vec<PageRow> {
+        tab.columns.iter().filter(is_half).flat_map(|column| column.rows.clone()).collect()
+    };
+    let rows: Vec<PageRow> =
+        tabs.iter().flat_map(|tab| tab.top.iter().cloned().chain(of_halves(tab))).collect();
+    let fields = every_field(&rows, document);
+    fields.iter().map(|field| cells(&field.label)).max().unwrap_or(0)
+}
+
+/// Gives the boxes that take half of the width, and the one at the top, which has no heading, the same room for labels.
+fn align_shared_boxes<'a>(
+    groups: impl Iterator<Item = &'a mut UiColumnGroupDescription>,
+    label_cells: u32,
+) {
+    for group in groups {
+        let is_half = group.style == UiGroupStyle::Halves;
+        for column in &mut group.columns {
+            if is_half || column.heading.is_none() {
+                column.measure.label_cells = label_cells;
+            }
+        }
+    }
 }
 
 /// The boxes at the same place of each row of as many boxes given the room of the widest of them, so that the boxes of
@@ -248,6 +286,7 @@ fn column_groups(
     }
     let mut groups = Vec::new();
     for placed in placed_groups {
+        let share = placed.first().map_or(ColumnShare::OfSettings, |column| column.share);
         let described = |(place, column): (usize, &PageColumn)| {
             let mut shown = described_column(column, document, numbers)?;
             if tab.tile.is_some() && place == 0 {
@@ -257,7 +296,8 @@ fn column_groups(
         };
         let columns: Vec<_> = placed.into_iter().enumerate().filter_map(described).collect();
         if !columns.is_empty() {
-            groups.push(group_of(tab, columns));
+            let style = UiGroupStyle::from_share(share);
+            groups.push(UiColumnGroupDescription { style, ..group_of(tab, columns) });
         }
     }
     groups
@@ -548,7 +588,6 @@ fn tab_labels(
         icon: tab.name.icon(),
         title: tab.label_in_part.clone().unwrap_or_else(|| tab.shown_title()),
         is_chosen: place == chosen,
-        is_group_start: place == 0 || tab.is_group_start,
         tile: tab.tile.clone(),
         settings: None,
         name: Some(tab.name),

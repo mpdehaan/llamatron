@@ -24,14 +24,11 @@ use llamatron_model::pages::lists::{songs_by_name, ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
-use llamatron_strings::text::labels::{
-    PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL, MSG_SONG_SETTINGS_TAB,
-};
+use llamatron_strings::text::labels::{PageName, MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
 use crate::testing::constants::{ADD_KEY, COPY_KEY, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::click_tab;
 use crate::testing::{
     box_input, click_button, click_sidebar_row, item_names, key_stroke, press_keys,
     UiDescriptionReader,
@@ -388,12 +385,9 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     let name = shown.map(|cell| cell.name);
     assert_eq!(name.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's place on the bar");
     window.show_arrange();
-    window.open_song_settings();
-    click_tab(&mut window, MSG_SONG_SETTINGS_TAB);
-    let page = window.describe_page();
-    let UiPageDescription::Details(song) = &*page else { panic!("a song's page") };
-    let groove = song.fields().find(|field| field.label == MSG_GROOVE_LABEL).expect("a Groove");
-    assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
+    let mut reader = UiDescriptionReader::of(window);
+    reader.send(choose(Command::SongSettings));
+    assert_eq!(reader.value(MSG_GROOVE_LABEL), MSG_NO_GROOVE_LABEL, "the song plays straight");
 }
 
 /// A copy of a factory groove renamed to a name whose characters sort ahead of the straight groove's label, as the
@@ -449,11 +443,9 @@ fn a_groove_picker_offers_no_groove_once_then_the_grooves_by_name() {
     let scene = reader.scene_header(TEST_SCENE);
     let track = reader.track_header(TEST_TRACK);
     let songs = InheritedFrom::Song.marked(MSG_NO_GROOVE_LABEL);
-    for (place, tab, from_above) in [
-        (Focus::Corner, Some(MSG_SONG_SETTINGS_TAB), None),
-        (scene, None, songs.clone()),
-        (track, None, songs),
-    ] {
+    for (place, tab, from_above) in
+        [(Focus::Corner, None, None), (scene, None, songs.clone()), (track, None, songs)]
+    {
         let expected: Vec<String> = from_above.into_iter().chain(listed.clone()).collect();
         let offered = offered_grooves(&mut reader, &place, tab);
         assert_eq!(offered, expected, "the picker of {place:?}");

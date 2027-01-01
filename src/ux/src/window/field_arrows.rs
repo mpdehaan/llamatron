@@ -31,7 +31,9 @@ const HEADER_EDGE_CELLS: u32 = HEADER_FIELD_EDGE_CELLS + HEADER_GAP_CELLS;
 /// Where a group of a style starts across, and the cells each of its columns takes beyond its labels and values.
 fn style_cells(style: UiGroupStyle) -> (u32, u32) {
     match style {
-        UiGroupStyle::Columns => (0, COLUMN_EDGE_CELLS),
+        UiGroupStyle::Columns | UiGroupStyle::Halves | UiGroupStyle::Whole => {
+            (0, COLUMN_EDGE_CELLS)
+        }
         UiGroupStyle::Header => (HEADER_INDENT_CELLS, HEADER_EDGE_CELLS),
     }
 }
@@ -78,7 +80,7 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
 
 fn band_boxes(group: &UiColumnGroupDescription, band: usize, top: u32) -> Vec<UiFieldBox> {
     let (mut left, edge) = style_cells(group.style);
-    let has_places = group.style == UiGroupStyle::Columns;
+    let has_places = group.style != UiGroupStyle::Header;
     let mut boxes = Vec::new();
     for (column, each) in group.columns.iter().enumerate() {
         let right = left + each.measure.label_cells + each.measure.value_cells + edge;

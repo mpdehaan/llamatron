@@ -74,7 +74,7 @@ impl UiWindow {
         self.listed_item().filter(|_| in_list)
     }
 
-    /// The item the page shown stands for, which its Rename and Delete act on.
+    /// The item the page shown stands for, which its Name field, Rename and Delete act on.
     pub(in crate::window) fn page_item(&self) -> Option<ListedItem> {
         self.session.navigation.trail().top().item(self.session.document.scope())
     }

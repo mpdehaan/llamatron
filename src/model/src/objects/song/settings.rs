@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
-//! tab, with the choices its set and its own tracks offer. Its time signature and grouping are a pattern's settings, its
-//! follow action a clip's, and its author and description the set's, written under the same words; its wizard's choices
-//! and its mixers are stored as their data.
+//! The song's settings, each declared once, and where they are placed: in the file's order, and on the window Song's tab
+//! of the song, with the choices its set and its own tracks offer. Its time signature and grouping are a pattern's
+//! settings, its follow action a clip's, and its author and description the set's, written under the same words; its
+//! wizard's choices and its mixers are stored as their data.
 
 use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::column::{ColumnShare, PlacedColumn};
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
@@ -121,7 +122,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song::from_settings(settings)
     }
 
-    /// The song's settings in the file's order, and their tabs: what describes it, and the settings that change the music.
+    /// The song's settings in the file's order, and their tab: what describes it over the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
         let timing = vec![TEMPO.id(), TIME_SIGNATURE.id(), GROUPING.id(), GROOVE.id()];
         let notes = vec![SCALE.id(), DEFAULT_VELOCITY.id()];
@@ -157,16 +158,18 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ])
         .with_tab(SettingsTab {
             top: vec![AUTHOR.id(), DESCRIPTION.id()],
-            ..SettingsTab::new(tabs::SONG_INFO, Vec::new())
-        })
-        .tab(
-            tabs::SONG_SETTINGS,
-            vec![
-                (labels::MSG_TIMING_HEADING, timing),
-                (labels::MSG_NOTES_HEADING, notes),
-                (labels::MSG_PERFORMANCE_HEADING, performance),
+            column_groups: vec![
+                vec![
+                    PlacedColumn::from_heading(labels::MSG_TIMING_HEADING, timing)
+                        .with_share(ColumnShare::Half),
+                    PlacedColumn::from_heading(labels::MSG_NOTES_HEADING, notes)
+                        .with_share(ColumnShare::Half),
+                ],
+                vec![PlacedColumn::from_heading(labels::MSG_PERFORMANCE_HEADING, performance)
+                    .with_share(ColumnShare::Whole)],
             ],
-        )
+            ..SettingsTab::new(tabs::SONG, Vec::new())
+        })
     }
 }
 

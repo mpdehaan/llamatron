@@ -16,11 +16,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    PageName, MSG_CLIP_SETTINGS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL,
-    MSG_NEW_SET_BUTTON, MSG_ORDER_HEADING, MSG_OVER_RAMP_PART, MSG_REPEAT_LABEL,
-    MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB,
-    MSG_SONG_SETTINGS_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
-    MSG_TIME_SIGNATURE_LABEL,
+    PageName, MSG_AUTHOR_LABEL, MSG_CLIP_SETTINGS_TAB, MSG_DESCRIPTION_LABEL, MSG_ENTRY_SIZE_LABEL,
+    MSG_FADES_TAB, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ORDER_HEADING, MSG_OVER_RAMP_PART,
+    MSG_REPEAT_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SET_TAB, MSG_STEPS_SHORT_LABEL,
+    MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
@@ -310,10 +309,16 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = UiDescriptionReader::new();
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
-    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_SONG_SETTINGS_TAB)));
+    reader.click(PageName::SONG, UiClickCount::Single);
+    assert_eq!(reader.cursor(), Some(reader.tab_place(PageName::SONG)));
+    for label in [MSG_NAME_LABEL, MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL] {
+        reader.arrow_to(Key::Down, reader.field_place(None, label));
+    }
     for label in ["Tempo", "Time signature", "Grouping", "Groove"] {
         reader.arrow_to(Key::Down, reader.field_place(Some("Timing"), label));
+    }
+    for label in ["Follow action", "Live response", "Default Preview Instrument"] {
+        reader.arrow_to(Key::Down, reader.field_place(Some("Performance"), label));
     }
     reader.arrow_at_edge(Key::Down);
 }
@@ -322,26 +327,26 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
 fn tab_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SET_INFO_TAB, UiClickCount::Single);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
+    reader.click(MSG_SET_TAB, UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
     reader.press(Key::Tab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_DEFAULTS_TAB));
+    assert_eq!(reader.chosen_tab(), Some(PageName::SONG));
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
     reader.press(Key::ShiftTab);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_SETTINGS_TAB), "round to the last");
+    assert_eq!(reader.chosen_tab(), Some(PageName::SONG), "round to the last");
 }
 
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SET_INFO_TAB, UiClickCount::Single);
-    reader.arrow_to(Key::Right, reader.tab_place(MSG_SET_DEFAULTS_TAB));
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_DEFAULTS_TAB));
-    reader.arrow_to(Key::Left, reader.tab_place(MSG_SET_INFO_TAB));
+    reader.click(MSG_SET_TAB, UiClickCount::Single);
+    reader.arrow_to(Key::Right, reader.tab_place(PageName::SONG));
+    assert_eq!(reader.chosen_tab(), Some(PageName::SONG));
+    reader.arrow_to(Key::Left, reader.tab_place(MSG_SET_TAB));
     reader.arrow_at_edge(Key::Left);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_INFO_TAB));
+    assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
     let mut reader = UiDescriptionReader::new();
     reader.open_instrument(TEST_TRACK);
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
@@ -616,10 +621,10 @@ fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_th
     };
     let own = shown(&reader);
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
+    reader.click(MSG_SET_TAB, UiClickCount::Single);
     choose_in(&mut reader, MSG_STEP_SIZE_LABEL, step_size);
     choose_in(&mut reader, MSG_ENTRY_SIZE_LABEL, step_size);
-    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
+    reader.click(PageName::SONG, UiClickCount::Single);
     choose_in(&mut reader, MSG_TIME_SIGNATURE_LABEL, signature);
     reader.press(Key::Escape);
     assert_eq!(shown(&reader), own);

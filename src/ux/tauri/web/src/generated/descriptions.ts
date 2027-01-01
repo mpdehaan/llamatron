@@ -127,8 +127,8 @@ header: Array<UiColumnDescription>, above_tabs: Array<UiColumnDescription>, tabs
  */
 tab_buttons: Array<UiPlacedButton>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, artwork: PageArtwork | null, };
 export type PageArtwork = { picture: Artwork, label: string, };
-export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Fishbowl" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
-export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Fishbowl: "Fishbowl", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
+export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Fishbowl" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "School" | "RecordPlayer" | "Cards" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
+export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Fishbowl: "Fishbowl", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
 export type UiContextBarDescription = { visit: VisitId, llama: UiBarButton | null, llama_word: string, is_on_arrange: boolean, places: Array<UiContextCell>, midi_buttons: Array<UiBarButton>, squares: Array<UiBarButton>, cursor: number | null, };
 export type UiContextCell = { target: UiTargetId, icon: Icon, kind: string, name: string, is_shown: boolean, };
 export type VisitId = number;
@@ -162,7 +162,7 @@ export type UiLegendKey = { command: Command, keys: string, title: string, };
 export type UiLegendDescription = { is_shown: boolean, keys: Array<UiLegendKey>, rooms: Array<Array<UiLegendKey>>, };
 export type UiBoxButton = { target: UiTargetId, icon: Icon | null, label: string, is_open: boolean, has_settings: boolean, };
 export type UiTabRow = { labels: Array<UiTabLabel>, };
-export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };
+export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };
 export type UiTileSettings = { columns: Array<UiColumnDescription>, buttons: Array<UiPlacedButton>, };
 export type UiPlacedButton = { target: UiTargetId, button: UiBarButton, };
 export type UiPatternRow = { label: string, patterns: Array<UiPlacedPattern>, adding: UiAddingButton, };
@@ -172,8 +172,8 @@ export type TabTile = { place: TilePlace, title: string, detail: string, panel_d
 export type TilePlace = { row: number, column: number, rows: number, columns: number, };
 export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { columns: Array<UiColumnDescription>, style: UiGroupStyle, };
-export type UiGroupStyle = "Columns" | "Header";
-export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as const;
+export type UiGroupStyle = "Columns" | "Halves" | "Whole" | "Header";
+export const UiGroupStyleValues = { Columns: "Columns", Halves: "Halves", Whole: "Whole", Header: "Header", } as const;
 export type UiColumnDescription = { heading: string | null, switch?: UiFieldDescription, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, blank_lines: number, graph?: RampPicture, frame: UiColumnFrame, };
 export type UiColumnFrame = "Unboxed" | "Boxed";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", } as const;

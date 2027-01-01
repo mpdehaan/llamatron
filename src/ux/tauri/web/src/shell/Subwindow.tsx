@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog drawn on the glass, centered on the window, as a text screen draws a box, so that the window
+// A subwindow: a dialog drawn on the glass, centered on the page, as a text screen draws a box, so that the window
 // stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
 // buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the X in its upper right corner
 // where it has one; a window of settings is a dialog with that X alone, whose name is in its title bar;
@@ -15,6 +15,7 @@ import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
   type UiDropdownFoot,
+  type UiLegendDescription,
   type UiSearchLine,
   type UiSubwindowDescription,
   UiSubwindowDescriptionStates,
@@ -33,6 +34,7 @@ import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 import { DialogBox } from './DialogBox';
 import { FolderPart, QuestionPart } from './FilesPart';
+import { LegendUnderDialog } from './Legend';
 import { colorOver, frontColor } from './glassColor';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
@@ -67,22 +69,25 @@ type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindo
 /** What is open, and the color of the glass that it opened over. */
 type UiSubwindowShown = { subwindow: UiSubwindowDescription | null; glassColor: GlassColor };
 
-/** The dialog open, and the question asked over it where one is. */
-export function Subwindow({ subwindow, glassColor }: UiSubwindowShown) {
+/** The dialog open, and the question asked over it where one is, each over the page's legend. */
+export function Subwindow({ subwindow, glassColor, legend }: UiSubwindowShown & UiLegendUnder) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
   }
   const color = colorOver(glassColor);
   return (
     <>
-      <Dialog dialog={subwindow} color={color} />
-      <Subwindow subwindow={subwindow.question ?? null} glassColor={color} />
+      <Dialog dialog={subwindow} color={color} legend={legend} />
+      <Subwindow subwindow={subwindow.question ?? null} glassColor={color} legend={legend} />
     </>
   );
 }
 
+/** The legend at the foot of the page that a dialog is over. */
+type UiLegendUnder = { legend: UiLegendDescription | null };
+
 /** A dialog on the glass around it. */
-function Dialog({ dialog, color }: { dialog: UiOpenDialog; color: GlassColor }) {
+function Dialog({ dialog, color, legend }: { dialog: UiOpenDialog; color: GlassColor } & UiLegendUnder) {
   const shade = [SHADE, dialog.dropdown && UNDER_DROPDOWN, dialog.is_alone && ALONE].filter(Boolean).join(' ');
   return (
     <div class={shade} data-closing-action={dialog.close ?? undefined}>
@@ -99,6 +104,7 @@ function Dialog({ dialog, color }: { dialog: UiOpenDialog; color: GlassColor }) 
         <Body dialog={dialog} />
         {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
       </div>
+      <LegendUnderDialog legend={legend} />
     </div>
   );
 }

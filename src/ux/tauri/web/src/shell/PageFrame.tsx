@@ -4,7 +4,7 @@
 // What the page's part of the glass shows, between the top bar and the context bar.
 // Arrange's glass, or a list's, lies under every details page, whose own glass covers it. Each glass shows its page's
 // legend at its foot, and is drawn again only where what it shows is another than before. A dialog is drawn over them
-// all, centered on the window, and may cover the legend (3537).
+// all, centered over the legend.
 import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { GLASS_PAGE } from '../classNames';
@@ -65,7 +65,7 @@ export function PageFrame({ visit, page, pictures, partPictures, legend, subwind
           <ShownLegend legend={legend} />
         </div>
       )}
-      <Subwindow subwindow={subwindow} glassColor={glassColor} />
+      <Subwindow subwindow={subwindow} glassColor={glassColor} legend={legend} />
     </>
   );
 }

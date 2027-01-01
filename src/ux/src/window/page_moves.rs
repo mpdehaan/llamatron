@@ -86,8 +86,8 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the song's square (the set's page on Song Info), a track's header, a scene's header or a clip's cell opens;
-/// an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds; nothing for anything else.
+/// What the song's square, a track's header, a scene's header or a clip's cell opens; an empty cell asks the pattern of a
+/// clip there (1516 A); a `+` cell adds; nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
         Focus::Corner => UiPageMove::Act(place.clone(), Command::SongSettings),
@@ -102,7 +102,7 @@ fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
 }
 
 /// What an input does on Arrange, with the cursor on a place: the arrows move the cursor, ENTER or a double-click opens
-/// the set's page on Song Info (from the song's square), a track's, a scene's or a clip's, a click puts the cursor on
+/// the window Song (from the song's square) or a track's, a scene's or a clip's page, a click puts the cursor on
 /// what was clicked, and one click on a `+` cell, or on an empty cell where the cursor was already, does what ENTER does
 /// there.
 pub fn perform_on_arrange(

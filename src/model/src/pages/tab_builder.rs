@@ -67,11 +67,6 @@ impl TabBuilder {
         &self.names
     }
 
-    /// The tab of a name to change it; none where it is not built.
-    pub(crate) fn tab_mut(&mut self, name: TabName) -> Option<&mut PageTab> {
-        self.tabs.iter_mut().find(|tab| tab.name == name)
-    }
-
     /// The tabs built, in order.
     pub fn into_tabs(self) -> Vec<PageTab> {
         self.tabs

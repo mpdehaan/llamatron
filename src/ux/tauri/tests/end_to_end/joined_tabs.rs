@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of tabs as cards one behind another, on the set's page in the pictures' window and in the least: with the first
-//! and the last tab of a group chosen each tab continues into the corner cut from the next (layout rule 48, checked at
-//! every picture), and a click there chooses the tab whose fill it is.
+//! A row of tabs as cards one behind another, in the window Song in the pictures' window and in the least: with the first
+//! and the last tab chosen each tab continues into the corner cut from the next (layout rule 48, checked at every
+//! picture), and a click there chooses the tab whose fill it is.
 
 use llamatron_model::constants::tabs;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -21,15 +21,15 @@ struct UiChosenTab {
 }
 
 fn show_the_tabs(tour: &mut UiTour, size: &str) {
-    for tab in [tabs::SET_INFO, tabs::SET_DEFAULTS] {
+    for tab in [tabs::SET, tabs::SONG] {
         let name = tab.label();
         tour.click(&name);
         tour.name_look(&format!("Joined tabs {name}{size}"));
     }
-    let last = tabs::SET_DEFAULTS.label();
+    let last = tabs::SONG.label();
     let after: UiChosenTab = tour.ask(&UiDoorStep::ClickTabCorner { text: last.clone() });
     tour.expect(
-        after.chosen.as_deref() == Some(tabs::SET_INFO.label().as_ref()),
+        after.chosen.as_deref() == Some(tabs::SET.label().as_ref()),
         format!("a click in the corner cut from {last} chooses the tab before it{size}: {after:?}"),
     );
 }

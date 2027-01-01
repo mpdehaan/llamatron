@@ -67,11 +67,10 @@ output is chosen.
 ## Set Info
 
 Click the eighth notes before the song's name in the top bar, or those in
-Arrange's top left corner, to open the page of the set and its current song. Its
-tabs are Set Info, Set Defaults, Song Info and Song Settings, and it opens on
-Song Info.
+Arrange's top left corner, to open the window Song. Its tab Set is about the set,
+and its tab Song about the current song.
 
-![The Set Info tab](screenshots/set_info.png)
+![The window Song on its tab Set](screenshots/set.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -80,8 +79,6 @@ Song Info.
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
 
 ## Set Defaults
-
-![The Set Defaults tab](screenshots/set_defaults.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -127,10 +124,9 @@ X or a click outside closes the window.
 
 ## Song Info
 
-Click the eighth notes in the top bar or in Arrange's top left corner. The tab
-describes the current song.
+The window Song's tab Song describes the current song.
 
-![The Song Info tab](screenshots/song_info.png)
+![The window Song on its tab Song](screenshots/song.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -140,9 +136,7 @@ describes the current song.
 
 ## Song Settings
 
-The tab beside Song Info has the settings that change the current song's music.
-
-![The Song Settings tab](screenshots/song_settings.png)
+The boxes under the song's Description have the settings that change its music.
 
 **Timing**
 

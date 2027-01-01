@@ -72,7 +72,7 @@ A kit's pattern has no Chords from or Compare with. A drum that rings out by
 itself has no Entry size, since its notes are all one step long.
 
 A new pattern copies its Step size and Entry size from the
-[Set Defaults](MODEL.md#set-defaults) tab, and its Time and Grouping from the
+[set's defaults](MODEL.md#set-defaults), and its Time and Grouping from the
 song it is made in. A later change there does not change the pattern. `Bksp` on
 one of these four fields copies the value again.
 

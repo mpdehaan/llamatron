@@ -5,7 +5,7 @@ playback and in every export.
 
 ## Choosing a Groove
 
-Choose a groove for the whole song on the [Song Settings](MODEL.md#song-settings) tab.
+Choose a groove for the whole song in the [window Song](MODEL.md#song-settings).
 Choose another for one scene or track on its own page, or `(no groove)` to play
 it straight. Dragging a groove from the sidebar onto a scene, a track's name or
 Arrange's top left corner, which is the song's, also sets its Groove.

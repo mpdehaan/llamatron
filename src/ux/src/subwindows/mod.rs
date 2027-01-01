@@ -24,7 +24,6 @@ pub(crate) fn dialog_tab(at: usize, title: &str, is_chosen: bool) -> UiTabLabel 
         icon: None,
         title: title.to_string(),
         is_chosen,
-        is_group_start: false,
         tile: None,
         type_field: None,
         settings: None,

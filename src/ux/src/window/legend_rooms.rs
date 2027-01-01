@@ -246,10 +246,9 @@ impl UiWindow {
                 iter::once(PATTERN_SETTING).chain(self.drawing_places()).collect()
             }
             PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![CLICKED_SETTING],
-            PageAddress::SetFile | PageAddress::Scene { .. } | PageAddress::Item { .. } => {
-                vec![NAMED_SETTING]
-            }
-            PageAddress::Global
+            PageAddress::Scene { .. } | PageAddress::Item { .. } => vec![NAMED_SETTING],
+            PageAddress::SetFile
+            | PageAddress::Global
             | PageAddress::Window { .. }
             | PageAddress::Chord(_)
             | PageAddress::OwnEditor(_)

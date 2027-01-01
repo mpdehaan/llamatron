@@ -50,8 +50,8 @@ groove, tracks, draws and scenes.
 - The gear (`Ctrl+F`), which opens the
   [Global window](MODEL.md#global-settings).
 - Import MIDI (`Ctrl+I`) and Export (`Ctrl+E`).
-- The eighth notes, which open the page of the current song, with its tempo and
-  scale on the Song Settings tab ([Song Settings](MODEL.md#song-settings)).
+- The eighth notes, which open the window Song, with the current song's tempo and
+  scale ([Song Settings](MODEL.md#song-settings)).
 - The current song's name with a `▼`. Click it to open the window Songs, to
   choose another song, add one or delete one ([Songs](MODEL.md#songs)).
 - The current song's tempo, such as `120 BPM`. Click it to type another.
@@ -206,7 +206,7 @@ llama also opens the clip's scene and track.
 flowchart TD
     ArrangePage["Arrange"]
     GlobalWindow["Global"]
-    SetPage["Settings: Set Info, Set Defaults, Song Info and Song Settings tabs"]
+    SetPage["Song: Set and Song tabs"]
     ClipPage["Clip"]
     ScenePage["Scene"]
     TrackPage["Track"]
@@ -255,7 +255,7 @@ ask first when there are unsaved changes, and starting a new set always asks.
 All three lose the unsaved changes, so save first.
 
 The demos are protected and cannot be saved over. Type another name to save a
-copy. Protect any other set with Protected on the Set Info tab.
+copy. Protect any other set with Protected in the window Song, on its tab Set.
 
 If another program changed the file since it was opened, saving asks first.
 A file that cannot be opened is refused in a message at the bottom, and the
@@ -269,10 +269,9 @@ set.
 ### 1. Check Song Settings
 
 Start `llamatron` with no file. Click the eighth notes in the top bar, or those
-in Arrange's top left corner, and then the Song Settings tab, to open the song's
-settings:
+in Arrange's top left corner, to open the song's settings:
 
-![A song's settings](screenshots/song_settings.png)
+![A song's settings](screenshots/song.png)
 
 By default, a new song is 120 BPM in C major. The picture shows a demo's
 song. Change the tempo with `[` and `]` on Tempo, or press `ENTER` and type a

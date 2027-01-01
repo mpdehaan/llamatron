@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's page: the current song's name and Description on Song Info, which the eighth notes on Arrange open; and the
-//! set started, saved to a file and read back the same, and left.
+//! The window Song: the current song's name and Description on its tab Song; and the set started, saved to a file and
+//! read back the same, and left.
 
 use std::path::{Path, PathBuf};
 
@@ -16,7 +16,7 @@ use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL, MSG_SONG_INFO_TAB,
+    PageName, MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL, MSG_NAME_LABEL,
 };
 use llamatron_strings::messages::{MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_SAVED, MSG_STARTED_NEW};
 use llamatron_strings::text::files::{
@@ -34,29 +34,29 @@ use crate::window::tests::choose;
 use crate::window::tests::typed_texts::open_song_tab;
 use crate::window::UiWindow;
 
-/// The reader on Song Info, as the eighth notes on Arrange open it.
-fn on_song_info() -> UiDescriptionReader {
+/// The window Song opened over Arrange.
+fn on_song_window() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
     reader
 }
 
-/// The eighth notes on Arrange open the set's page on Song Info, with the current song's name, and ESC closes it.
 #[test]
-fn the_eighth_notes_on_arrange_open_the_sets_page_on_song_info() {
-    let mut reader = on_song_info();
+fn the_window_song_opens_on_the_current_song_and_esc_closes_it() {
+    let mut reader = on_song_window();
     let current = test_window().session.document.current_song_name().to_string();
-    assert_eq!(reader.chosen_tab(), Some(MSG_SONG_INFO_TAB));
+    assert_eq!(reader.subwindow_title(), Some(PageName::SONG));
+    assert_eq!(reader.chosen_tab(), Some(PageName::SONG));
     assert_eq!(reader.value(MSG_NAME_LABEL), current);
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
 }
 
-/// Song Info's Author and Description are right after its Name, the Description an area of several lines: the lines typed
+/// The song's Author and Description are right after its Name, the Description an area of several lines: the lines typed
 /// into the box ENTER opens are stored on the current song and shown whole, and one undo takes them back.
 #[test]
 fn the_songs_author_and_description_follow_its_name_and_the_description_takes_several_lines() {
-    let mut reader = on_song_info();
+    let mut reader = on_song_window();
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let labels: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
     let first = [MSG_NAME_LABEL, MSG_AUTHOR_LABEL, MSG_DESCRIPTION_LABEL];

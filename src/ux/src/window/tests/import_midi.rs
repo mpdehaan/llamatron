@@ -27,6 +27,7 @@ use crate::testing::constants::{IMPORT_FOLDER, TEST_SET, UNDO_KEY, WINDOW_TESTS_
 use crate::testing::{menu_items, test_window, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiDroppedFile, UiUserInput};
 use crate::window::tests::choose;
+use crate::window::tests::context_bar::on_track;
 
 /// The keys that step a choice down and up.
 pub(super) const STEP_DOWN: Key = Key::Character('[');
@@ -137,14 +138,9 @@ fn ctrl_i_asks_for_a_midi_file_from_arrange_and_from_another_page() {
     );
     reader.press(IMPORT_MIDI_KEY);
     assert!(asks_for_midi_file(&reader), "from Arrange");
-    reader.press(Key::Escape);
-    reader.send(choose(Command::SongSettings));
-    assert!(
-        matches!(reader.page(), Some(UiPageDescription::Details(_))),
-        "the set's page is shown"
-    );
+    let mut reader = on_track();
     reader.press(IMPORT_MIDI_KEY);
-    assert!(asks_for_midi_file(&reader), "from the set's page");
+    assert!(asks_for_midi_file(&reader), "from a track's page");
 }
 
 /// A MIDI file dropped on the window opens the dialog on it, as one chosen does, its extension in capitals or not, with

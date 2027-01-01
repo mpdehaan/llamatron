@@ -21,7 +21,6 @@ pub enum Artwork {
     Paperclip,
     SpeakerWaves,
     Mountains,
-    Staff,
     School,
     RecordPlayer,
     Cards,

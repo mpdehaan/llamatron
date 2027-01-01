@@ -1,13 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's settings, each declared once, and where they are placed: in the file's order, and on two tabs, those that
-//! describe the set separate from the defaults of its patterns. The set is in nothing else, so its rows need nothing
-//! around it.
+//! The set's settings, each declared once, and where they are placed: in the file's order, and on the window Song's tab
+//! of the set, those that describe the set over the defaults of its patterns. The set is in nothing else, so its rows
+//! need nothing around it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::column::{ColumnShare, PlacedColumn};
 use llamatron_core::editing::control::{ControlKind, TextArea};
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::text_lines::TextLinesKind;
@@ -45,7 +48,7 @@ pub static DESCRIPTION: Setting<TypedTextKind> =
         .error_text(errors::ERR_NOT_TEXT)
         .drawn(ControlKind::TextArea(DESCRIPTION_AREA));
 /// The area a description is typed in, in characters.
-const DESCRIPTION_AREA: TextArea = TextArea { rows: 10, columns: 60 };
+const DESCRIPTION_AREA: TextArea = TextArea { rows: 4, columns: 70 };
 pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
     SetlistWords::DEFAULT_DRUM_OCTAVE,
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
@@ -84,9 +87,8 @@ impl HasLayout for Setlist {
         Setlist { settings, sections: Vec::new() }
     }
 
-    /// The set's settings in the file's order, and their tabs: what the set is, and what a new pattern copies.
+    /// The set's settings in the file's order, and their tab: what the set is, over what a new pattern copies.
     fn layout() -> ObjectLayout<Setlist> {
-        let general = vec![NAME.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
         let starting = vec![STEP_SIZE.id(), ENTRY_SIZE.id(), DEFAULT_DRUM_OCTAVE.id()];
         let entries = vec![
             ObjectSetting::of(&VERSION),
@@ -100,9 +102,15 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
         ];
-        ObjectLayout::filed(entries)
-            .tab(tabs::SET_INFO, vec![(labels::MSG_GENERAL_HEADING, general)])
-            .tab(tabs::SET_DEFAULTS, vec![(labels::MSG_DEFAULTS_HEADING, starting)])
+        ObjectLayout::filed(entries).with_tab(SettingsTab {
+            top: vec![NAME.id(), AUTHOR.id(), PROTECTED.id(), DESCRIPTION.id()],
+            column_groups: vec![vec![PlacedColumn::from_heading(
+                labels::MSG_DEFAULTS_HEADING,
+                starting,
+            )
+            .with_share(ColumnShare::Half)]],
+            ..SettingsTab::new(tabs::SET, Vec::new())
+        })
     }
 }
 

@@ -85,7 +85,7 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
                 <ShownColumn
                   column={column}
                   cursor={cursorIn(column, details.cursor)}
-                  isBoxed={group.style === UiGroupStyleValues.Columns && details.panel === null}
+                  isBoxed={group.style !== UiGroupStyleValues.Header && details.panel === null}
                   drag={dragOf(targetsOf([column]), drag)}
                 />
               ))}

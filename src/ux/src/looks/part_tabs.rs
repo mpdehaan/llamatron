@@ -39,7 +39,6 @@ pub(super) fn names_of_part(tab: &PageTab, labels: &[UiTabLabel]) -> UiTabRow {
         icon: None,
         tile: None,
         type_field: None,
-        is_group_start: false,
         ..label.clone()
     };
     UiTabRow::new(labels.iter().filter(is_of_part).map(name).collect())

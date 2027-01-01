@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window Global: its MIDI Input settings change the global settings, never the set (3639 A); Bksp on Audition
-//! velocity leaves the keys their own velocity (3556 A); and on every tab of the window and of the set's page, keys of
+//! velocity leaves the keys their own velocity (3556 A); and on every tab of the window and of the window Song, keys of
 //! the MIDI input sound the instrument a MIDI input is tried on, writing nothing (3640 A).
 
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
@@ -12,8 +12,8 @@ use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_ANY_CHANNEL, MSG_AUDIO_TAB, MSG_AUDITION_VELOCITY_LABEL, MSG_KEYBOARD_VELOCITY,
-    MSG_MIDI_TAB, MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_INFO_TAB, MSG_SONG_SETTINGS_TAB,
+    PageName, MSG_ANY_CHANNEL, MSG_AUDIO_TAB, MSG_AUDITION_VELOCITY_LABEL, MSG_KEYBOARD_VELOCITY,
+    MSG_MIDI_TAB, MSG_SET_TAB,
 };
 use llamatron_strings::synths::MSG_CHANNEL_LABEL;
 
@@ -86,17 +86,15 @@ fn bksp_on_audition_velocity_shows_the_keyboards_own_velocity() {
     assert_eq!(reader.value(MSG_AUDITION_VELOCITY_LABEL), MSG_KEYBOARD_VELOCITY);
 }
 
-/// The tabs of the window Global and of the set's page, each with the command that opens where it is.
-const TABS: [(Command, &str); 6] = [
+/// The tabs of the windows Global and Song, each with the command that opens its window.
+const TABS: [(Command, &str); 4] = [
     (Command::GlobalSettings, MSG_AUDIO_TAB),
     (Command::GlobalSettings, MSG_MIDI_TAB),
-    (Command::SongSettings, MSG_SET_INFO_TAB),
-    (Command::SongSettings, MSG_SET_DEFAULTS_TAB),
-    (Command::SongSettings, MSG_SONG_INFO_TAB),
-    (Command::SongSettings, MSG_SONG_SETTINGS_TAB),
+    (Command::SongSettings, MSG_SET_TAB),
+    (Command::SongSettings, PageName::SONG),
 ];
 
-/// On each tab of the window Global and of the set's page, a key of the MIDI input sounds the instrument a MIDI input
+/// On each tab of the window Global and of the window Song, a key of the MIDI input sounds the instrument a MIDI input
 /// is tried on until it is let go, and the set is left as it was (3640 A).
 #[test]
 fn on_every_tab_a_midi_key_sounds_the_trial_instrument_until_it_is_let_go() {

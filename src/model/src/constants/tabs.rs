@@ -21,14 +21,8 @@ pub const CC_LANES: TabName =
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
 pub const RESET_DRAWS: TabName =
     TabName::new("reset_draws", labels::MSG_RESET_DRAWS_TAB).with_icon(Icon::RotateLeft);
-pub const SET_INFO: TabName =
-    TabName::new("set_info", labels::MSG_SET_INFO_TAB).with_icon(Icon::FolderOpen);
-pub const SET_DEFAULTS: TabName =
-    TabName::new("set_defaults", labels::MSG_SET_DEFAULTS_TAB).with_icon(Icon::Wrench);
-pub const SONG_INFO: TabName =
-    TabName::new("song_info", labels::MSG_SONG_INFO_TAB).with_icon(Icon::Music);
-pub const SONG_SETTINGS: TabName =
-    TabName::new("song_settings", labels::MSG_SONG_SETTINGS_TAB).with_icon(Icon::Wrench);
+pub const SET: TabName = TabName::new("set", labels::MSG_SET_TAB);
+pub const SONG: TabName = TabName::new("song", labels::PageName::SONG);
 pub const AUDIO: TabName = TabName::new("audio", labels::MSG_AUDIO_TAB).with_icon(Icon::Volume);
 pub const MIDI_INPUT: TabName =
     TabName::new("midi_input", labels::MSG_MIDI_TAB).with_icon(Icon::MidiPort);

@@ -34,6 +34,15 @@ pub struct PlacedGroup {
     pub settings: Vec<SettingId>,
 }
 
+/// How much of the width of its tab a column takes: what its settings need, half of it, or all of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColumnShare {
+    #[default]
+    OfSettings,
+    Half,
+    Whole,
+}
+
 /// The switch is in the heading, and turns every setting of the groups off. `has_room_for_hidden` says that the column is
 /// as large while some of its settings are hidden as when all of them show.
 #[derive(Clone)]
@@ -43,6 +52,7 @@ pub struct PlacedColumn {
     pub groups: Vec<PlacedGroup>,
     pub graph: Option<RampGraph>,
     pub has_room_for_hidden: bool,
+    pub share: ColumnShare,
 }
 
 impl PlacedColumn {
@@ -65,7 +75,12 @@ impl PlacedColumn {
             groups,
             graph: None,
             has_room_for_hidden: false,
+            share: ColumnShare::OfSettings,
         }
+    }
+
+    pub fn with_share(self, share: ColumnShare) -> PlacedColumn {
+        PlacedColumn { share, ..self }
     }
 
     pub fn with_room_for_hidden(self) -> PlacedColumn {

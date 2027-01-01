@@ -38,7 +38,7 @@ tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_cli
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_settings_least_size.png a window of settings with room left for those that another value shows
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page.png a button at the end of the fields over the notes
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_speech_clip_s_page_least_size.png a button at the end of the second line of fields in the smallest window
-tour.a_tour_of_the_sets_tabs_finds_each_as_a_card_before_the_next/Joined_tabs_Set_Defaults_least_size.png the tabs of a page in the smallest window
+tour.a_tour_of_the_sets_tabs_finds_each_as_a_card_before_the_next/Joined_tabs_Song_least_size.png the window Song in the smallest window, with boxes half and as wide as the window
 tour.a_tour_of_a_midi_devices_page_keeps_every_rule_of_the_window_at_every_stop/MIDI_with_a_stereo_device_at_the_least_size.moving.png a device's block with the levels of its audio input
 tour.a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop/drum_voice_pattern.png the shaded rows outside the drums' octave
 tour.a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop/pattern_Roll_in_9_8.png bars, uneven groups, beats and steps, each with its own line

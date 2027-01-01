@@ -2,10 +2,8 @@
 # picture of a record of the window, by its path under the record's pictures/ folder, then the name of the screenshot
 # in docs/screenshots/ it becomes. A page whose screen no tour stops at shows no picture (2640 A).
 tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/Arrange.png arrange.png
-tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Set_Info.png set_info.png
-tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Set_Defaults.png set_defaults.png
-tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Song_Info.png song_info.png
-tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Song_Settings.png song_settings.png
+tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Set.png set.png
+tour.a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop/song_duck_blur___Song.png song.png
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_page.png clip_patterns.png
 tour.a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop/a_clip_s_settings.png clip_settings.png
 tour.a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size/a_clip_s_Fades.png clip_fades.png

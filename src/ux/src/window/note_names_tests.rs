@@ -21,7 +21,7 @@ use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_DEFAULTS_TAB};
+use llamatron_strings::labels::{PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_SET_TAB};
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -76,12 +76,12 @@ const LETTERS: &str = "CDEFGAB";
 const HIGHEST_OCTAVE: i64 = 10;
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 
-/// The window on a set, its Set Defaults tab open.
+/// The program on a set, its window Song open on the tab Set.
 fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     let document = Document::new(set, None);
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SET_DEFAULTS_TAB, UiClickCount::Single);
+    reader.click(MSG_SET_TAB, UiClickCount::Single);
     reader
 }
 

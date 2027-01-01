@@ -60,7 +60,10 @@ fn named_song_reader(song: &str) -> UiDescriptionReader {
     open_song_tab(&mut reader);
     reader.move_to(MSG_NAME_LABEL);
     reader.press(Key::Enter);
-    type_name(&mut reader, song);
+    reader.type_in_box(song);
+    reader.press(Key::Enter);
+    reader.press(Key::Escape);
+    assert!(!reader.is_subwindow_open(), "{song} is taken, and the window Song closed");
     reader
 }
 

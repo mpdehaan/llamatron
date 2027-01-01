@@ -12,7 +12,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::labels::{MSG_DEFAULT_VELOCITY_LABEL, MSG_SONG_SETTINGS_TAB};
+use llamatron_strings::labels::MSG_DEFAULT_VELOCITY_LABEL;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
@@ -96,10 +96,9 @@ fn h_plays_the_drum() {
     assert!(reader.is_heard());
 }
 
-/// The song's Default velocity typed on the page of its settings, which ESC then leaves for the page before it.
+/// The song's Default velocity typed in the window Song, which ESC then closes.
 pub(super) fn set_default_velocity(reader: &mut UiDescriptionReader, velocity: i64) {
     reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     reader.click(MSG_DEFAULT_VELOCITY_LABEL, UiClickCount::Single);
     answer_velocity(reader, velocity);
     reader.press(Key::Escape);

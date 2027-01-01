@@ -91,13 +91,11 @@ fn raise_tempo(reader: &mut UiDescriptionReader) {
     reader.press(STEP_UP);
 }
 
-/// The current song's page on the tab that shows its tempo.
 fn show_song_settings(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::SongSettings));
-    reader.click(labels::MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
 }
 
-/// A song of the set opened from the window of the songs, on the tab that shows its tempo.
+/// A song of the set opened from the window of the songs, and its window Song, which shows its tempo.
 fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
     choose_song(reader, song);
     assert_eq!(reader.song_name(), song);

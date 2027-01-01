@@ -40,18 +40,16 @@ impl PageOpener {
     }
 }
 
-/// A page to open over the others: the tab it shows, none for its first, and what opens it.
+/// A page to open over the others, and what opens it.
 #[derive(Clone)]
 pub struct PageOpening {
     pub address: PageAddress,
-    pub tab: Option<TabName>,
     pub by: PageOpener,
 }
 
 impl PageOpening {
-    /// A page opened on its first tab.
     pub fn new(address: PageAddress, by: PageOpener) -> PageOpening {
-        PageOpening { address, tab: None, by }
+        PageOpening { address, by }
     }
 }
 
@@ -75,10 +73,10 @@ impl SetSession {
         last.or_else(|| rows.first()).map(|row| row.name.clone())
     }
 
-    /// Show a page opened, on its tab, in a window of settings where it is shown in one, or as a person left it from a
-    /// cell of the context bar, the keys going to it where what opens it gives them.
+    /// Show a page opened, in a window of settings where it is shown in one, or as a person left it from a cell of the
+    /// context bar, the keys going to it where what opens it gives them.
     fn show_opened(&mut self, opening: PageOpening) {
-        let PageOpening { address, tab, by } = opening;
+        let PageOpening { address, by } = opening;
         if by == PageOpener::Browsing && self.navigation.trail().top().is_row_opened() {
             self.navigation.close_page();
         }
@@ -86,12 +84,8 @@ impl SetSession {
             self.navigation.show_named_page(address);
         } else if self.window_title(&address).is_some() {
             self.navigation.open_in_window(address);
-            if tab.is_some() {
-                self.navigation.trail_mut().top_mut().show_tab(tab);
-            }
         } else {
             self.navigation.open(address);
-            self.navigation.trail_mut().top_mut().show_tab(tab);
         }
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);

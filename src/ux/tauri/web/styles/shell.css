@@ -148,11 +148,20 @@ body {
 }
 
 /* The page's glass round a dialog, left as it is, a click on which closes the dialog; over the page's fine lines, as the
-   dialog on it has its own. */
+   dialog on it has its own. Its rows are the page's (glass.css), the room of the page's legend at its foot, so that the
+   dialog is centered over the legend. */
 .subwindow-shade {
   position: absolute;
   inset: 0;
   z-index: 4;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding-bottom: var(--page-foot-room);
+}
+
+.legend-under-dialog {
+  padding-inline: var(--chevron-margin);
+  visibility: hidden;
 }
 
 /* Round a window of settings a click reaches what it is on, which does its own work as the window closes. */
@@ -174,23 +183,17 @@ body {
   pointer-events: auto;
 }
 
-/* Every dialog is a box centered on the window, with a box's outline and shadow, in the color of the glass that what is
-   behind it does not have (glassColor.ts), with a band of that color around its outline where its kind has one. It is
-   centered across by its margins rather than moved by half its width, so that it may take the glass's whole room: a box
-   placed from the glass's middle would have only half. Its room at its left and right is three of the glass's cells
-   (2478 B), and eight in the wide style, Help's (3098). */
+/* Every dialog is a box centered on the page, with a box's outline and shadow, in the color of the glass that what is
+   behind it does not have (glassColor.ts), with a band of that color around its outline where its kind has one. Its
+   room at its left and right is three of the glass's cells (2478 B), and eight in the wide style, Help's (3098). */
 .subwindow {
   --subwindow-side: max(calc(3 * var(--glass-cell)), var(--chevron-margin));
   --subwindow-band: 0px;
-  position: fixed;
-  top: 50%;
-  left: 0;
-  right: 0;
+  position: relative;
+  place-self: center;
   width: fit-content;
-  margin-inline: auto;
-  transform: translateY(-50%);
-  max-width: min(85%, 1200px);
-  max-height: calc(100% - 2 * var(--subwindow-inset));
+  max-width: min(90%, 1200px);
+  max-height: calc(100% - 2 * var(--gap));
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -224,7 +227,7 @@ body {
   flex: none;
   height: var(--window-title-height);
   margin-inline: calc(-1 * var(--subwindow-side));
-  margin-bottom: var(--gap);
+  margin-bottom: var(--window-title-gap);
   color: var(--pale-ink);
 }
 
@@ -234,7 +237,7 @@ body {
 .settings-window {
   --subwindow-band: var(--window-band);
 
-  max-width: min(90%, 1200px);
+  max-width: min(95%, 1200px);
   box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 
@@ -359,7 +362,7 @@ body {
 }
 
 :is(.tabs-and-buttons, .pattern-line) > .button-bar {
-  --bar-group-gap: var(--tab-group-gap);
+  --bar-group-gap: var(--tabs-line-group-gap);
   flex: none;
   gap: calc(var(--gap) / 2);
 }

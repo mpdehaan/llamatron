@@ -10,7 +10,6 @@ use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::addresses::{effect_moves, ClipRef};
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_kind::ContextPlace;
@@ -225,14 +224,9 @@ impl PageVisit {
         }
     }
 
-    /// Whether the page is the set's page showing a tab of a name, its first where it names none.
-    pub fn is_set_page_tab(&self, scope: ReadScope<'_>, name: TabName) -> bool {
-        self.address == PageAddress::SetFile && self.shown_tab(scope) == Some(name)
-    }
-
-    /// The item the page shows, which its Rename and Delete act on: a track, a scene, the current song on the tab of the
-    /// set's page that has its name, or an item of a sidebar mode's list by its name; for a tab in a window, that of the
-    /// page that it is a tab of; none for any other page.
+    /// The item the page shows, which its Name field, Rename and Delete act on: a track, a scene, the current song in the
+    /// window Song, or an item of a sidebar mode's list by its name; for a tab in a window, that of the page that it is a
+    /// tab of; none for any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         let shown: &PageAddress = match &self.address {
             PageAddress::Window { over, .. } => over,
@@ -241,9 +235,7 @@ impl PageVisit {
         match shown {
             PageAddress::Track { track } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
-            PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG_INFO) => {
-                Some(ListedItem::song(scope.song_name()))
-            }
+            PageAddress::SetFile => Some(ListedItem::song(scope.song_name())),
             PageAddress::Item { mode, name } => {
                 let section = mode.list().section?;
                 Some(ListedItem::Named { section, name: name.clone() })
@@ -261,7 +253,7 @@ impl Default for OpenPages {
     }
 }
 
-/// What a place of the context bar names: the thing, the page a click on it shows, and whether the page on top
+/// What a place of the context bar names: the thing, the page a click on it shows, and whether the page on the glass
 /// shows it.
 pub struct ContextCell {
     pub place: ContextPlace,
@@ -345,12 +337,13 @@ impl OpenPages {
     }
 
     /// What the places of the context bar name now, from the left, the places with nothing to name left out: each
-    /// thing that belongs to what the page on top was opened from, and in any other place the thing whose page was looked
-    /// at last among the pages opened from the same. A clip's page names no pattern, since the clip's name is there.
+    /// thing that belongs to what the page on the glass was opened from, and in any other place the thing whose page was
+    /// looked at last among the pages opened from the same. A clip's page names no pattern, since the clip's name is there.
     pub fn context_cells(&self, scope: ReadScope<'_>) -> Vec<ContextCell> {
-        let shown_place = self.top().context_place(scope);
-        let own = self.top().context.pages(scope);
-        let looked_at = self.over.iter().rev().filter(|visit| visit.context == self.top().context);
+        let shown = self.on_glass();
+        let shown_place = shown.context_place(scope);
+        let own = shown.context.pages(scope);
+        let looked_at = self.over.iter().rev().filter(|visit| visit.context == shown.context);
         let (editors, pages): (Vec<_>, Vec<_>) = looked_at.partition(|visit| visit.is_own_editor());
         let addresses = pages.iter().chain(&editors).map(|visit| visit.address.clone());
         let candidates: Vec<PageAddress> = own.into_iter().chain(addresses).collect();

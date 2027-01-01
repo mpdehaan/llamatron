@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page of one of the set's objects, declared as data for every front end: the kind of thing it shows, what is above
-//! its tabs, where its tabs come from, in order, and the groups they are in; and the tabs it gives for an object as it is
-//! now.
+//! its tabs and where its tabs come from, in order; and the tabs it gives for an object as it is now.
 
 #[cfg(any(test, feature = "testing"))]
 use std::cell::Cell;
@@ -25,7 +24,7 @@ use crate::pages::sound_tabs::add_sound_tabs;
 use crate::pages::tab_builder::{TabBuilder, WantedTabs};
 use crate::pages::{
     CHORD_PAGE, CLIP_PAGE, DRAW_PAGE, GLOBAL_PAGE, GROOVE_PAGE, MIXER_PAGE, PATTERN_PAGE,
-    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TAB_WINDOW, TRACK_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, TAB_WINDOW, TRACK_PAGE,
 };
 
 #[cfg(any(test, feature = "testing"))]
@@ -41,7 +40,7 @@ pub fn times_tabs_built() -> usize {
 }
 
 /// A page: the kind of thing it shows, where the context bar has a place for it; what is above its tabs, where
-/// its tabs come from and the groups they are in, and the picture printed under its glass, where it has one.
+/// its tabs come from, and the picture printed under its glass, where it has one.
 pub struct Page {
     kind: Option<&'static PageKind>,
     head: PageHead,
@@ -49,14 +48,11 @@ pub struct Page {
     artwork: Option<PageArtwork>,
 }
 
-/// Where a page's tabs come from, in order, and the groups they are in, each group by the names of its tabs, a small
-/// gap drawn before each group but the first; a tab no group names is in the group of the tab before it. The page opens
-/// on the tab it names, else on its first. The tabs that it names as windows are not in the row of tabs: each is shown
-/// in a window of settings over the page.
+/// Where a page's tabs come from, in order. The page opens on the tab it names, else on its first. The tabs that it
+/// names as windows are not in the row of tabs: each is shown in a window of settings over the page.
 #[derive(Clone, Copy)]
 pub struct PageTabs {
     sources: &'static [TabSource],
-    groups: &'static [&'static [TabName]],
     buttons: &'static [&'static Bar],
     tab_row_buttons: Option<&'static Bar>,
     opens_on: Option<TabName>,
@@ -75,11 +71,10 @@ pub enum PanelHeight {
 }
 
 impl PageTabs {
-    /// Tabs from their sources, in no groups, over the buttons of an item's page, none of them in a window.
+    /// Tabs from their sources, over the buttons of an item's page, none of them in a window.
     pub const fn new(sources: &'static [TabSource]) -> PageTabs {
         PageTabs {
             sources,
-            groups: &[],
             buttons: &PAGE_BUTTONS,
             tab_row_buttons: None,
             opens_on: None,
@@ -115,31 +110,9 @@ impl PageTabs {
         PageTabs { opens_on: Some(tab), ..self }
     }
 
-    /// The tabs in groups, each by the names of its tabs.
-    pub const fn with_groups(self, groups: &'static [&'static [TabName]]) -> PageTabs {
-        PageTabs { groups, ..self }
-    }
-
     /// The tabs over other bars of buttons.
     pub const fn with_buttons(self, buttons: &'static [&'static Bar]) -> PageTabs {
         PageTabs { buttons, ..self }
-    }
-
-    /// The place among the groups of the group that names a tab; none where no group names it.
-    fn group(&self, name: TabName) -> Option<usize> {
-        self.groups.iter().position(|group| group.contains(&name))
-    }
-
-    /// Each tab built marked where it starts a group: where it is in a group other than the tab added before it.
-    fn mark_group_starts(&self, tabs: &mut TabBuilder) {
-        let mut group_before = None;
-        for name in tabs.names().to_vec() {
-            let group = self.group(name).or(group_before);
-            if let Some(tab) = tabs.tab_mut(name) {
-                tab.is_group_start = group.is_some() && group != group_before;
-            }
-            group_before = group;
-        }
     }
 }
 
@@ -262,8 +235,7 @@ impl Page {
         self.built_tabs(object, scope, wanted).into_iter().next()
     }
 
-    /// The tabs wanted of the page's for an object as it is now, in order, each with the page's header and with the
-    /// picture of its source, else the page's.
+    /// The tabs wanted of the page's for an object as it is now, in order, each with the page's header and picture.
     fn built_tabs(
         &self,
         object: &PageObject,
@@ -273,17 +245,14 @@ impl Page {
         let mut tabs = TabBuilder::new(wanted);
         let header = self.tabs.header.map_or_else(Vec::new, |header| header(object, scope));
         for source in self.tabs.sources {
-            let artwork = source.artwork().or_else(|| self.artwork.clone());
-            tabs.change_added(
-                |tabs| source.add_tabs(tabs, self.owner(object, scope)),
-                |tab| {
-                    tab.artwork.clone_from(&artwork);
-                    tab.header.clone_from(&header);
-                },
-            );
+            source.add_tabs(&mut tabs, self.owner(object, scope));
         }
-        self.tabs.mark_group_starts(&mut tabs);
-        tabs.into_tabs()
+        let mut tabs = tabs.into_tabs();
+        for tab in &mut tabs {
+            tab.artwork.clone_from(&self.artwork);
+            tab.header.clone_from(&header);
+        }
+        tabs
     }
 
     /// The name of the tab the page shows for an object as it is now: the one chosen, else the one the page opens on,
@@ -366,12 +335,6 @@ struct TabOwner<'a> {
 }
 
 impl TabSource {
-    /// The picture the source's tabs carry wherever they stand, rather than their page's: the current song's, the
-    /// song's own; none for another source.
-    fn artwork(&self) -> Option<PageArtwork> {
-        matches!(self, TabSource::CurrentSong).then_some(SONG_ARTWORK)
-    }
-
     /// The names of the tabs the source gives for an object as it is now.
     fn tab_names(&self, owner: TabOwner<'_>) -> Vec<TabName> {
         let mut tabs = TabBuilder::new(WantedTabs::NamesAlone);

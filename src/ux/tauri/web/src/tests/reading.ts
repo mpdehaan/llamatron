@@ -28,7 +28,7 @@ import {
 } from '../classNames';
 import { LandingKindValues, type Role, RoleValues } from '../generated/descriptions';
 import { targetElement } from '../input';
-import { SHADE, UNSEEN_TAB, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
+import { SETTINGS_WINDOW, SHADE, UNSEEN_TAB, anchorOf, blockOf, leftEdgeOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { BOX_BUTTONS } from '../widgets/BoxButtons';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
@@ -338,9 +338,19 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
   };
 }
 
-/** The titles of the page's own tabs drawn without an icon; the names of a part's tabs in its panel have none. */
+/** Whether a glass is in a window of settings, over the page. */
+function isInWindow(glass: HTMLElement): boolean {
+  return glass.closest(`.${SETTINGS_WINDOW}`) !== null;
+}
+
+/** The titles of the page's own tabs drawn without an icon; those of a window of settings, and the names of a part's
+ * tabs in its panel, have none. */
 function tabsWithoutIcon(): string[] {
-  const tabs = shownGlass()?.querySelectorAll<HTMLElement>(`.${TABS_AND_BUTTONS} .tab`) ?? [];
+  const glass = shownGlass();
+  if (!glass || isInWindow(glass)) {
+    return [];
+  }
+  const tabs = glass.querySelectorAll<HTMLElement>(`.${TABS_AND_BUTTONS} .tab`);
   return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent);
 }
 
@@ -353,8 +363,9 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
 }
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, whether Arrange is the page shown, what the page
- * shown is, empty on Arrange, and the names of the things on the context bar. */
+ * glass is scrolled, how many of Arrange's headers and cells show through a page over it, none counted around a window of
+ * settings, whether Arrange is the page shown, what the page shown is, empty on Arrange, and the names of the things on
+ * the context bar. */
 export function covering(): object {
   const stack = document.querySelector<HTMLElement>(`.${GLASS_STACK}`);
   const glass = shownGlass();
@@ -362,7 +373,7 @@ export function covering(): object {
     return { error: 'the glass is not shown' };
   }
   const area = stack.getBoundingClientRect();
-  const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
+  const arrange = isInWindow(glass) ? [] : [...document.querySelectorAll('.arrange-grid [data-target]')];
   const isOnArrange = glass.querySelector('.arrange-grid') !== null;
   return {
     is_inside: isInside(glass.getBoundingClientRect(), area),
@@ -379,7 +390,8 @@ export function covering(): object {
 function captionOf(glass: HTMLElement): string {
   const cell = document.querySelector(`.${CONTEXT_CELL}.shown`);
   const words = [cell?.querySelector('.context-kind'), cell?.querySelector(`.${CUT_TEXT}`)];
-  const texts = cell ? words.map((each) => each?.textContent) : [...glass.querySelectorAll(TAB)].map(titleOf);
+  const tabs = [...glass.querySelectorAll(TAB)].filter((tab) => !tab.closest(`.${UNSEEN_TAB}`));
+  const texts = cell ? words.map((each) => each?.textContent) : tabs.map(titleOf);
   return texts.join(': ');
 }
 
@@ -576,10 +588,21 @@ function hasSameMiddle(one: DOMRect, other: DOMRect): boolean {
   return Math.abs(across) * HALF < 1 && Math.abs(down) * HALF < 1;
 }
 
+/** The page's part of the glass over the legend at the foot of the page shown. */
+function roomOverLegend(): DOMRect | null {
+  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
+  const legend = [...document.querySelectorAll(`.${GLASS_STACK} > .glass > ${PAGE_LEGEND}`)].at(-1);
+  if (!stack || !legend) {
+    return null;
+  }
+  return new DOMRect(stack.left, stack.top, stack.width, legend.getBoundingClientRect().top - stack.top);
+}
+
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it is where it belongs: a
  * dropdown just below or just above the thing it opened from, less than that thing's height away, lined up with it, and
- * at least as wide; a dialog inside the window's glass, its middle at the glass's. None where no subwindow is open. */
+ * at least as wide; a dialog inside the page's room over the legend, its middle at the room's. None where no subwindow
+ * is open. */
 export function subwindow(): SubwindowShown | null {
   const frame = subwindowUnderKeys();
   if (!frame) {
@@ -591,8 +614,8 @@ export function subwindow(): SubwindowShown | null {
   const shown = { rows, width: box.width, height: box.height, cut: dialogTabsWhole() };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
-    const glass = document.querySelector(`.${WINDOW_GLASS}`)?.getBoundingClientRect();
-    const isCentered = !!glass && isInside(box, glass) && hasSameMiddle(box, glass);
+    const room = roomOverLegend();
+    const isCentered = !!room && isInside(box, room) && hasSameMiddle(box, room);
     const isInPlace = isCentered && !frame.dataset.anchor && !!frame.closest(`.${SHADE}`);
     return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isInPlace, ...shown };
   }

@@ -216,11 +216,6 @@ impl Navigation {
         self.open_pages.show_in_window(address);
     }
 
-    /// Whether a page is open over Arrange.
-    pub fn is_open(&self, address: &PageAddress) -> bool {
-        self.open_pages.pages().any(|visit| visit.address == *address)
-    }
-
     /// Every page open on what it showed under its new name, every pattern a person chose something for, and the item last
     /// opened from each list of the sidebar, where a change of the set renamed it.
     pub fn follow_renames(&mut self, renames: &Renames) {

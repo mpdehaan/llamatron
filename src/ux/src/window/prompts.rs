@@ -98,7 +98,7 @@ impl UiWindow {
                 let heading = Focus::Group(ListGroupKind::Named(group));
                 return self.put_sidebar_cursor(heading);
             }
-            FocusAfter::Arrange => return self.show_arrange_of_song(),
+            FocusAfter::Arrange => return self.show_arrange(),
             FocusAfter::ClipPage { scene, track } => {
                 self.open_with_keys(PageAddress::Clip { track, scene });
                 return;

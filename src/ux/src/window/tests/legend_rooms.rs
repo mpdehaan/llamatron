@@ -111,7 +111,9 @@ fn every_page_of_a_sound_has_the_same_rooms() {
 fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
     let mut window = test_window();
     let mut faults = Vec::new();
-    for address in live_addresses(&window.session.document).into_iter().filter(is_on_glass) {
+    let mut addresses = live_addresses(&window.session.document);
+    addresses.retain(|address| is_on_glass(address, &window.session.document));
+    for address in addresses {
         open_page(&mut window, &address);
         let legends = legends_on_page(&mut window);
         open_page(&mut window, &address);

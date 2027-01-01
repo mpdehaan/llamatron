@@ -104,7 +104,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::pattern::PatternScroll;
@@ -114,7 +113,6 @@ use llamatron_model::commands::bars::{
     TOP_BAR_PLAY, TOP_BAR_PROGRAM, TOP_BAR_SAVE, TOP_BAR_SET, TOP_BAR_SONG,
 };
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::computer_devices::{
     AUDIO_INPUTS, AUDIO_OUTPUTS, MIDI_INPUTS, MIDI_OUTPUTS,
@@ -1152,19 +1150,6 @@ impl UiWindow {
         }
     }
 
-    /// Open the set's page on a tab of a name over the page shown, the keys going to it.
-    fn open_set_page_on(&mut self, name: TabName) {
-        let tab = Some(name);
-        if *self.page_address() == PageAddress::SetFile {
-            self.session.navigation.trail_mut().top_mut().show_tab(tab);
-            self.open_cursor();
-        } else {
-            let opening = PageOpening::new(PageAddress::SetFile, PageOpener::Command);
-            self.open_as(PageOpening { tab, ..opening });
-        }
-    }
-
-    /// The set's file name, as the top bar shows it.
     /// The open set's file name, as the text UI shows it; its word for no file where the set has none yet.
     pub(crate) fn set_name(&self) -> String {
         let name = self.session.document.file_name();
@@ -1205,11 +1190,6 @@ impl UiWindow {
         if let Some(address) = self.jump_target() {
             self.open_with_keys(address);
         }
-    }
-
-    /// Open the set's page on the current song's first tab over the page shown.
-    pub(crate) fn open_song_settings(&mut self) {
-        self.open_set_page_on(tabs::SONG_INFO);
     }
 
     /// Open a page, where the set has what it shows, the keys going to it.
@@ -1520,20 +1500,10 @@ fn with_cursor(page: &UiPageDescription, cursor: Option<&Focus>) -> UiPageDescri
 }
 
 impl UiWindow {
-    /// Make a song current and show it.
+    /// Make a song current and show it, every page of the song before closing.
     pub(crate) fn turn_to_song(&mut self, name: &str) {
         self.session.document.select_song(name);
-        self.show_arrange_of_song();
-    }
-
-    /// Show the current song: every page of the song before closes, Arrange showing it, and where the set's page was
-    /// shown, it opens again on the song's first tab.
-    pub(in crate::window) fn show_arrange_of_song(&mut self) {
-        let was_on_set_page = self.session.navigation.is_open(&PageAddress::SetFile);
         self.show_arrange();
-        if was_on_set_page {
-            self.open_song_settings();
-        }
     }
 
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in

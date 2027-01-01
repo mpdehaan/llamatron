@@ -64,7 +64,7 @@ pub const MSG_THIS_SET: &str = "This set";
 
 /// Why the dialog cannot do what is asked.
 pub const ERR_NAME_MISSING: &str = "{action} requires a name";
-pub const ERR_SET_PROTECTED: &str = "Set is protected: {name} (Protected, on the Set Info tab)";
+pub const ERR_SET_PROTECTED: &str = "Set is protected: {name} (Protected, on the Set tab)";
 pub const ERR_FOLDER_NOT_READ: &str = "Folder cannot be read: {path} ({error})";
 pub const ERR_FOLDER_NOT_MADE: &str = "Folder cannot be made: {path} ({error})";
 pub const ERR_FILE_NOT_FOUND: &str = "No file at {path}";

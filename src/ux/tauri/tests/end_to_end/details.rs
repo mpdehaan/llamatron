@@ -16,9 +16,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::labels::{
-    MSG_SET_DEFAULTS_TAB, MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
-};
+use llamatron_strings::text::labels::{PageName, MSG_SET_TAB};
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
@@ -55,10 +53,10 @@ const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// A part of an instrument, whose settings are under the tiles, and the last of them.
 const PART_UNDER_THE_TILES: &str = "Filter";
 const LAST_SETTING: &str = "Bass comp";
-/// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
+/// Numbers of the window Song, each by its tab and label: the song's Tempo, stepped or typed, and the set's Drum
 /// octave, only stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] =
-    [(MSG_SONG_SETTINGS_TAB, "Tempo"), (MSG_SET_DEFAULTS_TAB, "Drum octave")];
+    [(PageName::SONG, "Tempo"), (MSG_SET_TAB, "Drum octave")];
 /// The set's Description, a box of several lines, and a text typed into it that contains each pair of letters a type
 /// joins into one sign: "ff", "fl" and "fi".
 const DESCRIPTION: &str = "Description";
@@ -312,7 +310,7 @@ fn a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour: &mut UiTou
     double_click_opens_its_box(tour, GAUGE);
 }
 
-/// On the set's page: a double click on a number stepped or typed, and on one only stepped, each on its tab, opens its
+/// In the window Song: a double click on a number stepped or typed, and on one only stepped, each on its tab, opens its
 /// box with the caret in it (2558).
 pub(crate) fn a_double_click_on_a_number_opens_its_box_with_the_caret_in_it(tour: &mut UiTour) {
     for (tab, label) in SET_PAGE_NUMBERS {
@@ -328,11 +326,11 @@ struct UiTypedBox {
     joined: Vec<String>,
 }
 
-/// On the set's page: letters a type joins into one sign, typed into the set's Description, its box of several lines,
+/// In the window Song: letters a type joins into one sign, typed into the set's Description, its box of several lines,
 /// are each drawn as themselves, and no element of the page joins them; ESC leaves the box with the text, which Undo
 /// takes out again.
 pub(crate) fn letters_typed_into_a_box_are_each_drawn_alone(tour: &mut UiTour) {
-    tour.click(MSG_SET_INFO_TAB);
+    tour.click(MSG_SET_TAB);
     tour.click(DESCRIPTION);
     tour.press(&[ENTER]);
     let typed: UiTypedBox = tour.ask(&UiDoorStep::TypeBox { text: JOINED_LETTERS.into() });

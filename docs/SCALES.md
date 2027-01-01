@@ -6,7 +6,7 @@ mode.
 
 ## Choosing a Scale
 
-Choose the song's scale on the [Song Settings](MODEL.md#song-settings) tab. A scene can use
+Choose the song's scale in the [window Song](MODEL.md#song-settings). A scene can use
 another on its page, and a clip can use another on its page. The clip's is
 used first, then the scene's, then the song's. Dragging a scale from the
 sidebar onto a clip, a scene or Arrange's top left corner, which is the song's,

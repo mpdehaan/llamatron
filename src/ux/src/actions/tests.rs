@@ -20,13 +20,11 @@ use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
-    MSG_SET_INFO_TAB, MSG_SONG_SETTINGS_TAB,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
@@ -400,22 +398,21 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
 }
 
 /// Each page of values with its cursor on a value, by name, and whether it is a drawing, into which Space and ENTER put
-/// a note, a hit or a value: the song's Groove, a pattern's Roll, a kit's voices and a groove's cells.
+/// a note, a hit or a value: a track's Groove, a pattern's Roll, a kit's voices and a groove's cells.
 fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
     let opened = |track: &str| {
         let mut reader = UiDescriptionReader::new();
         reader.click_cell(track, TEST_SCENE, UiClickCount::Double);
         reader
     };
-    let mut field = UiDescriptionReader::new();
-    field.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    field.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
+    let mut field = on_arranges(TEST_TRACK);
+    field.press(Key::Enter);
     field.move_to(MSG_GROOVE_LABEL);
     let mut groove = UiDescriptionReader::new();
     groove.press(GROOVES_MODE_KEY);
     groove.press(ADD_KEY);
     vec![
-        ("the song's Groove", field, false),
+        ("a track's Groove", field, false),
         (MELODIC_PAGE, opened(TEST_TRACK), true),
         (KIT_PAGE, opened(KIT_TRACK), true),
         ("a groove's cells", groove, false),
@@ -467,7 +464,7 @@ fn the_keys_list_names_the_editing_keys_of_a_page_of_values() {
 }
 
 /// F1's keys list names `N` Rename on a page that names what it shows, a track's, and Ctrl+N Add on a page's list, a
-/// clip's patterns; the set's own tab, which names nothing, lists no Rename (4008).
+/// clip's patterns (4008).
 #[test]
 fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     let rename = RENAME_KEY.shown().expect("the key shows");
@@ -480,11 +477,6 @@ fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
     clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let list = opened_keys_list(&mut clip);
     assert!(is_key_listed(&list, &add, ActionTitle::ADD), "a clip's patterns list Add");
-    let mut set = UiDescriptionReader::new();
-    set.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
-    set.click(MSG_SET_INFO_TAB, UiClickCount::Single);
-    let list = opened_keys_list(&mut set);
-    assert!(!is_key_listed(&list, &rename, ActionTitle::RENAME), "the set's page names nothing");
 }
 
 /// F1's keys list names `M` on a row of a clip's patterns, and once the row is picked up the arrows that carry it and

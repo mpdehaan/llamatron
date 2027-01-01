@@ -751,14 +751,13 @@ fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mo
     assert_eq!(lit_lists(&reader), [PageName::PATTERNS], "[ stops at the first mode");
 }
 
-/// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
+/// On a track's page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
 /// and Ctrl+A goes back to Arrange.
 #[test]
 fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arrange() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_titled(KeyRegion::TopBar, ActionTitle::SONG_SETTINGS);
+    let mut reader = on_track();
     let page = reader.chosen_tab().map(str::to_string);
-    assert!(page.is_some(), "a tab of the song's settings page is open");
+    assert!(page.is_some(), "a tab of the track's page is open");
     for (pressed, title) in MODE_KEYS.iter().zip(LIST_TITLES) {
         reader.press(*pressed);
         assert_eq!(shown_list(&reader), Some(title), "{pressed:?}");

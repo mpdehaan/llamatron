@@ -5,6 +5,7 @@
 
 use std::ops::Range;
 
+use llamatron_core::editing::column::ColumnShare;
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
@@ -37,7 +38,7 @@ pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 /// the row of a clip's patterns; the top line of the panel under the tabs, where they are tiles; and what the chosen tab
 /// contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to
 /// bottom; a drawing in character cells, and the buttons under it that open the boxes of a pattern's settings step by
-/// step; and the page's own buttons under its tab box, such as the song page's Save, with the one the keys' cursor is on
+/// step; and the page's own buttons under its tab box, such as a pattern's Copy, with the one the keys' cursor is on
 /// while the keys are on them; the chosen tab's remarks at the page's foot; and the picture printed under the glass with
 /// the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -348,9 +349,9 @@ impl UiTabRow {
     }
 }
 
-/// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
-/// and the tile it is chosen on, where its page shows its tabs as tiles, with the field of its part's type, where that is
-/// chosen on the tile. A page's tab has its name too, never shown, by which the cursor and the trail find it.
+/// A tab: its icon, as its name declares it, its title, whether it is the one shown, and the tile it is chosen on, where
+/// its page shows its tabs as tiles, with the field of its part's type, where that is chosen on the tile. A page's tab
+/// has its name too, never shown, by which the cursor and the trail find it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -358,7 +359,6 @@ pub struct UiTabLabel {
     pub icon: Option<Icon>,
     pub title: String,
     pub is_chosen: bool,
-    pub is_group_start: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tile: Option<TabTile>,
@@ -438,12 +438,25 @@ pub struct UiColumnGroupDescription {
     pub style: UiGroupStyle,
 }
 
-/// How a group's columns are placed: as boxes of settings or a panel's columns; or as a line of fields side by side, over
-/// a pattern's drawing. A field looks the same in the panel and in the line.
+/// How a group's columns are placed: as boxes of settings or a panel's columns, each as wide as its settings need, or
+/// half of the tab's width, or all of it; or as a line of fields side by side, over a pattern's drawing. A field looks
+/// the same in the panel and in the line.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiGroupStyle {
     Columns,
+    Halves,
+    Whole,
     Header,
+}
+
+impl UiGroupStyle {
+    pub(crate) fn from_share(share: ColumnShare) -> UiGroupStyle {
+        match share {
+            ColumnShare::OfSettings => UiGroupStyle::Columns,
+            ColumnShare::Half => UiGroupStyle::Halves,
+            ColumnShare::Whole => UiGroupStyle::Whole,
+        }
+    }
 }
 
 impl UiColumnGroupDescription {

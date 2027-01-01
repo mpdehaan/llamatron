@@ -26,16 +26,16 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_ACCENT_LABEL, MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_FADES_TAB, MSG_OVER_RAMP_PART,
-    MSG_PROTECTED_LABEL, MSG_WORDS_LABEL,
+    MSG_SET_TAB, MSG_STEP_SIZE_LABEL, MSG_WORDS_LABEL,
 };
 use llamatron_strings::text::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{REDO_KEY, TEST_SCENE, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER};
-use crate::testing::live_pages::{live_addresses, reader_on_generator};
+use crate::testing::live_pages::{click_tab, live_addresses, reader_on_generator};
 use crate::testing::{
-    gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader, UiReaderOpening,
+    gauge_drag_inputs, key_stroke, press_keys, topmost, UiDescriptionReader, UiReaderOpening,
 };
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::keyboard_keys_tests::on_speech_clip;
@@ -354,22 +354,23 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     panic!("a page of the set has a gauge of a long range");
 }
 
-/// The set's page shown on the tab it opens on, Set Info.
-fn show_set_info(window: &mut UiWindow) {
+/// The window Song open on its tab Set.
+fn show_set_tab(window: &mut UiWindow) {
     assert!(window.open(PageAddress::SetFile));
+    click_tab(window, MSG_SET_TAB);
 }
 
 /// Two lines typed into the set's Description.
 const TWO_LINES: &str = "A set for the walk.\nIts second line.";
 
-/// The File page's Description is an area of text of the size its setting declares: ENTER opens a box of that same
-/// area, and the lines typed into it are stored and shown whole on the page, one undo step.
+/// The set's Description is an area of text of the size its setting declares: ENTER opens a box of that same area, and
+/// the lines typed into it are stored and shown whole on the tab, one undo step.
 #[test]
 fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let (mut window, _) = on_track_page();
-    show_set_info(&mut window);
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
-    let page = window.live_page().expect("the File page is live");
+    let page = window.live_page().expect("the tab Set is live");
     let shown = page.field(&field).expect("the page shows Description");
     let UiFieldControl::TextArea(area) = shown.control else {
         panic!("Description is drawn as {:?}", shown.control);
@@ -380,24 +381,25 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
     type_description(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[ENTER]);
-    let page = window.live_page().expect("the File page is live");
+    let page = window.live_page().expect("the tab Set is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_eq!(value.as_deref(), Some(TWO_LINES), "both lines are stored and shown");
     window.perform(key(UNDO_KEY));
-    let page = window.live_page().expect("the File page is live");
+    let page = window.live_page().expect("the tab Set is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
 }
 
-/// The File page's Description, typed in the box ENTER opens: the box an area of the size its setting declares, holding
+/// The set's Description, typed in the box ENTER opens: the box an area of the size its setting declares, containing
 /// every line.
 fn type_description(window: &mut UiWindow, field: &FieldId, typed: &str) {
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
     press_keys(window, &[ENTER]);
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
-        panic!("ENTER opens no box: {:?}", window.subwindow());
+    let opened = window.subwindow();
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = topmost(&opened) else {
+        panic!("ENTER opens no box: {opened:?}");
     };
-    let page = window.live_page().expect("the File page is live");
+    let page = window.live_page().expect("the tab Set is live");
     let subject = page.field(field).and_then(|shown| shown.subject.clone());
     let area =
         subject.and_then(|edit| window.field_row(&edit)).and_then(|row| row.control.typing_area());
@@ -411,13 +413,13 @@ fn page_cursor(window: &UiWindow) -> Option<Focus> {
     window.session.navigation.trail().top().cursor.clone()
 }
 
-/// Tab leaves the Description's box keeping the lines typed, the cursor moving on to the next field, Protected (3502 A).
+/// Tab leaves the Description's box keeping the lines typed, the cursor moving on to the next field, Step size (3502 A).
 #[test]
 fn tab_leaves_the_sets_description_keeping_the_lines_and_moves_to_the_next_field() {
     let (mut window, _) = on_track_page();
-    show_set_info(&mut window);
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
-    let next = field_named(&window, MSG_PROTECTED_LABEL);
+    let next = field_named(&window, MSG_STEP_SIZE_LABEL);
     type_description(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[Key::Tab]);
     assert!(!window.has_subwindow(), "the box is closed");

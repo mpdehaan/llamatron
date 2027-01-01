@@ -23,8 +23,9 @@ use llamatron_ux::window::targets::UiTargetId;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LEFT, PICTURES_WINDOW, RENAME, RIGHT, UNDO, UP};
+use crate::constants::{DOWN, ENTER, ESCAPE, LEFT, PICTURES_WINDOW, RIGHT, UNDO, UP};
 use crate::lists::{choose_mode, close_list, PATTERNS};
+use crate::top_box::NAME;
 use crate::tour::UiTour;
 use crate::{arrange_in_use, least_window, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
 
@@ -435,14 +436,15 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
     tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
 }
 
-/// The song given a name of the most characters a name has, from the page its tile opens: beside an open list the tile
+/// The song given a name of the most characters a name has, in the window its tile opens: beside an open list the tile
 /// then ends it in "…", the whole name under the pointer; Undo gives the song its name back.
 pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour) {
     let song = crate::current_song();
     let _: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
-    tour.press(&[RENAME]);
+    tour.click(NAME);
+    tour.press(&[ENTER]);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: LONGEST_NAME.to_string() });
-    tour.press(&[ENTER, ARRANGE_KEY]);
+    tour.press(&[ENTER, ESCAPE]);
     choose_mode(tour, PATTERNS);
     tour.press(&[RIGHT]);
     let mut at_size = |size: (u32, u32)| {
@@ -467,16 +469,16 @@ fn named_tile(tour: &mut UiTour, text: &str) -> Option<UiShownName> {
     names.into_iter().find(|name| name.title == text)
 }
 
-pub(crate) fn the_songs_square_opens_the_current_songs_page(tour: &mut UiTour) {
+pub(crate) fn the_songs_square_opens_the_window_song(tour: &mut UiTour) {
     let song = crate::current_song();
     let pressed: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),
-        format!("the song's square has no button of the song's page: {:?}", pressed.error),
+        format!("the song's square has no button of the window Song: {:?}", pressed.error),
     );
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
-    tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
-    // The page is reached by keys too: ENTER on the square, left of the first track.
+    tour.expect(opened.contains(&song), format!("the window Song does not name {song}: {opened}"));
+    // The window is reached by keys too: ENTER on the square, left of the first track.
     let arrange = crate::test_arrange();
     let first_track = arrange.tracks().next().expect("the tests' set holds a track");
     tour.click(&first_track.name);
@@ -484,7 +486,7 @@ pub(crate) fn the_songs_square_opens_the_current_songs_page(tour: &mut UiTour) {
     let by_keys = tour.stop().shown.text;
     tour.expect(
         by_keys.contains(&song),
-        format!("ENTER on the corner does not open the song's page: {by_keys}"),
+        format!("ENTER on the corner does not open the window Song: {by_keys}"),
     );
     crate::details::a_double_click_on_a_number_opens_its_box_with_the_caret_in_it(tour);
     crate::details::letters_typed_into_a_box_are_each_drawn_alone(tour);

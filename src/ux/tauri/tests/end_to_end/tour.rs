@@ -530,7 +530,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     menus::the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere(
         &mut tour,
     );
-    arrange::the_songs_square_opens_the_current_songs_page(&mut tour);
+    arrange::the_songs_square_opens_the_window_song(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
     tour.finish();
 }

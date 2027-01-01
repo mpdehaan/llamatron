@@ -4,7 +4,7 @@
 //! A tab of a page as every front end shows it: its rows above its columns, its columns and its
 //! table under them, each row with the rows it is read and changed through.
 
-use llamatron_core::editing::column::{PlacedColumn, PlacedGroup};
+use llamatron_core::editing::column::{ColumnShare, PlacedColumn, PlacedGroup};
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::ramp_graph::RampGraph;
@@ -76,6 +76,7 @@ pub struct PageColumn {
     pub graph: Option<RampGraph>,
     pub fewest_lines: usize,
     pub is_row_start: bool,
+    pub share: ColumnShare,
 }
 
 impl PageColumn {
@@ -88,6 +89,7 @@ impl PageColumn {
             graph: None,
             fewest_lines: 0,
             is_row_start: false,
+            share: ColumnShare::OfSettings,
         }
     }
 
@@ -233,7 +235,6 @@ pub struct PageTab {
     pub table: Option<PageTable>,
     pub remarks: &'static [&'static str],
     pub foot_bar: Option<&'static Bar>,
-    pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
 }
 
@@ -247,6 +248,11 @@ impl PageTab {
     pub fn has_remarks(&self) -> bool {
         let mut rows = self.table.iter().flat_map(|table| &table.rows);
         !self.remarks.is_empty() || rows.any(|row| row.remark.is_some())
+    }
+
+    /// Whether its columns take shares of its width, rather than what their settings need.
+    pub fn has_shared_width(&self) -> bool {
+        self.columns.iter().any(|column| column.share != ColumnShare::OfSettings)
     }
 
     /// A tab of a name, with nothing on it yet.
@@ -267,7 +273,6 @@ impl PageTab {
             table: None,
             remarks: &[],
             foot_bar: None,
-            is_group_start: false,
             artwork: None,
         }
     }
@@ -336,8 +341,13 @@ impl PageTab {
                     false => column,
                 };
                 let is_row_start = row > 0 && at == 0;
-                let switch = placed.switch.map(switch_row);
-                columns.push(PageColumn { switch, is_row_start, graph: placed.graph, ..column });
+                columns.push(PageColumn {
+                    switch: placed.switch.map(switch_row),
+                    is_row_start,
+                    graph: placed.graph,
+                    share: placed.share,
+                    ..column
+                });
             }
         }
         let switch = placed.switch.map(switch_row);

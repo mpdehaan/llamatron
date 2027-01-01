@@ -153,16 +153,12 @@ pub static MIXER_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 
-/// The set's: its own tabs, then, in a group apart, the current song's, the song's name above the first; with no
-/// buttons.
+/// The set's and the current song's, in a window of settings, the song's name above its other settings.
 pub static SET_PAGE: Page = Page::new(
     None,
-    PageHead::Nothing,
+    PageHead::WindowTitle(PageName::SONG),
     PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Setlist, ()>), TabSource::CurrentSong])
-        .with_groups(&[
-            &[tabs::SET_INFO, tabs::SET_DEFAULTS],
-            &[tabs::SONG_INFO, tabs::SONG_SETTINGS],
-        ])
+        .with_opens_on(tabs::SONG)
         .with_buttons(&[]),
     None,
 );
@@ -191,9 +187,6 @@ pub static TAB_WINDOW: Page = Page::new(
     PageTabs::new(&[TabSource::OfWindow]).with_buttons(&[]),
     None,
 );
-
-/// The current song's picture, which its tabs have on any page.
-pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
 fn track_header(object: &PageObject, scope: ReadScope<'_>) -> Vec<PageRow> {
     let PageObject::Holder(GeneratorOwner::Track(track)) = object else { return Vec::new() };

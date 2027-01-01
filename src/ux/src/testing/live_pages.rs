@@ -40,8 +40,9 @@ pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 
 /// Whether a page is on the glass, with the legend under it and its picture in the corner, and not in a window of
 /// settings over another page.
-pub fn is_on_glass(address: &PageAddress) -> bool {
-    address.on_glass() == *address
+pub fn is_on_glass(address: &PageAddress, document: &Document) -> bool {
+    let object = address.page_object(document.scope());
+    object.and_then(|object| Page::window_title(&object)).is_none()
 }
 
 /// The page shown, else the one under the window of settings shown.
@@ -58,7 +59,7 @@ fn window_addresses(page: &PageAddress, document: &Document) -> Vec<PageAddress>
     windows.into_iter().flatten().map(|window| address(window.name)).collect()
 }
 
-/// Every page drawn from the set a fixture has: the set's page, each scene's, each track's, each clip's, each scale's,
+/// Every page drawn from the set a fixture has: the window Song, each scene's, each track's, each clip's, each scale's,
 /// each groove's and each draw's, each mixer's and each pattern's; then the windows of settings that they open.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();

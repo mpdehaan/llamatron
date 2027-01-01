@@ -17,7 +17,7 @@ scene or a clip that plays is lighter too, with a white glow around it, and so
 is the top left corner while the song plays.
 
 The top left corner is the song's. It has a play button, the song's name and
-tempo, and eighth notes, which open the song's page. Each track's header is at
+tempo, and eighth notes, which open the window Song. Each track's header is at
 the top of its column. It shows the track's light, its name, its instrument's
 name and a symbol of its kind, and opens the track's page
 ([Track Page](TRACKS.md#track-page)). A track's header has a heavy bottom edge,
@@ -108,7 +108,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A clip | `L` | Loops this clip on its own until stopped |
 | The top left corner | `L` | Loops the song, starting over each time it ends |
 | Anywhere, while something plays | `L` | Stops it. Press `L` again to loop what the cursor is on. |
-| The top left corner | `ENTER` | Opens the song's page, whose Song Settings tab has the tempo |
+| The top left corner | `ENTER` | Opens the window Song, which has the tempo |
 | A track's name | `ENTER` | Opens the track's page |
 | A `+` column | `ENTER` or `Ctrl+N` | Adds a track there |
 | A track's name | `I` or `Ctrl+N` | Adds a track after it |
@@ -144,7 +144,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A clip, a track's or a scene's name, the corner | Double click | Opens its page, as `ENTER` does |
 | A scene's or a clip's play button | Click | Plays it, as `Space` does there, or stops it while it plays |
 | The play button in the corner | Click | Plays the song from the first scene, or stops it while it plays |
-| The eighth notes in the corner | Click | Opens the song's page |
+| The eighth notes in the corner | Click | Opens the window Song |
 | A scene's name | Drag onto another scene | Moves the scene to that place |
 | A track's name | Drag onto another track of its kind | Moves the track to that place |
 | A clip | Drag onto an empty cell of a track of its kind | Moves the clip there |

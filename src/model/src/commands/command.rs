@@ -364,7 +364,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
     ),
     (
         Command::SongSettings,
-        everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Music), &Navigate(SongPage)),
+        everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Music), &Navigate(SongPage))
+            .in_dialog_when(Fact::SettingsWindowOpen)
+            .turning_on_and_off(),
     ),
     (
         Command::Songs,

@@ -41,7 +41,7 @@ is fixed.
   page, a track's page) in place of the song where it plays, or Stop while a Listen plays; the Play button
   plays what the page shows, the song on Arrange, the song from its scene on a scene's page, and what `L` plays on a
   page that `L` plays; a click on it while it is lit also stops it
-- Buttons with no key: the eighth notes in the top bar, which open the song's page; the song's name beside them, which
+- Buttons with no key: the eighth notes in the top bar, which open and close the window Song; the song's name beside them, which
   opens and closes the window Songs; Power; a thing's
   place on the context bar, Recording and Audition, the square `L` that shows and hides the legend
 
@@ -72,8 +72,8 @@ is fixed.
 
 ## Arrange
 
-- **corner** (the song's square: a play triangle, the song's name and its tempo, and eighth notes): `ENTER` the song's
-  page, on Song Info · `Space` play from the first scene ·
+- **corner** (the song's square: a play triangle, the song's name and its tempo, and eighth notes): `ENTER` the window
+  Song · `Space` play from the first scene ·
   `L` Loop the song
   · `N` Rename song · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `Ctrl+C`,
@@ -91,7 +91,7 @@ is fixed.
 - Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
 - Mouse: a click puts the cursor; a click on an empty cell where the cursor is does what `ENTER` does; a double click
   opens; a click on a scene's or a clip's play button plays it, or stops it while it plays; a click on the corner's play triangle plays the song from its first scene, or stops it while
-  it plays, and one on its eighth notes opens the song's page; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
+  it plays, and one on its eighth notes opens the window Song; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
   empty cell of a track of its kind moves there; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
   scene or the corner sets its Scale, and a groove dragged onto a scene, a track or the corner its Groove.
@@ -129,9 +129,8 @@ is fixed.
 
 ## Settings Pages
 
-The pages of fields: the window Global's tabs Audio and MIDI, and the tabs Set Info, Set Defaults, Song Info and Song
-Settings of the page that the eighth notes on Arrange open (MIDI keys on both play a piano through FluidSynth, else Basic,
-writing nothing), a track's and a scene's page, a clip's Settings, a scale's, a draw's and a mixer's page, and the
+The pages of fields: the window Global's tabs Audio and MIDI, and the window Song's tabs Set and Song (MIDI keys on both
+play a piano through FluidSynth, else Basic, writing nothing), a track's and a scene's page, a clip's Settings, a scale's, a draw's and a mixer's page, and the
 windows that a track's, a scene's, a clip's and a pattern's page open.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
@@ -278,7 +277,7 @@ dragged from the sidebar onto Compare with is chosen.
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- A window of settings (Chord, a clip's Fades, Global, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
+- A window of settings (Chord, a clip's Fades, Global, Song, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
   click outside it closes it and cancels nothing, and what is clicked does its own work, but for the button that opened
   it, which only closes it · Play and Stop leave it open
 - Chord: arrows move along a list and between lists, and Down from a list's last row to the line of Omit, Bass and Bass

@@ -5,7 +5,6 @@
 //! rows under it, and back up; and a song's Description of many lines shows there whole.
 
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::text::labels::MSG_SONG_INFO_TAB;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, UNDO, UP};
@@ -25,10 +24,9 @@ const LONG_DESCRIPTION: &str = "A slow song for the end of the night, which star
     adds the drums at its second verse, and after its last chorus takes one part away in each scene, so that only the \
     bass and the first tune are left when it ends.";
 
-/// The page of the current song.
+/// The window Song.
 pub(crate) fn the_arrows_go_through_the_box_over_the_columns(tour: &mut UiTour) {
     open(tour, &PageAddress::SetFile);
-    tour.click(MSG_SONG_INFO_TAB);
     walk_under_the_name(tour, &UNDER_A_SONGS_NAME);
     a_long_description_shows_whole(tour);
 }

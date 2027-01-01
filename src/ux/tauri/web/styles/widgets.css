@@ -134,7 +134,7 @@
 /* A tab right before another continues into the corner cut from that one, as a card behind it does: its fill, the line
    over it, the outline along the cut, the cursor's line inside these, and a press there. The mask gives all of it one
    edge along the cut, and the clip, which decides where a press is the tab's, is just past it. */
-.tab-row .tab:has(+ .tab:not([hidden], .group-start))::after {
+.tab-row .tab:has(+ .tab:not([hidden]))::after {
   content: '';
   position: absolute;
   z-index: 1;
@@ -171,10 +171,6 @@
   height: 1em;
 }
 
-.tab.group-start:not(:first-child) {
-  margin-left: var(--tab-group-gap);
-}
-
 .tab:hover:not(.chosen, .cursor) {
   background: var(--hover-fill);
 }
@@ -199,7 +195,7 @@
   background-repeat: no-repeat;
 }
 
-.tab-row .tab.cursor:has(+ .tab:not([hidden], .group-start)) {
+.tab-row .tab.cursor:has(+ .tab:not([hidden])) {
   --tab-right-line: calc(100% - var(--tab-cut) + var(--box-line) + var(--tab-cursor-line));
 }
 
@@ -1724,11 +1720,37 @@
 
 /* In a window of settings, boxes side by side share the room where it is less than they take whole, each down to its
    least width; those that do not fit even so go on the next row. */
-.settings-window .column-row .columns:not([data-set-closer]) > .column {
+.settings-window .column-row:not(.halves, .whole) .columns:not([data-set-closer]) > .column {
   --least-width: calc((var(--label-cells) + var(--least-value-cells)) * var(--glass-cell) + var(--column-edges));
   flex: 1 1 0;
   min-width: var(--least-width);
   max-width: var(--column-width);
+}
+
+/* A box as wide as its row, whose values take that room. */
+.column-row.whole > .columns > .column {
+  flex: 1 1 auto;
+  max-width: none;
+}
+
+.column-row.whole .text-area {
+  width: 100%;
+}
+
+.column-row.whole .text-area ~ .marks {
+  display: none;
+}
+
+/* Boxes each half as wide as their row, which is as wide as the rows over and under it. */
+.column-row.halves > .columns {
+  width: 0;
+  min-width: 100%;
+}
+
+.column-row.halves > .columns > .column {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc((100% - var(--glass-column-gap)) / 2);
 }
 
 .blank-lines {
@@ -3242,7 +3264,7 @@
   column-gap: var(--page-legend-gap);
 }
 
-/* The keys of a window are on the last line of the legend's room, clear of a window as tall as the page. */
+/* The keys of a window are on the last line of the legend's room. */
 .glass-stack:has(> .subwindow-shade) .page-legend-line {
   align-content: flex-end;
 }
@@ -3250,6 +3272,7 @@
 .page-legend-room {
   grid-area: 1 / 1;
   align-self: start;
+  min-height: var(--glass-line);
   visibility: hidden;
   word-spacing: calc(var(--page-legend-gap) - var(--glass-cell));
 }

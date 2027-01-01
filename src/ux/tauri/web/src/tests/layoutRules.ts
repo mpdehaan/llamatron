@@ -228,8 +228,10 @@ const SETTINGS_ROWS = '.column-row';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
 /** The columns that show every value whole: not those of a line of fields over a drawing, which cuts a long name. */
 const WHOLE_COLUMNS = `${SETTINGS_ROWS}:not(.header) .column`;
-/** The columns side by side in a window of settings, which share its room. */
-const SHARING_COLUMNS = `.${SETTINGS_WINDOW} .columns > .column:not(:only-child)`;
+/** The columns in a window of settings, which share its room. */
+const SHARING_COLUMNS = `.${SETTINGS_WINDOW} .columns > .column`;
+/** The columns as wide as a half or the whole of their row, whatever their settings are. */
+const ROW_WIDE_COLUMNS = `${SETTINGS_ROWS}:is(.halves, .whole) .column`;
 /** The columns of settings that a tile shows. */
 const TILE_COLUMNS = '.tile-columns > .column';
 /** The gap between a line of fields and the drawing under it, in pixels: none, since the drawing starts with a blank
@@ -332,8 +334,8 @@ function isLabelClear(row: HTMLElement): boolean {
 }
 
 /** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
- * the gap between them beside it, or down to its least beside another box in a window of settings, or less where its
- * row is set closer, and its content shows whole in it. */
+ * the gap between them beside it, or down to its least in a window of settings, or less where its row is set closer, or
+ * more in a box as wide as a half or the whole of its row, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
   return all(glass, WHOLE_COLUMNS).flatMap((column, at) => {
     const cell = cellWidth(column);
@@ -344,7 +346,7 @@ function columnsMeasure(glass: HTMLElement): string[] {
     const least = column.matches(SHARING_COLUMNS) ? (cells('label') + cells('least-value')) * cell : measure;
     return lookedAt(RULE.ColumnsMeasure, all(column, `.${FIELD}`)).flatMap((row) => {
       const room = roomAcross(row) - parseFloat(getComputedStyle(row).columnGap);
-      const isNoWider = room - measure <= 1;
+      const isNoWider = column.matches(ROW_WIDE_COLUMNS) || room - measure <= 1;
       const isNoNarrower = isSetCloser || least - room <= 1;
       const isMeasured = isNoWider && isNoNarrower;
       const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value *').every(isShownWhole);
@@ -1193,7 +1195,7 @@ const HELD_THINGS = `[data-target], .table-row, .field, .${COLUMN_HEADING}, .${C
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */
 function marksShowOnlyForWhatIsHeld(): string[] {
-  const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLL_FRAME}[${OVERFLOWS}]`)].filter(
+  const frames = all(document.body, `.${SCROLL_FRAME}[${OVERFLOWS}]`).filter(
     (frame) => frame.getClientRects().length > 0,
   );
   return lookedAt(RULE.MarksOnlyForWhatIsHeld, frames).flatMap((frame) => {
@@ -1690,12 +1692,10 @@ export function pointInCut(tab: HTMLElement): [x: number, y: number] {
   return [left + inside, top + inside];
 }
 
-/** The tab shown right after a tab, none where a gap or the row's end is after it. */
+/** The tab shown right after a tab, none where the row's end is after it. */
 function tabRightAfter(tab: HTMLElement): HTMLElement | null {
   const next = tab.nextElementSibling;
-  const isRightAfter =
-    next instanceof HTMLElement && next.getClientRects().length > 0 && !next.classList.contains('group-start');
-  return isRightAfter ? next : null;
+  return next instanceof HTMLElement && next.getClientRects().length > 0 ? next : null;
 }
 
 /** Whether a tab continues into the corner cut from the next: its fill is there, and a press there is not the next's;

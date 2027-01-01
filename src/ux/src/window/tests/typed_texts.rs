@@ -17,8 +17,8 @@ use llamatron_model::objects::song;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART,
-    MSG_SONG_SETTINGS_TAB, MSG_TEMPO_LABEL, MSG_WORDS_LABEL,
+    MSG_DESCRIPTION_LABEL, MSG_FADES_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL,
+    MSG_WORDS_LABEL,
 };
 use llamatron_strings::synths::MSG_VOLUME_LABEL;
 
@@ -105,12 +105,12 @@ fn saved_and_opened(reader: &mut UiDescriptionReader, name: &str) -> UiDescripti
     opened
 }
 
-/// The page of the current song, by the eighth notes at the end of its square on Arrange.
+/// The window Song opened, on its tab of the current song.
 pub(super) fn open_song_tab(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::SongSettings));
 }
 
-/// A track, a scene and a song renamed to each text: Arrange and the set's page show it as typed, and so does the set
+/// A track, a scene and a song renamed to each text: Arrange and the window Song show it as typed, and so does the set
 /// saved and opened again.
 #[test]
 fn a_name_typed_is_shown_and_saved_as_typed() {
@@ -155,16 +155,17 @@ fn a_text_typed_in_a_dialog_is_taken_as_typed() {
 #[test]
 fn a_text_of_several_lines_is_shown_and_saved_as_typed() {
     let mut reader = UiDescriptionReader::new();
-    open_song_tab(&mut reader);
     // A set's file reads parts of sixty as one number, here one too large for a computer to store.
     let sixties = format!("1{}", ":00".repeat(LONGEST_LINE));
     let mut texts = typed_texts(VISIBLE_LINES, LONGEST_LINES);
     texts.push((sixties.clone(), sixties));
     for (typed, text) in texts {
+        open_song_tab(&mut reader);
         reader.move_to(MSG_DESCRIPTION_LABEL);
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &text);
         assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), text.as_str());
+        reader.press(Key::Escape);
         let mut opened = saved_and_opened(&mut reader, LINES_SET);
         open_song_tab(&mut opened);
         assert_eq!(opened.value(MSG_DESCRIPTION_LABEL), text.as_str());
@@ -200,7 +201,6 @@ fn assert_refuses(reader: &mut UiDescriptionReader, label: &str, is_value: fn(&s
 fn a_text_that_is_no_number_is_refused_and_the_number_stays() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
-    reader.click(MSG_SONG_SETTINGS_TAB, UiClickCount::Single);
     assert_refuses(&mut reader, MSG_TEMPO_LABEL, is_taken_number);
     reader.press(Key::Enter);
     reader.type_in_box("9\u{0}6\u{200b}");

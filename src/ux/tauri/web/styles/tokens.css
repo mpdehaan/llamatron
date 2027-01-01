@@ -95,8 +95,8 @@
   /* Every line on the glass (a tab's, a drawing's, the glass's own) is rounded to a whole number of pixels at every
      type size: a web engine that rounds a line's height to whole pixels would otherwise stack text lines shorter or
      taller than the lines measured from them, the text drifting from its shapes and boxes down a page. */
-  /* Tabs and buttons on the glass, in the label type: their type, their height, the room at their sides and between
-     their content, and the gap before a group; and the sidebar's foot's buttons, a little smaller. */
+  /* Tabs and buttons on the glass, in the label type: their type, their height, and the room at their sides and between
+     their content; and the sidebar's foot's buttons, a little smaller. */
   --tab-size: calc(15.5px * var(--glass-scale));
   --tab-line: round(calc(42px * var(--glass-scale)), 1px);
   --tab-padding: calc(12px * var(--glass-scale));
@@ -104,9 +104,9 @@
   /* How much of a tab's height its upper left corner is cut by. */
   --tab-cut-share: 0.3;
   --tab-cut: calc(var(--tab-line) * var(--tab-cut-share));
-  --tab-group-gap: calc(14px * var(--glass-scale));
-  /* The height of a box in a line with tabs or patterns. */
+  /* The height of a button in a line with tabs or patterns, and the gap between two groups of them. */
   --tabs-line-box-height: round(calc(var(--tab-line) * 0.8), 1px);
+  --tabs-line-group-gap: calc(14px * var(--glass-scale));
   --foot-button-size: 14px;
   --foot-button-line: 35px;
   /* A row of a box of settings, and its heading's type; and the gap between one row of boxes and the next. */
@@ -169,8 +169,9 @@
   --panel-toggle-height: var(--toggle-height);
   /* The band of the plain color of the glass around the outline of a window of settings. */
   --window-band: 6px;
-  /* The title bar of a window of settings, and the X at its right end. */
+  /* The title bar of a dialog, the room under it beside the gap between a dialog's parts, and the X at its right end. */
   --window-title-height: round(calc(36px * var(--glass-scale)), 1px);
+  --window-title-gap: 8px;
   --window-close-size: round(calc(24px * var(--glass-scale)), 1px);
   /* The dialog that asks for a file: its share of the window's width and of its height, a row of its list, and the
      cells of a row's date and time and of its size; and the width of a question about a file. */
@@ -364,8 +365,6 @@
   --artwork-label-inset: calc(var(--page-artwork-width) * 12 / 300);
   /* The scroll mark's block, standing across its track (LCD.8). */
   --scroll-block-width: 6px;
-  /* The least room between a dialog and the window's edges: the case, and the glass's own margin inside it. */
-  --subwindow-inset: calc(var(--case-margin) + var(--glass-padding));
   /* The padding of a dropdown, touching the thing it opened from. */
   --dropdown-padding: var(--gap);
   /* The circuit board under the glass, seen while the box turns on and off: its colors and contrast almost as drawn; the
@@ -431,7 +430,7 @@
     --tab-line: round(calc(32px * var(--glass-scale)), 1px);
     --tab-padding: calc(9px * var(--glass-scale));
     --tab-gap: calc(7px * var(--glass-scale));
-    --tab-group-gap: calc(9px * var(--glass-scale));
+    --tabs-line-group-gap: calc(9px * var(--glass-scale));
     --setting-line: round(calc(29px * var(--glass-scale)), 1px);
     --tiled-setting-line: var(--setting-line);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
@@ -480,6 +479,13 @@
     --page-legend-gap: calc(10px * var(--glass-scale));
     --page-legend-key-gap: 0.5ch;
     --page-legend-spacing: -0.03em;
+  }
+
+  /* A window of settings has less room than a page: its rows, and the room around them, are a little smaller. */
+  .settings-window {
+    --glass-padding: 10px;
+    --window-title-gap: calc(var(--gap) / 2);
+    --setting-line: round(calc(27px * var(--glass-scale)), 1px);
   }
 }
 
