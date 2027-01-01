@@ -6,21 +6,22 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_model::objects::choices::placed_ramps::PlacedRamps;
 
-use crate::fades::ClipFade;
 use crate::sound::{NoteSound, Playable};
 use crate::units::UNCHANGED_PERCENT;
 
 /// The percentages of a note's written velocity that a clip plays at: its track's, its scene's and its own, each where
-/// it is set; and the velocity fades of its scene and its own, of each a fade in before a fade out.
+/// it is set; and the velocity fades of its scene and its own.
 pub(crate) struct ClipVelocity {
     pub(crate) levels: Vec<Option<i64>>,
-    pub(crate) fades: Vec<Vec<ClipFade>>,
+    pub(crate) fades: Vec<PlacedRamps<Rational>>,
 }
 
 impl ClipVelocity {
     pub(crate) fn is_as_written(&self) -> bool {
-        self.level() == Rational::whole(UNCHANGED_PERCENT) && self.fades.iter().all(Vec::is_empty)
+        self.level() == Rational::whole(UNCHANGED_PERCENT)
+            && self.fades.iter().all(PlacedRamps::is_empty)
     }
 
     /// A clip's sounds, each at its percentage of its written velocity at the time it starts.
@@ -42,11 +43,9 @@ impl ClipVelocity {
             .fold(Rational::whole(UNCHANGED_PERCENT), scaled)
     }
 
-    /// A level at a time from the clip's start, by the fade of the scene and the fade of the clip there. Where a fade in
-    /// and a fade out of one of them overlap, the fade in is used.
+    /// A level at a time from the clip's start, by the fades of the scene and the fades of the clip there.
     fn faded(&self, level: Rational, time: Rational) -> Rational {
-        let percent = |fades: &Vec<ClipFade>| fades.iter().find_map(|fade| fade.percent_at(time));
-        self.fades.iter().filter_map(percent).fold(level, scaled)
+        self.fades.iter().filter_map(|fades| fades.level_at(time)).fold(level, scaled)
     }
 }
 

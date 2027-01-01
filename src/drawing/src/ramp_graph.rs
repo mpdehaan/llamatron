@@ -6,8 +6,9 @@
 //! foot, placed on a square of whole numbers.
 
 use llamatron_core::editing::ramp_graph::LevelSpacing;
-use llamatron_math::constants::units::{PAIR, UNCHANGED_PERCENT};
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::placed_ramps::{PlacedRamp, PlacedRamps};
 use llamatron_strings::shown;
 use llamatron_synthesis::dsp::{fade_decibels, QUIETEST_FADE_DECIBELS};
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,8 @@ pub const RAMP_GRAPH_LINES: u32 = 8;
 const FULL: i64 = UNCHANGED_PERCENT;
 /// How many pieces the line of a ramp is drawn in.
 const PIECES: i128 = 16;
+/// How far apart two heights may be that are one and the same, worked out in two ways.
+const SAME_HEIGHT: f64 = 1.0e-9;
 /// How far a text beside a square is from it, in columns, and how far apart its places are that are tried, in columns
 /// and in lines.
 const TEXT_GAP: f64 = 1.2;
@@ -129,49 +132,30 @@ enum GraphEnd {
     Close,
 }
 
-/// A ramp placed on a graph: its percent and its text, when it starts and ends, in bars, and the end it is at.
-struct RampOnGraph<'a> {
-    ramp: &'a GraphedRamp,
-    from: Rational,
-    to: Rational,
-    end: GraphEnd,
+/// An end of a ramp that the line shows: its place, and the text beside it with the end of the graph that it is at.
+struct ShownEnd<'a> {
+    place: GraphPlace,
+    text: Option<(&'a str, GraphEnd)>,
 }
 
-impl RampOnGraph<'_> {
-    /// Whether the ramp ramps at a time.
-    fn covers(&self, time: Rational) -> bool {
-        self.from <= time && time <= self.to
-    }
-
-    /// How far along the graph's height the ramp is at a time inside it.
-    fn height_at(&self, time: Rational, spacing: LevelSpacing) -> f64 {
-        let share = ((time - self.from) / (self.to - self.from)).to_float();
-        let share_of_full = if self.end == GraphEnd::Start { share } else { 1.0 - share };
-        let full = Rational::whole(FULL.into());
-        if spacing == LevelSpacing::Decibels {
-            let level = fade_decibels(self.ramp.percent);
-            return height_of_decibels(level * (1.0 - share_of_full));
-        }
-        let percent = self.ramp.percent.to_float();
-        height_of(percent + (full.to_float() - percent) * share_of_full, spacing)
+/// A percent in the measure that the ramps of a spacing are straight in: decibels of a volume, and the percent itself of
+/// anything else.
+fn level_of(percent: Rational, spacing: LevelSpacing) -> f64 {
+    match spacing {
+        LevelSpacing::Decibels => fade_decibels(percent),
+        LevelSpacing::Percent | LevelSpacing::Doublings => percent.to_float(),
     }
 }
 
-/// The share of the height that some decibels are at.
-fn height_of_decibels(decibels: f64) -> f64 {
-    let range = HIGHEST_DECIBELS - QUIETEST_FADE_DECIBELS;
-    ((decibels - QUIETEST_FADE_DECIBELS) / range).clamp(0.0, 1.0)
-}
-
-/// The share of the height that a percent is at.
-fn height_of(percent: f64, spacing: LevelSpacing) -> f64 {
+/// The share of the height that a level in that measure is at.
+fn height_of(level: f64, spacing: LevelSpacing) -> f64 {
     let share = match spacing {
         LevelSpacing::Decibels => {
-            return height_of_decibels(fade_decibels(Rational::from_float(percent)));
+            (level - QUIETEST_FADE_DECIBELS) / (HIGHEST_DECIBELS - QUIETEST_FADE_DECIBELS)
         }
-        LevelSpacing::Percent => percent / HIGHEST_PERCENT,
+        LevelSpacing::Percent => level / HIGHEST_PERCENT,
         LevelSpacing::Doublings => {
-            let doublings = (percent / FULL as f64).log2();
+            let doublings = (level / FULL as f64).log2();
             (doublings - LOWEST_DOUBLINGS) / (HIGHEST_DOUBLINGS - LOWEST_DOUBLINGS)
         }
     };
@@ -208,13 +192,14 @@ impl GraphedRamps {
                 texts: Vec::new(),
             };
         }
-        let line = self.line();
+        let ramps = self.placed_ramps();
+        let line = self.line(&ramps);
         RampPicture {
             levels,
             bars: self.numbered_bars(),
             beats: self.beats(),
-            squares: self.squares(),
-            texts: self.texts(&line),
+            squares: self.squares(&ramps),
+            texts: self.texts(&ramps, &line),
             line: line.iter().map(|place| place.placed()).collect(),
         }
     }
@@ -227,110 +212,113 @@ impl GraphedRamps {
             LevelSpacing::Doublings => &TEMPO_LEVELS,
         };
         let level = |percent: &i64| RampPictureLevel {
-            down: placed_down(height_of(*percent as f64, self.spacing)),
+            down: placed_down(self.height_of_percent(Rational::whole((*percent).into()))),
             text: shown::percent(*percent),
             is_full: *percent == FULL,
         };
         percents.iter().map(level).collect()
     }
 
-    /// The ramps placed over the bars, the ramp in first.
-    fn ramps(&self) -> impl Iterator<Item = RampOnGraph<'_>> {
-        let ramp_in = self.ramp_in.iter().map(|ramp| RampOnGraph {
-            ramp,
-            from: Rational::ZERO,
-            to: ramp.over,
-            end: GraphEnd::Start,
+    fn full_level(&self) -> f64 {
+        level_of(Rational::whole(FULL.into()), self.spacing)
+    }
+
+    fn height_of_percent(&self, percent: Rational) -> f64 {
+        height_of(level_of(percent, self.spacing), self.spacing)
+    }
+
+    /// The ramps placed over the bars, in the measure that they are straight in. The ramp out's last level lasts past the
+    /// last bar's end, so that the line has it there.
+    fn placed_ramps(&self) -> PlacedRamps<f64> {
+        let full = self.full_level();
+        let level = |ramp: &GraphedRamp| level_of(ramp.percent, self.spacing);
+        let ramp_in = self.ramp_in.as_ref().map(|ramp| PlacedRamp {
+            begins: Rational::ZERO,
+            ends: ramp.over,
+            from: level(ramp),
+            to: full,
+            lasts_until: ramp.over,
         });
-        let ramp_out = self.ramp_out.iter().map(|ramp| RampOnGraph {
-            ramp,
-            from: self.bars - ramp.over,
-            to: self.bars,
-            end: GraphEnd::Close,
+        let ramp_out = self.ramp_out.as_ref().map(|ramp| PlacedRamp {
+            begins: self.bars - ramp.over,
+            ends: self.bars,
+            from: full,
+            to: level(ramp),
+            lasts_until: self.bars + Rational::whole(1),
         });
-        ramp_in.chain(ramp_out)
+        PlacedRamps::new(ramp_in, ramp_out, full)
     }
 
-    /// The ramps that set the level from one time to another: volumes multiply where two overlap, and of any other the
-    /// ramp in is used to its end.
-    fn ramps_between(&self, from: Rational, to: Rational) -> Vec<RampOnGraph<'_>> {
-        let covering = self.ramps().filter(|ramp| ramp.covers(from) && ramp.covers(to));
-        let most = if self.spacing == LevelSpacing::Decibels { PAIR } else { 1 };
-        covering.take(most).collect()
+    /// The place of the line at a time.
+    fn place(&self, ramps: &PlacedRamps<f64>, time: Rational) -> GraphPlace {
+        let level = ramps.level_at(time).unwrap_or_else(|| self.full_level());
+        let along = (time / self.bars).to_float();
+        GraphPlace { along, height: height_of(level, self.spacing) }
     }
 
-    /// The height of the line at a time, by the ramps that set the level there. A volume's height is as far under the
-    /// full level as each of its ramps' together, since decibels add where gains multiply.
-    fn height_at(&self, ramps: &[RampOnGraph<'_>], time: Rational) -> f64 {
-        let full = height_of(FULL as f64, self.spacing);
-        let under = ramps.iter().map(|ramp| full - ramp.height_at(time, self.spacing));
-        (full - under.sum::<f64>()).max(0.0)
-    }
-
-    fn place(&self, time: Rational, height: f64) -> GraphPlace {
-        GraphPlace { along: (time / self.bars).to_float(), height }
-    }
-
-    /// The places of the line, from each start or end of a ramp to the next.
-    fn line(&self) -> Vec<GraphPlace> {
-        let mut times: Vec<Rational> = self.ramps().flat_map(|ramp| [ramp.from, ramp.to]).collect();
+    /// The places of the line, from each time at which it turns to the next.
+    fn line(&self, ramps: &PlacedRamps<f64>) -> Vec<GraphPlace> {
+        let mut times = ramps.turning_times();
         times.retain(|time| *time > Rational::ZERO && *time < self.bars);
-        times.extend([Rational::ZERO, self.bars]);
-        times.sort();
-        times.dedup();
+        times.insert(0, Rational::ZERO);
+        times.push(self.bars);
         let mut line = Vec::new();
         for (from, to) in times.iter().zip(times.iter().skip(1)) {
-            let ramps = self.ramps_between(*from, *to);
-            let pieces = if ramps.is_empty() { 1 } else { PIECES };
+            let pieces = if ramps.level_at(*from).is_some() { PIECES } else { 1 };
             let time = |piece: i128| *from + (*to - *from) * Rational::new(piece, pieces);
-            let place = |piece| self.place(time(piece), self.height_at(&ramps, time(piece)));
-            line.extend((0..=pieces).map(place));
+            line.extend((0..=pieces).map(|piece| self.place(ramps, time(piece))));
         }
         line
     }
 
-    /// The place of an end of a ramp on the line; none where the line does not show it, as before the start, or under
-    /// another ramp that is used in its place.
-    fn end_of(&self, ramp: &RampOnGraph<'_>, time: Rational) -> Option<GraphPlace> {
-        let inside = if time == ramp.from { ramp.to } else { ramp.from };
-        let near = time + (inside - time) * Rational::new(1, PIECES);
-        let ramps = self.ramps_between(time.min(near), time.max(near));
-        let is_used = ramps.iter().any(|used| used.end == ramp.end);
-        let is_shown = is_used && time >= Rational::ZERO && time <= self.bars;
-        is_shown.then(|| self.place(time, self.height_at(&ramps, time)))
+    /// The outer end of each ramp and its end at the full level that the line goes through, the ramp in's first, each with
+    /// the text beside it where it is the outer one.
+    fn shown_ends(&self, ramps: &PlacedRamps<f64>) -> Vec<ShownEnd<'_>> {
+        let full = Rational::whole(FULL.into());
+        let of_in = self.ramp_in.iter().flat_map(|ramp| {
+            let text = Some((ramp.text.as_str(), GraphEnd::Start));
+            [(Rational::ZERO, ramp.percent, text), (ramp.over, full, None)]
+        });
+        let of_out = self.ramp_out.iter().flat_map(|ramp| {
+            let text = Some((ramp.text.as_str(), GraphEnd::Close));
+            [(self.bars - ramp.over, full, None), (self.bars, ramp.percent, text)]
+        });
+        let ends = of_in.chain(of_out);
+        let shown = ends.filter_map(|(time, percent, text)| {
+            let place = self.place(ramps, time);
+            let is_on_line = (place.height - self.height_of_percent(percent)).abs() < SAME_HEIGHT;
+            let is_shown = is_on_line && time >= Rational::ZERO && time <= self.bars;
+            is_shown.then_some(ShownEnd { place, text })
+        });
+        shown.collect()
     }
 
     /// The square at each end of each ramp that the line shows.
-    fn squares(&self) -> Vec<RampPictureSquare> {
-        let mut squares = Vec::new();
-        for ramp in self.ramps() {
-            for place in [ramp.from, ramp.to].iter().filter_map(|time| self.end_of(&ramp, *time)) {
-                let (across, down) = place.placed();
-                squares.push(RampPictureSquare { across, down });
-            }
-        }
-        squares
+    fn squares(&self, ramps: &PlacedRamps<f64>) -> Vec<RampPictureSquare> {
+        let square = |end: ShownEnd<'_>| {
+            let (across, down) = end.place.placed();
+            RampPictureSquare { across, down }
+        };
+        self.shown_ends(ramps).into_iter().map(square).collect()
     }
 
     /// The text beside the first square of the ramp in and the last of the ramp out, off the line and off each other.
-    fn texts(&self, line: &[GraphPlace]) -> Vec<RampPictureText> {
+    fn texts(&self, ramps: &PlacedRamps<f64>, line: &[GraphPlace]) -> Vec<RampPictureText> {
         let mut taken: Vec<TextRoom> = Vec::new();
         let mut texts = Vec::new();
-        for ramp in self.ramps() {
-            let time = if ramp.end == GraphEnd::Start { ramp.from } else { ramp.to };
-            let Some(square) = self.end_of(&ramp, time) else { continue };
-            let text = &ramp.ramp.text;
+        for shown in self.shown_ends(ramps) {
+            let Some((text, end)) = shown.text else { continue };
             let is_free = |room: &TextRoom| {
                 !room.is_crossed_by(line) && !taken.iter().any(|other| other.meets(room))
             };
-            let rooms = TextRoom::beside(square, cell_width(text), ramp.end);
+            let rooms = TextRoom::beside(shown.place, cell_width(text), end);
             let Some(room) = rooms.into_iter().find(is_free) else { continue };
             taken.push(room);
-            let is_leftward = ramp.end == GraphEnd::Close;
+            let is_leftward = end == GraphEnd::Close;
             texts.push(RampPictureText {
                 across: placed(if is_leftward { room.right } else { room.left }),
                 down: placed_down((room.foot + room.top) / 2.0),
-                text: text.clone(),
+                text: text.to_string(),
                 is_leftward,
             });
         }

@@ -142,6 +142,18 @@ fn a_scenes_fade_in_and_fade_out_are_heard_even_in_decibels() {
     assert_levels("a scene's fades", &moments, &measured, &expected);
 }
 
+/// A scene's fade in over its first bar and fade out over all of its four: of the two lines the quieter is heard, rising
+/// from silence to the point where they cross and falling from there to the scene's end.
+#[test]
+fn a_fade_in_and_a_fade_out_that_overlap_are_heard_as_the_quieter_of_the_two() {
+    let fades = "fade_in_start: 0, fade_in_over: 1, fade_out_end: 0, fade_out_over: 4,";
+    let (rising, falling, last) = (1.0, 2.0, 6.0);
+    let moments = [rising, falling, last];
+    let expected = [-30.0, -15.0, -45.0];
+    let measured = decibels_from_plain(&[(DRONE_SCENE, fades)], &moments, WINDOW_SECONDS);
+    assert_levels("a scene's overlapping fades", &moments, &measured, &expected);
+}
+
 /// A FluidSynth track plays dry, with no reverb or chorus of FluidSynth's own, so that its fade is heard whole: half way
 /// through a scene's fade in from silence over a bar, the organ is 30 dB down, as a built-in synth is.
 #[test]

@@ -4,8 +4,10 @@
 //! Where a clip's fades are placed, and the gain they come to at each moment.
 
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::placed_ramps::{PlacedRamp, PlacedRamps};
+use llamatron_synthesis::dsp::fade_decibels;
 
-use super::{gain_at, gain_changes, ClipFade, ClipSpan, FadePair, FadeParts};
+use super::{gain_at, gain_changes, ClipSpan, FadePair, FadeParts};
 
 const SILENT: i128 = 0;
 const FULL: i128 = 100;
@@ -20,8 +22,8 @@ fn parts(start: i128, end: i128, over: i128) -> FadeParts {
 }
 
 /// Where each fade begins and the end level lasts until.
-fn begins_and_lasts(fades: &[ClipFade]) -> Vec<(Rational, Rational)> {
-    fades.iter().map(|fade| (fade.begins, fade.lasts_until)).collect()
+fn begins_and_lasts(fades: &PlacedRamps<f64>) -> Vec<(Rational, Rational)> {
+    fades.ramps().map(|fade| (fade.begins, fade.lasts_until)).collect()
 }
 
 /// A scene's fade in starts where the scene's play starts, before a later repeat's clip, and its fade out ends where
@@ -35,7 +37,7 @@ fn a_scenes_fades_are_placed_across_the_scenes_play() {
         fade_out: Some(parts(FULL, SILENT, fade_out_over)),
     };
     let scene = ClipSpan { start: whole(scene_start), end: whole(scene_end) };
-    let fades = pair.across(scene, whole(clip_end));
+    let fades = pair.across(scene, whole(clip_end), fade_decibels);
     assert_eq!(
         begins_and_lasts(&fades),
         [
@@ -54,26 +56,26 @@ const NEAREST_GAIN: f64 = 1.0e-9;
 const FULL_GAIN: f64 = 1.0;
 const NO_GAIN: f64 = 0.0;
 
-/// A fade that stays at a level: its start and end percents alike, from the clip's start over four whole notes.
-fn level_fade(percent: i128) -> ClipFade {
-    ClipFade {
+/// An object's one fade between two percents, from the clip's start over four whole notes.
+fn fade_between(start: i128, end: i128, lasts_until: i128) -> PlacedRamps<f64> {
+    let fade = PlacedRamp {
         begins: Rational::ZERO,
-        span: whole(FADE_SPAN),
-        start: whole(percent),
-        end: whole(percent),
-        lasts_until: whole(FADE_SPAN),
-    }
+        ends: whole(FADE_SPAN),
+        from: fade_decibels(whole(start)),
+        to: fade_decibels(whole(end)),
+        lasts_until: whole(lasts_until),
+    };
+    PlacedRamps::new(None, Some(fade), fade_decibels(whole(FULL)))
 }
 
-/// A fade out from full to silence over four whole notes, its end level lasting two more.
-fn fade_out_to_silence() -> ClipFade {
-    ClipFade {
-        begins: Rational::ZERO,
-        span: whole(FADE_SPAN),
-        start: whole(FULL),
-        end: whole(SILENT),
-        lasts_until: whole(FADE_LASTS),
-    }
+/// A fade that stays at a level: its start and end percents alike.
+fn level_fade(percent: i128) -> PlacedRamps<f64> {
+    fade_between(percent, percent, FADE_SPAN)
+}
+
+/// A fade out from full to silence, its end level lasting two whole notes more.
+fn fade_out_to_silence() -> PlacedRamps<f64> {
+    fade_between(FULL, SILENT, FADE_LASTS)
 }
 
 /// A scene's fade at 50% and the clip's own at 50% multiply, giving 25% of full gain, about 12 dB down.
@@ -123,5 +125,5 @@ fn no_fade_set_places_no_fade() {
     let pair = FadePair::default();
     let (start, end) = (0, 4);
     let play = ClipSpan { start: whole(start), end: whole(end) };
-    assert!(pair.across(play, whole(end)).is_empty());
+    assert!(pair.across(play, whole(end), fade_decibels).is_empty());
 }

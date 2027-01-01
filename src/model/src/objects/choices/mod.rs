@@ -14,6 +14,7 @@ pub mod guitar_stroke;
 pub(crate) mod live_responsiveness;
 pub mod morph_style;
 pub mod note_doubling;
+pub mod placed_ramps;
 pub mod ramp;
 pub mod set_section;
 pub mod sound_engine;

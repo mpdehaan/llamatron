@@ -11,6 +11,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::GeneratorKind;
+use llamatron_model::objects::choices::placed_ramps::{PlacedRamps, RampLevel};
 use llamatron_model::objects::choices::ramp::RampPair;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE};
@@ -23,12 +24,13 @@ use llamatron_model::objects::{scene, track};
 use llamatron_model::values::note::DEFAULT_OCTAVE;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
+use llamatron_synthesis::dsp::fade_decibels;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::clip::{Clip, ControlChange, Glides};
 use crate::clip_loudness::ClipVelocity;
 use crate::error::{refused, RenderError, Rendered};
-use crate::fades::{ClipFade, ClipSpan, FadePair};
+use crate::fades::{ClipSpan, FadePair};
 use crate::generators::accompaniment::guitar::{Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::arp::Arp;
@@ -159,7 +161,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = match counting {
             true => Vec::new(),
-            false => self.fades(&scene::VOLUME_FADE, end)?.concat(),
+            false => self.fades(&scene::VOLUME_FADE, end, fade_decibels)?,
         };
         let mut finished = Clip {
             sounds,
@@ -204,19 +206,21 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The fades that a scene and a clip declare of one thing, in and out, as the clip plays them: its scene's across the
-    /// scene's whole play, every repeat together, and its own across all it plays, each fade's bars the song's.
-    fn fades(
+    /// scene's whole play, every repeat together, and its own across all it plays, each fade's bars the song's. A percent
+    /// becomes a level in the measure that the fades are straight in.
+    fn fades<L: RampLevel>(
         &self,
         declared: &RampPair<WholeKind>,
         clip_end: Rational,
-    ) -> Rendered<Vec<Vec<ClipFade>>> {
+        to_level: fn(Rational) -> L,
+    ) -> Rendered<Vec<PlacedRamps<L>>> {
         let bar = self.realizer.time_signature().bar_length();
         let scene = FadePair::of(self.scene.scene, declared, bar);
         let own = FadePair::of(self.clip_slot, declared, bar);
         let scene_play = self.scene_play()?;
         let clip_play = ClipSpan { start: Rational::ZERO, end: clip_end };
-        let scene_fades = scene.across(scene_play, scene_play.end.max(clip_end));
-        Ok(vec![scene_fades, own.across(clip_play, clip_end)])
+        let scene_fades = scene.across(scene_play, scene_play.end.max(clip_end), to_level);
+        Ok(vec![scene_fades, own.across(clip_play, clip_end, to_level)])
     }
 
     /// Where the scene's whole play, every repeat together, starts and ends, from the clip's start.
@@ -363,7 +367,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 self.scene.scene.own(&scene::VELOCITY),
                 self.clip_slot.own(&clip::VELOCITY),
             ],
-            fades: self.fades(&scene::VELOCITY_FADE, clip_end)?,
+            fades: self.fades(&scene::VELOCITY_FADE, clip_end, |percent| percent)?,
         };
         if velocity.is_as_written() {
             return Ok(clip);

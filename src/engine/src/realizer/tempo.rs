@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::kinds::length::LengthKind;
+use llamatron_model::objects::choices::placed_ramps::{PlacedRamp, PlacedRamps};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::objects::song::{self, Song};
@@ -62,11 +63,6 @@ fn tempo_ramps(scene: &Scene, base: Rational) -> [Option<TempoRamp>; PAIR] {
     })
 }
 
-/// The tempo between a ramp's ends a share of the way along.
-fn between(ramp: &TempoRamp, share: Rational) -> f64 {
-    rounded(ramp.start + (ramp.end - ramp.start) * share.to_float(), TEMPO_PLACES)
-}
-
 /// How often a ramp changes the tempo, in whole notes.
 const RAMP_STEP: Rational = Rational::from_lowest_terms(1, 16);
 
@@ -81,28 +77,44 @@ struct RampedPlay {
 }
 
 impl RampedPlay {
+    /// The ramps placed over the play. The ramp out's last tempo lasts past the play's end, so that the play's last step
+    /// can play the tempo at the step's own end.
+    fn placed_ramps(&self) -> PlacedRamps<f64> {
+        let placed = |ramp: TempoRamp, begins: Rational, lasts_after: Rational| {
+            let ends = begins + self.span(&ramp);
+            let (from, to) = (ramp.start, ramp.end);
+            PlacedRamp { begins, ends, from, to, lasts_until: ends + lasts_after }
+        };
+        let ramp_in = self.ramp_in.map(|ramp| placed(ramp, Rational::ZERO, Rational::ZERO));
+        let ramp_out = self
+            .ramp_out
+            .map(|ramp| placed(ramp, self.length - self.span(&ramp), Rational::whole(1)));
+        PlacedRamps::new(ramp_in, ramp_out, self.base.to_float())
+    }
+
+    /// How long a ramp takes, in whole notes.
+    fn span(&self, ramp: &TempoRamp) -> Rational {
+        ramp.over_kind.to_whole_notes(ramp.over, self.bar)
+    }
+
+    /// The tempo of the step that starts at a time: a ramp in's at the step's start, so that the play starts at the ramp's
+    /// first tempo, and a ramp out's at the step's end, so that it ends at the ramp's last.
+    fn tempo_at(&self, ramps: &PlacedRamps<f64>, time: Rational) -> f64 {
+        let of_in = ramps.ramp_in().and_then(|ramp| ramp.level_at(time));
+        let has_begun = |ramp: &&PlacedRamp<f64>| time >= ramp.begins;
+        let of_out = ramps.ramp_out().filter(has_begun);
+        let of_out = of_out.and_then(|ramp| ramp.level_at(time + RAMP_STEP));
+        let ramped = ramps.further_level(of_in, of_out);
+        ramped.map_or_else(|| self.base.to_float(), |tempo| rounded(tempo, TEMPO_PLACES))
+    }
+
     /// The play's tempos, step by step, each change of tempo with when it starts.
     fn tempos(&self) -> Vec<(Rational, f64)> {
-        let length = self.length;
-        let base_float = self.base.to_float();
-        let span = |ramp: &Option<TempoRamp>| match ramp {
-            Some(ramp) => ramp.over_kind.to_whole_notes(ramp.over, self.bar),
-            None => length,
-        };
-        let in_span = span(&self.ramp_in);
-        let out_span = span(&self.ramp_out);
-        let out_from = length - out_span;
+        let ramps = self.placed_ramps();
         let mut tempos: Vec<(Rational, f64)> = Vec::new();
         let mut time = Rational::ZERO;
-        while time < length || tempos.is_empty() {
-            let tempo = match (&self.ramp_in, &self.ramp_out) {
-                (Some(ramp), _) if time < in_span => between(ramp, time / in_span),
-                (_, Some(ramp)) if time >= out_from => {
-                    let share = (time - out_from + RAMP_STEP) / out_span;
-                    between(ramp, share.min(Rational::whole(1)))
-                }
-                _ => base_float,
-            };
+        while time < self.length || tempos.is_empty() {
+            let tempo = self.tempo_at(&ramps, time);
             if tempos.last().is_none_or(|(_, last)| *last != tempo) {
                 tempos.push((time, tempo));
             }

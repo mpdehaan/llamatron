@@ -9,13 +9,13 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::placed_ramps::PlacedRamps;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::error::{refused, RenderError, Rendered};
-use crate::fades::ClipFade;
 use crate::generators::timing::NudgePlan;
 use crate::groove::GrooveOffsets;
 use crate::keyswitch::SwitchNote;
@@ -52,7 +52,7 @@ pub struct Clip {
     /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches an instrument plugin reads.
     pub(crate) keyswitches: Vec<SwitchNote>,
     /// The fades the clip plays with, which only the sound engine hears: never a CC, so no MIDI export carries them.
-    pub fades: Vec<ClipFade>,
+    pub fades: Vec<PlacedRamps<f64>>,
     /// Where each pattern played in the clip and the steps it played, which only the pattern editor's play head reads.
     pub plays: PatternPlays,
     /// The line of Words each pass of a pattern in the clip says, in time order, which only a speech synth hears.
