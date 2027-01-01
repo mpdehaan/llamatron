@@ -15,8 +15,8 @@ use crate::window::targets::UiTargetId;
 /// press does itself, a click on a region where nothing is to be clicked, the region of a button clicked, sent before
 /// the button's action, text typed into a target, an action chosen from the menu bar or a button, the second click of a
 /// double click on a button, its first having chosen its action, a click on an entry of the legend, a file dropped on
-/// the window, the room the page's glass has for a drawing, the rows of a drawing scrolled by the wheel or by its scroll
-/// bar, or the window's close button.
+/// the window, the room the page's glass has for a drawing, the room of the patterns' tiles in their window, the rows of a
+/// drawing scrolled by the wheel or by its scroll bar, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -33,6 +33,7 @@ pub enum UiUserInput {
     Dropped(UiDroppedFile),
     Room(UiGlassRoom),
     TopBarRoom(UiTopBarRoom),
+    TilesRoom(UiTilesRoom),
     Rows(UiRowsScroll),
     Closing,
 }
@@ -51,8 +52,18 @@ impl UiUserInput {
     /// Whether the input is a measure the page took of its room, which no person made, so that it leaves the status and
     /// a first click as they were.
     pub fn is_measure(&self) -> bool {
-        matches!(self, UiUserInput::Room(_) | UiUserInput::TopBarRoom(_))
+        matches!(
+            self,
+            UiUserInput::Room(_) | UiUserInput::TopBarRoom(_) | UiUserInput::TilesRoom(_)
+        )
     }
+}
+
+/// How many columns of tiles the window of the patterns shows, measured as it opens and whenever that changes.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTilesRoom {
+    pub columns: u16,
 }
 
 /// Whether the window is wide enough for the top bar to show the program's own buttons, told by the page as it opens

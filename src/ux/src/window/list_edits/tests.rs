@@ -6,7 +6,6 @@
 
 use std::cmp::Ordering;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
@@ -17,10 +16,9 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::factory::is_factory_groove;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
-use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::lists::{songs_by_name, ListGroupKind, ListRowId};
+use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
@@ -37,7 +35,6 @@ use crate::window::tests::{choose, ARRANGE_KEY};
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
-const ADD_GROUP_KEY: Key = Key::Control('j');
 const MOVE_KEY: Key = Key::Character('m');
 const RENAME_KEY: Key = Key::Character('n');
 
@@ -48,9 +45,6 @@ const TOO_LONG: &str = "a name longer than thirty letters";
 const SWING_GROOVE: &str = "8th swing 58";
 /// A groove's name whose first character sorts ahead of the parenthesis the straight groove's label starts with.
 const NAMED_AHEAD: &str = "#1";
-/// Groups' names short enough that a copy's patterns' names, made from them, are not too long.
-const NEW_GROUP: &str = "group a";
-const RENAMED_GROUP: &str = "group b";
 
 /// The window on the wizard's song.
 fn wizard_window() -> UiWindow {
@@ -113,8 +107,8 @@ fn shown_section(window: &UiWindow) -> Option<&'static str> {
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
 /// (refused a name too long or taken), copied and deleted without a question, nothing using it, each one step of the
-/// history, the list in name order all along, and an item something uses is refused deletion with its uses listed,
-/// but a pattern; where it edits none, as the draws and the mixers, no key of the lists changes the set.
+/// history, the list in name order all along, and an item something uses is refused deletion with its uses listed;
+/// where it edits none, as the draws and the mixers, no key of the lists changes the set.
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
@@ -138,7 +132,6 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
         refused.contains(&SidebarMode::Scales),
         "a scale the song plays in is refused deletion"
     );
-    assert!(!refused.contains(&SidebarMode::Patterns), "a pattern a clip plays is asked about");
 }
 
 /// One mode's walk, as the test above says.
@@ -169,14 +162,11 @@ fn walk_one_mode(window: &mut UiWindow, mode: SidebarMode) -> bool {
     refuse_deleting_a_used_item(window, mode)
 }
 
-/// The foot's Add pressed adds an item, a pattern's name asked and the first offered taken; the item's name.
+/// The foot's Add pressed adds an item; the item's name.
 fn add_by_the_foots_button(window: &mut UiWindow, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
     click_button(window, KeyRegion::List, Command::Add);
-    if window.has_subwindow() {
-        press_keys(window, &[Key::Enter]);
-    }
     window.show_arrange();
     show_mode(window, mode);
     let added = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
@@ -208,21 +198,12 @@ fn rename(window: &mut UiWindow, name: &str, taken: Option<&str>, mode: SidebarM
     assert_one_step(window, &before, &format!("renaming in {mode:?}"));
 }
 
-/// The list's rows stand in the order of the names it shows, whatever their letters' case, under each group's heading
-/// where it heads its groups.
+/// The list's rows are in the order of the names it shows, whatever their letters' case.
 fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
-    let mut groups: Vec<Vec<String>> = vec![Vec::new()];
-    for row in &window.sidebar().list.rows {
-        match (&row.group, groups.last_mut()) {
-            (None, Some(group)) => group.push(row.name().to_string()),
-            _ => groups.push(Vec::new()),
-        }
-    }
-    for names in groups {
-        let mut sorted = names.clone();
-        sorted.sort_by_key(|name| (mode.list().place)(name));
-        assert_eq!(names, sorted, "the list stands in its order in {mode:?}");
-    }
+    let names = shown_names(window);
+    let mut sorted = names.clone();
+    sorted.sort_by_key(|name| (mode.list().place)(name));
+    assert_eq!(names, sorted, "the list is in its order in {mode:?}");
 }
 
 /// An item something uses, where the mode lists one and its set refuses deleting it, is refused in a dialog listing
@@ -256,41 +237,6 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool
     assert!(!window.has_subwindow());
     assert_eq!(setlist(window), before, "{used} stays in {mode:?}");
     true
-}
-
-/// The group of a pattern in the set.
-fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
-    window.session.document.setlist().pattern(pattern).and_then(|pattern| pattern.own(&GROUP))
-}
-
-/// In the Patterns mode, G adds an empty group by the name asked, the pattern under the cursor left in its own group,
-/// the cursor then on the new group's heading, where N renames it; each one step of the history.
-#[test]
-fn a_group_is_added_and_renamed() {
-    let mut window = wizard_window();
-    show_mode(&mut window, SidebarMode::Patterns);
-    let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
-    click_sidebar_row(&mut window, &pattern);
-    let own_group = group_of(&window, &pattern);
-    let before = setlist(&window);
-    press_keys(&mut window, &[ADD_GROUP_KEY]);
-    type_into_box(&mut window, NEW_GROUP);
-    press_keys(&mut window, &[Key::Enter]);
-    let groups = window.session.document.setlist().pattern_groups();
-    assert!(groups.iter().any(|group| group == NEW_GROUP), "{groups:?}");
-    assert_eq!(group_of(&window, &pattern), own_group, "the pattern stays in its group");
-    let heading = Focus::Group(ListGroupKind::Named(NEW_GROUP.to_string()));
-    assert_eq!(window.sidebar().list.cursor_place(), Some(heading), "the cursor on its heading");
-    assert_one_step(&mut window, &before, "adding a group");
-
-    let before = setlist(&window);
-    press_keys(&mut window, &[RENAME_KEY]);
-    type_into_box(&mut window, RENAMED_GROUP);
-    press_keys(&mut window, &[Key::Enter]);
-    let groups = window.session.document.setlist().pattern_groups();
-    assert!(groups.iter().any(|group| group == RENAMED_GROUP), "{groups:?}");
-    assert!(!groups.iter().any(|group| group == NEW_GROUP), "{groups:?}");
-    assert_one_step(&mut window, &before, "renaming a group");
 }
 
 /// The window of the songs opened, its cursor moved by the arrows onto a song.
@@ -579,7 +525,7 @@ fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_do
         window.show_arrange();
     }
     assert!(!copied.contains(&SidebarMode::Mixers), "a mixer's page has no Copy button");
-    for mode in [SidebarMode::Patterns, SidebarMode::Scales, SidebarMode::Grooves] {
+    for mode in [SidebarMode::Scales, SidebarMode::Grooves] {
         assert!(copied.contains(&mode), "{mode:?}'s pages copy");
     }
 }

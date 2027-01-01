@@ -10,7 +10,6 @@ use llamatron_core::editing::listing::ListActionKind;
 
 use crate::commands::availability::Fact;
 use crate::commands::command::Command;
-use crate::pages::sidebar_modes::SidebarMode;
 
 /// A bar of buttons: its commands in order, group by group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +46,18 @@ pub static TOP_BAR_FILES: Bar = Bar::new(&[&[Command::ImportMidi, Command::Expor
 pub static TOP_BAR_SONG: Bar =
     Bar::new(&[&[Command::SongSettings, Command::Songs, Command::Tempo]]);
 
-pub static TOP_BAR_LISTS: Bar = Bar::new(&[&SidebarMode::COMMANDS]);
+pub static TOP_BAR_LISTS: Bar = Bar::new(&[&[
+    Command::PatternsMode,
+    Command::ScalesMode,
+    Command::MixersMode,
+    Command::DrawsMode,
+    Command::GroovesMode,
+]]);
+
+/// The buttons under the window of the patterns: those that edit at its left, and the one that opens the pattern at its
+/// right.
+pub static PATTERNS_BUTTONS: Bar =
+    Bar::new(&[&[Command::Add, Command::Copy, Command::Delete], &[Command::OpenPattern]]);
 
 pub static TOP_BAR_PROGRAM: Bar = Bar::new(&[&[Command::GlassColor, Command::Power]]);
 
@@ -73,11 +83,9 @@ pub static MIDI_BUTTONS: Bar = Bar::new(&[&[Command::MidiRecording, Command::Aud
 pub static LEGEND_BUTTONS: Bar = Bar::new(&[&[Command::KeysList, Command::Legend]]);
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in
-/// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Add
-/// Group; and Delete, where the row under the cursor can be deleted. The list has no row that adds: the foot's Add
-/// alone does (the user, 2026-12-18).
-pub static SIDEBAR_FOOT: Bar =
-    Bar::new(&[&[Command::Add, Command::Copy, Command::AddGroup, Command::Delete]]);
+/// every mode whose list copies, dimmed where the row under the cursor cannot be copied; and Delete, where the row under
+/// the cursor can be deleted. The list has no row that adds: the foot's Add alone does.
+pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Add, Command::Copy, Command::Delete]]);
 
 /// A button that edits one item of a list, which acts on its own region's item wherever the keys are (3439): the
 /// sidebar's foot's on the list's row under its cursor, a page's on what the page shows. Its command, the list's edit

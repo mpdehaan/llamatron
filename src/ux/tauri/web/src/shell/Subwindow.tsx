@@ -11,11 +11,14 @@
 // dialog's field, which is over its dialog, and a question that a dialog asks, which is over that one.
 import { DROPDOWN, GLASS_STACK, SUBWINDOW, WINDOW_GLASS } from '../classNames';
 import {
+  type ClipPicture,
   type GlassColor,
+  type UiDragDescription,
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
   type UiDropdownFoot,
   type UiLegendDescription,
+  UiPageDescriptionLooks,
   type UiSearchLine,
   type UiSubwindowDescription,
   UiSubwindowDescriptionStates,
@@ -35,6 +38,7 @@ import { AREA_END, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 import { DialogBox } from './DialogBox';
 import { FolderPart, QuestionPart } from './FilesPart';
 import { LegendUnderDialog } from './Legend';
+import { PatternsPart } from './PatternsPart';
 import { colorOver, frontColor } from './glassColor';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
@@ -49,6 +53,8 @@ const CLOSE_CORNER = 'close-corner';
 const TITLE_BAR = 'with-title-bar';
 /** A window of settings, which a press outside it closes. */
 export const SETTINGS_WINDOW = 'settings-window';
+/** The window of settings that shows the set's patterns. */
+const PATTERNS_WINDOW = 'patterns-window';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
 /** The line over a picker's list its search is typed on. */
@@ -69,29 +75,41 @@ type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindo
 /** What is open, and the color of the glass that it opened over. */
 type UiSubwindowShown = { subwindow: UiSubwindowDescription | null; glassColor: GlassColor };
 
+/** What the page gives a dialog over it: the legend at the page's foot, the pictures of the patterns, by their names,
+ * and the drag under way. */
+type UiGivenByPage = {
+  legend: UiLegendDescription | null;
+  pictures: Record<string, ClipPicture>;
+  drag: UiDragDescription | null;
+};
+
 /** The dialog open, and the question asked over it where one is, each over the page's legend. */
-export function Subwindow({ subwindow, glassColor, legend }: UiSubwindowShown & UiLegendUnder) {
+export function Subwindow({ subwindow, glassColor, ...given }: UiSubwindowShown & UiGivenByPage) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
   }
   const color = colorOver(glassColor);
   return (
     <>
-      <Dialog dialog={subwindow} color={color} legend={legend} />
-      <Subwindow subwindow={subwindow.question ?? null} glassColor={color} legend={legend} />
+      <Dialog dialog={subwindow} color={color} {...given} />
+      <Subwindow subwindow={subwindow.question ?? null} glassColor={color} {...given} />
     </>
   );
 }
 
-/** The legend at the foot of the page that a dialog is over. */
-type UiLegendUnder = { legend: UiLegendDescription | null };
-
 /** A dialog on the glass around it. */
-function Dialog({ dialog, color, legend }: { dialog: UiOpenDialog; color: GlassColor } & UiLegendUnder) {
+function Dialog({
+  dialog,
+  color,
+  legend,
+  pictures,
+  drag,
+}: { dialog: UiOpenDialog; color: GlassColor } & UiGivenByPage) {
   const shade = [SHADE, dialog.dropdown && UNDER_DROPDOWN, dialog.is_alone && ALONE].filter(Boolean).join(' ');
+  const style = STYLE_CLASSES[dialog.style];
   return (
     <div class={shade} data-closing-action={dialog.close ?? undefined}>
-      <div class={STYLE_CLASSES[dialog.style]} data-glass={color}>
+      <div class={dialog.patterns ? `${style} ${PATTERNS_WINDOW}` : style} data-glass={color}>
         <div class="subwindow-head">
           {dialog.files?.icon && <Icon icon={ICON_DRAWINGS[dialog.files.icon]} />}
           <div class="subwindow-title">{dialog.title}</div>
@@ -101,7 +119,7 @@ function Dialog({ dialog, color, legend }: { dialog: UiOpenDialog; color: GlassC
             </span>
           )}
         </div>
-        <Body dialog={dialog} />
+        <Body dialog={dialog} pictures={pictures} drag={drag} />
         {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
       </div>
       <LegendUnderDialog legend={legend} />
@@ -109,11 +127,17 @@ function Dialog({ dialog, color, legend }: { dialog: UiOpenDialog; color: GlassC
   );
 }
 
-/** What a dialog shows from its title to its buttons: its tabs, its look and its box, or what one about files does. */
-function Body({ dialog }: { dialog: UiOpenDialog }) {
-  const { files, look, text_box: box, question } = dialog;
+/** What a dialog shows from its title to its buttons: its tabs, its look and its box, or what one about files or about
+ * patterns does. */
+function Body({ dialog, pictures, drag }: { dialog: UiOpenDialog } & Omit<UiGivenByPage, 'legend'>) {
+  const { files, patterns, look, text_box: box, question } = dialog;
+  const isUnderQuestion = question !== undefined;
   if (files?.folder) {
-    return <FolderPart folder={files.folder} look={look} box={box} isUnderQuestion={question !== undefined} />;
+    return <FolderPart folder={files.folder} look={look} box={box} isUnderQuestion={isUnderQuestion} />;
+  }
+  if (patterns && box && look.look === UiPageDescriptionLooks.List) {
+    const shown = { part: patterns, list: look, box, isUnderQuestion, pictures, drag };
+    return <PatternsPart {...shown} />;
   }
   if (files) {
     return <QuestionPart line={files.line} box={box} />;

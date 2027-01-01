@@ -61,7 +61,7 @@ use crate::details::{
 };
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::{choose_mode, cursor_after, UiCursorWords};
-use crate::pattern_in_use::open_from_sidebar;
+use crate::pattern_in_use::open_pattern;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiTopBarShown;
 use crate::{first_track, least_window, status, UiDoorStep, UiPageBox};
@@ -119,9 +119,9 @@ const SMALLER_TYPE: &str = "Control+-";
 const LARGER_TYPE: &str = "Control+=";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
-/// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
-const SECOND_MODE: &str = "Control+l";
-const THIRD_MODE: &str = "Control+m";
+/// The keys that show the scales and the mixers in the sidebar, and a digit typed into a number field.
+const SCALES_KEY: &str = "Control+l";
+const MIXERS_KEY: &str = "Control+m";
 const TYPED_DIGIT: i64 = 3;
 /// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
 /// MIDI, which list the files of a folder of the computer; New, which starts another set, and is pressed
@@ -380,7 +380,7 @@ pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(&mut walk);
     a_kits_drawing_shows_on_every_glass_listened_to(&mut walk);
-    the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
+    the_starting_sets_pattern_takes_a_note_on_its_roll(&mut walk);
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
     walk.tour.listen_on_every_glass(ROLL_PICTURES);
     crate::chord_window::a_chords_window_stays_one_size_as_each_list_changes_it(walk.tour);
@@ -432,20 +432,18 @@ fn is_number_field(field: &&UiFieldDescription) -> bool {
     matches!(field.control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
 }
 
-/// Ctrl+L pressed on Arrange's glass, the cursor on a clip, shows the second mode; Ctrl+M on the first track's page with
-/// the cursor on a field a digit types into shows the third, and the page stays, and a digit there types into the
-/// field, the mode staying.
+/// Ctrl+L pressed on Arrange's glass, the cursor on a clip, shows the scales; Ctrl+M on the first track's page with the
+/// cursor on a field a digit types into shows the mixers, and the page stays, and a digit there types into the field, the
+/// mode staying.
 fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mut UiMainPaths<'_>) {
-    let mut titles = SidebarMode::ALL.into_iter().map(SidebarMode::title).skip(1);
-    let second_heading = titles.next().unwrap_or_default();
-    let third_heading = titles.next().unwrap_or_default();
+    let (scales, mixers) = (SidebarMode::Scales.title(), SidebarMode::Mixers.title());
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
         return;
     };
     walk.tour.click_place(clip.target, SINGLE_CLICK);
-    walk.tour.press(&[SECOND_MODE]);
+    walk.tour.press(&[SCALES_KEY]);
     let heading = sidebar_heading(walk);
-    walk.tour.expect(heading == second_heading, format!("Ctrl+L on a clip shows {heading:?}"));
+    walk.tour.expect(heading == scales, format!("Ctrl+L on a clip shows {heading:?}"));
     let first_tab = first_track_tab();
     let typed = first_tab.as_ref().and_then(|tab| tab.fields().find(is_number_field));
     let label = typed.map(|field| field.label.clone()).unwrap_or_default();
@@ -454,16 +452,16 @@ fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mu
     let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
     let caption = walk.caption();
     walk.tour.click(&label);
-    walk.tour.press(&[THIRD_MODE]);
+    walk.tour.press(&[MIXERS_KEY]);
     let (after, still) = (sidebar_heading(walk), walk.caption());
     walk.tour.expect(
-        after == third_heading && still == caption,
+        after == mixers && still == caption,
         format!("Ctrl+M on {label} shows the mode {after:?} and the page {still:?}"),
     );
     walk.tour.press(&[&TYPED_DIGIT.to_string()]);
     let (after_digit, still) = (sidebar_heading(walk), walk.caption());
     walk.tour.expect(
-        after_digit == third_heading && still == caption,
+        after_digit == mixers && still == caption,
         format!("a digit on {label} shows the mode {after_digit:?} and the page {still:?}"),
     );
     // The digit typed into the field is undone, so that the set is left as it was.
@@ -531,7 +529,7 @@ fn a_patterns_step_is_edited_by_keys_in_a_box_under_its_notes(walk: &mut UiMainP
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
     walk.leave();
     // On the page of the pattern alone one button is named Timing; the page of the clip has its generator's too.
-    open_from_sidebar(walk.tour, &clip.name);
+    open_pattern(walk.tour, &clip.name);
     a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk);
     walk.tour.press(&[KEYS_LIST]);
     walk.tour.name_look("the keys list over a pattern");
@@ -579,13 +577,13 @@ pub(crate) fn open_mode(
     reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default()
 }
 
-/// A melodic pattern's Roll and a kit pattern's Kit, as the sidebar opens them, at the window's least size at every type
+/// A melodic pattern's Roll and a kit pattern's Kit, as they open, at the window's least size at every type
 /// size, and in larger windows at the type's first size: the roll fills the glass (layout rule 19), no scroll box or
 /// status cuts a text (rules 16 and 38), and every text is on the drawing's lines with the cursor's outline around its
 /// cell's value (rule 30); the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
     for (drawing, pattern) in [(ROLL, MELODIC_PATTERN), (KIT, KIT_PATTERN)] {
-        open_from_sidebar(walk.tour, pattern);
+        open_pattern(walk.tour, pattern);
         let least = least_window();
         let _: String = walk.tour.ask(&UiDoorStep::Size { width: least.0, height: least.1 });
         walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
@@ -641,10 +639,10 @@ fn choose_over_notes(tour: &mut UiTour, label: &str, value: &str) {
     tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
 }
 
-/// A melodic pattern's Roll, as the sidebar opens it, a stop in each meter other than the songs', for a person to see the
+/// A melodic pattern's Roll, as it opens, a stop in each meter other than the songs', for a person to see the
 /// lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_is_shown_in_each_meter(tour: &mut UiTour) {
-    open_from_sidebar(tour, MELODIC_PATTERN);
+    open_pattern(tour, MELODIC_PATTERN);
     for (meter, grouping) in SHOWN_METERS {
         choose_over_notes(tour, MSG_TIME_SHORT_LABEL, meter);
         if let Some(grouping) = grouping {
@@ -654,9 +652,9 @@ pub(crate) fn a_patterns_roll_is_shown_in_each_meter(tour: &mut UiTour) {
     }
 }
 
-/// A kit pattern's Kit, as the sidebar opens it, shown while the pattern is listened to, on every glass color.
+/// A kit pattern's Kit, as it opens, shown while the pattern is listened to, on every glass color.
 fn a_kits_drawing_shows_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
-    open_from_sidebar(walk.tour, KIT_PATTERN);
+    open_pattern(walk.tour, KIT_PATTERN);
     walk.tour.listen_on_every_glass(KIT_PICTURES);
     walk.leave();
 }
@@ -707,7 +705,7 @@ fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
     expect_parts_unmoved_by_the_type(walk.tour, "the Engine's picker");
     walk.tour.press(&[ESC]);
     walk.leave();
-    open_from_sidebar(walk.tour, MELODIC_PATTERN);
+    open_pattern(walk.tour, MELODIC_PATTERN);
     expect_parts_unmoved_by_the_type(walk.tour, "a pattern's Roll");
     walk.leave();
 }
@@ -1091,11 +1089,11 @@ fn the_keys_leave_a_scene_for_silence_one_thing_under_the_cursor_at_each_step(
     walk.arrange_still_opens("the keys' climb from a scene to Silence");
 }
 
-/// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,
+/// In the Scales mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,
 /// Right from the last going to the glass and Left from the glass's edge coming back.
 fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
-    choose_mode(walk.tour, SidebarMode::Patterns.title());
-    walk.tour.click_row(MELODIC_PATTERN);
+    let scales = open_mode(walk.tour, UiDescriptionReader::new(), SidebarMode::Scales);
+    walk.tour.click_row(scales.first().map_or("", String::as_str));
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered = walk.tour.door_window(|window| window.foot_buttons());
@@ -1109,8 +1107,6 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     let on_glass = walk.keys_cursor();
     walk.tour
         .expect(on_glass.foot.is_none(), format!("Right from the foot's last stays {on_glass:?}"));
-    // The pattern's page shown opens on its first drawing, the cursor on its first note, from which Left goes along the
-    // steps to the first and on off the glass.
     walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
     let again = walk.keys_cursor().foot;
     walk.tour.expect(again.is_some(), "Left from the glass's edge comes back to the foot");
@@ -1168,18 +1164,15 @@ fn a_click_on_the_questions_quit_quits(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[UNDO]);
 }
 
-/// The top bar's `+` starts a new set, whose starting pattern is clicked in the sidebar and the keys moved into the
-/// glass: the cursor is in the roll, on the pattern's first note, so that Space takes that note away, undone after.
-/// What is walked after it is walked in that new set.
-fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
-    walk: &mut UiMainPaths<'_>,
-) {
+/// The top bar's `+` starts a new set, whose starting pattern is opened from the window of the patterns: the cursor is in
+/// the roll, on the pattern's first note, so that Space takes that note away, undone after. What is walked after it is
+/// walked in that new set.
+fn the_starting_sets_pattern_takes_a_note_on_its_roll(walk: &mut UiMainPaths<'_>) {
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::NewSet) });
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Yes) });
-    let window = UiWindow::on_set(None).expect("a new set opens");
-    let patterns = open_mode(walk.tour, UiDescriptionReader::of(window), SidebarMode::Patterns);
-    walk.tour.click_row(patterns.first().map_or("", String::as_str));
-    walk.tour.press(&[RIGHT]);
+    let mut reader = UiDescriptionReader::of(UiWindow::on_set(None).expect("a new set opens"));
+    reader.open_patterns();
+    open_pattern(walk.tour, reader.tiles().first().map_or("", String::as_str));
     let drawing =
         |tour: &UiTour| tour.door_window(|window| details(window).and_then(|page| page.grid));
     let before = drawing(walk.tour);
@@ -1239,15 +1232,15 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
     fields.into_iter().next().map(|(label, _)| label).unwrap_or_default()
 }
 
-/// With a scale's page open and the Patterns mode then chosen, which shows a pattern's page, a click on the page's first
-/// field, ESC closing the picker where it opens one, and Left reach a row of the patterns, nothing but a text box typed
+/// With a groove's page open and the Scales mode then chosen, which shows a scale's page, a click on the page's first
+/// field, ESC closing the picker where it opens one, and Left reach a row of the scales, nothing but a text box typed
 /// into having the web engine's focus at each step. Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
-    choose_mode(walk.tour, SidebarMode::Scales.title());
-    let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
-    walk.tour.click_row(&scale);
+    choose_mode(walk.tour, SidebarMode::Grooves.title());
+    let groove = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
+    walk.tour.click_row(&groove);
     walk.tour.stop();
-    choose_mode(walk.tour, SidebarMode::Patterns.title());
+    choose_mode(walk.tour, SidebarMode::Scales.title());
     walk.tour.stop();
     let first = first_field(walk);
     walk.tour.click(&first);
@@ -1261,7 +1254,7 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
     let cursor: UiCursorWords = walk.tour.ask(&UiDoorStep::Cursor);
     walk.tour.expect(
         cursor.sidebar.is_some(),
-        format!("Left from {first}, the page's first field, reaches no pattern: {cursor:?}"),
+        format!("Left from {first}, the page's first field, reaches no scale: {cursor:?}"),
     );
     walk.tour.stop();
     walk.leave();

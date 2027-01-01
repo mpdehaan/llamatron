@@ -3,58 +3,45 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's lists on the tour: a click on each mode's button shows its heading and its own list; the first row of
 //! each kind of page a list opens opens it on ENTER, which names it; the search box is at the same place in every mode,
-//! alone in its row; a click on a group's heading folds it; the list scrolls with its cursor in view as it moves down; a
-//! pattern dragged over another group's heading outlines the heading.
+//! alone in its row; the list scrolls with its cursor in view as it moves down.
 
 use std::collections::BTreeSet;
 
 use llamatron_model::objects::generators::accompaniment;
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_ux::actions::hint;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
 
-use crate::arrange::UiDragShown;
-use crate::constants::{
-    ADD, DOWN, ENTER, ESCAPE, LEFT, MIDDLE_WINDOW, READY_MADE_KEY, RIGHT, SINGLE_CLICK, UNDO, UP,
-};
-use crate::dialog_tabs::{hold_the_cursors_row_whole, problems_of_rule};
+use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, READY_MADE_KEY, RIGHT, UNDO, UP};
+use crate::dialog_tabs::hold_the_cursors_row_whole;
 use crate::keyboard::open_track_on;
-use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiClickedEdge, UiDoorStep, UiPageBox, UiSubwindowShown};
 
-/// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
-/// filter box, of its list, and of its scroll mark's track and block where the mark shows, and how far right its rows'
-/// pictures reach.
+/// The sidebar's heading, its rows' words, and the boxes of its filter box, of its list, and of its scroll mark's track
+/// and block where the mark shows.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
     pub(crate) rows: Vec<String>,
-    pub(crate) headings_above: usize,
     filter: Option<UiPageBox>,
     list: Option<UiPageBox>,
     track: Option<UiPageBox>,
     block: Option<UiPageBox>,
-    icons_right: Option<f64>,
 }
 
-/// The layout rule that the sidebar's list ends on a whole row.
-const WHOLE_FOOT_RULE: &str = "43:";
-/// The mode whose list has groups, a mode of few items, and two places this close are one place.
-pub(crate) const PATTERNS: &str = "Patterns";
-/// The key that chooses the Patterns mode.
-pub(crate) const PATTERNS_KEY: &str = "Control+p";
+/// A mode of few items, and two places this close are one place.
 pub(crate) const SCALES: &str = "Scales";
 const SAME_PLACE: f64 = 0.5;
 /// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.
 const WHOLE_PIXEL: f64 = 1.0;
-/// The mode whose list the scroll mark is walked on, and the items added to a list, more than the list's glass shows in
-/// the window's least size.
-const GROOVES: &str = "Grooves";
+/// A mode of many items, its key, and the items added to its list, more than the list's glass shows in the window's
+/// least size.
+pub(crate) const GROOVES: &str = "Grooves";
+pub(crate) const GROOVES_KEY: &str = "Control+r";
 const ADDED_ITEMS: usize = 24;
-/// The key that goes to a list's first row.
-const TO_FIRST: &str = "Home";
 /// Presses of Down from a groove's page's tab that pass its last row, more than its rows.
 const DOWNS_PAST_A_GROOVE: usize = 40;
 /// A factory groove whose every second cell is late.
@@ -79,9 +66,8 @@ pub(crate) struct UiCursorWords {
 
 /// The sidebar's modes with what the button of each says under the pointer.
 pub(crate) fn modes() -> Vec<(String, String)> {
-    let reader = UiDescriptionReader::new();
-    let buttons = reader.top_bar().map(|bar| bar.list_buttons.clone()).unwrap_or_default();
-    buttons.into_iter().map(|button| (button.hint, button.title)).collect()
+    let with_hint = |mode: SidebarMode| (hint(mode.command()), mode.title().to_string());
+    SidebarMode::ALL.into_iter().map(with_hint).collect()
 }
 
 /// The button of a mode's list clicked, by what it says under the pointer: the sidebar it then shows.
@@ -128,8 +114,7 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_ro
     close_list(tour);
 }
 
-/// The first row of each kind of page a mode's rows open: a melodic pattern's and a kit pattern's, which have other
-/// buttons under their notes. Each by the words the list shows.
+/// The first row of each kind of page a mode's rows open, by the words the list shows.
 fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     let mut reader = UiDescriptionReader::new();
     reader.click_mode(mode);
@@ -138,7 +123,7 @@ fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
     rows.retain(|row| {
         reader.click(row, UiClickCount::Single);
         let kind = reader.shown_place().map(|(kind, _)| kind.to_string());
-        kinds.insert((kind, crate::tab_titles(&reader), crate::box_button_labels(&reader)))
+        kinds.insert((kind, crate::tab_titles(&reader)))
     });
     rows
 }
@@ -201,50 +186,6 @@ fn the_filter_box_stands_still_alone_in_its_row(
     );
 }
 
-/// The Patterns mode's list heading every group of the set's: a click on the mark of the first group's heading folds
-/// its patterns under it (LCD.8, 3438 A), the glass left as it is.
-pub(crate) fn a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(tour: &mut UiTour) {
-    let groups = crate::pattern_groups(PATTERNS);
-    let [(_, first_names), ..] = groups.as_slice() else { panic!("the set has a pattern group") };
-    choose_mode(tour, PATTERNS);
-    let glass = tour.stop().shown.text;
-    let sidebar = crate::first_sidebar();
-    let heading = sidebar.list.rows.iter().find(|row| row.group.is_some());
-    let mark = heading.and_then(|row| row.mark.as_ref()).map(|mark| mark.target);
-    tour.click_place(mark.expect("a group's heading has its mark"), SINGLE_CLICK);
-    let folded = tour.stop_named("a folded pattern group");
-    tour.expect(folded.shown.text == glass, "folding a pattern group changes the glass");
-    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    let is_folded = !first_names.iter().any(|name| shown.rows.contains(name));
-    tour.expect(is_folded, format!("the folded group still shows {:?}", shown.rows));
-}
-
-/// The Patterns mode's list as the window opens, every pattern under its group's heading: the second group's first
-/// pattern dragged over the first group's heading and not let go is drawn as joining that group, the heading outlined
-/// heavy; ESC puts it back.
-pub(crate) fn a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(
-    tour: &mut UiTour,
-) {
-    let groups = crate::pattern_groups(PATTERNS);
-    let [(first_name, _), (_, second_names), ..] = groups.as_slice() else {
-        panic!("the set has two pattern groups")
-    };
-    let moved = second_names.first().expect("the second group holds a pattern").clone();
-    let joined = ListGroupKind::Named(first_name.clone());
-    let sidebar = crate::first_sidebar();
-    let heading = sidebar.list.rows.iter().find(|row| row.group.as_ref() == Some(&joined));
-    let heading =
-        heading.expect("every pattern shows under its group's heading").name().to_string();
-    choose_mode(tour, PATTERNS);
-    let dragged = UiDoorStep::DragRowOver { from: moved.clone(), onto: heading };
-    let shown: UiDragShown = tour.ask(&dragged);
-    tour.expect(
-        shown.is_outline_drawn(&moved),
-        format!("the drag of {moved} over the heading of {first_name} is drawn: {shown:?}"),
-    );
-    tour.press(&[ESCAPE]);
-}
-
 /// Where the cursor stands after keys pressed in turn.
 pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
     tour.press(keys);
@@ -256,7 +197,7 @@ pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
 pub(crate) fn the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
     tour: &mut UiTour,
 ) {
-    choose_mode(tour, PATTERNS);
+    choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });
     let on_page: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     let in_list = cursor_after(tour, &[LEFT]);
@@ -301,7 +242,7 @@ pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: 
 pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(
     tour: &mut UiTour,
 ) {
-    let rows = choose_mode(tour, PATTERNS);
+    let rows = choose_mode(tour, GROOVES);
     if let [first, second, ..] = rows.as_slice() {
         tour.click_row(first);
         let moved = cursor_after(tour, &[DOWN]);
@@ -328,6 +269,8 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
 pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: &mut UiTour) {
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
+    // Up past every row reaches the filter box, wherever the cursor starts.
+    tour.press(&vec![UP; rows.len()]);
     tour.press(&vec![DOWN; rows.len()]);
     // A click on the case beside a row, where no bar is, does nothing.
     let text = rows.last().cloned().unwrap_or_default();
@@ -384,8 +327,7 @@ fn expect_block_at_an_end(tour: &mut UiTour, row: Option<&String>, end: UiListEn
 
 /// In the window's least size, a list longer than its glass, the Grooves list once grooves are added as a person adds
 /// them, shows its scroll mark at its right edge, the block at the track's top while the list shows its first rows and
-/// at its bottom while it shows its last; a list of few rows shows none (LCD.8). A long list of patterns shows its
-/// mark right of its rows' pictures, never over them. What is added is undone after.
+/// at its bottom while it shows its last; a list of few rows shows none (LCD.8). What is added is undone after.
 pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
     tour: &mut UiTour,
 ) {
@@ -411,71 +353,12 @@ pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: 
     tour.press(&[ESCAPE]);
 }
 
-/// The patterns' list, the one whose rows stand in groups, longer than its glass, in the window's least size and in a
-/// middle one: as it opens and at every row down it to its last, its foot cuts no row (layout rule 43).
-pub(crate) fn a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(tour: &mut UiTour) {
-    add_items(tour, PATTERNS, &[ADD, ENTER]);
-    for size in [crate::least_window(), MIDDLE_WINDOW] {
-        tour.at_size(size, |tour| {
-            choose_mode(tour, GROOVES);
-            let rows = choose_mode(tour, PATTERNS).len();
-            let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-            let is_long = shown.track.is_some() && shown.headings_above > 0;
-            tour.expect(is_long, format!("{size:?} shows no long list of groups: {shown:?}"));
-            hold_the_foot_whole(tour, &format!("{size:?}, as the list opens"));
-            tour.press(&[TO_FIRST]);
-            for at in 1..rows {
-                tour.press(&[DOWN]);
-                hold_the_foot_whole(tour, &format!("{size:?}, {at} down"));
-            }
-        });
-    }
-    tour.press(&[UNDO; ADDED_ITEMS]);
-}
-
-/// The sidebar's foot cuts no row of its list (layout rule 43).
-fn hold_the_foot_whole(tour: &mut UiTour, place: &str) {
-    let cut = problems_of_rule(tour, WHOLE_FOOT_RULE);
-    tour.expect(cut.is_empty(), format!("{place}: {cut:?}"));
-}
-
-/// Items added to a mode's list as a person adds them, a click on the sidebar's blank then the keys that add one, each
-/// time.
-fn add_items(tour: &mut UiTour, mode: &str, keys: &[&str]) {
-    choose_mode(tour, mode);
+fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut UiTour) {
+    choose_mode(tour, GROOVES);
     for _ in 0..ADDED_ITEMS {
         let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-        tour.press(keys);
+        tour.press(&[ADD]);
     }
-}
-
-/// A list of patterns longer than its glass, one named as long as a name may be: its scroll mark stands right of every
-/// row's picture.
-fn the_scroll_mark_stands_right_of_the_patterns_pictures(tour: &mut UiTour) {
-    choose_mode(tour, PATTERNS);
-    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&[ADD]);
-    let _: serde_json::Value = tour.ask(&UiDoorStep::TypeBox { text: longest_name() });
-    tour.press(&[ENTER]);
-    // A pattern's name is asked in a box, ENTER taking the name it offers.
-    add_items(tour, PATTERNS, &[ADD, ENTER]);
-    choose_mode(tour, PATTERNS);
-    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    let track_left = shown.track.map(|track| track.left);
-    let is_clear = track_left.zip(shown.icons_right).is_some_and(|(left, right)| right <= left);
-    tour.expect(
-        is_clear,
-        format!(
-            "the pictures reach {:?}, the scroll mark starts at {track_left:?}",
-            shown.icons_right
-        ),
-    );
-    tour.name_look("the scroll mark beside the patterns' pictures");
-    tour.press(&[UNDO; ADDED_ITEMS + 1]);
-}
-
-fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut UiTour) {
-    add_items(tour, GROOVES, &[ADD]);
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     // Up past every row reaches the filter box, wherever the cursor starts, and Down through every row the list's last.
@@ -487,7 +370,6 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     tour.press(&vec![UP; rows.len() - 1]);
     expect_block_at_an_end(tour, rows.first(), UiListEnd::First);
     tour.press(&[UNDO; ADDED_ITEMS]);
-    the_scroll_mark_stands_right_of_the_patterns_pictures(tour);
     choose_mode(tour, SCALES);
     let short: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     tour.expect(

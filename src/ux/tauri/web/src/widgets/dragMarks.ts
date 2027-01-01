@@ -4,6 +4,7 @@
 // The marks a drag under way puts on the boxes it touches, one look for every drag (3356 A): the box it came from
 // dashed and dim, and a heavy outline on the box it would be dropped on; a move's heavy bar between two boxes is drawn
 // by the look that lays the boxes out.
+import { CURSOR } from '../classNames';
 import {
   type LandingKind,
   LandingKindValues,
@@ -42,4 +43,10 @@ export function dragMarks(target: UiTargetId, drag: UiDragDescription | null): s
   return [drag?.from === target && DRAG_FROM, isOnto && DRAG_ONTO].filter(
     (mark): mark is string => typeof mark === 'string',
   );
+}
+
+/** The classes that mark the box of a target: lit where the cursor is on it, and marked where a drag touches it.
+ * Given to a box as one text, so that a box whose marks and description are those drawn before is not drawn again. */
+export function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDescription | null): string {
+  return [target === cursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
 }

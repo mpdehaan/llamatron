@@ -7,7 +7,7 @@
 use crate::window::testing::{every_drag, UiDragEnd};
 
 /// Drags of each kind of thing the walk makes at least: were the set to lack what one needs, the walk would be short.
-const FEWEST_DRAGS: usize = 40;
+const FEWEST_DRAGS: usize = 25;
 
 #[test]
 fn every_drag_lands_as_one_undo_step_or_changes_nothing_where_it_cannot_land() {

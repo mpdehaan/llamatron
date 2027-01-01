@@ -197,6 +197,16 @@ impl Navigation {
         };
         let of_row = PageContext::from_row(&address).filter(|_| self.region.is_in_sidebar());
         let context = of_row.unwrap_or_else(of_shown);
+        self.open_in_context(address, context);
+    }
+
+    /// Open the page of an item chosen in a list of the set's items, which belongs to nothing but itself.
+    pub(crate) fn open_listed(&mut self, address: PageAddress) {
+        let context = PageContext::from_row(&address).unwrap_or_default();
+        self.open_in_context(address, context);
+    }
+
+    fn open_in_context(&mut self, address: PageAddress, context: PageContext) {
         self.open_pages.show(address, context);
         if let Some((mode, name)) = self.open_pages.on_glass().opened_row() {
             self.sidebar.set_last_opened(mode, name.to_string());

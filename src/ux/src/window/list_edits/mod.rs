@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lists' edits, each through the session and one step of the set's
 //! history: the sidebar's rows added, renamed, copied, deleted (as the model's Delete asks or refuses), moved and
-//! sorted, its cursor kept in the list where an edit takes its row away; the Patterns mode's patterns put in a group,
-//! new or not, and its groups renamed; and the songs of their window renamed, copied and deleted. An edit that asks
-//! first is the model's operation, run by the session's prompt state machine.
+//! sorted, its cursor kept in the list where an edit takes its row away; and the items of a window that lists them
+//! renamed, copied and deleted. An edit that asks first is the model's operation, run by the session's prompt state
+//! machine.
 
 #[cfg(test)]
 mod tests;
@@ -15,10 +15,10 @@ use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
 use llamatron_model::commands::bars::ITEM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
-use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
-use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
@@ -30,11 +30,14 @@ use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The item a list's edit acts on: the song under the cursor of the window of the songs while it is open; else, with
+    /// The item a list's edit acts on: the one under the cursor of the window open that lists the set's items; else, with
     /// no other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
     pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
         if let Some(songs) = self.session.songs_window() {
             return Some(ListedItem::song(&songs.song(&self.session.document)?));
+        }
+        if let Some(name) = self.session.pattern_in_window() {
+            return Some(ListedItem::Named { section: SetSectionWords::PATTERNS, name });
         }
         if self.has_subwindow() || self.key_scope() == KeyScope::Filter {
             return None;
@@ -129,31 +132,17 @@ impl UiWindow {
         item.is_some_and(|item| item.is_refused(self.session.document.scope(), kind))
     }
 
-    /// The name of the set's group of patterns whose heading the sidebar's list's cursor is on while the keys are in
-    /// the list, nothing open over it; none on the heading of the patterns in no group and on anything else.
-    pub(crate) fn group_under_cursor(&self) -> Option<String> {
-        if self.key_scope() != KeyScope::SidebarList {
-            return None;
-        }
-        match self.sidebar_cursor_place() {
-            Some(Focus::Group(ListGroupKind::Named(name))) => Some(name),
-            _ => None,
-        }
-    }
-
     /// The sidebar's mode shown.
     pub(crate) fn shown_mode(&self) -> SidebarMode {
         shown_mode(self.session.navigation.sidebar())
     }
 
-    /// Add an item to the sidebar's list, as its Add and its last row do: a scale or a groove at once, named as new;
-    /// a pattern in no group, by the name asked.
+    /// Add a scale or a groove to the sidebar's list at once, named as new.
     pub(crate) fn add_to_list(&mut self) {
         match self.shown_mode() {
             SidebarMode::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
             SidebarMode::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
-            SidebarMode::Patterns => self.run_operation(&ADD_PATTERN, Request::new(Target::Song)),
-            SidebarMode::Mixers | SidebarMode::Draws => {}
+            SidebarMode::Patterns | SidebarMode::Mixers | SidebarMode::Draws => {}
         }
     }
 

@@ -4,10 +4,10 @@
 //! The window's map of keys, walked in the page as a person uses it: on Arrange, on a page and beside a list of no rows,
 //! the arrows are pressed from places the layout names, and each lands where the layout's rules say: Up from the page's
 //! top on the context bar, and Down from there back on the page; Left from the page's left edge in the sidebar's open list
-//! where the keys last left it; Up from the list's first row through the group headings above it to the filter box; Down
-//! from the list's last row on the foot's buttons, where the mode has any; Right from the foot's last button on the
-//! page. After a mouse action of each kind on a field, Up moves on from the field. Every click and key checks that only
-//! a text box typed into has the web engine's focus (`tour.rs`).
+//! where the keys last left it; Up from the list's first row in the filter box; Down from the list's last row on the
+//! foot's buttons, where the mode has any; Right from the foot's last button on the page. After a mouse action of each
+//! kind on a field, Up moves on from the field. Every click and key checks that only a text box typed into has the web
+//! engine's focus (`tour.rs`).
 
 use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::live_pages::details;
@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::edits::close_what_opens_at;
-use crate::lists::{choose_mode, cursor_after, UiCursorWords, UiSidebarShown, PATTERNS, SCALES};
+use crate::lists::{choose_mode, cursor_after, UiCursorWords, UiSidebarShown, GROOVES, SCALES};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -27,14 +27,12 @@ const DRAG_MOVES: u32 = 3;
 const FEWEST_FIELD_KINDS: usize = 2;
 
 /// The places of the window the moves start from, read from what it shows: the glass's top and left places, the
-/// sidebar's first and last rows, how many group headings stand above its first row, and how many buttons stand in the
-/// foot.
+/// sidebar's first and last rows, and how many buttons stand in the foot.
 struct UiLayoutPlaces {
     top: String,
     left: String,
     first_row: Option<String>,
     last_row: Option<String>,
-    headings_above: usize,
     foot: usize,
 }
 
@@ -67,7 +65,6 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
         left,
         first_row: sidebar.rows.first().cloned(),
         last_row: sidebar.rows.last().cloned(),
-        headings_above: sidebar.headings_above,
         foot,
     }
 }
@@ -99,15 +96,8 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
         return the_keys_pass_a_list_of_no_rows(tour, &in_sidebar, places.foot, after);
     };
     tour.click_row(&first);
-    let headings = places.headings_above;
-    for above in 1..=headings + 1 {
-        let up = cursor_after(tour, &[UP]);
-        let is_right = if above <= headings { up.sidebar.is_some() } else { up.is_in_box };
-        tour.expect(
-            is_right,
-            format!("after {after}, Up {above} from the list's first row: {up:?}"),
-        );
-    }
+    let up = cursor_after(tour, &[UP]);
+    tour.expect(up.is_in_box, format!("after {after}, Up from the list's first row: {up:?}"));
     the_keys_leave_the_lists_last_row_through_the_foot(tour, &last, after);
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
@@ -186,7 +176,7 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     tour: &mut UiTour,
 ) {
     let scene = crate::test_arrange().scenes[0].header.name.clone();
-    choose_mode(tour, PATTERNS);
+    choose_mode(tour, GROOVES);
     tour.click(&scene);
     the_keys_land_where_the_layout_says(tour, "a click on a scene's header");
     let fields = a_field_of_each_kind();

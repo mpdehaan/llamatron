@@ -12,7 +12,7 @@ use llamatron_strings::text::labels::{
     self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN};
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
@@ -38,8 +38,8 @@ use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, OnWhileOpen, OpensWindow, ShownWhen,
 };
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, Items, Lists, MovedRows, Pattern, Sections, SidebarList, SidebarModes,
-    Steps, Tabs, TrackPage, Values,
+    Arrange, Everywhere, Items, Lists, MovedRows, Pattern, Sections, SidebarModes, Steps, Tabs,
+    TrackPage, Values,
 };
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
@@ -161,6 +161,7 @@ pub enum Command {
     AddGroup,
     OpenOrCloseSection,
     PatternsMode,
+    OpenPattern,
     ScalesMode,
     MixersMode,
     DrawsMode,
@@ -320,7 +321,7 @@ const fn on_keyswitch_map(text: &'static str, part_open: Fact) -> CommandDefinit
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first.
-static DEFINITIONS: [(Command, CommandDefinition); 117] = [
+static DEFINITIONS: [(Command, CommandDefinition); 118] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -501,7 +502,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
         everywhere(ActionTitle::COPY, None, &Edit(EditRequest::Copy))
             .when(EnabledWhen(Fact::CanCopy))
             .keyed_when(Fact::CopyKeyReaches)
-            .in_dialog_when(Fact::SongsOpen),
+            .in_dialog_when(Fact::ListWindowOpen),
     ),
     (
         Command::Paste,
@@ -515,7 +516,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
         everywhere(ActionTitle::DELETE, None, &Edit(EditRequest::Delete))
             .when(Decided(delete))
             .keyed_when(Fact::DeleteKeyReaches)
-            .in_dialog_when(Fact::SongsOpen),
+            .in_dialog_when(Fact::ListWindowOpen),
     ),
     (
         Command::PreviewWords,
@@ -545,7 +546,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
         Command::Listen,
         everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen))
             .when(Decided(listen))
-            .in_dialog_when(Fact::OnPickedSound)
+            .in_dialog_when(Fact::DialogListens)
             .turning_on_and_off(),
     ),
     (
@@ -567,7 +568,20 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
     ),
     (
         Command::PatternsMode,
-        mode(PageName::PATTERNS, SidebarMode::Patterns, &Navigate(Mode(SidebarMode::Patterns))),
+        everywhere(
+            PageName::PATTERNS,
+            Some(SidebarMode::Patterns.icon()),
+            &OpenModal(Modal::Patterns),
+        )
+        .when(Decided(patterns))
+        .in_dialog_when(Fact::SettingsWindowOpen)
+        .turning_on_and_off(),
+    ),
+    (
+        Command::OpenPattern,
+        everywhere(MSG_WINDOW_KEYS_OPEN, None, &Answer(Choose))
+            .when(ShownWhen(Fact::OnListedPattern))
+            .in_dialog_when(Fact::OnListedPattern),
     ),
     (
         Command::ScalesMode,
@@ -947,17 +961,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
             .when(ShownWhen(Fact::CanAdd))
             .keyed_when(Fact::AddKeyReaches)
             .clicked_when(Fact::AddKeyReaches)
-            .in_dialog_when(Fact::SongsOpen),
+            .in_dialog_when(Fact::ListWindowOpen),
     ),
     (
         Command::AddGroup,
         CommandDefinition::new(
             ActionTitle::ADD_GROUP,
             Some(Icon::FolderPlus),
-            SidebarList,
+            Lists,
             &Operation(&ADD_GROUP, Song),
         )
-        .when(ShownWhen(Fact::InPatternsMode)),
+        .when(ShownWhen(Fact::CanAddGroup))
+        .in_dialog_when(Fact::CanAddGroup),
     ),
     (
         Command::PreviousMode,
@@ -976,7 +991,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
         Command::RenameRow,
         CommandDefinition::new(ActionTitle::RENAME, None, Lists, &Operation(&RENAME, ListRow))
             .when(ShownWhen(Fact::OffersRename))
-            .in_dialog_when(Fact::SongsOpen),
+            .in_dialog_when(Fact::ListWindowOpen),
     ),
     (
         Command::RenameGroup,
@@ -986,7 +1001,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
             Lists,
             &Operation(&RENAME_GROUP, GroupHeading),
         )
-        .when(ShownWhen(Fact::OnGroupHeading)),
+        .when(ShownWhen(Fact::OnGroupHeading))
+        .in_dialog_when(Fact::OnGroupHeading),
     ),
     (
         Command::DeleteGroup,
@@ -996,7 +1012,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 117] = [
             Lists,
             &Operation(&DELETE_GROUP, GroupHeading),
         )
-        .when(ShownWhen(Fact::OnGroupHeading)),
+        .when(ShownWhen(Fact::OnGroupHeading))
+        .in_dialog_when(Fact::OnGroupHeading),
     ),
 ];
 
@@ -1123,6 +1140,10 @@ fn listen(context: &CommandContext) -> Availability {
     } else {
         Availability::Hidden
     }
+}
+
+fn patterns(context: &CommandContext) -> Availability {
+    Availability::active_if(context.has(Fact::PatternsOpen))
 }
 
 /// The Keyswitch map's availability: shown where the page has a sound of its own to map.

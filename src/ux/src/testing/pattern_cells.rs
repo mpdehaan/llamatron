@@ -4,7 +4,6 @@
 //! Clicks and drags in a pattern's drawing, each cell found by its row's name and its step.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::PageName;
 
 use super::finding::expect_shown;
 use super::roll::UiPatternGridShown;
@@ -22,13 +21,6 @@ const MOST_STROKES: usize = 150;
 pub type UiNamedCell<'a> = (&'a str, usize);
 
 impl UiDescriptionReader {
-    /// The page of a pattern opened by its name in the sidebar.
-    #[track_caller]
-    pub fn open_pattern(&mut self, name: &str) {
-        self.show_mode(PageName::PATTERNS);
-        self.click(name, UiClickCount::Double);
-    }
-
     #[track_caller]
     pub fn pattern_grid(&self) -> UiPatternGridShown<'_> {
         let shown = self.drawing().and_then(UiPatternGridShown::new);

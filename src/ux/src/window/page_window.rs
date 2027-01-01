@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::set_session::SetSession;
 
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -87,12 +88,15 @@ impl UiWindow {
         }
     }
 
-    /// Open the window of the set's songs, any other window of settings closed first; or close it, where it is open.
-    pub(super) fn open_or_close_songs(&mut self) {
-        let was_open = self.session.songs_window().is_some();
+    /// Open a window of settings of the session's own, any other closed first; or close it, where it is open.
+    pub(super) fn open_or_close_settings_window(
+        &mut self,
+        is_open: bool,
+        open: impl FnOnce(&mut SetSession),
+    ) {
         self.leave_settings_window();
-        if !was_open {
-            self.session.open_songs_window();
+        if !is_open {
+            open(&mut self.session);
         }
     }
 

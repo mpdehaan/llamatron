@@ -13,11 +13,10 @@ use llamatron_ux::description::arrange::UiArrangeDescription;
 use serde::Deserialize;
 
 use crate::constants::{
-    ARRANGE_KEY, ENTER, ESCAPE, KIT_PATTERN, LARGER_TYPE, LEAST_SIZE, LEFT, RIGHT, SINGLE_CLICK,
-    SMALLER_TYPE,
+    ARRANGE_KEY, ENTER, ESCAPE, KIT_PATTERN, LARGER_TYPE, LEAST_SIZE, LEFT, PATTERNS_KEY, RIGHT,
+    SINGLE_CLICK, SMALLER_TYPE,
 };
 use crate::details::UiFieldBoxes;
-use crate::lists::{choose_mode, PATTERNS};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -169,11 +168,11 @@ fn open_first_pattern(tour: &mut UiTour, arrange: &UiArrangeDescription) {
     tour.press(&[ENTER]);
 }
 
-/// A pattern of the sidebar's list shown, the keys on its notes.
-pub(crate) fn open_from_sidebar(tour: &mut UiTour, pattern: &str) {
-    choose_mode(tour, PATTERNS);
-    tour.click_row(pattern);
-    tour.press(&[RIGHT]);
+/// A pattern's page opened from the window of the patterns, its name typed into the search and its tile clicked twice.
+pub(crate) fn open_pattern(tour: &mut UiTour, pattern: &str) {
+    tour.press(&[PATTERNS_KEY]);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::TypeBox { text: pattern.to_string() });
+    tour.double_click(pattern);
 }
 
 /// A pattern's page used at the pictures' size of the window and at its least.
@@ -195,7 +194,7 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
 /// window has no room for that, and the wheel and the map scroll the voices. PgDn goes to the first lane, and PgUp back to
 /// the highest voice.
 fn a_kits_voices_scroll_as_the_rolls_rows_do(tour: &mut UiTour, size: &str) {
-    open_from_sidebar(tour, KIT_PATTERN);
+    open_pattern(tour, KIT_PATTERN);
     let opened = shown(tour);
     let is_beside = opened.is_map_beside_rows();
     tour.expect(is_beside, format!("the Kit's map is not beside its voices: {opened:?}"));

@@ -14,6 +14,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{UiTabLabel, UiTabRow};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
+use crate::description::patterns::UiPatternsPart;
 use crate::window::targets::UiTargetId;
 
 /// Whether a subwindow is open: a dialog with its title, its style, whether it is alone on the window's glass, nothing
@@ -22,10 +23,10 @@ use crate::window::targets::UiTargetId;
 /// other tabs, drawn unseen under it so that the dialog's size is that of its largest tab, a box to type into where it
 /// asks for a text, such as a file's name, and the buttons under that, such as OK and Cancel, with the one the keys'
 /// cursor is on where it has one; a picker's with the line its search is typed on, over its list; where one is open,
-/// the dropdown of a field of the dialog, which alone takes the keys then; what a dialog about files shows besides; and
-/// the question asked over it, where one is, which alone takes the keys and the clicks then; or a dropdown, a list
-/// touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was,
-/// its title over its list and the text at its foot, where it has them.
+/// the dropdown of a field of the dialog, which alone takes the keys then; what a dialog about files shows besides, or
+/// the window of the patterns; and the question asked over it, where one is, which alone takes the keys and the clicks
+/// then; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the
+/// page under it as it was, its title over its list and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum UiSubwindowDescription {
@@ -49,6 +50,9 @@ pub enum UiSubwindowDescription {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         files: Option<Box<UiFilesPart>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        patterns: Option<Box<UiPatternsPart>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         question: Option<Box<UiSubwindowDescription>>,
@@ -107,6 +111,7 @@ impl UiSubwindowDescription {
             search: None,
             dropdown: None,
             files: None,
+            patterns: None,
             question: None,
         }
     }
@@ -131,6 +136,14 @@ impl UiSubwindowDescription {
     pub fn with_files(mut self, part: UiFilesPart) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { files, .. } = &mut self {
             *files = Some(Box::new(part));
+        }
+        self
+    }
+
+    /// The window of the patterns with what it shows besides its list.
+    pub fn with_patterns(mut self, part: UiPatternsPart) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { patterns, .. } = &mut self {
+            *patterns = Some(Box::new(part));
         }
         self
     }

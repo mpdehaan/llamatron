@@ -16,6 +16,7 @@ pub mod list;
 pub mod menu_bar;
 pub mod page;
 pub mod pattern_row;
+pub mod patterns;
 pub mod sidebar;
 pub mod subwindow;
 pub mod top_bar;

@@ -16,7 +16,8 @@ use crate::set_session::SetSession;
 
 /// What opens a page, which decides what goes with it: a link of the page shown; a key or a button, the keys going to
 /// the page; a cell of the context bar, which shows the page as a person left it, the keys going to it; a row of
-/// the sidebar's list opened, the keys going to the page and a pattern's Listen going on with the pattern shown (3550 A);
+/// the sidebar's list or a pattern of its window opened, the keys going to the page and a pattern's Listen going on with
+/// the pattern shown;
 /// or the sidebar's list browsed, Listen going on too, the keys staying on the list and the page replacing a row's page
 /// shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +42,7 @@ impl PageOpener {
 }
 
 /// A page to open over the others, and what opens it.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PageOpening {
     pub address: PageAddress,
     pub by: PageOpener,
@@ -84,6 +85,8 @@ impl SetSession {
             self.navigation.show_named_page(address);
         } else if self.window_title(&address).is_some() {
             self.navigation.open_in_window(address);
+        } else if by.is_going_on_listening() {
+            self.navigation.open_listed(address);
         } else {
             self.navigation.open(address);
         }

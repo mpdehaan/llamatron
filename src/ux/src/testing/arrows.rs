@@ -122,6 +122,7 @@ impl UiDescriptionReader {
     fn words_under_dialog_cursor(&self) -> Option<String> {
         let button = self.dialog_button_under_cursor().map(str::to_string);
         let tab = || self.subwindow().and_then(|open| subwindow_tabs(open).1);
-        button.or_else(|| self.list_cursor()).or_else(tab)
+        let in_patterns = || self.words_under_patterns_cursor().map(str::to_string);
+        button.or_else(|| self.list_cursor()).or_else(in_patterns).or_else(tab)
     }
 }

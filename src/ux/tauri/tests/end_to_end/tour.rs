@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour: the headless page started once, on Arrange, and walked as a person walks it: every track, scene and clip
-//! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, the first page of
+//! of Arrange, the song's settings, each mode of the sidebar and the window of the patterns, the first page of
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is checked (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. How a kind of thing works is tried on one of the kind: a value of each kind changed by the pointer
@@ -32,8 +32,8 @@ use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport};
 use crate::{
     arrange, arrange_in_use, boot, clip_page, components, details, drags, edits, every_page,
     instrument_tiles, instrument_work, joined_tabs, keyboard, lists, long_plugin_name, main_paths,
-    menus, midi_device, pattern_in_use, roll, roll_behind, single_tab, top_box, UiDoorStep,
-    UiPageDoor,
+    menus, midi_device, pattern_in_use, patterns_window, roll, roll_behind, single_tab, top_box,
+    UiDoorStep, UiPageDoor,
 };
 
 /// The place the tour starts at, named as a stop.
@@ -207,6 +207,11 @@ impl UiTour {
     /// The sidebar's row with these words clicked; a problem where none is.
     pub(crate) fn click_row(&mut self, text: &str) {
         self.click_by(&UiDoorStep::ClickRow { text: text.to_string() });
+    }
+
+    /// The thing with these words clicked twice in a row, in the dialog open first; a problem where none is.
+    pub(crate) fn double_click(&mut self, text: &str) {
+        self.click_by(&UiDoorStep::DoubleClick { text: text.to_string() });
     }
 
     /// The place a target names clicked a number of times in a row (two a double click); a problem where none is.
@@ -605,7 +610,6 @@ fn a_tour_of_the_engines_that_show_their_settings_in_their_block_keeps_every_rul
 fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
-    details::a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_first(&mut tour);
     clip_page::a_clips_page_shows_whole_at_both_sizes(&mut tour);
     tour.finish();
 }
@@ -613,17 +617,14 @@ fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
 #[test]
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
-    lists::a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(&mut tour);
     lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_rows_open_their_pages(
         &mut tour,
     );
     lists::a_swinging_grooves_page_shows_its_amounts(&mut tour);
-    lists::a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(&mut tour);
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
     lists::the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
         &mut tour,
     );
-    lists::a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(&mut tour);
     lists::the_arrows_move_the_keys_between_the_page_the_sidebars_list_and_its_search_box(
         &mut tour,
     );
@@ -638,10 +639,17 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
 }
 
 #[test]
+fn a_tour_of_the_window_of_the_patterns_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = UiTour::start();
+    patterns_window::the_window_of_the_patterns_is_used_at_both_sizes(&mut tour);
+    tour.finish();
+}
+
+#[test]
 fn a_tour_of_a_patterns_roll_in_each_meter_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     main_paths::a_patterns_roll_is_shown_in_each_meter(&mut tour);
-    roll::a_drum_voices_roll_opens_from_the_sidebar(&mut tour);
+    roll::a_drum_voices_roll_opens(&mut tour);
     tour.finish();
 }
 

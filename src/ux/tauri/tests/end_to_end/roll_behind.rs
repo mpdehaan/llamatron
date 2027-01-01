@@ -8,12 +8,10 @@
 use llamatron_math::Rational;
 use serde_json::Value;
 
-use crate::arrange::UiDragShown;
 use crate::constants::{
     ARRANGE_KEY, DOWN, ENTER, ESCAPE, LEAST_SIZE, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
 };
 use crate::edits::value_of;
-use crate::lists::{choose_mode, close_list, PATTERNS};
 use crate::main_paths::DELETE;
 use crate::pattern_in_use::{shown, UiPatternOnPage, CHORDS_FIELD};
 use crate::roll::drag;
@@ -75,7 +73,6 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     the_rows_of_a_chord_have_one_shade(tour, size);
     the_overview_scrolls_the_steps(tour, size);
     the_map_is_beside_a_roll_of_any_steps(tour, size);
-    a_pattern_dragged_over_compare_with_outlines_it(tour, size);
     a_pattern_chosen_is_compared(tour, size);
 }
 
@@ -193,24 +190,6 @@ fn the_map_is_beside_a_roll_of(tour: &mut UiTour, count: i64) {
     tour.expect(is_shown, format!("{count} steps end at {numbers:?}"));
     let is_beside = roll.is_map_beside_rows();
     tour.expect(is_beside, format!("no map beside a Roll of {count} steps: {roll:?}"));
-}
-
-/// A pattern of the sidebar dragged over Compare with outlines the field, and let go there it is compared until Bksp
-/// takes it away.
-fn a_pattern_dragged_over_compare_with_outlines_it(tour: &mut UiTour, size: &str) {
-    choose_mode(tour, PATTERNS);
-    tour.click(COMPARE_FIELD);
-    tour.press(&[ESCAPE]);
-    let (from, onto) = (COMPARED.to_string(), COMPARE_FIELD.to_string());
-    let dragged: UiDragShown = tour.ask(&UiDoorStep::DragRowOver { from, onto });
-    let is_drawn = dragged.is_outline_drawn(COMPARED);
-    tour.expect(is_drawn, format!("{COMPARED} over {COMPARE_FIELD} is drawn {dragged:?}"));
-    tour.name_look(&format!("roll with a pattern dragged over {COMPARE_FIELD}{size}"));
-    let _: Value = tour.ask(&UiDoorStep::LetGo);
-    expect_compared(tour, COMPARED);
-    tour.press(&[DELETE]);
-    expect_compared(tour, NONE);
-    close_list(tour);
 }
 
 /// Compare with shows a pattern's name, or that none is chosen.

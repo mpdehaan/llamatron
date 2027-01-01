@@ -1,0 +1,186 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The window of the set's patterns, one size whatever it shows: its list at its left, past a line down the window the
+   search, the tiles, the facts of one and the buttons. */
+
+.patterns-window {
+  --subwindow-side: var(--chevron-margin);
+
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / var(--pattern-list-width) minmax(0, 1fr);
+  gap: var(--gap) calc(1.5 * var(--gap));
+  width: min(95%, 1400px);
+  max-width: none;
+  height: min(calc(100% - 2 * var(--gap)), 800px);
+}
+
+.patterns-window > .subwindow-head {
+  grid-column: 1 / -1;
+}
+
+.pattern-lists {
+  grid-area: 2 / 1 / -1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--gap));
+  min-height: 0;
+  padding-right: calc(1.5 * var(--gap));
+  border-right: var(--hairline) solid var(--glass-ink);
+}
+
+/* The buttons of what sorts the list touch, each half as wide as it. */
+.pattern-lists > .box-buttons {
+  flex: none;
+  gap: 0;
+}
+
+.pattern-lists > .box-buttons > .bar-button {
+  flex: 1;
+  justify-content: center;
+  height: var(--setting-line);
+  padding: 0;
+}
+
+.pattern-lists > .box-buttons > .bar-button + .bar-button {
+  border-left: 0;
+}
+
+.pattern-rows,
+.pattern-tiles {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+:is(.pattern-rows, .pattern-tiles) > .scroll-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.pattern-rows .table {
+  width: auto;
+  margin-bottom: 0;
+}
+
+/* A row: its name in the room left, cut at its right, and its count at the row's right edge. */
+.pattern-rows .table-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: var(--pattern-row-line);
+  padding-inline: var(--gap);
+}
+
+.pattern-rows .cursor-mark {
+  display: none;
+}
+
+.pattern-rows .cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The names of the window that are in no tile. */
+:is(.pattern-rows, .pattern-search, .pattern-facts) .name {
+  font-family: var(--font-labels);
+  font-size: var(--tab-size);
+  font-weight: var(--heading-weight);
+}
+
+.found-patterns {
+  grid-area: 2 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.pattern-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(2 * var(--gap));
+}
+
+.pattern-search > .keys-box {
+  flex: none;
+  width: var(--pattern-search-width);
+}
+
+.pattern-search > .keys-box::placeholder {
+  color: inherit;
+  opacity: var(--placeholder-tint);
+}
+
+.pattern-search > .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A tile is a clip's box on Arrange, lower and narrower, with no foot of boxes for its repeats. */
+:is(.pattern-tiles, .pattern-tile) {
+  --arrange-margin: 4px;
+  --arrange-row-height: round(calc(50px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-strip-width: calc(25px * var(--glass-scale));
+  --arrange-name-line: calc(23px * var(--glass-scale));
+  --arrange-foot: calc(5px * var(--glass-scale));
+  --arrange-end-room: calc(7px * var(--glass-scale));
+  --arrange-word-room: calc(7px * var(--glass-scale));
+  --arrange-name-size: calc(14px * var(--glass-scale));
+  --arrange-icon-size: calc(14px * var(--glass-scale));
+  --play-sign-size: calc(13px * var(--glass-scale));
+  --picture-strike-row: calc(5px * var(--glass-scale));
+  --picture-lone-row: calc(10px * var(--glass-scale));
+}
+
+/* As many columns as the room has for tiles, each tile as wide as the next, the room round the first and the last
+   outside the grid's. */
+.pattern-tiles > .arrange-grid {
+  grid-template-rows: none;
+  grid-template-columns: repeat(auto-fill, minmax(var(--pattern-tile-width), 1fr));
+  align-content: start;
+  margin: calc(-1 * var(--arrange-margin));
+  scroll-padding: 0;
+}
+
+.pattern-tiles > .arrange-grid > .add > .name {
+  grid-area: 1 / 1;
+}
+
+.pattern-tile .icon {
+  display: block;
+  width: var(--arrange-icon-size);
+  height: var(--arrange-icon-size);
+}
+
+.pattern-facts {
+  flex: none;
+  overflow: hidden;
+  padding: calc(0.5 * var(--gap)) calc(1.5 * var(--gap));
+  border: var(--hairline) solid var(--glass-ink);
+  white-space: pre;
+}
+
+.pattern-facts > div {
+  overflow: hidden;
+  height: var(--glass-line);
+  text-overflow: ellipsis;
+}
+
+.pattern-facts .name {
+  margin-right: calc(3 * var(--gap));
+}
+
+/* Its buttons are under the tiles, the one that goes on with the pattern at the right, dark while it can act. */
+.patterns-window > .button-bar {
+  grid-area: 3 / 2;
+}
+
+.patterns-window > .button-bar > .bar-button {
+  border-style: solid;
+}
+
+.patterns-window > .button-bar > .group-start:not(:first-child) {
+  margin-left: auto;
+}

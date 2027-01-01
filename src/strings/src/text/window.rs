@@ -31,9 +31,23 @@ pub const MSG_BOARD_DISPLAY: &str = "DS";
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 /// What a button says under the pointer, and the status when it is pressed, where its action does nothing yet.
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
-/// The patterns in no group, wherever they are named: their heading in the sidebar's list (in capitals there), and the
-/// first row of Group's dialog, which takes a pattern out of its group (3393 A).
 pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
+pub const MSG_PATTERNS_BY_GROUP: &str = "By Group";
+pub const MSG_PATTERNS_BY_TRACK: &str = "By Track";
+pub const MSG_ALL_PATTERNS: &str = "All patterns";
+pub const MSG_PATTERNS_IN_OTHER_SONGS: &str = "IN OTHER SONGS";
+pub const MSG_PATTERNS_NOT_USED: &str = "NOT USED";
+pub static MSG_PATTERNS_COUNTED: &[&str] = &["{count} pattern", "{count} patterns"];
+pub const MSG_PATTERNS_SHOWN: &str = "{name} · {patterns}";
+pub const MSG_PATTERN_FACTS: &str = "{kind} · {length} of {size} · {group}";
+pub const MSG_PATTERN_IN_GROUP: &str = "in group {name}";
+pub const MSG_PATTERN_IN_NO_GROUP: &str = "no group";
+pub const MSG_PATTERN_USED: &str = "Used in {clips}: {uses}";
+pub const MSG_PATTERN_NOT_USED: &str = "Not used in any clip";
+pub const MSG_USE_TRACK_IN_SCENE: &str = "{track} in {scene}";
+pub const MSG_USE_TRACK_IN_SCENE_OF_SONG: &str = "{track} in {scene} of {song}";
+pub const MSG_NEW_PATTERN_BUTTON: &str = "+ New Pattern";
+pub const MSG_ADD_GROUP_ROW: &str = "+ Add Group";
 pub const MSG_WINDOW_PATTERN_LIST: &str = "Pattern list:";
 pub const MSG_WINDOW_ADD_PATTERN: &str = "+ Pattern";
 /// The window of the songs: the headings of its columns that no setting has the label of, the button at the end of a

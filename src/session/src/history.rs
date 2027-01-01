@@ -115,8 +115,10 @@ impl SetSession {
         if let Some(cursor) = self.navigation.trail_mut().arrange_cursor_mut() {
             *cursor = before.arranged.cursor_after(self.document.song(), cursor);
         }
-        if let Some(OpenDialog::Songs(window)) = self.dialog.as_mut() {
-            window.follow_renames(renames);
+        match self.dialog.as_mut() {
+            Some(OpenDialog::Songs(window)) => window.follow_renames(renames),
+            Some(OpenDialog::Patterns(window)) => window.follow_renames(renames),
+            _ => {}
         }
     }
 

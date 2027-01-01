@@ -52,7 +52,7 @@ impl CommandHost for UiWindow {
             TargetKind::NewTrack => self.new_track_place(),
             TargetKind::ArrangedItem => Some(self.session.listed_target(self.cursor_item()?)),
             TargetKind::ListRow => Some(self.session.listed_target(self.listed_item()?)),
-            TargetKind::GroupHeading => Some(Target::Group(self.group_under_cursor()?)),
+            TargetKind::GroupHeading => Some(Target::Group(self.session.group_in_window()?)),
             TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),
             TargetKind::ShownInstrument => {
                 self.session.sounding_instrument().map(Target::Instrument)
@@ -119,7 +119,14 @@ impl CommandHost for UiWindow {
     fn open_modal(&mut self, modal: Modal) {
         match modal {
             Modal::Help(tab) => self.open_or_close_help(tab),
-            Modal::Songs => self.open_or_close_songs(),
+            Modal::Songs => {
+                let is_open = self.session.songs_window().is_some();
+                self.open_or_close_settings_window(is_open, SetSession::open_songs_window);
+            }
+            Modal::Patterns => {
+                let is_open = self.session.patterns_window().is_some();
+                self.open_or_close_settings_window(is_open, SetSession::open_patterns_window);
+            }
             Modal::KeyswitchMap => self.session.open_or_close_keyswitch_map(),
         }
     }

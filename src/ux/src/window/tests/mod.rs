@@ -5,7 +5,6 @@
 //! its bars, its dialogs, the sidebar's list, the keys that go from one region to another, its launch and its lights.
 
 mod adding;
-mod adding_groups;
 mod arrange_deleting;
 mod artwork;
 mod audio_inputs;
@@ -59,6 +58,7 @@ mod part_pictures;
 mod part_resets;
 mod part_tiles;
 mod part_types;
+mod patterns_window;
 mod picker_search;
 mod play_buttons;
 mod playing_style;
@@ -83,8 +83,7 @@ mod scene_countdown;
 mod scene_names;
 mod scene_page;
 mod set_page;
-mod sidebar_groups;
-mod sidebar_listening;
+mod sidebar_list;
 mod silenced_output;
 mod silent_tracks;
 mod single_tab;
@@ -223,15 +222,10 @@ fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
 #[test]
 fn an_arrow_in_the_sidebars_list_sends_only_its_cursors_and_foot_where_they_now_stand() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(PageName::GROOVES);
     reader.click_region(KeyRegion::List);
-    let copy = |reader: &UiDescriptionReader| {
-        reader.titled_button(KeyRegion::Foot, ActionTitle::COPY).availability
-    };
     reader.arrow_to(Key::Down, reader.sidebar_rows()[0].as_str());
-    assert_eq!(copy(&reader), Availability::Disabled, "the heading of a group is not copied");
     reader.arrow_to(Key::Down, reader.sidebar_rows()[1].as_str());
-    assert_eq!(copy(&reader), Availability::Enabled, "the foot follows the list's cursor");
     let sent = reader.last_sent();
     assert!(sent.has(UiSentPart::SidebarCursor), "the sidebar's cursor moved");
     assert!(!sent.has(UiSentPart::Sidebar), "nothing of the sidebar but its cursors changed");
@@ -614,7 +608,7 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
     ];
     for (name, close) in closers {
         let mut reader = on_track();
-        reader.click_mode(PageName::PATTERNS);
+        reader.click_mode(BROWSED_LIST);
         reader.press(Key::F1);
         assert!(reader.is_subwindow_open(), "F1 opens Help");
         close(&mut reader);
@@ -684,9 +678,9 @@ fn a_click_on_a_lists_button_opens_it_lit_and_a_click_on_the_same_button_closes_
         assert_eq!(reader.keys_region(), KeyRegion::List, "{title}: the keys are in the list");
     }
     for region in [KeyRegion::List, KeyRegion::Page] {
-        reader.show_mode(PageName::PATTERNS);
+        reader.show_mode(BROWSED_LIST);
         reader.click_region(region);
-        reader.click_mode(PageName::PATTERNS);
+        reader.click_mode(BROWSED_LIST);
         assert!(!is_sidebar_open(&reader), "the keys in {region:?}");
         assert!(lit_lists(&reader).is_empty(), "no list is open");
         assert_eq!(reader.keys_region(), KeyRegion::Page, "the keys in {region:?}");
@@ -700,7 +694,7 @@ fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open
     let mut reader = UiDescriptionReader::new();
     reader.arrow_at_edge(Key::Left);
     assert_eq!(reader.keys_region(), KeyRegion::Page, "no list is open");
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(BROWSED_LIST);
     reader.click_region(KeyRegion::Page);
     reader.arrow_at_edge(held_stroke(Key::Left));
     assert_eq!(reader.keys_region(), KeyRegion::Page, "a held Left stops at the page's edge");
@@ -710,22 +704,21 @@ fn left_from_the_pages_edge_goes_to_the_open_list_and_nowhere_while_none_is_open
 
 /// The Control keys that choose the sidebar's lists, in their buttons' order, and the one that goes back to Arrange
 /// (3104 A).
-pub(super) const MODE_KEYS: [Key; 5] =
-    [Key::Control('p'), Key::Control('l'), Key::Control('m'), Key::Control('d'), Key::Control('r')];
+pub(super) const MODE_KEYS: [Key; 4] =
+    [Key::Control('l'), Key::Control('m'), Key::Control('d'), Key::Control('r')];
 pub(super) const ARRANGE_KEY: Key = Key::Control('a');
 /// The sidebar's lists in their buttons' order.
-pub(super) const LIST_TITLES: [&str; 5] =
-    [PageName::PATTERNS, PageName::SCALES, PageName::MIXERS, PageName::DRAWS, PageName::GROOVES];
+pub(super) const LIST_TITLES: [&str; 4] =
+    [PageName::SCALES, PageName::MIXERS, PageName::DRAWS, PageName::GROOVES];
 
-/// The sidebar's modes are Patterns first, shown as the window opens, then Scales, Mixers, Draws and Grooves last,
-/// Ctrl+P, L, M, D and R choosing them in that order.
+/// Patterns is the first of the lists' buttons, then the sidebar's modes, Scales, Mixers, Draws and Grooves, Ctrl+L, M,
+/// D and R choosing them in that order.
 #[test]
-fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow_the_modes_order() {
+fn the_control_keys_follow_the_order_of_the_lists_buttons_after_patterns() {
     let mut reader = UiDescriptionReader::new();
     let buttons = reader.top_bar().into_iter().flat_map(|bar| &bar.list_buttons);
     let titles: Vec<&str> = buttons.map(|button| button.title.as_str()).collect();
-    assert_eq!(titles, LIST_TITLES);
-    assert_eq!(shown_list(&reader), Some(PageName::PATTERNS));
+    assert_eq!(titles, [[PageName::PATTERNS].as_slice(), LIST_TITLES.as_slice()].concat());
     for (pressed, title) in MODE_KEYS.iter().zip(LIST_TITLES).rev() {
         reader.press(*pressed);
         assert_eq!(shown_list(&reader), Some(title), "{pressed:?}");
@@ -746,9 +739,9 @@ fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mo
     reader.show_mode(PageName::MIXERS);
     reader.press(NEXT_LIST_KEY);
     assert_eq!(lit_lists(&reader), [PageName::DRAWS]);
-    reader.show_mode(PageName::PATTERNS);
+    reader.show_mode(PageName::SCALES);
     reader.press(PREVIOUS_LIST_KEY);
-    assert_eq!(lit_lists(&reader), [PageName::PATTERNS], "[ stops at the first mode");
+    assert_eq!(lit_lists(&reader), [PageName::SCALES], "[ stops at the first mode");
 }
 
 /// On a track's page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
@@ -1019,33 +1012,33 @@ fn sidebar_items(reader: &UiDescriptionReader) -> Vec<String> {
 #[test]
 fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_on_the_list() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(BROWSED_LIST);
     let second = sidebar_items(&reader).swap_remove(1);
     reader.click(&second, UiClickCount::Single);
-    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, second.as_str())));
+    assert_eq!(reader.shown_place(), browsed_page(&second));
     assert_eq!(reader.sidebar_cursor_name().as_ref(), Some(&second));
     assert_eq!(reader.keys_region(), KeyRegion::List, "the keys stay on the list");
 }
 
-/// The dot marks the pattern open on the page while the list's cursor is on its row, and still marks it when the cursor
-/// is on another row, the page left as it is.
+/// The dot marks the item open on the page while the list's cursor is on its row, and still marks it when the cursor is
+/// on another row, the page left as it is.
 #[test]
-fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
+fn the_sidebars_dot_marks_the_open_items_row_wherever_the_cursor_is() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(BROWSED_LIST);
     let rows = sidebar_items(&reader);
     let (first, last) = (&rows[0], &rows[rows.len() - 1]);
     reader.click(last, UiClickCount::Single);
     let on = reader.sidebar_cursor_name();
-    assert_eq!(on.as_ref(), Some(last), "the cursor is on the open pattern");
+    assert_eq!(on.as_ref(), Some(last), "the cursor is on the open item");
     assert_eq!(reader.dotted_row().as_ref(), Some(last), "its dot marks it");
     reader.click_region(KeyRegion::Page);
     reader.arrow_to(Key::Left, last.as_str());
     reader.move_to_sidebar_row(first);
     let on = reader.sidebar_cursor_name();
     assert_eq!(on.as_ref(), Some(first), "the cursor is on another row");
-    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, last.as_str())));
-    assert_eq!(reader.dotted_row().as_ref(), Some(last), "the dot stays on the open pattern");
+    assert_eq!(reader.shown_place(), browsed_page(last));
+    assert_eq!(reader.dotted_row().as_ref(), Some(last), "the dot stays on the open item");
 }
 
 /// On Arrange a list opens with no row chosen. While a row's page shows, another list shows its first item in place of it,
@@ -1128,7 +1121,7 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     reader.arrow_to(Key::Down, ActionTitle::BACK_TO_ARRANGE);
     reader.arrow_to(Key::Down, reader.corner());
 
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(PageName::GROOVES);
     reader.click_region(KeyRegion::Page);
     let rows = reader.sidebar_rows();
     let (first, below) = rows.split_first().expect("the list has rows");
@@ -1220,7 +1213,7 @@ fn shown_cursors(reader: &UiDescriptionReader) -> (bool, bool, Option<&str>) {
 #[test]
 fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(BROWSED_LIST);
     reader.click_scene(TEST_SCENE, UiClickCount::Single);
     assert_eq!(shown_cursors(&reader), (true, false, None), "on the scene's header");
     reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());
@@ -1299,12 +1292,12 @@ fn left_from_the_page_lands_in_the_sidebar_just_opened() {
     }
 }
 
-/// With a track's page opened from Arrange and the Patterns mode just chosen, a click on the page's first field, its
+/// With a track's page opened from Arrange and a mode just chosen, a click on the page's first field, its
 /// picker closed, and Left put the sidebar's cursor on the list's first row, the track's page staying.
 #[test]
 fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     let mut reader = on_track();
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(BROWSED_LIST);
     reader.click(ENGINE_FIELD, UiClickCount::Single);
     reader.press(Key::Escape);
     reader.arrow_to(Key::Left, reader.sidebar_rows()[0].as_str());

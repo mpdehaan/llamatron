@@ -137,20 +137,25 @@ export function words(element: Element | null | undefined): string | null {
   return named?.textContent ?? null;
 }
 
+/** The dialog open, or the question over it. */
+export function dialogInFront(): HTMLElement | null {
+  return [...document.querySelectorAll<HTMLElement>(`.${SUBWINDOW}`)].at(-1) ?? null;
+}
+
 /** What a press on the page takes: a place, or the heading of a box that takes the presses of one. */
 const PRESSABLE = '[data-target], [data-press-target]';
 
 /** The lines of fields at the top of a page, over its tabs. */
 export const LINES_OVER_TABS = `.${PAGE_HEADER}, .${ABOVE_TABS}`;
 
-/** The thing a person would point at by its words, in an open dropdown, which is over everything, then on the
- * glass they see, the lines over its tabs after the rest, then in the sidebar; or in the sidebar before the glass, where
- * it is asked. */
+/** The thing a person would point at by its words, in an open dropdown, which is over everything, then in the dialog in
+ * front, then on the glass they see, the lines over its tabs after the rest, then in the sidebar; or in the sidebar
+ * before the glass, where it is asked. */
 export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
   const glass = shownGlass();
   const sidebar = document.querySelector('.sidebar');
   const dropdown = document.querySelector(`.${DROPDOWN}`);
-  const regions = [dropdown, ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
+  const regions = [dropdown, dialogInFront(), ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
   const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>(PRESSABLE) ?? [])]);
   const sharing = targets.filter((element) => words(element) === text);
   return sharing.find((element) => !element.closest(LINES_OVER_TABS)) ?? sharing[0];
@@ -446,35 +451,23 @@ export function topBarShown(): object {
   return { things: topBar(), glass: document.documentElement.dataset.glass };
 }
 
-/** The sidebar's heading, the words of its list's rows, its groups' headings left out, and the boxes of its filter box
- * and of the filter box's row. */
+/** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the filter box's row. */
 export function sidebar(): object {
   const heading = document.querySelector(`.${SIDEBAR_HEADING}`)?.textContent ?? '';
   const lines = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')];
-  const isGroupHeading = (line: Element) => line.classList.contains('group-heading');
-  const rows = lines.filter((line) => !isGroupHeading(line)).map((row) => row.textContent);
-  // The group headings standing above the list's first row, which the keys pass on their way up from it.
-  const headingsAbove = Math.max(
-    lines.findIndex((line) => !isGroupHeading(line)),
-    0,
-  );
+  const rows = lines.map((row) => row.textContent);
   const filter = boxOf(document.querySelector(`.sidebar .${FILTER}`));
   // The scroll mark's track and block where the mark shows, none where it is not drawn.
   const shownBox = (element: Element | null) => (element?.getClientRects().length ? boxOf(element) : null);
   const track = shownBox(document.querySelector(`.sidebar .${SCROLL_MARK}`));
   const block = shownBox(document.querySelector(`.sidebar .${SCROLL_BLOCK}`));
-  // How far right the rows' pictures reach, none where no row shows one.
-  const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
-  const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
   return {
     heading,
     rows,
-    headings_above: headingsAbove,
     filter,
     list: boxOf(document.querySelector(`.${SIDEBAR_LIST}`)),
     track,
     block,
-    icons_right: iconsRight,
   };
 }
 

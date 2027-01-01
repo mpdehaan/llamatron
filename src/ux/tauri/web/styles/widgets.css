@@ -3032,17 +3032,23 @@
 .with-title-bar > .subwindow-head,
 .page-legend-keys,
 .status.refusal,
-.box-buttons > .bar-button.open {
+.box-buttons > .bar-button.open,
+.pattern-rows .table-row.chosen,
+.patterns-window > .button-bar > .group-start:not(.greyed, .idle) {
   background-color: var(--glass-ink);
 }
 
 .panel-head .tab.chosen,
 .panel-group.chosen,
-.box-buttons > .bar-button.open {
+.box-buttons > .bar-button.open,
+.pattern-rows .table-row.chosen,
+.patterns-window > .button-bar > .group-start:not(.greyed, .idle) {
   color: var(--pale-ink);
 }
 
-/* The button of the box that is open under the notes, whose cursor is a light line inside its dark edge. */
+/* A dark button whose box is open, and the dark row of a window's list, whose cursor is a light line inside its dark
+   edge. */
+.pattern-rows .table-row.chosen.cursor,
 .box-buttons > .bar-button.open.cursor {
   box-shadow:
     var(--cursor-line),
@@ -3060,7 +3066,7 @@
 .field-cell.cursor,
 .character-grid .role-Cursor,
 :is(.llama, .context-cell, .stacked-button).shown,
-.name-box:focus,
+.keys-box:focus,
 .pattern-name.chosen,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,
 .bar-button.lit,
@@ -3075,7 +3081,7 @@
 :is(.field, .column-heading).cursor,
 .field-cell.cursor,
 .character-grid .role-Cursor,
-.name-box:focus,
+.keys-box:focus,
 :is(.pattern-name, .pattern-count, .add-pattern).cursor,
 .bar-button.cursor:not(.top-bar *, .open) {
   box-shadow: var(--cursor-line);

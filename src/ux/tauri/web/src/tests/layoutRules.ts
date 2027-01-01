@@ -39,7 +39,6 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, cellDots, roleClas
 import { EMPTY_PLACE } from '../widgets/FieldColumn';
 import { isSeen, shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
-import { FOLD_MARK } from '../widgets/MarkedText';
 import { PANEL_HEAD } from '../widgets/PartPanel';
 import { PART_TILE, TILE_CELL, TILE_HEAD, TILE_LABEL, TILE_SETTINGS, TILE_TYPE } from '../widgets/PartTiles';
 import { DOTS_FROM_LEFT, DOTS_FROM_TOP, DRAWN_NAME, ENDS_THERE } from '../widgets/SceneShapes';
@@ -67,15 +66,6 @@ import {
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
-/** A capital letter, as tall as any, and how far from its height a folding heading's mark may be, as a share of it. */
-const CAPITAL = 'H';
-const FOLD_MARK_SLACK = 0.15;
-/** The size a character is drawn at to measure its ink, the side of the square it is drawn on, and the bytes of each of
- * the square's pixels, the last its opacity. */
-const INK_SIZE = 40;
-const INK_ROOM = 80;
-const PIXEL_BYTES = 4;
-const OPACITY_BYTE = 3;
 /** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
 const ROW_EDGE = 1;
 /** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
@@ -145,7 +135,6 @@ const RULE = {
   AcrossMarkBetweenGridAndLegend: 55,
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
-  FoldMarksAsTallAsLetters: 58,
   PartBarsLight: 59,
   LinesBetweenTilesAlike: 60,
   TrackNamesOverClipNames: 61,
@@ -598,46 +587,6 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
 /** How many times its own size an element's style draws it. */
 function drawnScale(element: Element): number {
   return new DOMMatrix(getComputedStyle(element).transform).a;
-}
-
-/** How long the longer side of a character is as an element's type draws it, in pixels, every type measured at one
- * size: the rows and the columns of pixels with ink, counted, since the engine rounds what a text's measure says. */
-function inkLength(element: Element, character: string): number {
-  const canvas = document.createElement('canvas');
-  canvas.width = INK_ROOM;
-  canvas.height = INK_ROOM;
-  const drawing = canvas.getContext('2d');
-  if (!drawing) {
-    return 0;
-  }
-  const { fontWeight, fontFamily } = getComputedStyle(element);
-  drawing.font = `${fontWeight} ${INK_SIZE}px ${fontFamily}`;
-  drawing.textAlign = 'center';
-  drawing.textBaseline = 'middle';
-  drawing.fillText(character, INK_ROOM * HALF, INK_ROOM * HALF);
-  const { data } = drawing.getImageData(0, 0, INK_ROOM, INK_ROOM);
-  const columns = new Set<number>();
-  const rows = new Set<number>();
-  for (let pixel = 0; pixel < INK_ROOM * INK_ROOM; pixel += 1) {
-    if ((data[pixel * PIXEL_BYTES + OPACITY_BYTE] ?? 0) > 0) {
-      columns.add(pixel % INK_ROOM);
-      rows.add(Math.floor(pixel / INK_ROOM));
-    }
-  }
-  return Math.max(columns.size, rows.size);
-}
-
-/** Rule 58: the mark before a heading that folds is drawn about as tall as the heading's capitals, on its longer side. */
-function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
-  return lookedAt(RULE.FoldMarksAsTallAsLetters, all(region, `.${FOLD_MARK}`)).flatMap((mark) => {
-    const typeSize = (element: Element) => parseFloat(getComputedStyle(element).fontSize);
-    // A mark the type lacks is in a box of its own inside, at the share of its size that fits one cell.
-    const larger = (drawnScale(mark) * typeSize(mark.firstElementChild ?? mark)) / typeSize(mark);
-    const share = (inkLength(mark, mark.textContent) * larger) / inkLength(mark, CAPITAL);
-    return Math.abs(share - 1) <= FOLD_MARK_SLACK
-      ? []
-      : [`58: the mark ${mark.textContent} is ${share.toFixed(SIZE_DIGITS)} times as tall as its heading's capitals`];
-  });
 }
 
 /** An element's box; none where it is not on the page. */
@@ -1500,7 +1449,6 @@ export function brokenRules(): string[] {
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
     ...cutNamesCarryTheirWhole(region),
-    ...foldMarksAsTallAsLetters(region),
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   // The sidebar's cursor is in its list, which an empty mode leaves with nothing for it to be on.
@@ -1636,7 +1584,7 @@ function leftOf(element: Element): number {
 
 /** Rule 61: on Arrange, a track's name and its instrument's name start where the names of the track's clips do. */
 function trackNamesOverClipNames(): string[] {
-  const clips = all(document.body, '.arrange-grid > .clip-cell.playable');
+  const clips = all(document.body, '.glass .arrange-grid > .clip-cell.playable');
   return all(document.body, '.arrange-grid > .track-header:not(.add)').flatMap((header) => {
     const under = clips.filter((clip) => isOneEdge([leftOf(clip), leftOf(header)]));
     const clipNames = lookedAt(

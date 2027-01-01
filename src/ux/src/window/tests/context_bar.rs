@@ -19,15 +19,15 @@ use crate::testing::{UiDescriptionReader, UiReaderOpening};
 use crate::window::input::UiClickCount;
 
 /// The names on the tests' set's context bar: the clip on the tests' track in the tests' scene; a pattern that the bass
-/// alone plays; another pattern; and the first scale.
+/// alone plays; the first scale; and a groove of the program's own.
 pub(super) mod test_names {
     pub(in crate::window::tests) const CLIP: &str = "stabs";
     pub(in crate::window::tests) const PATTERN: &str = "bounce";
     pub(super) const PATTERN_TRACK: &str = "bass";
-    pub(super) const OTHER_PATTERN: &str = "drive";
     pub(in crate::window::tests) const SCALE: &str = "G Major";
+    pub(super) const GROOVE: &str = "8th swing 58";
 }
-use test_names::{CLIP, OTHER_PATTERN, PATTERN, PATTERN_TRACK, SCALE};
+use test_names::{CLIP, GROOVE, PATTERN, PATTERN_TRACK, SCALE};
 
 /// The words of the bar's places for the tests' clip, from the left.
 const OF_CLIP: [(&str, &str); 3] =
@@ -79,10 +79,10 @@ pub(super) fn on_scene() -> UiDescriptionReader {
     reader
 }
 
-/// The page of a pattern, opened from the sidebar over the tests' clip's.
-pub(super) fn on_sidebars_pattern() -> UiDescriptionReader {
+/// The page of a pattern, opened from the window of the patterns over the tests' clip's.
+pub(super) fn on_listed_pattern() -> UiDescriptionReader {
     let mut reader = on_clip();
-    open_row(&mut reader, PageName::PATTERNS, PATTERN);
+    reader.open_pattern(PATTERN);
     reader
 }
 
@@ -100,7 +100,7 @@ fn on_set_page() -> UiDescriptionReader {
     reader
 }
 
-/// The places of a pattern of the sidebar.
+/// The places of a pattern opened from the window of the patterns.
 const OF_PATTERN: [(&str, &str); 2] =
     [(PageName::TRACK, PATTERN_TRACK), (PageName::PATTERN, PATTERN)];
 
@@ -133,8 +133,8 @@ fn context_cases() -> Vec<UiContextCase> {
             shown: Some(PageName::SCENE),
         },
         UiContextCase {
-            name: "a pattern of the sidebar",
-            open: on_sidebars_pattern,
+            name: "a pattern of the window of the patterns",
+            open: on_listed_pattern,
             places: &OF_PATTERN,
             shown: Some(PageName::PATTERN),
         },
@@ -149,8 +149,8 @@ fn context_cases() -> Vec<UiContextCase> {
 }
 
 /// The bar names what belongs to the page shown by what the page was opened from: a clip's scene and track, and never
-/// its pattern, whose name the clip has; a track alone; a pattern of the sidebar with the one track that plays it, and
-/// no clip; a scale alone; and nothing on Arrange and the set's page.
+/// its pattern, whose name the clip has; a track alone; a pattern opened from the window of the patterns with the one
+/// track that plays it, and no clip; a scale alone; and nothing on Arrange and the set's page.
 #[test]
 fn the_context_bar_names_what_belongs_to_the_page_shown() {
     for UiContextCase { name, open, places, shown } in context_cases() {
@@ -201,30 +201,15 @@ fn esc_shows_the_page_looked_at_before_each_once_and_then_arrange() {
     assert!(reader.is_on_arrange());
 }
 
-/// From a pattern of the sidebar a click on a second one and one ESC show the page left for the sidebar, with its bar.
+/// From a scale of the sidebar a click on a groove and one ESC show the page left for the sidebar, with its bar.
 #[test]
 fn esc_from_a_row_of_the_sidebar_shows_the_page_left_for_the_sidebar() {
-    let mut reader = on_sidebars_pattern();
-    open_row(&mut reader, PageName::PATTERNS, OTHER_PATTERN);
-    assert_eq!(reader.shown_place(), Some((PageName::PATTERN, OTHER_PATTERN)));
+    let mut reader = on_sidebars_scale();
+    open_row(&mut reader, PageName::GROOVES, GROOVE);
+    assert_eq!(reader.shown_place(), Some((PageName::GROOVE, GROOVE)));
     reader.press(Key::Escape);
     assert_eq!(reader.shown_place(), Some(PLACE_OF_CLIP));
     assert_eq!(reader.context(), OF_CLIP);
-}
-
-/// The row of the page shown is lit in the sidebar only where the page was opened from there: a clip that plays the
-/// pattern leaves the pattern's row as it was.
-#[test]
-fn a_row_of_the_sidebar_is_shown_open_only_where_its_page_was_opened_from_it() {
-    let open_row = |reader: &UiDescriptionReader| -> Option<String> {
-        let list = &reader.sidebar()?.list;
-        let row = list.rows.iter().find(|row| Some(row.target) == list.chosen)?;
-        Some(row.name().to_string())
-    };
-    assert_eq!(open_row(&on_sidebars_pattern()).as_deref(), Some(PATTERN));
-    let mut reader = on_clip();
-    reader.click_mode(PageName::PATTERNS);
-    assert_eq!(open_row(&reader), None);
 }
 
 fn go_up_to_context_bar(reader: &mut UiDescriptionReader) {

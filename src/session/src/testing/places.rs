@@ -17,8 +17,9 @@ use crate::set_session::SetSession;
 
 /// A place: a scene's or a track's header by its number, a cell by its track's and its scene's, the `+` that adds a
 /// scene, the `+` of the melodic tracks in the first scene's row, the row that adds a scene under a track or under that
-/// `+`; a row of a clip's Patterns or the one that adds a pattern; an item of the sidebar's list, the heading of a group
-/// of its patterns or of those in none; or an effect's slot by its number, of the instrument whose page is shown.
+/// `+`; a row of a clip's Patterns or the one that adds a pattern; an item of a list of the set's; the row of a group in
+/// the window of the patterns or of those in none; or an effect's slot by its number, of the instrument whose page is
+/// shown.
 #[derive(Clone, Copy, Debug)]
 pub enum Place {
     Scene(i64),
@@ -52,9 +53,9 @@ pub(super) fn effect_owner(session: &SetSession) -> Option<SoundOwner> {
 }
 
 impl Place {
-    /// The place as a drag is over it and a cursor on it.
+    /// The place as a drag is over it and a cursor on it; none for an item of a list, which a drag only starts from.
     pub fn focus(self) -> Option<DragPlace> {
-        let in_sidebar = |focus| Some(DragPlace::Sidebar(focus));
+        let group = |group| Some(DragPlace::PatternGroup(group));
         Some(DragPlace::Page(match self {
             Place::Scene(scene) => Focus::SceneHeader(scene_id(scene)?),
             Place::Track(track) => Focus::TrackHeader(track_id(track)?),
@@ -68,18 +69,18 @@ impl Place {
             Place::Row(name) => Focus::Row(ListRowId::new(name)),
             Place::AddRow => Focus::NewItem,
             Place::Effect(number) => Focus::Tab(FX.at(number - 1)),
-            Place::Item(_, name) => return in_sidebar(Focus::Row(ListRowId::new(name))),
-            Place::Group(name) => {
-                return in_sidebar(Focus::Group(ListGroupKind::Named(name.to_string())))
-            }
-            Place::Ungrouped => return in_sidebar(Focus::Group(ListGroupKind::Ungrouped)),
+            Place::Item(..) => return None,
+            Place::Group(name) => return group(ListGroupKind::Named(name.to_string())),
+            Place::Ungrouped => return group(ListGroupKind::Ungrouped),
         }))
     }
 
     /// What a drag from the place moves; none from a place of nothing that is dragged.
     pub(super) fn carried(self, session: &SetSession) -> Option<Carried> {
+        if let Place::Item(mode, name) = self {
+            return Some(Carried::Item { mode, name: name.to_string() });
+        }
         Some(match (self, self.focus()?) {
-            (Place::Item(mode, name), _) => Carried::Item { mode, name: name.to_string() },
             (Place::Effect(number), _) => {
                 Carried::EffectBlock { owner: effect_owner(session)?, number }
             }

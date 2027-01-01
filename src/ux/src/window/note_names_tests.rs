@@ -85,10 +85,9 @@ fn on_set_defaults(set: Setlist) -> UiDescriptionReader {
     reader
 }
 
-/// A pattern's page opened from the sidebar, the cursor in its drawing.
+/// A pattern's page opened, the cursor in its drawing.
 fn go_to_drawing(reader: &mut UiDescriptionReader, pattern: &str) {
-    reader.click_mode(PageName::PATTERNS);
-    reader.click(pattern, UiClickCount::Double);
+    reader.open_pattern(pattern);
     assert!(reader.is_cursor_in_drawing());
 }
 

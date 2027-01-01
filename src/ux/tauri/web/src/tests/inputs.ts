@@ -30,6 +30,7 @@ import {
   characterMiddle,
   covering,
   cursor,
+  dialogInFront,
   drawnNotes,
   drawnStepLines,
   field,
@@ -215,10 +216,9 @@ function isAround(element: Element, [x, y]: [number, number]): boolean {
  * a clip where it came from the sidebar, or the name alone of a box of settings or of an item over a field that takes
  * it, and is under the pointer, whether the place it came from is marked, the kind of the move's bar where there is one
  * and whether it is on the edge of the place dragged onto that its kind names, whether a box is outlined as where it
- * would be dropped, what cuts the outline of the place dragged onto, and whether the pointer says it cannot land. Each
- * named thing is looked for on the glass first, or in the sidebar first. */
-export async function dragOver(from: string, onto: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
-  const [start, end] = [named(from, first), named(onto, first)];
+ * would be dropped, what cuts the outline of the place dragged onto, and whether the pointer says it cannot land. */
+export async function dragOver(from: string, onto: string): Promise<object> {
+  const [start, end] = [named(from), named(onto)];
   if (!start || !end) {
     return { error: `nothing on the glass is named ${from} or ${onto}` };
   }
@@ -301,7 +301,7 @@ export async function dragPlaces(from: number, onto: number, { landing, look }: 
   await movePressed(start.place, over.at);
   const rest = reachable(onto) ?? over;
   await movePressed(start.place, rest.at);
-  return dragShown(boxOfPlace(from, look.kind) ?? start.place, boxOfPlace(landing, look.kind) ?? rest.place);
+  return dragShown(boxOfPlace(from, look) ?? start.place, boxOfPlace(landing, look) ?? rest.place);
 }
 
 /** The drag the last step left held let go where the pointer stands: the scenes' names after. */
@@ -608,7 +608,7 @@ export async function typeFilter(text: string): Promise<object> {
 /** A text typed into the box of the dialog open, in place of its text, as a person selects it all and types; the box's
  * text after, and the kinds of element that join its characters into one sign (rule 37). */
 export async function typeBox(text: string): Promise<object> {
-  const box = document.querySelector<HTMLInputElement>(`.${SUBWINDOW} .dialog-box`);
+  const box = dialogInFront()?.querySelector<HTMLInputElement>('.dialog-box');
   if (!box) {
     return { error: 'no dialog with a box is open' };
   }

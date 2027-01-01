@@ -121,29 +121,20 @@ const SIDEBAR_ITEMS: &[Case] = &[
     ),
 ];
 
-/// A pattern let go on a group's heading or among its patterns joins the group; under those in none, it leaves its own.
+/// A pattern let go on a group's row joins the group; on the row of those in none, it leaves its own.
 const GROUPS: &[Case] = &[
     (
         &[Drag(Item(Patterns, SOLO), Group(DRUM_GROUP)), LetGo],
         &[LandsOn(Group(DRUM_GROUP), Onto), InGroup(SOLO, DRUM_GROUP), UndoSteps(1)],
     ),
     (
-        &[Drag(Item(Patterns, SOLO), Item(Patterns, BEAT)), LetGo],
-        &[LandsOn(Group(DRUM_GROUP), Onto), InGroup(SOLO, DRUM_GROUP)],
-    ),
-    (
         &[Drag(Item(Patterns, BEAT), Ungrouped), LetGo],
-        &[LandsOn(Ungrouped, Onto), InGroup(BEAT, "")],
-    ),
-    (
-        &[Drag(Item(Patterns, BEAT), Item(Patterns, SOLO)), LetGo],
         &[LandsOn(Ungrouped, Onto), InGroup(BEAT, "")],
     ),
     (
         &[Drag(Item(Patterns, BEAT), Group(DRUM_GROUP)), LetGo],
         &[LandsOn(Group(DRUM_GROUP), Nowhere)],
     ),
-    (&[Drag(Item(Patterns, SOLO), Item(Patterns, TUNE)), LetGo], &[LandsOn(Ungrouped, Nowhere)]),
 ];
 
 /// A pattern let go on a clip's list goes in before the row it is let go on, or last; a row of the list takes the place

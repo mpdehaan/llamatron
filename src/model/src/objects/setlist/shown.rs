@@ -60,7 +60,7 @@ pub fn exact_text(value: Rational) -> String {
 
 pub fn sorted_names(names: &[String]) -> Vec<String> {
     let mut sorted = names.to_vec();
-    sorted.sort_by_key(|name| name_order(name));
+    sorted.sort_by_cached_key(|name| name_order(name));
     sorted
 }
 

@@ -9,7 +9,7 @@ import { ICON_DRAWINGS, Icon } from '../icons';
 import { Look } from '../looks/Look';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END } from '../widgets/scrolling';
-import { DialogBox, FileNameBox } from './DialogBox';
+import { DialogBox, KeysBox } from './DialogBox';
 
 /** The folder's whole path; one too long for its line is cut at its start, so that the folder shown is always seen. */
 function FolderPath({ path }: { path: string }) {
@@ -41,7 +41,7 @@ export function FolderPart({ folder, look, box, isUnderQuestion }: FolderShown) 
       {box && (
         <div class="name-line">
           <span class="name-label">{folder.name_label}</span>
-          <FileNameBox box={box} hasKeys={folder.has_name_keys && !isUnderQuestion} />
+          <KeysBox box={box} hasKeys={folder.has_name_keys && !isUnderQuestion} />
         </div>
       )}
     </>

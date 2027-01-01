@@ -9,6 +9,7 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::open_dialog::OpenDialog;
 
 use crate::actions::perform;
 use crate::window::UiWindow;
@@ -23,11 +24,12 @@ const ARRANGE_COMMANDS: [Command; 5] = [
     Command::InsertScene,
 ];
 
-/// What a new one is made of: the set's songs, from their window; the sidebar's list of the mode shown; the patterns
-/// of the clip whose page is shown; or what Arrange's cursor is on, by the command that adds there.
+/// What a new one is made of: the songs or the patterns of the set, from their window; the sidebar's list of the mode
+/// shown; the patterns of the clip whose page is shown; or what Arrange's cursor is on, by the command that adds there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UiAdding {
     Song,
+    Pattern,
     SidebarItem,
     ClipPattern,
     Arranged(Command),
@@ -38,7 +40,11 @@ impl UiWindow {
     pub(super) fn adding(&self, keys_in: KeyScope) -> Option<UiAdding> {
         let is_in_sidebar = self.session.navigation.region().is_in_sidebar();
         match keys_in {
-            KeyScope::Dialog => self.session.songs_window().map(|_| UiAdding::Song),
+            KeyScope::Dialog => match self.session.dialog()? {
+                OpenDialog::Songs(_) => Some(UiAdding::Song),
+                OpenDialog::Patterns(_) => Some(UiAdding::Pattern),
+                _ => None,
+            },
             KeyScope::Page if *self.page_address() == PageAddress::Arrange => {
                 self.adding_on_arrange().map(UiAdding::Arranged)
             }
@@ -61,6 +67,11 @@ impl UiWindow {
     pub(super) fn add_here(&mut self) {
         match self.adding(self.key_scope()) {
             Some(UiAdding::Song) => self.run_operation(&NEW_SONG, Request::new(Target::Song)),
+            Some(UiAdding::Pattern) => {
+                if let Some(reply) = self.session.add_pattern_from_window() {
+                    self.answer_prompt(reply);
+                }
+            }
             Some(UiAdding::SidebarItem) => self.add_to_list(),
             Some(UiAdding::ClipPattern) => self.add_clip_pattern(),
             Some(UiAdding::Arranged(command)) => perform(self, command, None),

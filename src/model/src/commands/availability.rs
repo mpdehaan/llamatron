@@ -44,9 +44,12 @@ pub enum Fact {
     KeysTaken,
     DialogOpen,
     HelpOpen,
-    SongsOpen,
+    /// A window that lists the set's items of a kind, which the lists' commands edit there.
+    ListWindowOpen,
+    PatternsOpen,
+    OnListedPattern,
     KeyswitchMapOpen,
-    OnPickedSound,
+    DialogListens,
     DialogAsks,
     PickerOpen,
     CanCancel,
@@ -111,7 +114,7 @@ pub enum Fact {
     OnSection,
     CanAdd,
     AddKeyReaches,
-    InPatternsMode,
+    CanAddGroup,
     OffersRename,
     OnGroupHeading,
     ManipulateKeyReaches,
@@ -195,8 +198,11 @@ impl Fact {
     pub(crate) fn is_of_one_dialog(self) -> bool {
         matches!(
             self,
-            Fact::SongsOpen
-                | Fact::OnPickedSound
+            Fact::ListWindowOpen
+                | Fact::OnListedPattern
+                | Fact::CanAddGroup
+                | Fact::OnGroupHeading
+                | Fact::DialogListens
                 | Fact::PickerOpen
                 | Fact::NoticeOpen
                 | Fact::HasNextPart
@@ -216,9 +222,9 @@ impl Fact {
 /// instrument's Plugin tab or a plugin effect's slot; a pattern's page's; a page's with a row of steps, a
 /// pattern's or a setting's own editor's; the headings that open and close, a page's sections and the sidebar's list's
 /// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the
-/// sidebar's list's; the sidebar's modes', reached from its filter box and its list alike; the lists' edits of their
-/// rows, reached from the sidebar and from the window of the songs; and the edits of an item of the page or of a list,
-/// reached from either.
+/// sidebar's modes', reached from its filter box and its list alike; the lists' edits of their rows, reached from the
+/// sidebar and from a window that lists the set's items; and the edits of an item of the page or of a list, reached from
+/// either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandScope {
     Everywhere,
@@ -231,7 +237,6 @@ pub enum CommandScope {
     Tabs,
     Values,
     MovedRows,
-    SidebarList,
     SidebarModes,
     Lists,
     Items,
@@ -242,7 +247,6 @@ impl CommandScope {
     pub fn is_shown(self, context: &CommandContext) -> bool {
         match self {
             CommandScope::Everywhere
-            | CommandScope::SidebarList
             | CommandScope::SidebarModes
             | CommandScope::Lists
             | CommandScope::Items => true,

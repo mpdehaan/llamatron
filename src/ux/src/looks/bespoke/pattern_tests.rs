@@ -34,22 +34,14 @@ use crate::window::UiWindow;
 const NEW_NAME: &str = "renamed tune";
 const RENAME_KEY: Key = Key::Character('n');
 
-/// The window on a song, the sidebar on its Patterns mode.
-fn on_patterns(document: Document) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
-    reader.click_mode(PageName::PATTERNS);
-    reader
+fn reader_on(document: Document) -> UiDescriptionReader {
+    UiDescriptionReader::of(UiWindow::new(SetSession::new(document)))
 }
 
-/// A pattern's page opened from the sidebar's Patterns list by a double click on its name.
-fn open_pattern(reader: &mut UiDescriptionReader, name: &str) {
-    reader.click(name, UiClickCount::Double);
-}
-
-/// The window on the wizard's song, a pattern's page open from the sidebar's Patterns mode.
+/// The window on the wizard's song, a pattern's page open.
 fn on_pattern(name: &str) -> UiDescriptionReader {
-    let mut reader = on_patterns(wizard_song());
-    open_pattern(&mut reader, name);
+    let mut reader = reader_on(wizard_song());
+    reader.open_pattern(name);
     reader
 }
 
@@ -96,10 +88,10 @@ fn steps_over_a_patterns_notes_adds_a_step() {
 fn a_cell_that_can_have_no_value_is_filled_with_no_mark() {
     let document = wizard_song();
     let names = document.setlist().names_of(SetSectionWords::PATTERNS);
-    let mut reader = on_patterns(document);
+    let mut reader = reader_on(document);
     let mut blocked = 0;
     for name in names {
-        open_pattern(&mut reader, &name);
+        reader.open_pattern(&name);
         let buttons = reader.details().map(|page| page.box_buttons.clone()).unwrap_or_default();
         for button in buttons {
             reader.click(&button.label, UiClickCount::Single);
@@ -125,8 +117,8 @@ fn set_meter<O: HasSettings>(object: &mut O, signature: &str, grouping: Option<&
     object.set(&GROUPING, grouping).expect("a grouping it takes");
 }
 
-/// The wizard's song, current, changed by an edit, with every pattern changed by an edit and at a step size, the window
-/// on its Patterns mode, and the patterns' names.
+/// The window on the wizard's song, current, changed by an edit, with every pattern changed by an edit and at a step size;
+/// and the patterns' names.
 fn on_patterns_edited(
     edit_song: impl Fn(&mut Song),
     edit_pattern: impl Fn(&mut Pattern),
@@ -142,7 +134,7 @@ fn on_patterns_edited(
     }
     let mut document = Document::new(setlist, None);
     document.select_song(MADE_BY_THE_WIZARD);
-    (on_patterns(document), names)
+    (reader_on(document), names)
 }
 
 /// The wizard's song with every pattern in a time signature at a step size, the window on its Patterns mode, and the
@@ -216,7 +208,7 @@ const EIGHTHS: Rational = Rational::from_lowest_terms(1, 8);
 
 /// How many bar lines a pattern's drawing has after its first step, each checked to start every so many steps.
 fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: usize) -> usize {
-    open_pattern(reader, name);
+    reader.open_pattern(name);
     let shown = step_numbers_and_bar_lines(reader);
     assert!(!shown.is_empty(), "{name} shows its steps");
     let wrong = shown.iter().find(|(number, is_bar)| *is_bar != ((number - 1) % steps_a_bar == 0));
@@ -310,7 +302,7 @@ fn on_one_bar_patterns(
     };
     let (mut reader, names) = on_patterns_edited(edit_song, one_bar, SIXTEENTHS);
     reader.resize_glass(WIDE);
-    open_pattern(&mut reader, &names[0]);
+    reader.open_pattern(&names[0]);
     reader
 }
 

@@ -14,6 +14,7 @@ mod finding;
 pub(crate) mod listened;
 pub mod live_pages;
 pub mod pattern_cells;
+pub mod patterns;
 #[cfg(test)]
 pub(crate) mod record;
 pub mod roll;
@@ -359,16 +360,6 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Click the mark of a group's heading in the sidebar's list, by the heading as it shows.
-    #[track_caller]
-    pub fn click_group_mark(&mut self, heading: &str, clicks: UiClickCount) {
-        let mut rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
-        let row = rows.find(|row| row.group.is_some() && row_words(row) == heading);
-        let mark = row.and_then(|row| row.mark.as_ref());
-        let mark = expect_shown(mark, "heading of the sidebar", heading, || self.sidebar_rows());
-        self.click_target(mark.target, clicks);
-    }
-
     #[track_caller]
     pub fn click_place(&mut self, place: &Focus, clicks: UiClickCount) {
         self.click_target(self.place_target(place), clicks);
@@ -399,16 +390,6 @@ impl UiDescriptionReader {
         self.carry_from(self.place_target(from), onto);
     }
 
-    /// Press a row of the sidebar's list by its name, whatever the page shows, and move it over a place of the page,
-    /// else of the sidebar's list, not yet letting go.
-    #[track_caller]
-    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) {
-        let mut rows = self.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
-        let row = rows.find(|row| row.is_item() && row_words(row) == name);
-        let row = expect_shown(row, "row of the sidebar", name, || self.sidebar_rows());
-        self.carry_from(row.target, onto);
-    }
-
     #[track_caller]
     fn carry_from(&mut self, from: UiTargetId, onto: &Focus) {
         let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto);
@@ -437,14 +418,6 @@ impl UiDescriptionReader {
     pub fn let_go(&mut self) {
         let letting_go = self.letting_go.take();
         self.send(expect_shown(letting_go, "drag to let go", "", Vec::new));
-    }
-
-    /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
-    /// there.
-    #[track_caller]
-    pub fn drag_onto(&mut self, name: &str, onto: &Focus) {
-        self.carry(name, onto);
-        self.let_go();
     }
 
     /// Drag along a named field's track through places along it (shares of its width, 0 to 1, or past either end), let

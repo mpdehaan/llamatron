@@ -34,13 +34,18 @@ pub enum UiTargetRange {
     SidebarMarks,
     SongRows,
     SongDeletions,
+    PatternsPlaces,
+    PatternListRows,
+    PatternTiles,
+    PatternNames,
+    PatternPlays,
     Page,
 }
 
 /// Each range's first number, in the ranges' order.
-const FIRSTS: [u32; 17] = [
+const FIRSTS: [u32; 22] = [
     900, 5000, 7000, 7900, 8500, 8600, 8681, 8690, 8700, 19000, 20000, 21000, 30000, 40000, 45000,
-    47500, 50000,
+    47500, 50000, 51000, 60000, 70000, 80000, 90000,
 ];
 
 impl UiTargetRange {

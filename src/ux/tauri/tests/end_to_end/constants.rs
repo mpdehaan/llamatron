@@ -19,6 +19,9 @@ pub(crate) const KIT_PICTURES: &str = "kit";
 /// A melodic pattern and a kit's pattern of the tests' set.
 pub(crate) const MELODIC_PATTERN: &str = "bounce";
 pub(crate) const KIT_PATTERN: &str = "busy beat";
+/// A group of its patterns, and a text that the names of some of them have.
+pub(crate) const PATTERN_GROUP: &str = "chords";
+pub(crate) const PART_OF_PATTERN_NAMES: &str = "stab";
 /// The end of a picture's name in the window's least size.
 pub(crate) const LEAST_SIZE: &str = " least size";
 /// What the box's boot does, by the page's names (`src/ux/tauri/web/src/shell/Boot.tsx`), which name its pictures
@@ -33,13 +36,13 @@ pub(crate) const STOPS_A_STAGE: [u32; 2] = [1, 2];
 /// The window the headless page opens in and the tours walk, the size of their pictures, as wide as most screens
 /// (3958 A); the window's least size is the window program's (`least_window`).
 pub(crate) const PICTURES_WINDOW: (u32, u32) = (1920, 1080);
-/// A window between the least size and the pictures', as a laptop's screen leaves room for.
-pub(crate) const MIDDLE_WINDOW: (u32, u32) = (1380, 870);
 /// The clicks in a row of a click and of a double click.
 pub(crate) const SINGLE_CLICK: u32 = 1;
 pub(crate) const DOUBLE_CLICK: u32 = 2;
 /// The key that shows Arrange from any page.
 pub(crate) const ARRANGE_KEY: &str = "Control+a";
+/// The key that opens the window of the patterns.
+pub(crate) const PATTERNS_KEY: &str = "Control+p";
 /// What the type of a part on its tile is clicked by, after the title of the part's tab
 /// (`src/ux/tauri/web/src/tests/reading.ts`).
 pub(crate) const TYPE_OF_TAB: &str = " type";

@@ -59,6 +59,8 @@ mod midi_device;
 #[cfg(test)]
 mod pattern_in_use;
 #[cfg(test)]
+mod patterns_window;
+#[cfg(test)]
 mod pictures;
 #[cfg(test)]
 mod roll;
@@ -81,16 +83,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_model::commands::menus::SystemMenuItem;
-use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::drag::UiDragLook;
-use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
 #[cfg(test)]
 use llamatron_ux::lights::UiLightReport;
-use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
+use llamatron_ux::testing::constants::ENGINE_FIELD;
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -130,11 +130,11 @@ pub fn test_arrange() -> UiArrangeDescription {
     }
 }
 
-/// The sidebar on the tests' set, the list of its patterns open.
+/// The sidebar on the tests' set, the list of its grooves open.
 #[cfg(test)]
 pub fn first_sidebar() -> UiSidebarDescription {
     let mut reader = UiDescriptionReader::new();
-    reader.show_mode(lists::PATTERNS);
+    reader.show_mode(lists::GROOVES);
     reader.sidebar().cloned().expect("the window describes the sidebar")
 }
 
@@ -179,13 +179,6 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
     titles.map(|tab| tab.title.clone()).collect()
 }
 
-/// The words of the buttons under the notes of the pattern a reader's page shows.
-#[cfg(test)]
-fn box_button_labels(reader: &UiDescriptionReader) -> Vec<String> {
-    let buttons = reader.details().into_iter().flat_map(|page| &page.box_buttons);
-    buttons.map(|button| button.label.clone()).collect()
-}
-
 /// Each engine the first track's Engine offers but the one it plays on, with the tabs its page then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
@@ -203,52 +196,6 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
         (engine, tab_titles(&reader))
     };
     others.map(tabs).collect()
-}
-
-/// The patterns the tests' clip plays, by name, and the first pattern the sidebar's Patterns mode lists that the clip
-/// does not play, of the clip's kind: one shown with the icon its first pattern's row shows.
-#[cfg(test)]
-pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
-    let played = reader.clip_patterns();
-    reader.click_mode(patterns);
-    let listed = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-    let first = listed.iter().find(|row| played.first().is_some_and(|name| name == row.name()));
-    let icon = first.and_then(|row| row.icon);
-    let is_another = |row: &&UiListRow| {
-        row.icon.is_some() && row.icon == icon && !played.iter().any(|name| name == row.name())
-    };
-    let another =
-        listed.iter().find(is_another).expect("the set has another pattern of the clip's kind");
-    (played, another.name().to_string())
-}
-
-/// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'
-/// names in the list's order, as their headings stand in the list; the patterns in no group left out.
-#[cfg(test)]
-pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_mode(patterns);
-    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
-    let mut is_named = false;
-    for row in &rows {
-        match &row.group {
-            Some(ListGroupKind::Named(name)) => {
-                groups.push((name.clone(), Vec::new()));
-                is_named = true;
-            }
-            Some(ListGroupKind::Ungrouped) => is_named = false,
-            None if is_named => {
-                if let Some((_, names)) = groups.last_mut() {
-                    names.push(row.name().to_string());
-                }
-            }
-            None => {}
-        }
-    }
-    groups
 }
 
 /// A path from this crate's folder.
@@ -321,7 +268,6 @@ pub enum UiDoorStep {
     ClickPlace { target: UiTargetId, count: u32 },
     Drag { label: String, to: f64, moves: u32 },
     DragOver { from: String, onto: String },
-    DragRowOver { from: String, onto: String },
     DragPlaces { from: UiTargetId, onto: UiTargetId, landing: UiTargetId, look: UiDragLook },
     LetGo,
     DragDrawing { from: (u32, u32), to: (u32, u32) },

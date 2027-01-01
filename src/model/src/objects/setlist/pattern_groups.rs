@@ -169,7 +169,7 @@ fn group_of(item: &Item) -> Option<String> {
     }
 }
 
-/// Add a pattern, in no group: its name asked, a new one first; its page then opened.
+/// Add a pattern, in the group it is asked of, else in none: its name asked, a new one first.
 pub static ADD_PATTERN: Operation =
     Operation::asks_once(ActionTitle::ADD, new_pattern_box, Change::Edit(add_pattern));
 
@@ -242,7 +242,8 @@ fn new_pattern_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, R
     Ok(name_box(MSG_NEW_PATTERN_PROMPT.to_string(), name))
 }
 
-/// A blank pattern of the name typed added in no group, as long as a bar of the song; its row then opened.
+/// A blank pattern of the name typed added, as long as a bar of the song, in the group the request acts on, else in none;
+/// its row then opened.
 fn add_pattern(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -252,7 +253,7 @@ fn add_pattern(
         return Ok(Outcome::default());
     };
     check_name(name, &scope.setlist.names_of(SetSectionWords::PATTERNS))?;
-    add_new_pattern(scope, name, None, TrackType::Normal)?;
+    add_new_pattern(scope, name, group(request), TrackType::Normal)?;
     Ok(Outcome::at(FocusAfter::NewRow(name.to_string())))
 }
 
@@ -285,8 +286,7 @@ fn add_group(
     Ok(Outcome::at(FocusAfter::GroupHeading(name.to_string())))
 }
 
-/// The pattern put in the group its answer names, or, for any other answer, taken out of its group; the list's cursor
-/// then on the pattern.
+/// The pattern put in the group its answer names, or, for any other answer, taken out of its group.
 fn put_in_group(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -298,7 +298,7 @@ fn put_in_group(
         _ => None,
     };
     scope.setlist.put_in_group(&[pattern.to_string()], group);
-    Ok(Outcome::at(FocusAfter::SidebarRow(pattern.to_string())))
+    Ok(Outcome::default())
 }
 
 /// The group's new name asked, its own first.

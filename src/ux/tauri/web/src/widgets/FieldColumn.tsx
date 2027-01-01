@@ -8,7 +8,7 @@ import { memo } from 'preact/compat';
 import {
   type UiColumnDescription,
   type UiDragDescription,
-  UiDragLookKinds,
+  UiDragLookValues,
   type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
@@ -37,7 +37,7 @@ export function targetsOf(columns: UiColumnDescription[]): UiTargetId[] {
 
 /** Whether a drag moves a slot of settings whole, as an effect's, whose tile is marked, and not a row of one. */
 function isOfSlots(drag: UiDragDescription | null): boolean {
-  return drag?.look.kind === UiDragLookKinds.NamedBox;
+  return drag?.look === UiDragLookValues.NamedBox;
 }
 
 /** A column with the marks of the drag under way on its rows, where the drag moves rows. */

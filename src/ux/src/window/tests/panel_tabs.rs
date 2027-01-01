@@ -7,7 +7,6 @@
 //! the type; and Reset part, which is of every tab.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::PageName;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL,
@@ -18,7 +17,6 @@ use crate::description::details::UiDetailsDescription;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::context_bar::open_row;
 use crate::window::tests::context_bar::test_names::PATTERN;
 use crate::window::tests::instrument_page::RESET_PART_KEY;
 use crate::window::tests::presets::choose_in;
@@ -129,7 +127,7 @@ fn up_and_down_stop_on_the_name_of_the_tab_shown_between_the_fields_over_and_und
 fn the_tab_shown_stays_from_page_to_page_and_preset_to_preset_and_goes_with_its_type() {
     let mut reader = on_guitar();
     show(&mut reader, STYLE);
-    open_row(&mut reader, PageName::PATTERNS, PATTERN);
+    reader.open_pattern(PATTERN);
     assert_ne!(reader.chosen_tab(), Some(STYLE), "another page opens over it");
     reader.press(Key::Escape);
     assert_eq!(reader.chosen_tab(), Some(STYLE), "another page and back");

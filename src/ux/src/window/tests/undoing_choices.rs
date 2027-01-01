@@ -25,8 +25,8 @@ use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::adding::add_song;
-use crate::window::tests::adding_groups::setlist;
 use crate::window::tests::choose;
+use crate::window::tests::deleting::setlist;
 use crate::window::tests::import_midi::{dropped, move_to_field, open_import, STEP_UP};
 use crate::window::tests::midi_devices::choose_song;
 
@@ -267,9 +267,9 @@ fn undo_steps_the_set_on_its_own_pages_alone_and_says_nothing() {
         let mut reader = changed_set();
         open(&mut reader);
         for key in [UNDO_KEY, REDO_KEY] {
-            let before = setlist(&reader);
+            let before = setlist(&reader).clone();
             reader.press(key);
-            assert_ne!(setlist(&reader), before, "{key:?} over {settings} steps the set");
+            assert_ne!(*setlist(&reader), before, "{key:?} over {settings} steps the set");
             assert!(reader.is_subwindow_open(), "{settings} stays open");
         }
     }
@@ -281,9 +281,9 @@ fn undo_steps_the_set_on_its_own_pages_alone_and_says_nothing() {
         assert!(page == PageAddress::Arrange || window.open(page.clone()), "{page:?} opens");
         let mut reader = UiDescriptionReader::of(window);
         for key in [UNDO_KEY, REDO_KEY] {
-            let (before, scenes) = (setlist(&reader), reader.scene_names());
+            let (before, scenes) = (setlist(&reader).clone(), reader.scene_names());
             reader.press(key);
-            assert_ne!(setlist(&reader), before, "{key:?} on {page:?} steps the set");
+            assert_ne!(*setlist(&reader), before, "{key:?} on {page:?} steps the set");
             assert_eq!(status(&reader), "", "{key:?} on {page:?} says nothing");
             let is_shown = reader.scene_names() != scenes;
             assert!(page != PageAddress::Arrange || is_shown, "Arrange shows what {key:?} changed");

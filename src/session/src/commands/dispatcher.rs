@@ -63,7 +63,6 @@ impl KeyScope {
             }
             CommandScope::MovedRows => matches!(self, KeyScope::Page | KeyScope::CarriedRow),
             CommandScope::Sections => matches!(self, KeyScope::Page | KeyScope::SidebarList),
-            CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {
                 matches!(self, KeyScope::SidebarList | KeyScope::Filter)
             }

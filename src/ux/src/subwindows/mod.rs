@@ -9,6 +9,7 @@ pub mod files;
 pub mod help;
 pub mod keys_list;
 pub mod keyswitch_map;
+pub mod patterns;
 pub mod progress;
 pub mod settings_dialog;
 pub mod songs;

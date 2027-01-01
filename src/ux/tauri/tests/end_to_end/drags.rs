@@ -4,7 +4,7 @@
 //! A drag of each kind, by how the block on the pointer looks and how the drag lands, made by the mouse on the real page:
 //! pressed on what the page shows there, moved, its landing drawn on the way, and let go. The window's own test of every
 //! drag says what each does; each here must come to the same. One is put back by ESC, one made by the heading of a box,
-//! and one in the window's least size.
+//! and two in the window's least size.
 
 use std::mem::discriminant;
 
@@ -21,8 +21,9 @@ use crate::UiDoorStep;
 /// How the drags of an effect onto another's slot are named, and the headings of those two slots' boxes.
 const ONTO_ANOTHER_SLOT: &str = "an effect onto another";
 const SLOT_HEADINGS: [&str; 2] = ["FX 1", "FX 3"];
-/// The drag made in the window's least size: its landing is at the grid's edge there.
-const AT_THE_GRIDS_EDGE: &str = "a pattern onto the row that adds a scene";
+/// The drags made in the window's least size: one whose landing is at the grid's edge there, and one in the window of the
+/// patterns.
+const AT_LEAST_SIZE: [&str; 2] = ["a groove onto the corner", "a pattern onto a group"];
 
 /// A drag and what the window's own inputs make of it.
 struct UiDrag<'a> {
@@ -47,17 +48,18 @@ impl<'a> UiDrag<'a> {
     }
 }
 
-/// The first drag of each kind made by the mouse; and one drag each put back by ESC, made by the heading of a box, and
-/// made in the window's least size.
+/// The first drag of each kind made by the mouse; one put back by ESC, one made by the heading of a box, and two made in
+/// the window's least size.
 pub(crate) fn a_drag_of_each_kind_lands_where_it_is_let_go(
     tour: &mut UiTour,
     cases: &[UiDragCase],
 ) {
-    // Before a drag whose page folds the sidebar's groups, which lists no pattern of them after.
     tour.at_least_size(|tour| {
-        let Some(drag) = named(tour, cases, AT_THE_GRIDS_EDGE) else { return };
-        make_by_mouse(tour, &drag);
-        take_back(tour, &drag);
+        for name in AT_LEAST_SIZE {
+            let Some(drag) = named(tour, cases, name) else { return };
+            make_by_mouse(tour, &drag);
+            take_back(tour, &drag);
+        }
     });
     let mut drawn: Vec<UiDrag<'_>> = Vec::new();
     for case in cases {
@@ -127,8 +129,8 @@ fn open(tour: &mut UiTour, case: &UiDragCase) {
 /// The thing pressed and moved over the place it is let go on: drawn there as the window says it would land.
 fn move_over(tour: &mut UiTour, UiDrag { case, made }: &UiDrag<'_>) {
     let landing = made.landing.map_or(made.onto, |(target, _)| target);
-    let look = made.look.clone();
-    let step = UiDoorStep::DragPlaces { from: made.from, onto: made.onto, landing, look };
+    let UiDragMade { from, onto, look, .. } = *made;
+    let step = UiDoorStep::DragPlaces { from, onto, landing, look };
     let answer: Value = tour.ask(&step);
     let Ok(shown) = serde_json::from_value::<UiDragShown>(answer.clone()) else {
         return tour.fault(format!("{}: {answer}", case.name));

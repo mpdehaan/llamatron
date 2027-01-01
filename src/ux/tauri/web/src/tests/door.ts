@@ -77,7 +77,6 @@ const STEP = {
   ClickPlace: 'ClickPlace',
   Drag: 'Drag',
   DragOver: 'DragOver',
-  DragRowOver: 'DragRowOver',
   DragPlaces: 'DragPlaces',
   LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
@@ -145,7 +144,6 @@ type DoorStep =
   | { step: typeof STEP.ClickPlace; target: number; count: number }
   | { step: typeof STEP.Drag; label: string; to: number; moves: number }
   | { step: typeof STEP.DragOver; from: string; onto: string }
-  | { step: typeof STEP.DragRowOver; from: string; onto: string }
   | { step: typeof STEP.DragPlaces; from: number; onto: number; landing: number; look: UiDragLook }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
@@ -224,7 +222,6 @@ const POINTER_STEPS = [
   STEP.PressInSidebar,
   STEP.Drag,
   STEP.DragOver,
-  STEP.DragRowOver,
   STEP.DragPlaces,
   STEP.LetGo,
   STEP.DragDrawing,
@@ -265,8 +262,6 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return drag(step.label, step.to, step.moves);
     case STEP.DragOver:
       return dragOver(step.from, step.onto);
-    case STEP.DragRowOver:
-      return dragOver(step.from, step.onto, 'sidebar');
     case STEP.DragPlaces:
       return dragPlaces(step.from, step.onto, step);
     case STEP.LetGo:

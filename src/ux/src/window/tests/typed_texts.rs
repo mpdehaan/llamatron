@@ -30,6 +30,7 @@ use super::set_page::saved_path;
 use crate::testing::constants::{
     INVISIBLE_TEXT, MARKED_TEXTS, TEST_SCENE, TEST_TRACK, VISIBLE_LINES, VISIBLE_TEXT,
 };
+use crate::testing::patterns::UiTilePart;
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, on_speech_clip, type_preview_words};
@@ -253,31 +254,33 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
     }
 }
 
-/// The Patterns list's filter finds a pattern by each text it is renamed to, as typed, characters that show nothing
-/// left out, in the set saved and opened again too; a text far too long finds nothing, and the filter's box takes no
-/// more characters than the longest text of one line.
+/// The search in the window of the patterns finds a pattern by each text it is renamed to, as typed, characters that show
+/// nothing left out, in the set saved and opened again too; a text far too long finds nothing, and the box takes no more
+/// characters than the longest text of one line.
 #[test]
-fn a_text_typed_in_a_lists_filter_finds_the_name_that_holds_it() {
+fn a_text_typed_in_the_patterns_search_finds_the_name_that_contains_it() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode("Patterns");
     let mut before = PATTERN.to_string();
     for (typed, name) in typed_names().into_iter().filter(|(typed, _)| typed.len() < LONGEST_LINE) {
-        reader.click(&before, UiClickCount::Single);
+        reader.open_patterns();
+        reader.click_tile(&before, UiTilePart::Picture, UiClickCount::Single);
         reader.press(RENAME_KEY);
-        answer_box(&mut reader, &typed, &name);
+        reader.type_in_box(&typed);
+        reader.press(Key::Enter);
+        reader.press(Key::Escape);
         let mut opened = saved_and_opened(&mut reader, FILTERED_SET);
-        opened.click_mode("Patterns");
         for shown in [&mut reader, &mut opened] {
-            shown.type_in_filter(&typed);
-            assert!(shown.sidebar_rows().contains(&name), "{typed:?} finds {name:?}");
-            shown.type_in_filter("");
+            shown.open_patterns();
+            shown.type_in_box(&typed);
+            assert!(shown.tiles().contains(&name), "{typed:?} finds {name:?}");
+            shown.press(Key::Escape);
         }
         before = name;
     }
-    reader.type_in_filter(&letters(TOO_MANY));
-    assert!(!reader.sidebar_rows().contains(&before));
-    let longest = reader.sidebar().map(|sidebar| sidebar.filter_longest as usize);
-    assert_eq!(longest, Some(LONGEST_LINE));
+    reader.open_patterns();
+    reader.type_in_box(&letters(TOO_MANY));
+    assert!(reader.tiles().is_empty());
+    assert_eq!(reader.box_text(), Some(letters(LONGEST_LINE).as_str()));
 }
 
 /// A file named with marks in the Save dialog is saved under that name and opens again; a name too long for a file is

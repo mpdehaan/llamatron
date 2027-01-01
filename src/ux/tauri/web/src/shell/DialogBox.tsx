@@ -6,7 +6,7 @@
 // is while a later one is on its way, so that no character of a name typed fast is lost.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { hasLaterText } from '../bridge';
-import { NAME_BOX } from '../classNames';
+import { KEYS_BOX } from '../classNames';
 import type { UiTextBox } from '../generated/descriptions';
 
 /** A dialog's box. */
@@ -68,9 +68,9 @@ export function DialogBox({ box }: { box: UiTextBox }) {
   return box.area ? <AreaBox box={box} area={box.area} /> : <LineBox box={box} />;
 }
 
-/** The box a file's name is typed in: it has the caret while Rust says that the keys are in it, and the name offered as
- * it opens is selected, so that a name typed replaces it. */
-export function FileNameBox({ box, hasKeys }: { box: UiTextBox; hasKeys: boolean }) {
+/** A box that has the caret while Rust says that the keys are in it, such as the one a file's name is typed in: the text
+ * offered as it opens is selected, so that what is typed replaces it. */
+export function KeysBox({ box, hasKeys, placeholder }: { box: UiTextBox; hasKeys: boolean; placeholder?: string }) {
   const drawn = useBox<HTMLInputElement>(box.text);
   useLayoutEffect(() => {
     drawn.current?.select();
@@ -84,8 +84,9 @@ export function FileNameBox({ box, hasKeys }: { box: UiTextBox; hasKeys: boolean
   });
   return (
     <input
-      class={`${DIALOG_BOX} ${NAME_BOX}`}
+      class={`${DIALOG_BOX} ${KEYS_BOX}`}
       type="text"
+      placeholder={placeholder}
       spellcheck={false}
       data-target={box.target}
       maxLength={box.longest}

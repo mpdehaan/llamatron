@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drag of a thing onto Arrange, a clip's Patterns, a group of the sidebar's patterns, a field over a piano roll or
-//! another effect block of its sound: what is dragged, where it would land, how, and whether it can land there; put back
+//! A drag of a thing onto Arrange, a clip's Patterns, a group of the set's patterns, a field over a piano roll or another
+//! effect block of its sound: what is dragged, where it would land, how, and whether it can land there; put back
 //! by ESC, or dropped there as one undo step, or as a choice of the field's.
 
 use llamatron_core::editing::refused::Refused;
@@ -18,7 +18,7 @@ use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome};
+use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
@@ -28,7 +28,7 @@ use llamatron_model::objects::song::clip_patterns::{
     DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::{ArrangePlace, MOVE_CLIP};
-use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs::FX;
 use llamatron_strings::named;
@@ -64,11 +64,11 @@ pub enum LandingKind {
     Onto,
 }
 
-/// A place a drag can be over or land on: a place of the page, or a row or a group's heading of the sidebar's list.
+/// A place a drag can be over or land on: a place of the page, or the row of a group in the window of the patterns.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DragPlace {
     Page(Focus),
-    Sidebar(Focus),
+    PatternGroup(ListGroupKind),
 }
 
 /// Where a drag would land: the place, how, what letting it go there does, refused where it cannot land there, and
@@ -176,8 +176,8 @@ impl SetSession {
         self.drag.is_some()
     }
 
-    /// The drag under way over a place of the page or the sidebar's list, or over none: where it would land there,
-    /// worked out again only where the place is another than before.
+    /// The drag under way over a place, or over none: where it would land there, worked out again only where the place is
+    /// another than before.
     pub fn drag_over(&mut self, over: Option<DragPlace>) {
         let Some(drag) = self.drag.as_ref() else { return };
         if drag.over == over {
@@ -195,14 +195,15 @@ impl SetSession {
         self.drag = None;
     }
 
-    /// The drag let go where it would land: the cursor there, the keys there, and the carried thing dropped as one undo
-    /// step, a refusal shown, saying why; what the change asks of the window next, none where nothing was dropped or it
-    /// was refused. In the sidebar's list the cursor then goes to the carried item's row where the list shows it, the
-    /// list showing what it showed.
+    /// The drag let go where it would land: the cursor and the keys there where it is a place of the page, and the carried
+    /// thing dropped as one undo step, a refusal shown, saying why; what the change asks of the window next, none where
+    /// nothing was dropped or it was refused.
     pub fn drop_dragged(&mut self) -> Option<Outcome> {
-        let Drag { carried, landing, .. } = self.drag.take()?;
+        let Drag { landing, .. } = self.drag.take()?;
         let landing = landing?;
-        self.put_cursor_on(&landing.place);
+        if let DragPlace::Page(place) = &landing.place {
+            self.put_page_cursor_on(place);
+        }
         let before = self.shown_before_change();
         let edit = match landing.drop {
             DropAction::Edit(edit) => edit,
@@ -212,40 +213,27 @@ impl SetSession {
             }
         };
         let result = edit.and_then(|edit| self.edit(|scope, random| edit.apply(scope, random)));
-        let mut outcome = self.apply_result(result, &before)?;
-        if let (DragPlace::Sidebar(_), Carried::Item { name, .. }) = (&landing.place, carried) {
-            outcome.focus_after = Some(FocusAfter::SidebarRow(name));
-        }
-        Some(outcome)
+        self.apply_result(result, &before)
     }
 
-    /// The cursor of the page or of the sidebar's list put on a place a drag lands on, a tab then shown, the keys given
-    /// there.
-    fn put_cursor_on(&mut self, place: &DragPlace) {
-        match place {
-            DragPlace::Page(place) => {
-                let visit = self.navigation.trail_mut().top_mut();
-                visit.cursor = Some(place.cursor_place());
-                if let Focus::Tab(name) = place {
-                    visit.show_tab(Some(*name));
-                }
-                self.navigation.give_keys(KeyRegion::Page);
-            }
-            DragPlace::Sidebar(place) => {
-                self.navigation.sidebar_mut().cursor = Some(place.clone());
-                self.navigation.give_keys(KeyRegion::List);
-            }
+    /// Put the page's cursor on a place a drag lands on, a tab then shown, and give the page the keys.
+    fn put_page_cursor_on(&mut self, place: &Focus) {
+        let visit = self.navigation.trail_mut().top_mut();
+        visit.cursor = Some(place.cursor_place());
+        if let Focus::Tab(name) = place {
+            visit.show_tab(Some(*name));
         }
+        self.navigation.give_keys(KeyRegion::Page);
     }
 
     /// Where a thing dragged over a place would land: on Arrange, on a clip's Patterns, on a field over a piano roll, or
-    /// on a group of the sidebar's patterns; none elsewhere.
+    /// on a group in the window of the patterns; none elsewhere.
     fn landing(&self, carried: &Carried, over: DragPlace) -> Option<Landing> {
         if let (Carried::EffectBlock { owner, number }, DragPlace::Page(over)) = (carried, &over) {
             return self.effect_block_landing(owner, *number, over);
         }
         match (over, &self.navigation.trail().top().address) {
-            (DragPlace::Sidebar(over), _) => self.group_landing(carried, &over),
+            (DragPlace::PatternGroup(group), _) => self.group_landing(carried, group),
             (DragPlace::Page(over), PageAddress::Arrange) => self.arrange_landing(carried, over),
             (DragPlace::Page(Focus::Field(FieldId::RollSource(source))), _) => {
                 self.roll_source_landing(carried, source)
@@ -254,22 +242,15 @@ impl SetSession {
         }
     }
 
-    /// Where a pattern of the sidebar's list carried over the list would land: onto the heading of the group it would
-    /// join, by the heading or a row of a pattern of the group. None where it stands in that group already, over any
-    /// other row, and for anything else carried.
-    fn group_landing(&self, carried: &Carried, over: &Focus) -> Option<Landing> {
+    /// Where a pattern carried over the row of a group would land: onto it, which puts the pattern in the group, or takes
+    /// it out of its own. None where the pattern is there already, and for anything else carried.
+    fn group_landing(&self, carried: &Carried, group: ListGroupKind) -> Option<Landing> {
         let Carried::Item { mode: SidebarMode::Patterns, name } = carried else { return None };
-        let setlist = self.document.setlist();
-        let group = match over {
-            Focus::Group(group) => group.clone(),
-            Focus::Row(row) => setlist.pattern_group(row.name())?,
-            _ => return None,
-        };
-        let answer = joining_answer(setlist, name, &group)?;
+        let answer = joining_answer(self.document.setlist(), name, &group)?;
         let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
         let request = Request { target: self.listed_target(item), answers: vec![answer] };
         let edit = DropEdit::Operation(&PUT_IN_GROUP, request);
-        let place = DragPlace::Sidebar(Focus::Group(group));
+        let place = DragPlace::PatternGroup(group);
         Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
 

@@ -24,6 +24,7 @@ use crate::exporting::ProgressDialog;
 use crate::file_dialog::FileDialog;
 use crate::input::key::Key;
 use crate::keyswitch_map::{KeyswitchMap, MapPlace};
+use crate::patterns_window::{PatternsSpot, PatternsWindow};
 use crate::prompts::{CursorAfter, PromptState, Reply};
 use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
@@ -32,15 +33,15 @@ use crate::songs_window::SongsWindow;
 /// Help's tabs in their order.
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
-/// A dialog open of its own, over the prompt's: Help on a tab, a notice, a window of settings (an instrument's Keyswitch
-/// Map, the set's songs), a dialog that fills in an object's settings, such as Import MIDI, how far an export has got,
-/// or the dialog that asks for a file.
+/// A dialog open of its own, over the prompt's.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
     Notice(Dialog),
     KeyswitchMap(Box<KeyswitchMap>),
     Songs(SongsWindow),
+    Patterns(Box<PatternsWindow>),
+    /// Fills in an object's settings, as Import MIDI does.
     Settings(Box<SettingsDialog>),
     Progress(ProgressDialog),
     Files(Box<FileDialog>),
@@ -51,7 +52,7 @@ impl OpenDialog {
     /// whatever closes it cancels nothing.
     pub fn is_settings_window(&self) -> bool {
         match self {
-            OpenDialog::KeyswitchMap(_) | OpenDialog::Songs(_) => true,
+            OpenDialog::KeyswitchMap(_) | OpenDialog::Songs(_) | OpenDialog::Patterns(_) => true,
             OpenDialog::Help(_)
             | OpenDialog::Notice(_)
             | OpenDialog::Settings(_)
@@ -75,9 +76,9 @@ impl OpenDialog {
     }
 
     /// Whether a question is asked over it, so that it is shown under the question and is open again once that is
-    /// answered or closed: the one that asks for a file, and the window of the songs.
+    /// answered or closed.
     fn shows_under_question(&self) -> bool {
-        matches!(self, OpenDialog::Files(_) | OpenDialog::Songs(_))
+        matches!(self, OpenDialog::Files(_) | OpenDialog::Songs(_) | OpenDialog::Patterns(_))
     }
 }
 
@@ -124,7 +125,8 @@ impl AnswerButton {
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// slot's cell of the Keyswitch Map clicked once or twice, a key of its note picker by its pitch class, a settings
 /// dialog's field by its setting clicked once or twice, a row of a folder clicked once or twice, the box a file's name is
-/// typed in, a song's row, the button at its end that deletes the song, or elsewhere on a drawn dialog's drawing.
+/// typed in, a song's row, the button at its end that deletes the song, a place of the window of the patterns, or
+/// elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -139,6 +141,7 @@ pub enum DialogSpot {
     FileName,
     Song(usize),
     DeleteSong(usize),
+    Patterns(PatternsSpot),
     Drawing,
 }
 
@@ -237,7 +240,9 @@ impl SetSession {
             map.take_name();
         }
         self.write_settings_window();
-        self.dialog = None;
+        if let Some(OpenDialog::Patterns(window)) = self.dialog.take() {
+            self.leave_patterns_window(*window);
+        }
     }
 
     /// Write what the Keyswitch Map has to the set, where the set has something else, as one undo step.
@@ -320,10 +325,6 @@ impl SetSession {
         self.stop_sound_trial_left(reply)
     }
 
-    /// A key on the dialog shown: on Help, the keys that show another tab; on the Keyswitch Map, its own, what it changes
-    /// written to the set; on a settings dialog, its own, an edit it refuses shown; on the one that asks for a file and on
-    /// the window of the songs, its own; on the prompt's, its picker's or its answer buttons' (`press_on_prompt`); nothing
-    /// on a notice or an export's progress.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
@@ -343,6 +344,7 @@ impl SetSession {
                 let pressed = window.press(key, &self.document)?;
                 return self.follow_songs_press(pressed);
             }
+            Some(OpenDialog::Patterns(_)) => return self.press_on_patterns(key),
             Some(OpenDialog::KeyswitchMap(map)) => {
                 map.press(key);
                 self.write_settings_window();
@@ -425,21 +427,24 @@ impl SetSession {
             (Some(OpenDialog::Songs(_)), DialogSpot::DeleteSong(row)) => {
                 return self.click_delete_song(row);
             }
+            (Some(OpenDialog::Patterns(_)), DialogSpot::Patterns(spot)) => {
+                return self.click_patterns(spot);
+            }
             _ => {}
         }
         self.write_settings_window();
         None
     }
 
-    /// An answer given the dialog shown by its button or its key: that of one of its buttons, or a picker's row under
-    /// its cursor chosen; a sound's trial on the picker stopped.
+    /// An answer given the dialog shown by its button or its key: that of one of its buttons, or what is under its cursor
+    /// chosen; a sound's trial on the picker stopped.
     pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
         let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
             DialogAnswer::No => self.answer_with(AnswerButton::No),
             DialogAnswer::NewFolder => self.answer_with(AnswerButton::NewFolder),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
-            DialogAnswer::Choose => None,
+            DialogAnswer::Choose => self.open_pattern_in_window(),
         };
         self.stop_sound_trial_left(reply)
     }
@@ -482,10 +487,10 @@ impl SetSession {
         Some(Reply::Applied(Box::new(outcome?)))
     }
 
-    /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, a settings
-    /// dialog's field, the name of a file asked for, else the prompt waiting's (`type_in_box`).
+    /// A text typed or pasted into the box of the dialog shown, else into that of the prompt waiting.
     pub fn type_in_dialog(&mut self, text: &str) {
         match self.dialog.as_mut() {
+            Some(OpenDialog::Patterns(window)) => window.type_search(text),
             Some(OpenDialog::KeyswitchMap(map)) => map.type_name(text),
             Some(OpenDialog::Settings(dialog)) => dialog.type_text(text, self.document.scope()),
             Some(OpenDialog::Files(dialog)) => dialog.type_name(text),

@@ -13,7 +13,7 @@ use llamatron_strings::{fill, named};
 
 use super::context_bar::test_names::{CLIP, PATTERN, SCALE};
 use super::context_bar::{
-    on_clip, on_clips_track, on_scene, on_sidebars_pattern, on_sidebars_scale, on_track,
+    on_clip, on_clips_track, on_listed_pattern, on_scene, on_sidebars_scale, on_track,
 };
 use super::*;
 use crate::testing::constants::TEST_TRACK;
@@ -44,7 +44,7 @@ fn playing_scenes(reader: &UiDescriptionReader) -> BTreeSet<usize> {
 }
 
 fn on_patterns_track() -> UiDescriptionReader {
-    let mut reader = on_sidebars_pattern();
+    let mut reader = on_listed_pattern();
     reader.click_context(PageName::TRACK);
     reader
 }
@@ -88,7 +88,7 @@ fn play_and_listen_play_what_the_page_shows_and_the_clock_says_what() {
         ("a clip", on_clip, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
         ("a clip's track", on_clips_track, MSG_WINDOW_CLIP_PLAYS, Some(CLIP)),
         ("a track", on_track, MSG_WINDOW_PREVIEW_PLAYS, Some(TEST_TRACK)),
-        ("a pattern", on_sidebars_pattern, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
+        ("a pattern", on_listed_pattern, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
         ("a pattern's track", on_patterns_track, MSG_WINDOW_PREVIEW_PLAYS, Some(PATTERN)),
         ("a scale", on_sidebars_scale, MSG_WINDOW_PREVIEW_PLAYS, Some(SCALE)),
         ("a scene", on_scene, song, None),

@@ -18,6 +18,7 @@ use crate::subwindows::dialog_tab_at;
 use crate::subwindows::files::{folder_spot, folder_subwindow};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch_map::{keyswitch_map_spot, keyswitch_map_subwindow};
+use crate::subwindows::patterns::{patterns_spot, patterns_subwindow};
 use crate::subwindows::progress::progress_subwindow;
 use crate::subwindows::settings_dialog::{cursor_target, settings_dialog_spot, settings_subwindow};
 use crate::subwindows::songs::{songs_spot, songs_subwindow};
@@ -96,6 +97,10 @@ impl UiWindow {
             OpenDialog::Notice(notice) => notice_subwindow(notice),
             OpenDialog::KeyswitchMap(map) => keyswitch_map_subwindow(map),
             OpenDialog::Songs(window) => songs_subwindow(window, document),
+            OpenDialog::Patterns(window) => {
+                let listened = self.session.listened_pattern().map(|heard| heard.pattern.as_str());
+                patterns_subwindow(window, document, listened, self.patterns_buttons())
+            }
             OpenDialog::Settings(dialog) => settings_subwindow(dialog, document),
             OpenDialog::Progress(progress) => progress_subwindow(progress),
             OpenDialog::Files(dialog) => folder_subwindow(dialog),
@@ -198,6 +203,7 @@ impl UiWindow {
             }
             Some(OpenDialog::Files(_)) => folder_spot(press),
             Some(OpenDialog::Songs(_)) => songs_spot(press),
+            Some(OpenDialog::Patterns(_)) => patterns_spot(press).map(DialogSpot::Patterns),
             Some(OpenDialog::KeyswitchMap(map)) => keyswitch_map_spot(map, press),
             Some(OpenDialog::Help(_) | OpenDialog::Notice(_) | OpenDialog::Progress(_)) => None,
             None => {

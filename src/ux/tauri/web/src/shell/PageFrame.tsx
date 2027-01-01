@@ -65,7 +65,7 @@ export function PageFrame({ visit, page, pictures, partPictures, legend, subwind
           <ShownLegend legend={legend} />
         </div>
       )}
-      <Subwindow subwindow={subwindow} glassColor={glassColor} legend={legend} />
+      <Subwindow subwindow={subwindow} glassColor={glassColor} legend={legend} pictures={pictures} drag={drag} />
     </>
   );
 }

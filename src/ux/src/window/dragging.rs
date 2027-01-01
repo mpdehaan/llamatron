@@ -2,11 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A press of the main button until it is let go. Let go where it was pressed, it is a click: on the sidebar's row it
-//! shows the row's page. Moved off a scene's or a track's header, a clip, a row of the sidebar's Patterns, Grooves or
-//! Scales, a row of a page's list, or an effect block's FX field or tile, it starts the session's drag of what it was
-//! pressed on, each step telling the session the place of the page or of the sidebar's list under the pointer, and let
-//! go, the session drops it there; called off, the drag is put back. A note of a pattern moves or stretches with the
-//! pointer; any other drag, such as along a gauge, goes to the page.
+//! shows the row's page. Moved off what can be dragged, it starts the session's drag of it, each step telling the
+//! session the place under the pointer, and let go, the session drops it there; called off, the drag is put back. A note
+//! of a pattern moves or stretches with the pointer; any other drag, such as along a gauge, goes to the page.
 
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -14,10 +12,14 @@ use llamatron_session::dragging::{Carried, DragPlace};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::GestureOwner;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::open_dialog::DialogSpot;
+use llamatron_session::patterns_window::PatternsSpot;
 
-use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
+use crate::window::input::{
+    UiClickCount, UiDragPhase, UiDragStep, UiPointerButton, UiPointerPress,
+};
 use crate::window::pattern_mouse::UiNotePress;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 use crate::window::{KeyRegion, UiPageInput, UiWindow};
 
 /// A press of the main button not yet let go: what it was pressed on, whether the page's cursor was there before it, and
@@ -29,16 +31,28 @@ pub struct UiPress {
     has_moved: bool,
 }
 
-/// What a press was on: a place of the page, the FX field or the tile of an effect block, a row of the sidebar's list by
-/// its mode and name, a note of a pattern, the whole pattern drawn small over its grid, by how many steps after the first
-/// on screen, or a step of the gauge of a setting's own editor.
+/// What a press was on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
-    EffectBlock { place: Focus, owner: SoundOwner, number: usize },
-    Sidebar { place: Focus, mode: SidebarMode, name: String },
+    /// The FX field or the tile of an effect block.
+    EffectBlock {
+        place: Focus,
+        owner: SoundOwner,
+        number: usize,
+    },
+    Sidebar {
+        place: Focus,
+        mode: SidebarMode,
+        name: String,
+    },
+    /// A tile of the window of the patterns, by its pattern.
+    PatternTile(String),
     Note(Box<UiNotePress>),
-    Overview { offset: usize },
+    /// The whole pattern drawn small over its grid, by how many steps after the first on screen.
+    Overview {
+        offset: usize,
+    },
     GaugeStep,
 }
 
@@ -48,9 +62,8 @@ impl UiPressOrigin {
         self.carried().is_some()
     }
 
-    /// What a drag of what was pressed moves: a scene or a track by its header, a cell of Arrange, which the session
-    /// drags only where it has a clip, a row of the sidebar's list whose items a place names, a row of a page's list,
-    /// which it drags only on a clip's Patterns, or an effect block by its FX field; none for anything else.
+    /// What a drag of what was pressed moves; none for what cannot be dragged. The session drags a cell of Arrange only
+    /// where it has a clip, and a row of a page's list only on a clip's Patterns.
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
@@ -63,11 +76,11 @@ impl UiPressOrigin {
                 Some(Carried::EffectBlock { owner: owner.clone(), number: *number })
             }
             UiPressOrigin::Sidebar { mode, name, .. } => {
-                let is_named_by_places = matches!(
-                    mode,
-                    SidebarMode::Patterns | SidebarMode::Grooves | SidebarMode::Scales
-                );
+                let is_named_by_places = matches!(mode, SidebarMode::Grooves | SidebarMode::Scales);
                 is_named_by_places.then(|| Carried::Item { mode: *mode, name: name.clone() })
+            }
+            UiPressOrigin::PatternTile(name) => {
+                Some(Carried::Item { mode: SidebarMode::Patterns, name: name.clone() })
             }
             UiPressOrigin::Page(_)
             | UiPressOrigin::Note(_)
@@ -110,6 +123,19 @@ impl UiWindow {
             let is_same_target = first.target == press.target;
             has_opened || (is_same_target && first.place.is_some() && first != shown)
         })
+    }
+
+    /// The pattern of the tile of the window of the patterns that a single press of the main button is on.
+    pub(crate) fn pressed_tile(&self, press: &UiPointerPress) -> Option<String> {
+        if press.button != UiPointerButton::Main {
+            return None;
+        }
+        let Some(DialogSpot::Patterns(PatternsSpot::Pattern(tile))) = self.dialog_spot(press)
+        else {
+            return None;
+        };
+        let shown = self.session.patterns_window()?.shown(&self.session.document);
+        shown.names().get(tile).cloned()
     }
 
     /// What a press on a place of the page is on.
@@ -197,12 +223,15 @@ impl UiWindow {
         }
     }
 
-    /// The place of the page, a play button's the clip or the scene it plays, or the row or group's heading of the
-    /// sidebar's list, a target stands for.
+    /// The place that a target stands for: with the window of the patterns open, the group of a row of its list; else the
+    /// place of the page, a play button's being the clip or the scene it plays.
     fn drag_place(&self, target: UiTargetId) -> Option<DragPlace> {
+        if self.session.patterns_window().is_some() {
+            let row = UiTargetRange::PatternListRows.place_of(target)?;
+            return self.session.group_of_row(row).map(DragPlace::PatternGroup);
+        }
         let page = self.page_place(target).or_else(|| self.play_button_place(target));
-        let sidebar = || self.sidebar_place(target).map(DragPlace::Sidebar);
-        page.map(DragPlace::Page).or_else(sidebar)
+        page.map(DragPlace::Page)
     }
 
     /// A step of a drag on the page, such as along a gauge.

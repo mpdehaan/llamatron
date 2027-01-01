@@ -4,6 +4,7 @@
 //! The keys the buttons under a page and under the sidebar's list name under the pointer: a button names its key only
 //! where pressing the key does what a click on the button does.
 
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ACTION_HINT};
@@ -12,6 +13,13 @@ use llamatron_strings::{fill, named};
 use super::*;
 use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::{click_sidebar_row, UiDescriptionReader};
+
+/// A pattern and the scale of the tests' set.
+mod test_names {
+    pub(super) const PATTERN: &str = "bounce";
+    pub(super) const SCALE: &str = "G Major";
+}
+use test_names::{PATTERN, SCALE};
 
 /// The regions of buttons under the page and under the sidebar's list.
 const BUTTON_REGIONS: [KeyRegion; 2] = [KeyRegion::PageButtons, KeyRegion::Foot];
@@ -28,12 +36,13 @@ fn button_and_key_regions() -> impl Iterator<Item = (KeyRegion, KeyRegion)> {
 fn on_page_with_keys(address: &PageAddress, region: KeyRegion) -> UiDescriptionReader {
     let mut window = test_window();
     window.session.playback.use_test_clock(&TestClock::default());
-    if let PageAddress::Item { mode, name } = address {
-        assert!(window.open(PageAddress::Item { mode: *mode, name: name.clone() }));
-        window.perform(choose(mode.command()));
-        click_sidebar_row(&mut window, mode.list().label(name));
-    } else {
-        assert!(window.open(address.clone()), "{address:?} opens");
+    assert!(window.open(address.clone()), "{address:?} opens");
+    match address {
+        PageAddress::Item { mode, name } if SidebarMode::ALL.contains(mode) => {
+            window.perform(choose(mode.command()));
+            click_sidebar_row(&mut window, mode.list().label(name));
+        }
+        _ => {}
     }
     let mut reader = UiDescriptionReader::of(window);
     reader.send(UiUserInput::Region(UiRegionClick { region }));
@@ -66,13 +75,13 @@ fn delete_names_backspace_under_the_list_with_the_keys_there_and_never_under_a_p
         &[(fill::ACTION, ActionTitle::DELETE.into()), (fill::KEY, KeyName::BACKSPACE.into())],
     );
     let alone = Some(ActionTitle::DELETE.to_string());
-    let pattern = "bounce";
-    let address = PageAddress::pattern(pattern);
-    let on_page = on_page_with_keys(&address, KeyRegion::Page);
-    assert_eq!(hint(&on_page, KeyRegion::PageButtons, Command::Delete), alone);
-    assert_eq!(hint(&on_page, KeyRegion::Foot, Command::Delete), alone, "it clears a note");
-    let on_list = on_page_with_keys(&address, KeyRegion::List);
-    assert_eq!(hint(&on_list, KeyRegion::PageButtons, Command::Delete), alone, "the row's");
+    let on_page = on_page_with_keys(&PageAddress::pattern(PATTERN), KeyRegion::Page);
+    let of_page = hint(&on_page, KeyRegion::PageButtons, Command::Delete);
+    assert_eq!(of_page, alone, "the key clears a note");
+    let scale = PageAddress::Item { mode: SidebarMode::Scales, name: SCALE.to_string() };
+    let on_list = on_page_with_keys(&scale, KeyRegion::List);
+    let of_page = hint(&on_list, KeyRegion::PageButtons, Command::Delete);
+    assert_eq!(of_page, alone, "the key is the row's");
     assert_eq!(hint(&on_list, KeyRegion::Foot, Command::Delete), Some(with_key));
 }
 

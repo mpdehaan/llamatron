@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::looks::arrange::UiArrangement;
+use crate::subwindows::patterns::LISTENED_LIGHT;
 
 /// A light on the page: a description names it, and the report says its state.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,10 +150,20 @@ pub struct UiSceneTime {
     pub time_text: String,
 }
 
+/// The light of the pattern that is listened to, its play head a share of the pattern's steps.
+fn listened_reading(session: &SetSession) -> Option<UiLightReading> {
+    let name = &session.listened_pattern()?.pattern;
+    let step_count = session.document.setlist().pattern(name)?.step_count() as f64;
+    let place = session.playback.playing_place(name);
+    let play_head = place.map(|place| (place.step as f64 + place.across()) / step_count);
+    Some(UiLightReading { light: LISTENED_LIGHT, state: UiLightState::Playing, play_head })
+}
+
 impl UiLightReport {
     /// Every light of Arrange as the session plays, with the play head of each scene and clip playing, and the time each
-    /// scene's header shows; the clock; whether anything plays or blinks; and where the play head is across the drawing
-    /// of the pattern shown, where it plays now, in its Listen or in a playing clip.
+    /// scene's header shows; the light of the pattern listened to; the clock; whether anything plays or blinks; and
+    /// where the play head is across the drawing of the pattern shown, where it plays now, in its Listen or in a playing
+    /// clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -186,6 +197,7 @@ impl UiLightReport {
             });
             lights.extend(clips);
         }
+        lights.extend(listened_reading(session));
         let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));
         let dot = |span: Option<PlayHeadSpan>| {
             let (span, place) = (span?, place?);

@@ -5,10 +5,9 @@
 
 use llamatron_document::testing::fixtures::wizard_song;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::PageName;
 
 use crate::testing::roll::glass_of;
-use crate::window::input::{UiClickCount, UiGlassRoom};
+use crate::window::input::UiGlassRoom;
 use crate::window::pattern_edits_tests::{melodic_pattern, on_pattern};
 use crate::window::roll_keys_tests::cursor_cell;
 
@@ -16,12 +15,12 @@ use crate::window::roll_keys_tests::cursor_cell;
 const NARROW: UiGlassRoom = glass_of(40, 30);
 /// How far before the last step the cursor goes, so that the steps on screen are not those that show the cursor alone.
 const STEPS_BACK: usize = 2;
-/// The key that renames the sidebar's row under the cursor, and the name the pattern is given.
+/// The key that renames the pattern under the cursor, and the name the pattern is given.
 const RENAME_KEY: Key = Key::Character('n');
 const RENAMED: &str = "scrolled tune";
 
 #[test]
-fn a_patterns_drawing_stays_scrolled_where_it_was_when_the_pattern_is_renamed_from_the_sidebar() {
+fn a_patterns_drawing_stays_scrolled_where_it_was_when_the_pattern_is_renamed_in_the_window() {
     let name = melodic_pattern(&wizard_song());
     let mut reader = on_pattern(&name);
     reader.resize_glass(NARROW);
@@ -30,11 +29,11 @@ fn a_patterns_drawing_stays_scrolled_where_it_was_when_the_pattern_is_renamed_fr
     reader.move_to_step(last - STEPS_BACK);
     let scrolled = reader.steps_on_screen();
     assert!(scrolled.as_ref().is_some_and(|steps| steps.start > 0), "scrolled");
-    reader.show_mode(PageName::PATTERNS);
-    reader.click(&name, UiClickCount::Single);
+    reader.open_patterns();
     reader.press(RENAME_KEY);
     reader.type_in_box(RENAMED);
     reader.press(Key::Enter);
+    reader.press(Key::Escape);
     assert_eq!(reader.shown_place().map(|(_, name)| name), Some(RENAMED));
     assert_eq!(reader.steps_on_screen(), scrolled, "as it was");
 }

@@ -1,69 +1,64 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a person deletes in the sidebar's lists: a pattern no clip plays goes at once; a pattern clips play is asked
-//! about first, the question counting the clips, Delete taking it out of them; Bksp on a group's heading asks to delete
-//! every pattern of the group, warning of the clips they play in; and the cursor is then on the next row, else the row
-//! before, else the foot's Add.
+//! How a person deletes patterns in their window: a pattern no clip plays goes at once; a pattern clips play is asked
+//! about first, the question counting the clips, Delete taking it out of them; Bksp on a group's row asks to delete every
+//! pattern of the group, warning of the clips they play in; and the cursor is then on the next pattern, else the one
+//! before.
 
-use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::uses::{clips_playing, counted};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::KeyRegion;
-use llamatron_strings::shown::{section_heading, SectionState};
+use llamatron_strings::labels::PageName;
 use llamatron_strings::text::legends::{MSG_PATTERN_GROUP_WHAT, MSG_PATTERN_WHAT};
 use llamatron_strings::text::messages::{
     MSG_CLIPS_COUNTED, MSG_DELETE_PATTERN_TITLE, MSG_DELETE_QUESTION, MSG_GROUP_USED_IN_CLIPS,
     MSG_USED_IN,
 };
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::text::window::{ActionTitle, MSG_NEW_PATTERN_BUTTON};
 use llamatron_strings::{fill, named};
 
 use crate::testing::constants::{ADD_KEY, UNDO_KEY};
+use crate::testing::patterns::UiTilePart;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::UiWindow;
 
 /// A group of the tests' set's patterns, and the names of patterns and a group these tests add.
 mod test_names {
     pub(super) const GROUP: &str = "chords";
     pub(super) const FIRST_ADDED: &str = "spare a";
     pub(super) const SECOND_ADDED: &str = "spare b";
+    pub(super) const LAST_ADDED: &str = "spare c";
     pub(super) const NEW_GROUP: &str = "spares";
+    /// The row of the patterns in no group.
+    pub(super) const UNGROUPED: &str = "UNGROUPED";
 }
-use test_names::{FIRST_ADDED, GROUP, NEW_GROUP, SECOND_ADDED};
+use test_names::{FIRST_ADDED, GROUP, LAST_ADDED, NEW_GROUP, SECOND_ADDED, UNGROUPED};
 /// The list's key that adds a group.
 const ADD_GROUP_KEY: Key = Key::Control('j');
 
-/// The set as the window holds it.
-fn setlist(reader: &UiDescriptionReader) -> &Setlist {
+pub(super) fn setlist(reader: &UiDescriptionReader) -> &Setlist {
     reader.window().session.document.setlist()
 }
 
-/// The Patterns list shown, the sidebar's cursor on the first pattern of the group by a click.
+/// The window of the patterns open, every pattern shown.
 fn patterns_reader() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode("Patterns");
-    let first = setlist(&reader).patterns_in(Some(GROUP)).first().cloned();
-    reader.click(&first.expect("the group holds a pattern"), UiClickCount::Single);
+    reader.open_patterns();
     reader
 }
 
-/// A pattern of a name added by Ctrl+N, in no group, nothing playing it, then its row clicked, the keys in the list.
-fn add_pattern(reader: &mut UiDescriptionReader, name: &str) {
+/// Add a pattern of a name by Ctrl+N, which nothing plays.
+pub(super) fn add_pattern(reader: &mut UiDescriptionReader, name: &str) {
     reader.press(ADD_KEY);
     reader.type_in_box(name);
     reader.press(Key::Enter);
-    reader.click(name, UiClickCount::Single);
 }
 
-/// The first pattern of the list that a clip plays, with how many clips play it.
+/// The first pattern of the window that a clip plays, with how many clips play it.
 fn played_pattern(reader: &UiDescriptionReader) -> (String, usize) {
     let set = setlist(reader);
-    let played = reader.sidebar_rows().into_iter().find_map(|name| {
+    let played = reader.tiles().into_iter().find_map(|name| {
         let clips = clips_playing(set, std::slice::from_ref(&name));
         (clips > 0).then_some((name, clips))
     });
@@ -82,7 +77,7 @@ fn bksp_on_a_pattern_no_clip_plays_deletes_it_without_a_question_as_one_undo_ste
     let mut reader = patterns_reader();
     add_pattern(&mut reader, FIRST_ADDED);
     reader.press(Key::Backspace);
-    assert_eq!(reader.subwindow_title(), None, "nothing asked");
+    assert_eq!(reader.subwindow_title(), Some(PageName::PATTERNS), "nothing asked");
     assert!(setlist(&reader).pattern(FIRST_ADDED).is_none(), "the pattern is deleted");
     reader.press(UNDO_KEY);
     assert!(setlist(&reader).pattern(FIRST_ADDED).is_some(), "one undo brings it back");
@@ -94,7 +89,7 @@ fn bksp_on_a_pattern_no_clip_plays_deletes_it_without_a_question_as_one_undo_ste
 fn bksp_on_a_pattern_clips_play_asks_counting_its_clips_and_yes_takes_it_out_of_them() {
     let mut reader = patterns_reader();
     let (played, clips) = played_pattern(&reader);
-    reader.click(&played, UiClickCount::Single);
+    reader.click_tile(&played, UiTilePart::Picture, UiClickCount::Single);
     reader.press(Key::Backspace);
     assert_eq!(reader.subwindow_title(), Some(MSG_DELETE_PATTERN_TITLE));
     let uses = counted(clips, MSG_CLIPS_COUNTED);
@@ -115,21 +110,20 @@ fn bksp_on_a_pattern_clips_play_asks_counting_its_clips_and_yes_takes_it_out_of_
 fn esc_on_the_question_about_a_pattern_clips_play_deletes_nothing() {
     let mut reader = patterns_reader();
     let (played, _) = played_pattern(&reader);
-    reader.click(&played, UiClickCount::Single);
+    reader.click_tile(&played, UiTilePart::Picture, UiClickCount::Single);
     let before = setlist(&reader).clone();
     reader.press(Key::Backspace);
-    assert!(reader.subwindow_title().is_some(), "asked first");
+    assert_eq!(reader.subwindow_title(), Some(MSG_DELETE_PATTERN_TITLE), "asked first");
     reader.press(Key::Escape);
     assert_eq!(*setlist(&reader), before, "the set stays as it was");
 }
 
-/// Bksp on a group's heading asks to delete the group, naming it, warning of the clips its patterns play in; Delete
-/// deletes every pattern of the group, taking each out of its clips, as one undo step.
+/// Bksp on a group's row asks to delete the group, naming it, warning of the clips its patterns play in; Delete deletes
+/// every pattern of the group, taking each out of its clips, as one undo step.
 #[test]
-fn bksp_on_a_groups_heading_asks_warning_of_its_clips_and_yes_deletes_its_patterns() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_mode("Patterns");
-    reader.click(&section_heading(GROUP, SectionState::Open), UiClickCount::Single);
+fn bksp_on_a_groups_row_asks_warning_of_its_clips_and_yes_deletes_its_patterns() {
+    let mut reader = patterns_reader();
+    reader.click_pattern_row(GROUP, UiClickCount::Single);
     let patterns = setlist(&reader).patterns_in(Some(GROUP));
     let clips = clips_playing(setlist(&reader), &patterns);
     assert!(clips > 0, "the group's patterns play in clips");
@@ -145,15 +139,13 @@ fn bksp_on_a_groups_heading_asks_warning_of_its_clips_and_yes_deletes_its_patter
     assert_eq!(setlist(&reader).patterns_in(Some(GROUP)), patterns, "one undo brings them back");
 }
 
-/// Bksp on the heading of a group no clip plays, one Add Group made, asks without a warning; ESC deletes nothing.
+/// Bksp on the row of a group no clip plays, just added, asks without a warning; ESC deletes nothing.
 #[test]
 fn bksp_on_a_group_no_clip_plays_asks_without_a_warning_and_esc_deletes_nothing() {
     let mut reader = patterns_reader();
-    add_pattern(&mut reader, FIRST_ADDED);
     reader.press(ADD_GROUP_KEY);
     reader.type_in_box(NEW_GROUP);
     reader.press(Key::Enter);
-    reader.click(&section_heading(NEW_GROUP, SectionState::Open), UiClickCount::Single);
     let before = setlist(&reader).clone();
     reader.press(Key::Backspace);
     let asked = question(MSG_PATTERN_GROUP_WHAT, NEW_GROUP);
@@ -162,48 +154,20 @@ fn bksp_on_a_group_no_clip_plays_asks_without_a_warning_and_esc_deletes_nothing(
     assert_eq!(*setlist(&reader), before, "the set stays as it was");
 }
 
-/// A pattern deleted in the sidebar puts the cursor on the next pattern of the list; the list's last deleted puts it
-/// on the one before, the keys staying in the list.
 #[test]
-fn a_deleted_patterns_row_gives_the_cursor_to_the_next_row_else_the_one_before() {
+fn a_deleted_pattern_gives_the_cursor_to_the_next_else_to_the_one_before() {
     let mut reader = patterns_reader();
-    add_pattern(&mut reader, FIRST_ADDED);
-    add_pattern(&mut reader, SECOND_ADDED);
-    let patterns = pattern_rows(&reader);
-    let at = patterns.iter().position(|row| row == FIRST_ADDED).expect("the first added is shown");
-    let expected = [FIRST_ADDED, SECOND_ADDED].map(str::to_string);
-    assert_eq!(patterns.get(at..), Some(expected.as_slice()), "the added stand last: {patterns:?}");
-    let before_both =
-        patterns.get(at - 1).cloned().expect("a pattern stands before the added ones");
-    reader.click(FIRST_ADDED, UiClickCount::Single);
+    reader.click_pattern_row(UNGROUPED, UiClickCount::Single);
+    for added in [FIRST_ADDED, SECOND_ADDED, LAST_ADDED] {
+        add_pattern(&mut reader, added);
+    }
+    assert_eq!(reader.tiles(), [FIRST_ADDED, SECOND_ADDED, LAST_ADDED]);
+    reader.click_tile(SECOND_ADDED, UiTilePart::Picture, UiClickCount::Single);
     reader.press(Key::Backspace);
-    let next = Focus::Row(ListRowId::new(SECOND_ADDED));
-    assert_eq!(reader.sidebar_cursor(), Some(next), "the next row");
+    assert_eq!(reader.tile_under_cursor(), Some(LAST_ADDED), "the next one");
     reader.press(Key::Backspace);
-    let before = Focus::Row(ListRowId::new(&before_both));
-    assert_eq!(reader.sidebar_cursor(), Some(before), "the row before");
-    assert_eq!(reader.window().session.navigation.region(), KeyRegion::List);
-}
-
-/// The names of the patterns the sidebar's list shows, its groups' headings left out, in its order.
-fn pattern_rows(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.as_slice()).unwrap_or_default();
-    rows.iter().filter(|row| row.group.is_none()).map(|row| row.name().to_string()).collect()
-}
-
-/// The last item of a list deleted puts the keys on the foot's Add.
-#[test]
-fn the_last_item_of_a_list_deleted_puts_the_keys_on_the_foots_add() {
-    let window = UiWindow::on_set(None).expect("a new set opens");
-    let mut reader = UiDescriptionReader::of(window);
-    reader.click_mode("Patterns");
-    let rows = reader.sidebar_rows();
-    let [pattern] = rows.as_slice() else { panic!("a new set has one pattern: {rows:?}") };
-    reader.click(pattern, UiClickCount::Single);
+    assert_eq!(reader.tile_under_cursor(), Some(FIRST_ADDED), "the one before");
     reader.press(Key::Backspace);
-    reader.press(Key::Enter);
-    assert!(reader.sidebar_rows().is_empty(), "Bksp and the question's answer delete the pattern");
-    let navigation = &reader.window().session.navigation;
-    assert_eq!(navigation.region(), KeyRegion::Foot, "the keys go to the foot");
-    assert_eq!(reader.window().bar_action(KeyRegion::Foot), Some(Command::Add));
+    reader.arrow_to(Key::Left, UNGROUPED);
+    reader.arrow_to(Key::Right, MSG_NEW_PATTERN_BUTTON);
 }

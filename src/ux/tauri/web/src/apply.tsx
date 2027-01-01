@@ -97,7 +97,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
         </div>
       </div>
       <ShownDropdown subwindow={regions.subwindow} glassColor={glassColor} />
-      <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />
+      <DragBlock drag={drag} typeSize={typeSize} glassColor={frontColor(regions.subwindow, glassColor)} />
     </>
   );
 }
@@ -156,7 +156,9 @@ export function apply(description: UiWindowDescription): void {
   shown.clip_pictures = withPictures(shown.clip_pictures, description.clip_pictures);
   shown.part_pictures = withPictures(shown.part_pictures, description.part_pictures);
   shown.legend = description.legend ?? shown.legend;
-  shown.subwindow = description.subwindow ?? shown.subwindow;
+  shown.subwindow = description.subwindow
+    ? withUnchangedParts(shown.subwindow, description.subwindow)
+    : shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
   const glassColor = windowColor(shown);

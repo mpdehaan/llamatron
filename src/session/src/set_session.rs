@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end uses it: the document, its playback, where the person is in it, the
 //! operation waiting on a prompt, the dialog open, the drag under way, the clipboard, the status message, the folders
-//! files are asked for in, the export under way, what waits until the set is saved, and the launch the command line
-//! asked for.
+//! files are asked for in, the export under way, what waits until the set is saved, the launch the command line asked
+//! for, and how the window of the patterns was left.
 
 use llamatron_document::Document;
 use llamatron_playback::launches::Playback;
@@ -19,6 +19,7 @@ use crate::navigation::gesture::OpenGesture;
 use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
 use crate::pattern_page::roll_behind::RollBehindFrom;
+use crate::patterns_window::{PatternList, FIRST_COLUMN_COUNT};
 use crate::prompts::PromptState;
 use crate::status::StatusMessage;
 
@@ -50,6 +51,8 @@ pub struct SetSession {
     pub(crate) keyboard: MidiKeyboard,
     /// What the backdrop of the piano roll shown was last worked out from; none before the first.
     pub(crate) roll_behind_from: Option<RollBehindFrom>,
+    pub(crate) pattern_list: PatternList,
+    pub(crate) pattern_columns: usize,
 }
 
 impl SetSession {
@@ -69,6 +72,8 @@ impl SetSession {
             launch: None,
             keyboard: MidiKeyboard::default(),
             roll_behind_from: None,
+            pattern_list: PatternList::default(),
+            pattern_columns: FIRST_COLUMN_COUNT,
         }
     }
 

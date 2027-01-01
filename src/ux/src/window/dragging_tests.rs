@@ -6,15 +6,14 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::sidebar_modes::SidebarMode::Patterns;
+use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::sidebar_modes::SidebarMode::Scales;
 use llamatron_session::dragging::{DragPlace, LandingKind};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_session::testing::constants::{BASS, DRUM_GROUP, LEAD, MAIN, SOLO, TUNE};
-use llamatron_session::testing::places::Place::{
-    self, Cell, Item, NewScene, NewTrack, Row, Scene, Track,
-};
+use llamatron_session::testing::constants::{BASS, LEAD, MAIN, TUNE};
+use llamatron_session::testing::places::Place::{self, Cell, Item, NewScene, Row, Scene, Track};
 use llamatron_session::testing::reads::Read::{Clip, CursorOn, Rows};
 use llamatron_session::testing::starts::CaseStart::{self, Arrange, ClipPatterns};
 use llamatron_strings::text::labels::PageName;
@@ -31,39 +30,40 @@ use crate::window::tests::choose;
 
 /// A drag as the page shows it: the page it is on, the place it came from and the one it is over; its look, its icon
 /// and its name on the pointer.
-type UiDragCase = (CaseStart, Place, Place, fn() -> UiDragLook, Option<Icon>, &'static str);
+type UiDragCase = (CaseStart, Place, Place, UiDragLook, Option<Icon>, &'static str);
 
-const ITS_BOX: fn() -> UiDragLook = || UiDragLook::AsItsBox;
-const ITS_NAME: fn() -> UiDragLook = || UiDragLook::Named;
-const A_CLIP: fn() -> UiDragLook = || UiDragLook::AsAClip { picture: Some(SOLO.to_string()) };
 const DRAGS: &[UiDragCase] = &[
-    (Arrange, Scene(1), Scene(3), ITS_BOX, None, "scene-1"),
-    (Arrange, Track(1), Track(3), ITS_BOX, Some(Icon::Keyboard), MAIN),
-    (Arrange, Cell(1, 1), Cell(3, 1), ITS_BOX, None, TUNE),
-    (Arrange, Item(Patterns, SOLO), Cell(1, 1), A_CLIP, Some(Icon::Keyboard), SOLO),
-    (ClipPatterns, Row(BASS), Row(LEAD), ITS_NAME, None, BASS),
+    (Arrange, Scene(1), Scene(3), UiDragLook::AsItsBox, None, "scene-1"),
+    (Arrange, Track(1), Track(3), UiDragLook::AsItsBox, Some(Icon::Keyboard), MAIN),
+    (Arrange, Cell(1, 1), Cell(3, 1), UiDragLook::AsItsBox, None, TUNE),
+    (Arrange, Item(Scales, SCALE), Cell(1, 1), UiDragLook::AsAClip, Some(Scales.icon()), SCALE),
+    (ClipPatterns, Row(BASS), Row(LEAD), UiDragLook::Named, None, BASS),
 ];
-/// Where solo, dragged from the sidebar, is let go, and where the cursor then is.
-const DROPS: &[(CaseStart, Place, Place)] = &[
-    (Arrange, NewTrack, Cell(4, 1)),
-    (ClipPatterns, Row(BASS), Row(SOLO)),
-    (Arrange, Place::Group(DRUM_GROUP), Item(Patterns, SOLO)),
+/// A thing dragged from its place, where it is let go, and where the cursor then is.
+const DROPS: &[(CaseStart, Place, Place, Place)] = &[
+    (Arrange, Cell(1, 1), Cell(3, 1), Cell(3, 1)),
+    (ClipPatterns, Row(BASS), Row(LEAD), Row(BASS)),
+    (Arrange, Item(Scales, SCALE), Cell(1, 1), Cell(1, 1)),
 ];
+/// The scale of the tests' set.
+const SCALE: &str = "scale-1";
 /// How many patterns main1's first clip has after its first, and all of them once its first is moved one place on.
 const MORE_PATTERNS: usize = 2;
 const MOVED: &[&str] = &[BASS, TUNE, LEAD];
 
 /// A place of the page or of the sidebar's list as the cursor is on it.
 fn focus(place: Place) -> Focus {
-    match place.focus().expect("the tests' set has the place") {
-        DragPlace::Page(focus) | DragPlace::Sidebar(focus) => focus,
+    match (place, place.focus()) {
+        (Item(_, name), _) => Focus::Row(ListRowId::new(name)),
+        (_, Some(DragPlace::Page(focus))) => focus,
+        _ => panic!("{place:?} is no place of the page or of the sidebar"),
     }
 }
 
-/// The window on the page of a start, the sidebar showing the patterns, a thing dragged from its place over another.
+/// The window on the page of a start, the sidebar showing the scales, a thing dragged from its place over another.
 fn dragged(start: CaseStart, from: Place, onto: Place) -> UiDescriptionReader {
     let mut reader = reader_after(start, &[]);
-    reader.click_mode(PageName::PATTERNS);
+    reader.click_mode(PageName::SCALES);
     let onto = focus(onto);
     match from {
         Item(_, name) => reader.carry(name, &onto),
@@ -76,8 +76,8 @@ fn dragged(start: CaseStart, from: Place, onto: Place) -> UiDescriptionReader {
 fn a_drag_shows_what_is_dragged_and_where_it_came_from_and_would_land() {
     for (start, from, onto, look, icon, name) in DRAGS {
         let reader = dragged(*start, *from, *onto);
-        let drag = reader.dragged().map(|drag| (drag.look.clone(), drag.icon, drag.name.as_str()));
-        assert_eq!(drag, Some((look(), *icon, *name)));
+        let drag = reader.dragged().map(|drag| (drag.look, drag.icon, drag.name.as_str()));
+        assert_eq!(drag, Some((*look, *icon, *name)));
         assert_eq!(reader.drag_from(), Some(focus(*from)), "{from:?}");
         assert_eq!(reader.landing().map(|(place, _)| place), Some(focus(*onto)));
     }
@@ -85,19 +85,18 @@ fn a_drag_shows_what_is_dragged_and_where_it_came_from_and_would_land() {
 
 #[test]
 fn the_cursor_is_on_what_was_let_go() {
-    for (start, onto, cursor) in DROPS {
-        let mut reader = dragged(*start, Item(Patterns, SOLO), *onto);
+    for (start, from, onto, cursor) in DROPS {
+        let mut reader = dragged(*start, *from, *onto);
         reader.let_go();
-        let cursors = [reader.cursor(), reader.sidebar_cursor()];
-        assert!(cursors.contains(&Some(focus(*cursor))), "{cursor:?} in {cursors:?}");
+        assert_eq!(reader.cursor(), Some(focus(*cursor)), "{from:?} on {onto:?}");
     }
 }
 
 #[test]
-fn a_pattern_over_a_clips_play_button_lands_on_the_clip() {
-    let mut reader = dragged(Arrange, Item(Patterns, SOLO), Scene(1));
+fn a_scale_over_a_clips_play_button_lands_on_the_clip() {
+    let mut reader = dragged(Arrange, Item(Scales, SCALE), Scene(1));
     reader.press(Key::Escape);
-    reader.carry_onto_play_button(SOLO, MAIN, "scene-1");
+    reader.carry_onto_play_button(SCALE, MAIN, "scene-1");
     assert_eq!(reader.landing(), Some((focus(Cell(1, 1)), LandingKind::Onto)));
 }
 

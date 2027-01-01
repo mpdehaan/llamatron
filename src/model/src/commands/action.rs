@@ -91,12 +91,13 @@ pub enum PlaybackRequest {
     MeasureLatency,
 }
 
-/// A dialog opened over the page: Help on a tab, the picker of the set's songs, or the Keyswitch Map of the
-/// instrument shown.
+/// A dialog opened over the page: Help on a tab, the window of the set's songs or of its patterns, or the Keyswitch Map
+/// of the instrument shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
     Help(TabName),
     Songs,
+    Patterns,
     KeyswitchMap,
 }
 
@@ -118,7 +119,7 @@ pub enum EditRequest {
     DropRow,
 }
 
-/// An answer to the dialog open: YES, NO, a new folder made in the folder shown, or the row under its cursor chosen.
+/// An answer to the dialog open: YES, NO, a new folder made in the folder shown, or what is under its cursor chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogAnswer {
     Yes,

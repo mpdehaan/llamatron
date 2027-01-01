@@ -25,10 +25,10 @@ import {
   type UiTrackHeader,
 } from '../generated/descriptions';
 import { memo } from 'preact/compat';
-import { CURSOR, SCENE_TIME } from '../classNames';
+import { SCENE_TIME } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
-import { ClipPicture } from '../widgets/ClipPicture';
-import { ACROSS, DOWN, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
+import { ClipTile, Name, PlayButton } from '../widgets/ClipTile';
+import { ACROSS, DOWN, LANDING_BAR, boxMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
 import { BoxPlayHead, ClipPasses } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
@@ -37,30 +37,6 @@ import { AREA_END } from '../widgets/scrolling';
 /** The class of a cell of the `+` row under the scenes, which only a drag lands on: no box, and the line before the
  * drum tracks stops above it. */
 const ADD_ROW_CELL = 'clip-cell add-row';
-
-/** The classes that mark the box of a target: lit where the cursor is on it, and marked where a drag touches it.
- * Given to a box as one text, so that a box whose marks and description are those drawn before is not drawn again. */
-function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDescription | null): string {
-  return [target === cursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
-}
-
-/** A name in a cell: cut with "…" where it is too long, the whole name shown under the pointer. */
-function Name({ text }: { text: string }) {
-  return (
-    <span class="name" title={text}>
-      {text}
-    </span>
-  );
-}
-
-/** A button that plays, its sign drawn by the state of the box it is in; what it does under the pointer. */
-function PlayButton({ target, hint }: { target: UiTargetId; hint: string | null }) {
-  return (
-    <span class="play-button" data-target={target} title={hint ?? undefined}>
-      <span class="play-sign" />
-    </span>
-  );
-}
 
 /** Whether a column, by its place in its group, the add column last, is the drums' first: their first track, or their
  * add column where they have no tracks yet. */
@@ -157,29 +133,35 @@ function Cell({
   marks: string;
 }) {
   const { clip } = cell;
-  return (
-    <div
-      class={`${base} ${clip ? 'playable' : 'empty'} ${marks}`}
-      data-target={cell.target}
-      data-light={clip?.light ?? undefined}
-    >
-      {clip ? (
-        <>
-          <PlayButton target={clip.play} hint={hint} />
-          <span class="line">
-            <Name text={clip.name} />
-            {clip.more_patterns && <span class="more-patterns">{clip.more_patterns}</span>}
-            <LoopingMark text={loopingMark} />
-            <span class="marks">{clip.marks}</span>
-          </span>
-          {picture && <ClipPicture picture={picture} />}
-          {clip.has_pass_boxes && <ClipPasses light={clip.light} passes={clip.passes} />}
-          <BoxPlayHead light={clip.light} passes={clip.passes} />
-        </>
-      ) : (
+  const classes = `${base} ${marks}`;
+  if (!clip) {
+    return (
+      <div class={`${classes} empty`} data-target={cell.target}>
         <Plus text={addText} />
-      )}
-    </div>
+      </div>
+    );
+  }
+  const line = (
+    <>
+      <Name text={clip.name} />
+      {clip.more_patterns && <span class="more-patterns">{clip.more_patterns}</span>}
+      <LoopingMark text={loopingMark} />
+      <span class="marks">{clip.marks}</span>
+    </>
+  );
+  return (
+    <ClipTile
+      classes={classes}
+      target={cell.target}
+      light={clip.light}
+      play={clip.play}
+      hint={hint}
+      picture={picture}
+      line={line}
+    >
+      {clip.has_pass_boxes && <ClipPasses light={clip.light} passes={clip.passes} />}
+      <BoxPlayHead light={clip.light} passes={clip.passes} />
+    </ClipTile>
   );
 }
 

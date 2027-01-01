@@ -23,6 +23,7 @@ use crate::dialog_values::DialogValues;
 use crate::history::ShownBefore;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
+use crate::page_opening::PageOpening;
 use crate::pattern_page::questions::PageQuestion;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
@@ -67,9 +68,11 @@ pub enum Dropdown {
 }
 
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
-/// answer, or a page's field with the text typed in its box or the place of the choice chosen in its dropdown.
+/// answer, a page's field with the text typed in its box or the place of the choice chosen in its dropdown, or a page to
+/// open before the dialog closes, whose closing then stops nothing that the page goes on with.
 pub enum Answered {
     Operation(Box<Outcome>),
+    Open(PageOpening),
     Page(PageQuestion, Answer),
     Field(FieldId, Answer, CursorAfter),
 }
@@ -84,14 +87,15 @@ pub enum CursorAfter {
 
 /// A reply to the prompt shown: YES, with the text its box contains where it has one; a box of several lines left by ESC
 /// or Tab, its text saved as YES does (3502 A), with where the cursor then goes; a choice of its picker by the key it
-/// stores, none for the choice that leaves a field's setting out; or a dialog of its own answered, its change applied,
-/// with the outcome to follow.
+/// stores, none for the choice that leaves a field's setting out; a dialog of its own answered, its change applied,
+/// with the outcome to follow; or a page to open in place of the dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,
     Leave(CursorAfter),
     Choice(Option<String>),
     Applied(Box<Outcome>),
+    Open(PageOpening),
 }
 
 impl Reply {
@@ -250,9 +254,8 @@ impl SetSession {
         row.control.typing_area()
     }
 
-    /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what
-    /// it renamed or took away, and the window of the songs where it is open, the note it wrote heard, its line in the
-    /// status and its notice in a dialog.
+    /// An operation's result applied once, its undo step made: a refusal shown; else every page and window open following
+    /// what it renamed or took away, the note it wrote heard, its line in the status and its notice in a dialog.
     pub(crate) fn apply_result(
         &mut self,
         result: Result<Outcome, Refused>,
@@ -264,6 +267,7 @@ impl SetSession {
         });
         self.follow_set_change(before, &renames);
         self.follow_in_songs_window(&mut outcome);
+        self.follow_in_patterns_window(&mut outcome);
         if let Some(start) = outcome.heard_note {
             self.hear_note(start);
         }
@@ -371,9 +375,11 @@ impl SetSession {
     /// None while a prompt waits, where none did, or where the answer or the operation was refused. A dialog of its own
     /// answered, its change applied, hands its outcome on.
     pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
-        if let Reply::Applied(outcome) = reply {
-            return Some(Answered::Operation(outcome));
-        }
+        let reply = match reply {
+            Reply::Applied(outcome) => return Some(Answered::Operation(outcome)),
+            Reply::Open(opening) => return Some(Answered::Open(opening)),
+            reply => reply,
+        };
         let mut state = self.prompt.take()?;
         if let Some(under) = state.asked_over.take() {
             self.dialog = Some(*under);

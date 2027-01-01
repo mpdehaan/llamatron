@@ -7,23 +7,23 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::clip_patterns::{patterns_for_track, DropTrack};
-use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
+use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::part_tabs;
-use llamatron_session::dragging::{DragPlace, LandingKind};
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::PageName;
+use llamatron_strings::labels::{PageName, MSG_EXISTING_PATTERN_CHOICE};
+use llamatron_strings::text::window::MSG_ALL_PATTERNS;
 
 use crate::description::details::UiFieldDescription;
 use crate::description::drag::UiDragLook;
-use crate::looks::drag::describe_drag;
 use crate::testing::constants::{ADD_KEY, KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{details, live_addresses, open_page};
+use crate::testing::patterns::tile_target;
 use crate::testing::{
     click_on, drag_step, key_stroke, press_on, subwindow_list, UiDescriptionReader,
 };
@@ -31,24 +31,20 @@ use crate::window::input::{UiChosenAction, UiClickCount, UiDragPhase, UiUserInpu
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
-/// The scene and the melodic track the drags use beside the tests' own, the groups of patterns one is dragged between,
-/// the pattern whose Roll one is dragged over and a kit's, a groove of the program's own, and the kinds of page whose
-/// effects are dragged, as the drags are named.
+/// The scene and the melodic track the drags use beside the tests' own, the groups of patterns one is dragged between, a
+/// groove of the program's own, and the kinds of page whose effects are dragged, as the drags are named.
 mod test_names {
     pub(super) const NEXT_SCENE: &str = "verse";
     pub(super) const OTHER_TRACK: &str = "lead";
     pub(super) const OWN_GROUP: &str = "chords";
     pub(super) const OTHER_GROUP: &str = "bass";
-    pub(super) const UNGROUPED: &str = "drive";
-    pub(super) const TUNE: &str = "verse tune";
-    pub(super) const KIT_PATTERN: &str = "verse beat";
+    pub(super) const UNGROUPED: &str = "UNGROUPED";
     pub(super) const GROOVE: &str = "8th swing 58";
     pub(super) const INSTRUMENT: &str = "instrument";
     pub(super) const MIXER: &str = "mixer";
 }
 use test_names::{
-    GROOVE, INSTRUMENT, KIT_PATTERN, MIXER, NEXT_SCENE, OTHER_GROUP, OTHER_TRACK, OWN_GROUP, TUNE,
-    UNGROUPED,
+    GROOVE, INSTRUMENT, MIXER, NEXT_SCENE, OTHER_GROUP, OTHER_TRACK, OWN_GROUP, UNGROUPED,
 };
 
 /// The slot an effect is dragged from, the empty one and another effect's it is dragged onto, side by side, and what
@@ -89,16 +85,25 @@ impl UiDragEnd {
     }
 }
 
-/// A drag: its name, the page it is made on, what the sidebar lists, the group folded there, the place pressed, the place
-/// it is let go on, and what that does.
+/// What a drag is pressed on or let go on: a place of the page, a row of the sidebar's list by its name, or a tile of the
+/// window of the patterns or a row of its list, by its words.
+#[derive(Clone, Debug)]
+enum UiDragSpot {
+    Page(Focus),
+    SidebarRow(String),
+    Tile(String),
+    PatternRow(String),
+}
+
+/// A drag: its name, the page it is made on, the button of the list it needs open, the place pressed, the place it is let
+/// go on, and what that does.
 #[derive(Clone, Debug)]
 pub struct UiDragCase {
     pub name: String,
     page: PageAddress,
-    sidebar: &'static str,
-    folded: Option<ListGroupKind>,
-    from: DragPlace,
-    onto: DragPlace,
+    list: Command,
+    from: UiDragSpot,
+    onto: UiDragSpot,
     pub end: UiDragEnd,
 }
 
@@ -143,12 +148,13 @@ fn roll_sources(window: &UiWindow) -> Vec<String> {
 }
 
 impl UiDragCase {
-    /// The page shown and the sidebar listing what the drag needs, from any page, a piano roll laid out with what is
-    /// behind its notes, as before each description of the window.
+    /// The page shown and the list the drag needs open, from any page.
     pub fn open(&self, window: &mut UiWindow) {
+        if window.session.has_settings_window() {
+            window.leave_dialog();
+        }
         open_page(window, &self.page);
-        show_mode(window, self.sidebar);
-        self.folded.iter().for_each(|group| fold(window, group));
+        show_list(window, self.list);
         window.lay_out_drawing();
     }
 
@@ -161,8 +167,7 @@ impl UiDragCase {
         window.perform(press_on(from, UiClickCount::Single));
         window.perform(drag_step(from, UiDragPhase::Start, from));
         window.perform(drag_step(from, UiDragPhase::Move, onto));
-        let page = window.describe_page();
-        let shown = describe_drag(window.session.drag()?, &page, &window.sidebar().list);
+        let shown = window.drag_description()?;
         window.perform(drag_step(from, UiDragPhase::End, onto));
         let after = UiDragState::of(window);
         match UiDragEnd::from_states(&before, &after) {
@@ -183,64 +188,50 @@ fn act(window: &mut UiWindow, action: Command) {
     window.perform(UiUserInput::Action(UiChosenAction { action }));
 }
 
-/// The target of a place of the page or of the sidebar's list, as it is shown.
-fn target(window: &UiWindow, place: &DragPlace) -> Option<UiTargetId> {
-    let (places, place) = match place {
-        DragPlace::Page(place) => (window.describe_page().places(), place),
-        DragPlace::Sidebar(place) => (window.sidebar().list.places(), place),
-    };
-    UiTargetTable::of(places).target(place)
-}
-
-/// The sidebar's list of a mode shown with the keys in it, by a click on the mode's button, and by a second one where
-/// the first closed the list.
-fn show_mode(window: &mut UiWindow, title: &str) {
-    let Some(mode) = SidebarMode::ALL.into_iter().find(|mode| mode.title() == title) else {
-        return;
-    };
-    act(window, mode.command());
-    if !window.sidebar().is_open {
-        act(window, mode.command());
+/// The target of what a drag is pressed on or let go on, as it is shown.
+fn target(window: &UiWindow, spot: &UiDragSpot) -> Option<UiTargetId> {
+    match spot {
+        UiDragSpot::Page(place) => UiTargetTable::of(window.describe_page().places()).target(place),
+        UiDragSpot::SidebarRow(name) => {
+            let row = Focus::Row(ListRowId::new(name));
+            UiTargetTable::of(window.sidebar().list.places()).target(&row)
+        }
+        UiDragSpot::Tile(name) => tile_target(&window.subwindow(), name),
+        UiDragSpot::PatternRow(title) => {
+            let open = window.subwindow();
+            let rows = &subwindow_list(&open)?.rows;
+            rows.iter().find(|row| row.name() == title).map(|row| row.target)
+        }
     }
 }
 
-/// A group of the sidebar's patterns folded by a click on its heading's mark, where its patterns are shown.
-fn fold(window: &mut UiWindow, group: &ListGroupKind) {
-    let list = window.sidebar().list.clone();
-    let Some(at) = list.rows.iter().position(|row| row.group.as_ref() == Some(group)) else {
-        return;
-    };
-    let is_open = list.rows.get(at + 1).is_some_and(|row| row.group.is_none());
-    if let Some(mark) = list.rows[at].mark.as_ref().filter(|_| is_open) {
-        click_on(window, mark.target, UiClickCount::Single);
+/// The list of a button of the top bar shown, by a click on it, and by a second one where the first closed the list.
+fn show_list(window: &mut UiWindow, list: Command) {
+    act(window, list);
+    let is_open = |window: &UiWindow| window.sidebar().is_open || window.has_subwindow();
+    if !is_open(window) {
+        act(window, list);
     }
 }
 
-/// The drags as they are listed: the page, the sidebar's list and the group folded that the next ones are made with.
+/// The drags as they are listed: the page and the list that the next ones are made with.
 struct UiDragCases {
     cases: Vec<UiDragCase>,
     page: PageAddress,
-    sidebar: &'static str,
-    folded: Option<ListGroupKind>,
+    list: Command,
 }
 
 impl UiDragCases {
-    /// No drags yet, on Arrange with the sidebar's patterns.
+    /// No drags yet, on Arrange with the sidebar's scales.
     fn new() -> UiDragCases {
-        UiDragCases {
-            cases: Vec::new(),
-            page: PageAddress::Arrange,
-            sidebar: PageName::PATTERNS,
-            folded: None,
-        }
+        UiDragCases { cases: Vec::new(), page: PageAddress::Arrange, list: Command::ScalesMode }
     }
 
-    fn add(&mut self, name: &str, (from, onto): (DragPlace, DragPlace), end: UiDragEnd) {
+    fn add(&mut self, name: &str, (from, onto): (UiDragSpot, UiDragSpot), end: UiDragEnd) {
         self.cases.push(UiDragCase {
             name: name.to_string(),
             page: self.page.clone(),
-            sidebar: self.sidebar,
-            folded: self.folded.clone(),
+            list: self.list,
             from,
             onto,
             end,
@@ -257,23 +248,18 @@ impl UiDragCases {
         self.add(name, (in_sidebar(item), on_page(onto)), UiDragEnd::Lands);
     }
 
-    /// A row of the sidebar's list dragged onto a field of the page, which it chooses.
-    fn item_is_chosen(&mut self, name: &str, item: &str, onto: &Focus) {
-        self.add(name, (in_sidebar(item), on_page(onto)), UiDragEnd::Chooses);
-    }
-
     /// A row of the sidebar's list dragged onto a place of the page that refuses it.
     fn item_is_refused(&mut self, name: &str, item: &str, onto: &Focus) {
         self.add(name, (in_sidebar(item), on_page(onto)), UiDragEnd::ChangesNothing);
     }
 }
 
-fn on_page(place: &Focus) -> DragPlace {
-    DragPlace::Page(place.clone())
+fn on_page(place: &Focus) -> UiDragSpot {
+    UiDragSpot::Page(place.clone())
 }
 
-fn in_sidebar(item: &str) -> DragPlace {
-    DragPlace::Sidebar(row(item))
+fn in_sidebar(item: &str) -> UiDragSpot {
+    UiDragSpot::SidebarRow(item.to_string())
 }
 
 fn row(name: &str) -> Focus {
@@ -344,9 +330,8 @@ fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
     }
 }
 
-/// A reader on Arrange of the drags' set: the tests' set with a scale and a scene of empty cells added, a pattern taken
-/// out of its group, and a melodic clip and one of the kit that play several patterns; the name of that scene and of
-/// that scale.
+/// A reader on Arrange of the drags' set: the tests' set with a scale and a scene of empty cells added, and a melodic
+/// clip and one of the kit that play several patterns; the name of that scene and of that scale.
 fn prepared() -> (UiDescriptionReader, String, String) {
     let mut reader = UiDescriptionReader::new();
     reader.click_place(&Focus::AddScene, UiClickCount::Single);
@@ -357,32 +342,24 @@ fn prepared() -> (UiDescriptionReader, String, String) {
     reader.press(ADD_KEY);
     let scales = reader.sidebar_rows();
     let scale = scales.into_iter().find(|name| !shown.contains(name)).unwrap_or_default();
-    reader.click_mode(PageName::PATTERNS);
     for track in [TEST_TRACK, KIT_TRACK] {
         go_to_arrange(&mut reader);
         reader.click_cell(track, NEXT_SCENE, UiClickCount::Double);
         for other in unplayed(reader.window()).iter().take(PATTERNS_PLAYED - 1) {
-            reader.drag_onto(other, &Focus::NewItem);
+            reader.press(ADD_KEY);
+            reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
+            reader.click_subwindow_row(other);
         }
     }
-    let ungrouped = DragPlace::Sidebar(row(UNGROUPED));
-    let mut window = reader.into_window();
-    assert!(target(&window, &ungrouped).is_some(), "the sidebar lists {UNGROUPED}");
-    let changed = window.session.document.change_whole_set(|scope, _| {
-        scope.setlist.put_in_group(&[UNGROUPED.to_string()], None);
-        Ok::<(), ()>(())
-    });
-    assert!(changed.is_ok(), "{UNGROUPED} is taken out of its group");
-    window.session.document.record_edit();
-    act(&mut window, Command::BackToArrange);
-    (UiDescriptionReader::of(window), empty, scale)
+    go_to_arrange(&mut reader);
+    (reader, empty, scale)
 }
 
 fn go_to_arrange(reader: &mut UiDescriptionReader) {
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::BackToArrange }));
 }
 
-/// The drags of Arrange's own things: a scene, a track and a clip, and of a pattern of the sidebar.
+/// The drags of Arrange's own things: a scene, a track and a clip.
 fn add_arrange_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, empty: &str) {
     let (first, next) = (scene(reader, TEST_SCENE), scene(reader, NEXT_SCENE));
     let (melodic, other) = (track(reader, TEST_TRACK), track(reader, OTHER_TRACK));
@@ -404,36 +381,6 @@ fn add_arrange_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, empt
     ] {
         cases.add(name, (on_page(&clip), on_page(&onto)), UiDragEnd::ChangesNothing);
     }
-    add_pattern_cases(cases, reader, empty);
-}
-
-/// The drags of a pattern of the sidebar onto Arrange: onto a clip, an empty cell, the cell of the column that adds a
-/// melodic track, and the row that adds a scene, under a track and under that column; and onto the column that adds a
-/// track of drums, which refuses it.
-fn add_pattern_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, empty: &str) {
-    let patterns = reader.window().session.document.setlist().patterns_in(Some(OTHER_GROUP));
-    let pattern = patterns.first().cloned().unwrap_or_default();
-    let clip = cell(reader, TEST_TRACK, TEST_SCENE);
-    let Focus::Clip { track, scene } = clip else { return };
-    let new_melodic = Focus::AddTrack { is_drums: false, scene: Some(scene) };
-    let new_drums = Focus::AddTrack { is_drums: true, scene: Some(scene) };
-    for (name, onto) in [
-        ("a pattern onto an empty cell", cell(reader, TEST_TRACK, empty)),
-        ("a pattern onto a clip", clip),
-        ("a pattern onto the column that adds a track", new_melodic),
-        (
-            "a pattern onto the row that adds a scene",
-            Focus::NewSceneCell(DropTrack::Existing(track)),
-        ),
-        (
-            "a pattern onto the row and the column that add",
-            Focus::NewSceneCell(DropTrack::New { is_drums: false }),
-        ),
-    ] {
-        cases.item_lands(name, &pattern, &onto);
-    }
-    let name = "a pattern onto the drums' column";
-    cases.item_is_refused(name, &pattern, &new_drums);
 }
 
 /// The drags of a scale and of a groove of the sidebar onto Arrange: each onto what has a setting of its kind, and onto
@@ -441,7 +388,7 @@ fn add_pattern_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, empt
 fn add_named_item_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, scale: &str) {
     let clip = cell(reader, TEST_TRACK, TEST_SCENE);
     let (first, melodic) = (scene(reader, TEST_SCENE), track(reader, TEST_TRACK));
-    cases.sidebar = PageName::SCALES;
+    cases.list = Command::ScalesMode;
     for (name, onto) in [
         ("a scale onto a clip", &clip),
         ("a scale onto a scene", &first),
@@ -451,7 +398,7 @@ fn add_named_item_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, s
     }
     let onto_a_track = "a scale onto a track";
     cases.item_is_refused(onto_a_track, scale, &melodic);
-    cases.sidebar = PageName::GROOVES;
+    cases.list = Command::GroovesMode;
     for (name, onto) in [
         ("a groove onto a scene", &first),
         ("a groove onto a track", &melodic),
@@ -461,24 +408,14 @@ fn add_named_item_cases(cases: &mut UiDragCases, reader: &UiDescriptionReader, s
     }
     let onto_a_clip = "a groove onto a clip";
     cases.item_is_refused(onto_a_clip, GROOVE, &clip);
-    cases.sidebar = PageName::PATTERNS;
 }
 
-/// The drags on a clip's row of patterns: a pattern of the sidebar put in first, between two and last, and one of the
-/// clip's moved to the right, to the left and last.
+/// The drags on a clip's row of patterns: one of the clip's moved to the right, to the left and last.
 fn add_clip_cases(cases: &mut UiDragCases, window: &mut UiWindow, clip: &PageAddress, kind: &str) {
     cases.page = clip.clone();
     open_page(window, clip);
     let rows = played(window);
     let [first, second, .., last] = rows.as_slice() else { return };
-    let another = unplayed(window).first().cloned().unwrap_or_default();
-    for (name, onto) in [
-        ("a pattern before the first of a clip", row(first)),
-        ("a pattern between two of a clip", row(second)),
-        ("a pattern after the last of a clip", Focus::NewItem),
-    ] {
-        cases.item_lands(&of_kind(name, kind), &another, &onto);
-    }
     for (name, from, onto) in [
         ("a pattern to the right in a clip's row", first, row(second)),
         ("a pattern to the end of a clip's row", first, Focus::NewItem),
@@ -493,40 +430,22 @@ fn of_kind(name: &str, kind: &str) -> String {
     [name, kind].join(NAME_JOIN)
 }
 
-/// The drags of a pattern of the sidebar onto the fields over a melodic pattern's Roll: onto Compare with, which chooses
-/// it, a kit's onto Compare with and one onto Chords from, which take none.
-fn add_roll_cases(cases: &mut UiDragCases) {
-    let name = TUNE.to_string();
-    cases.page = PageAddress::Item { mode: SidebarMode::Patterns, name };
-    let field = |source| Focus::Field(FieldId::RollSource(source));
-    let (compared, chords) = (field(RollSource::CompareWith), field(RollSource::ChordsFrom));
-    let [melodic, kit, onto_chords] =
-        ["a pattern onto Compare with", "a kit's onto Compare with", "a pattern onto Chords from"];
-    cases.item_is_chosen(melodic, UNGROUPED, &compared);
-    cases.item_is_refused(kit, KIT_PATTERN, &compared);
-    cases.item_is_refused(onto_chords, UNGROUPED, &chords);
-}
-
-/// The drags in the sidebar's list of patterns: a pattern onto the heading of another group, open and folded, among its
-/// patterns, and onto the heading of the patterns in no group.
+/// The drags in the window of the patterns: a pattern onto the row of another group, onto that of the patterns in no
+/// group, and onto that of every pattern, which takes none.
 fn add_group_cases(cases: &mut UiDragCases, window: &UiWindow) {
     let setlist = window.session.document.setlist();
-    let first_of = |group| setlist.patterns_in(Some(group)).first().cloned().unwrap_or_default();
-    let (moved, among) = (first_of(OWN_GROUP), first_of(OTHER_GROUP));
-    let joined = ListGroupKind::Named(OTHER_GROUP.to_string());
-    let onto = |group: &ListGroupKind| DragPlace::Sidebar(Focus::Group(group.clone()));
+    let moved = setlist.patterns_in(Some(OWN_GROUP)).first().cloned().unwrap_or_default();
     cases.page = PageAddress::Arrange;
-    for (name, onto) in [
-        ("a pattern onto a group", onto(&joined)),
-        ("a pattern among a group's", in_sidebar(&among)),
-        ("a pattern out of its group", onto(&ListGroupKind::Ungrouped)),
+    cases.list = Command::PatternsMode;
+    for (name, onto, end) in [
+        ("a pattern onto a group", OTHER_GROUP, UiDragEnd::Lands),
+        ("a pattern out of its group", UNGROUPED, UiDragEnd::Lands),
+        ("a pattern onto every pattern", MSG_ALL_PATTERNS, UiDragEnd::ChangesNothing),
     ] {
-        cases.add(name, (in_sidebar(&moved), onto), UiDragEnd::Lands);
+        let onto = UiDragSpot::PatternRow(onto.to_string());
+        cases.add(name, (UiDragSpot::Tile(moved.clone()), onto), end);
     }
-    cases.folded = Some(joined.clone());
-    let name = "a pattern onto a folded group";
-    cases.add(name, (in_sidebar(&moved), onto(&joined)), UiDragEnd::Lands);
-    cases.folded = None;
+    cases.list = Command::ScalesMode;
 }
 
 /// The drags of an effect's slot of an instrument or of a mixer: onto the slot of another effect and onto an empty one.
@@ -556,7 +475,6 @@ pub fn every_drag() -> (UiWindow, Vec<UiDragCase>) {
     for (clip, kind) in &clips {
         add_clip_cases(&mut cases, &mut window, clip, kind);
     }
-    add_roll_cases(&mut cases);
     add_group_cases(&mut cases, &window);
     for (page, kind) in slot_pages(&window) {
         add_slot_cases(&mut cases, &mut window, page, kind);

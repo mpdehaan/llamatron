@@ -27,7 +27,6 @@ use llamatron_strings::text::labels::{
     PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
-use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
     MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
@@ -154,7 +153,6 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
             !matches!(
                 scope,
                 CommandScope::Everywhere
-                    | CommandScope::SidebarList
                     | CommandScope::SidebarModes
                     | CommandScope::Lists
                     | CommandScope::Items
@@ -339,32 +337,6 @@ fn the_keys_list_lists_next_tab_with_tab_and_shift_tab_on_a_page_with_other_tabs
     let list = opened_keys_list(&mut reader);
     let is_listed = is_key_listed(&list, &keys, ActionTitle::NEXT_TAB);
     assert!(is_listed, "the track's page lists Next tab with Tab/Shift+Tab");
-}
-
-/// In the sidebar's Patterns list, Ctrl+N adds as the foot's Add does and Ctrl+J adds a group as its Add Group does,
-/// each asking the new name; the keys list names both keys beside their titles (3404).
-#[test]
-fn ctrl_n_adds_and_ctrl_j_adds_a_group_in_the_sidebar_and_the_keys_list_names_them() {
-    let pattern_row = "pushes";
-    let add_letter = 'n';
-    let add_group_letter = 'j';
-    let asked = [
-        (Key::Control(add_letter), Command::Add, MSG_NEW_PATTERN_PROMPT),
-        (Key::Control(add_group_letter), Command::AddGroup, MSG_NEW_GROUP_PROMPT),
-    ];
-    for (key, command, prompt) in asked {
-        let mut reader = UiDescriptionReader::new();
-        reader.click_mode("Patterns");
-        reader.click(pattern_row, UiClickCount::Single);
-        let list = opened_keys_list(&mut reader);
-        let keys = shown_keys(command_keys(command)).expect("its keys show");
-        assert!(keys.contains(&key.shown().unwrap_or_default()), "{keys}");
-        let is_listed = is_key_listed(&list, &keys, title(command));
-        assert!(is_listed, "the keys list names {keys} for {}", title(command));
-        reader.press(Key::Escape);
-        reader.press(key);
-        assert_eq!(reader.subwindow_title(), Some(prompt), "{keys} asks the new name");
-    }
 }
 
 /// The titles of the keys list's columns, GLOBAL's two and THIS SCREEN's two, each a key's title its last cell.
@@ -600,7 +572,6 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
         ("Scales", vec![Command::Add, Command::Copy]),
-        ("Patterns", vec![Command::Add, Command::Copy, Command::AddGroup]),
         ("Grooves", vec![Command::Add, Command::Copy]),
         ("Mixers", vec![]),
         ("Draws", vec![]),

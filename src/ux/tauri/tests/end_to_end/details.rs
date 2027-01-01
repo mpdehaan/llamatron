@@ -13,7 +13,6 @@ use std::collections::BTreeMap;
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
-use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::labels::{PageName, MSG_SET_TAB};
@@ -22,13 +21,12 @@ use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
 use serde::Deserialize;
 
-use crate::arrange::UiDragShown;
 use crate::constants::{
     ARRANGE_KEY, DOUBLE_CLICK, DOWN, ENTER, ESCAPE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
 };
 use crate::dialog_tabs::problems_of_rule;
-use crate::lists::{cursor_after, UiSidebarShown};
+use crate::lists::cursor_after;
 use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::{
@@ -412,11 +410,9 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
 ) {
     tour.click(PART_UNDER_THE_TILES);
     let opened: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    lists::choose_mode(tour, lists::PATTERNS);
+    lists::choose_mode(tour, lists::GROOVES);
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    // Down past the group headings above the list's first row, which open no page, to the row whose page opens.
-    let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    tour.press(&vec![DOWN; sidebar.headings_above + 1]);
+    tour.press(&[DOWN]);
     let in_sidebar: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(in_sidebar.sidebar.is_some(), "the keys went to the page, not the sidebar clicked");
     // The page's cursor shows again once Right gives the page back the keys.
@@ -564,26 +560,6 @@ pub(crate) fn open_tests_clip(tour: &mut UiTour) {
     let mut cells = arrange.grid().into_iter().flatten().flatten();
     let target = cells.find(|(_, at)| *at == place).map(|(target, _)| target);
     tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
-}
-
-/// The tests' clip opened from Arrange, the sidebar on its Patterns mode: a pattern of the clip's kind it does not play,
-/// dragged from the sidebar over the first of the clip's patterns and not let go, is drawn landing before it; ESC puts
-/// it back, then Back to Arrange.
-pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_first(
-    tour: &mut UiTour,
-) {
-    let (played, another) = crate::clip_patterns_and_another(lists::PATTERNS);
-    let first = played.first().expect("the tests' clip plays a pattern").clone();
-    open_tests_clip(tour);
-    tour.press(&[lists::PATTERNS_KEY]);
-    let dragged = UiDoorStep::DragOver { from: another.clone(), onto: first.clone() };
-    let shown: UiDragShown = tour.ask(&dragged);
-    tour.expect(
-        shown.is_bar_drawn(&another, LandingKind::Before),
-        format!("the drag of {another} over {first} on the clip's Patterns is drawn: {shown:?}"),
-    );
-    tour.press(&[ESCAPE]);
-    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
 #[test]

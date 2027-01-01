@@ -2,27 +2,26 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The block on the pointer while a drag is under way, one for every drag, Arrange's and the sidebar's (3356 A), the
-// size of what is dragged: a copy of the box of Arrange it came from; a clip of Arrange for an item of the sidebar's,
-// its icon where a clip's play sign is, its name and a pattern's picture; a box of the icon and the name, as large as
-// the row it came from; for a whole box of settings, its name alone, as high as the box's heading and as wide as
-// the name, so that the outline of the box it would swap with is seen around it; or, for an item of the sidebar's over
-// a field that takes it, its icon and name, as high as its row, under the pointer and right of it, so that the outline
-// of the field is seen. It is made once for each of these looks, and then only moved. The glass shows through it, so
-// that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer is what lies
-// under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
+// size of what is dragged: a copy of the box of Arrange, or of the tile of a pattern, that it came from; a clip of
+// Arrange for an item of the sidebar's, its icon where a clip's play sign is, and its name; a box of the icon and the
+// name, as large as the row it came from; for a whole box of settings, its name alone, as high as the box's heading and
+// as wide as the name, so that the outline of the box it would swap with is seen around it; or, for an item of the
+// sidebar's over a field that takes it, its icon and name, as high as its row, under the pointer and right of it, so
+// that the outline of the field is seen. It is made once for each of these looks, and then only moved. The glass shows
+// through it, so that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer
+// is what lies under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
 import {
-  type ClipPicture as Picture,
+  type GlassColor,
   type Icon as IconName,
   type UiDragDescription,
   type UiDragLook,
-  UiDragLookKinds,
+  UiDragLookValues,
   type UiTargetId,
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
-import { ClipPicture } from '../widgets/ClipPicture';
 import { DRAG_FROM } from '../widgets/dragMarks';
 import { TILE_HEAD } from '../widgets/PartTiles';
 import { placesOf } from './shownGlass';
@@ -78,10 +77,10 @@ export function followPointer(event: PointerEvent): void {
 
 /** The box on the window that a drag of a look marks for a target: the box of Arrange's grid where one has it, the box
  * of settings around a field where the drag moves such boxes, else the thing itself. */
-export function boxOfPlace(target: UiTargetId | null, look: UiDragLook['kind']): HTMLElement | null {
+export function boxOfPlace(target: UiTargetId | null, look: UiDragLook): HTMLElement | null {
   const found = placesOf(target);
   const outermost = found[0] ?? null;
-  if (look === UiDragLookKinds.NamedBox) {
+  if (look === UiDragLookValues.NamedBox) {
     return outermost?.closest<HTMLElement>(SETTINGS_BOX) ?? outermost;
   }
   return found.find((each) => each.matches(ARRANGE_BOXES)) ?? outermost;
@@ -105,15 +104,15 @@ const headingOf = (place: HTMLElement | undefined) =>
 
 /** The thing of the window whose size the block takes: a clip of Arrange for an item of the sidebar's, the heading of a
  * box of settings, the row of an item over a field, and else the thing dragged. */
-function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement | null {
+function sizedAs(look: UiDragLook, from: UiTargetId | null): HTMLElement | null {
   switch (look) {
-    case UiDragLookKinds.AsAClip:
+    case UiDragLookValues.AsAClip:
       return document.querySelector<HTMLElement>(CLIP_PLACE);
-    case UiDragLookKinds.NamedBox:
-    case UiDragLookKinds.NameAtCorner:
+    case UiDragLookValues.NamedBox:
+    case UiDragLookValues.NameAtCorner:
       return headingOf(placesOf(from)[0]);
-    case UiDragLookKinds.AsItsBox:
-    case UiDragLookKinds.Named:
+    case UiDragLookValues.AsItsBox:
+    case UiDragLookValues.Named:
       return boxOfPlace(from, look);
   }
 }
@@ -121,10 +120,10 @@ function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement
 /** The block's size and what of it is at the pointer: as large as what it was made from and pressed where that was; or
  * as large as a clip of Arrange, or as high as a heading and as wide as its name, its middle at the pointer; or as high
  * as its row and as wide as its name, its corner there. */
-function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
+function placeBlock(block: HTMLElement, look: UiDragLook, from: UiTargetId | null): void {
   const thing = sizedAs(look, from);
-  const isAtCorner = look === UiDragLookKinds.NameAtCorner;
-  const isNameWide = isAtCorner || look === UiDragLookKinds.NamedBox;
+  const isAtCorner = look === UiDragLookValues.NameAtCorner;
+  const isNameWide = isAtCorner || look === UiDragLookValues.NamedBox;
   if (thing) {
     const { left, top, width, height } = thing.getBoundingClientRect();
     Object.assign(block.style, { width: isNameWide ? 'max-content' : `${width}px`, height: `${height}px` });
@@ -132,36 +131,35 @@ function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTarget
   }
   if (isAtCorner) {
     intoBlock = { x: 0, y: 0 };
-  } else if (isNameWide || look === UiDragLookKinds.AsAClip) {
+  } else if (isNameWide || look === UiDragLookValues.AsAClip) {
     intoBlock = { x: block.offsetWidth * HALF, y: block.offsetHeight * HALF };
   }
-  if (thing && look === UiDragLookKinds.AsItsBox) {
+  if (thing && look === UiDragLookValues.AsItsBox) {
     block.replaceChildren(copyOf(thing));
   }
   standAtPointer(block);
 }
 
 /** What the block shows: a clip's parts, or its icon and its name; nothing where it is a copy. */
-function BlockLook({ look, icon, name, picture }: Pick<Shown, 'look' | 'icon' | 'name' | 'picture'>) {
+function BlockLook({ look, icon, name }: Pick<Shown, 'look' | 'icon' | 'name'>) {
   const drawing = icon && <Icon icon={ICON_DRAWINGS[icon]} />;
   switch (look) {
-    case UiDragLookKinds.AsItsBox:
+    case UiDragLookValues.AsItsBox:
       return null;
-    case UiDragLookKinds.AsAClip:
+    case UiDragLookValues.AsAClip:
       return (
         <div class="clip-cell playable">
           <span class="play-button">{drawing}</span>
           <span class="line">
             <span class="name">{name}</span>
           </span>
-          {picture && <ClipPicture picture={picture} />}
         </div>
       );
-    case UiDragLookKinds.Named:
-    case UiDragLookKinds.NamedBox:
-    case UiDragLookKinds.NameAtCorner:
+    case UiDragLookValues.Named:
+    case UiDragLookValues.NamedBox:
+    case UiDragLookValues.NameAtCorner:
       return (
-        <div class={look === UiDragLookKinds.NameAtCorner ? 'named at-corner' : 'named'}>
+        <div class={look === UiDragLookValues.NameAtCorner ? 'named at-corner' : 'named'}>
           {drawing}
           <span class="name">{name}</span>
         </div>
@@ -169,17 +167,18 @@ function BlockLook({ look, icon, name, picture }: Pick<Shown, 'look' | 'icon' | 
   }
 }
 
+/** The color is that of the glass that the thing dragged is on, a dialog's where it is in one. */
 type Shown = {
-  look: UiDragLook['kind'];
+  look: UiDragLook;
   icon: IconName | null;
   name: string;
-  picture: Picture | null;
   from: UiTargetId | null;
   typeSize: number;
+  glassColor: GlassColor;
 };
 
 /** The block, drawn once for a drag and each look it takes, whose other steps change where it would land alone. */
-const Block = memo(({ from, typeSize, ...shown }: Shown) => {
+const Block = memo(({ from, typeSize, glassColor, ...shown }: Shown) => {
   const box = useRef<HTMLDivElement>(null);
   const { look } = shown;
   useLayoutEffect(() => {
@@ -188,21 +187,16 @@ const Block = memo(({ from, typeSize, ...shown }: Shown) => {
     }
   }, [look, from]);
   return (
-    <div class={`${DRAG_BLOCK} arrange-grid`} style={typeSizeStyle(typeSize)} ref={box}>
+    <div class={`${DRAG_BLOCK} arrange-grid`} style={typeSizeStyle(typeSize)} data-glass={glassColor} ref={box}>
       <BlockLook {...shown} />
     </div>
   );
 });
 
-/** The drag under way, the pictures of the patterns Arrange's clips show, by the patterns' names, and the size of the
- * page's type, in percent. */
-type UiDragShown = {
-  drag: UiDragDescription | null;
-  pictures: Record<string, Picture>;
-  typeSize: number;
-};
+/** The drag under way, and the size of the page's type, in percent. */
+type UiDragShown = { drag: UiDragDescription | null } & Pick<Shown, 'typeSize' | 'glassColor'>;
 
-export function DragBlock({ drag, pictures, typeSize }: UiDragShown) {
+export function DragBlock({ drag, typeSize, glassColor }: UiDragShown) {
   const cannotLand = drag !== null && drag.landing === null;
   useEffect(() => {
     document.documentElement.toggleAttribute(CANNOT_LAND, cannotLand);
@@ -211,7 +205,5 @@ export function DragBlock({ drag, pictures, typeSize }: UiDragShown) {
     return null;
   }
   const { look, icon, name, from } = drag;
-  const pattern = look.kind === UiDragLookKinds.AsAClip ? look.picture : null;
-  const picture = pattern === null ? null : (pictures[pattern] ?? null);
-  return <Block look={look.kind} icon={icon} name={name} picture={picture} from={from} typeSize={typeSize} />;
+  return <Block look={look} icon={icon} name={name} from={from} typeSize={typeSize} glassColor={glassColor} />;
 }

@@ -22,10 +22,17 @@ use llamatron_model::objects::setlist::pattern_groups::{
     ADD_GROUP, ADD_PATTERN, DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::clip_patterns::ADD_CLIP;
+use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::pages::pattern_lists::PatternListView;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_NAME_RESERVED;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
+use llamatron_strings::text::window::{
+    MSG_PATTERNS_IN_OTHER_SONGS, MSG_PATTERNS_NOT_USED, MSG_WINDOW_UNGROUPED,
+};
+
+use crate::list_operations::{add_pattern, first_cell};
 
 pub(crate) const SONG: &str = "a song";
 /// The global settings every test's scope reads, as they start.
@@ -33,6 +40,9 @@ pub(crate) static GLOBAL: LazyLock<GlobalSettings> = LazyLock::new(GlobalSetting
 const SECOND_SONG: &str = "a second song";
 pub(crate) const RIFF: &str = "main riff";
 pub(crate) const SECOND_RIFF: &str = "low riff";
+const UNGROUPED_RIFF: &str = "spare riff";
+/// The row of the patterns in no group.
+const UNGROUPED_TITLE: &str = "UNGROUPED";
 const BEATS: &str = "the beats";
 const BASS_LINES: &str = "bass lines";
 const DRUM_LINES: &str = "drum lines";
@@ -144,6 +154,39 @@ fn two_grouped_patterns() -> Option<Setlist> {
         apply(&mut set, &PUT_IN_GROUP, listed_pattern(pattern), joining).ok()?;
     }
     Some(set)
+}
+
+/// The patterns that the row of a title shows in a view of a song's list.
+fn listed_patterns(set: &Setlist, song: &str, view: PatternListView, title: &str) -> Vec<String> {
+    let names = set.names_of(SetSectionWords::PATTERNS);
+    let rows = ReadScope::new(set, &GLOBAL, song).map(|scope| view.rows(scope, &names));
+    let mut rows = rows.into_iter().flatten();
+    rows.find(|row| row.title == title).map(|row| row.names).unwrap_or_default()
+}
+
+#[test]
+fn the_patterns_are_listed_by_their_groups_and_by_the_tracks_that_play_them() {
+    let mut set = two_grouped_patterns().expect("two grouped patterns");
+    add_pattern(&mut set, UNGROUPED_RIFF).expect("a third pattern");
+    let (scene, track) = first_cell(&set).expect("the first cell");
+    let cell = Target::Arranged { place: ArrangePlace::Cell { scene, track }, is_playing: false };
+    apply(&mut set, &ADD_CLIP, cell, vec![Answer::Name(RIFF.to_string())]).expect("a clip");
+    let typed = vec![Answer::Text(SECOND_SONG.to_string())];
+    apply(&mut set, &NEW_SONG, Target::Song, typed).expect("a second song");
+    let track = set.song(SONG).map(|song| song.track_name(track)).unwrap_or_default();
+    let (by_group, by_track) = (PatternListView::ByGroup, PatternListView::ByTrack);
+    let cases: &[(&str, PatternListView, &str, &[&str])] = &[
+        (SONG, by_group, BEATS, &[RIFF]),
+        (SONG, by_group, UNGROUPED_TITLE, &[UNGROUPED_RIFF]),
+        (SONG, by_track, &track, &[RIFF]),
+        (SONG, by_track, MSG_PATTERNS_IN_OTHER_SONGS, &[]),
+        (SONG, by_track, MSG_PATTERNS_NOT_USED, &[SECOND_RIFF, UNGROUPED_RIFF]),
+        (SECOND_SONG, by_track, &track, &[]),
+        (SECOND_SONG, by_track, MSG_PATTERNS_IN_OTHER_SONGS, &[RIFF]),
+    ];
+    for (song, view, title, names) in cases {
+        assert_eq!(listed_patterns(&set, song, *view, title), *names, "{title} of {song}");
+    }
 }
 
 /// A pattern a list shows, by its name, the song stopped.

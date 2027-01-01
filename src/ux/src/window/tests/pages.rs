@@ -298,9 +298,8 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
 fn opening_a_page_already_open_adds_no_page_to_the_trail() {
     let mut reader = UiDescriptionReader::new();
     let pattern = "bounce";
-    reader.click_mode("Patterns");
-    reader.click(pattern, UiClickCount::Double);
-    reader.click(pattern, UiClickCount::Double);
+    reader.open_pattern(pattern);
+    reader.open_pattern(pattern);
     reader.press(Key::Escape);
     assert!(reader.is_on_arrange(), "one Escape reaches Arrange");
 }
@@ -511,7 +510,8 @@ fn j_on_a_sidebar_row_opens_its_page() {
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
-    let (first, second) = ("bounce-3", "drive");
+    reader.click_mode(PageName::MIXERS);
+    let (first, second) = ("Mixer 1", "Mixer 2");
     let on = UiDescriptionReader::sidebar_cursor_name;
     assert_eq!(on(&reader), None, "no row is chosen before a click or an arrow");
     reader.click(second, UiClickCount::Single);
@@ -610,8 +610,7 @@ fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
 fn a_patterns_timing_does_not_change_with_the_set_or_the_song_and_bksp_copies_theirs() {
     let (step_size, signature) = ("1/4", "3/4");
     let mut reader = UiDescriptionReader::new();
-    reader.click_mode(PageName::PATTERNS);
-    reader.click("verse tune", UiClickCount::Single);
+    reader.open_pattern("verse tune");
     let labels = [MSG_STEP_SIZE_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_TIME_SHORT_LABEL];
     let shown = |reader: &UiDescriptionReader| {
         labels.map(|label| {

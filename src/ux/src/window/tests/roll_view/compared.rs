@@ -5,25 +5,19 @@
 //! pattern's own at the time and the pitch where they sound, to look at and nothing more.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::STEP_SIZE;
-use llamatron_session::dragging::LandingKind;
-use llamatron_strings::labels::{PageName, MSG_COMPARE_WITH_LABEL};
+use llamatron_strings::labels::MSG_COMPARE_WITH_LABEL;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::constants::{BORROWED_SCALE, CHOICES, COMPARED_EXPORT_FOLDER, SPARE_LETTERS};
 use super::*;
-use crate::description::drag::UiDragLook;
 use crate::testing::box_areas;
+use crate::testing::patterns::UiTilePart;
 use crate::testing::roll::UiShownNote;
 
 /// A pattern the tests add, no clip playing it, and its name after it is renamed.
 const SPARE: &str = "spare tune";
 const RENAMED: &str = "other tune";
-/// A drum's pattern of the tests' set.
-const KIT_PATTERN: &str = "verse beat";
-/// The key that renames a row of the sidebar.
-const RENAME_KEY: Key = Key::Character('n');
 /// The steps of the pattern added, 1/8 each where the tune's are 1/16, and the notes on them: a step, a degree, and a
 /// scale borrowed there. The first is where the tune has the same note; the second is between two rows of G Major.
 const SPARE_STEP: &str = "1/8";
@@ -97,34 +91,6 @@ fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() 
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "ENTER chooses what is left");
 }
 
-/// A pattern dragged from the sidebar's list onto the field is chosen there, which is no change of the set; the pattern
-/// shown and a kit's land nowhere on it, and no pattern lands on Chords from (16).
-#[test]
-fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
-    let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
-    let set = reader.saved_set();
-    let chords_from = reader.value(MSG_CHORDS_FROM_LABEL).to_string();
-    let [onto, elsewhere] = [MSG_COMPARE_WITH_LABEL, MSG_CHORDS_FROM_LABEL]
-        .map(|label| reader.field_place(None, label));
-    for (name, place) in [(VERSE_TUNE, &onto), (KIT_PATTERN, &onto), (SPARE, &elsewhere)] {
-        reader.carry(name, place);
-        assert_eq!(reader.landing(), None, "{name} lands nowhere there");
-        reader.let_go();
-    }
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
-    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), chords_from);
-
-    reader.carry(SPARE, &onto);
-    assert_eq!(reader.landing(), Some((onto, LandingKind::Onto)), "the field is outlined");
-    let look = reader.dragged().map(|drag| &drag.look);
-    assert_eq!(look, Some(&UiDragLook::NameAtCorner), "its outline is seen over the name");
-    reader.let_go();
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
-    assert!(!behind(&reader).is_empty(), "its notes are drawn");
-    assert_eq!(reader.shown_place().map(|(_, name)| name), Some(VERSE_TUNE), "the page stays");
-    assert_eq!(reader.saved_set(), set, "no change of the set");
-}
-
 /// The other pattern's notes are drawn where they sound, though its steps are longer and a note is of another scale: one
 /// between two rows has a row, a note of the pattern's own covers what is behind it, and no line of the grid crosses
 /// one (17).
@@ -193,8 +159,7 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
 
     let listened = |compared: Option<&str>| {
         let mut reader = UiDescriptionReader::of(window_on(set_with_spare()));
-        reader.click_mode(PageName::PATTERNS);
-        reader.click(VERSE_TUNE, UiClickCount::Single);
+        reader.open_pattern(VERSE_TUNE);
         if let Some(name) = compared {
             choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, name);
         }
@@ -227,18 +192,16 @@ fn the_pattern_compared_lasts_while_the_set_is_open_and_is_no_change_of_the_set(
     reader.press(ARRANGE_KEY);
     open_clips_roll(&mut reader, TUNES, VERSE);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "as it was on the page before");
-    reader.click(SPARE, UiClickCount::Single);
-    reader.press(RENAME_KEY);
+    reader.open_patterns();
+    reader.click_tile(SPARE, UiTilePart::Name, UiClickCount::Double);
     reader.type_in_box(RENAMED);
     reader.press(Key::Enter);
-    reader.click(VERSE_TUNE, UiClickCount::Double);
+    reader.press(Key::Escape);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), RENAMED, "the renamed one");
-    reader.click(RENAMED, UiClickCount::Single);
+    reader.open_patterns();
+    reader.click_tile(RENAMED, UiTilePart::Picture, UiClickCount::Single);
     reader.press(Key::Backspace);
-    if reader.is_subwindow_open() {
-        reader.press(Key::Enter);
-    }
-    reader.click(VERSE_TUNE, UiClickCount::Double);
-    assert!(!reader.sidebar_rows().iter().any(|row| row == RENAMED), "it is deleted");
+    assert!(!reader.tiles().iter().any(|name| name == RENAMED), "it is deleted");
+    reader.press(Key::Escape);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN, "none is left");
 }

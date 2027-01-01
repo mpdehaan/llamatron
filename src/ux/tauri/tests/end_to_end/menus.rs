@@ -21,7 +21,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, ESCAPE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, UNDO, UP};
-use crate::lists::{choose_mode, close_list, PATTERNS, PATTERNS_KEY};
+use crate::lists::{choose_mode, close_list, GROOVES, GROOVES_KEY};
 use crate::tour::UiTour;
 use crate::{
     UiClickedEdge, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown,
@@ -72,7 +72,7 @@ pub(crate) fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamat
     let Some((scene, rights)) = first_clip else {
         return tour.fault("the tests' set has no clip");
     };
-    choose_mode(tour, PATTERNS);
+    choose_mode(tour, GROOVES);
     for event in SYSTEM_ITEM_EVENTS {
         tour.click(&scene);
         tour.press(&vec![RIGHT; rights]);
@@ -105,7 +105,7 @@ fn arrange_clips(window: &mut UiWindow) -> Vec<Vec<Option<(String, String)>>> {
 #[ignore = "opens the real window and replaces the clipboard's text: run by make -f Makefile.dev test-window"]
 fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     let mut door = UiPageDoor::in_window();
-    door.press(&[PATTERNS_KEY]);
+    door.press(&[GROOVES_KEY]);
     let _: UiTyped = door.ask(&UiDoorStep::TypeFilter { text: FILTER_TEXT.to_string() });
     assert_eq!(door.ask::<UiFilterText>(&UiDoorStep::FilterBox).text, FILTER_TEXT);
     door.ask::<()>(&UiDoorStep::SystemItemChosen { item: SystemMenuItem::Cut });
@@ -181,7 +181,7 @@ struct UiTyped {
 pub(crate) fn letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
     tour: &mut UiTour,
 ) {
-    choose_mode(tour, PATTERNS);
+    choose_mode(tour, GROOVES);
     let all: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: String::new() });
     let typed: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: "bass 1g".to_string() });
     tour.expect(typed.taken == 0, "a key typed into the box reaches the page or an action");
@@ -290,7 +290,7 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
 }
 
 /// A name as long as a name may be, of the widest letter.
-pub(crate) fn longest_name() -> String {
+fn longest_name() -> String {
     let widest_letter = 'm';
     let length = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
     std::iter::repeat_n(widest_letter, length).collect()

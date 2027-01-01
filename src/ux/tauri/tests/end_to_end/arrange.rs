@@ -24,7 +24,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, ESCAPE, LEFT, PICTURES_WINDOW, RIGHT, UNDO, UP};
-use crate::lists::{choose_mode, close_list, PATTERNS};
+use crate::lists::{choose_mode, close_list, GROOVES};
 use crate::top_box::NAME;
 use crate::tour::UiTour;
 use crate::{arrange_in_use, least_window, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
@@ -445,7 +445,7 @@ pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour
     tour.press(&[ENTER]);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: LONGEST_NAME.to_string() });
     tour.press(&[ENTER, ESCAPE]);
-    choose_mode(tour, PATTERNS);
+    choose_mode(tour, GROOVES);
     tour.press(&[RIGHT]);
     let mut at_size = |size: (u32, u32)| {
         tour.at_size(size, |tour| {

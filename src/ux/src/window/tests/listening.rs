@@ -26,8 +26,9 @@ use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 
 use super::*;
-use crate::testing::click_sidebar_row;
+use crate::testing::click_on;
 use crate::testing::constants::KEYSWITCH_NAME;
+use crate::testing::patterns::tile_target;
 
 /// The keys these tests press, each by what it does here.
 const PUT_NOTE_KEY: Key = Key::Space;
@@ -123,13 +124,14 @@ impl UiPlayedPattern {
         });
     }
 
-    /// The pattern's page opened as a person opens it from the sidebar's Patterns list, by a click on its row.
-    fn open_from_sidebar(&mut self) {
+    /// The pattern's page opened as a person opens it from the window of the patterns, by a double click on its tile.
+    fn open_from_patterns(&mut self) {
         let window = &mut self.window;
         window.show_arrange();
-        window.perform(choose(SidebarMode::Patterns.command()));
-        click_sidebar_row(window, &self.pattern);
-        assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "the row opens");
+        window.perform(choose(Command::PatternsMode));
+        let tile = tile_target(&window.subwindow(), &self.pattern).expect("the pattern has a tile");
+        click_on(window, tile, UiClickCount::Double);
+        assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "the tile opens");
     }
 
     /// A track's clip's page opened, whose tab Patterns shows the pattern, the first that the clip plays.
@@ -214,10 +216,10 @@ fn listen_on_a_pattern_opened_from_a_tracks_clip_plays_through_that_tracks_instr
     played.sound_only_through(copy);
     played.open_from_clip(copy);
     assert!(played.is_listen_heard(), "Listen plays through the clip's track");
-    played.open_from_sidebar();
+    played.open_from_patterns();
     assert!(
         !played.is_listen_heard(),
-        "from the sidebar, the first track that plays it, which cannot"
+        "from the window, the first track that plays it, which cannot"
     );
 }
 
@@ -226,7 +228,7 @@ fn listen_on_a_pattern_opened_from_a_tracks_clip_plays_through_that_tracks_instr
 fn a_note_put_on_the_roll_with_audition_notes_off_is_put_silently() {
     let mut played = played_by_one_track(TrackType::Normal);
     played.sound_only_through(played.track);
-    played.open_from_sidebar();
+    played.open_from_patterns();
     let session = &mut played.window.session;
     let turned = session.edit(|scope, _| Ok(scope.global.set(&AUDITION_NOTES, Some(false))?));
     turned.expect("Audition notes turned off");
@@ -254,7 +256,7 @@ fn h_on_a_voice_of_a_kit_pattern_opened_from_a_tracks_clip_is_heard_through_that
 }
 
 /// The box Keyswitch under the notes of a pattern opened from a track's clip offers the keyswitches of that track's
-/// instrument, though another track plays the pattern too; from the sidebar, no one instrument is known.
+/// instrument, though another track plays the pattern too; from the window of the patterns, no one instrument is known.
 #[test]
 fn the_box_keyswitch_of_a_pattern_opened_from_a_tracks_clip_offers_that_tracks_keyswitches() {
     let mut played = played_by_one_track(TrackType::Normal);
@@ -262,6 +264,6 @@ fn the_box_keyswitch_of_a_pattern_opened_from_a_tracks_clip_offers_that_tracks_k
     played.name_keyswitch(copy);
     played.open_from_clip(copy);
     assert!(played.is_keyswitch_offered(), "the clip's track's instrument");
-    played.open_from_sidebar();
-    assert!(!played.is_keyswitch_offered(), "from the sidebar, two tracks play it");
+    played.open_from_patterns();
+    assert!(!played.is_keyswitch_offered(), "from the window, two tracks play it");
 }

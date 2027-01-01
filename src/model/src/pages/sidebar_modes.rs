@@ -63,28 +63,9 @@ static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
 };
 
 impl SidebarMode {
-    /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
-    pub const ALL: [SidebarMode; 5] = [
-        SidebarMode::Patterns,
-        SidebarMode::Scales,
-        SidebarMode::Mixers,
-        SidebarMode::Draws,
-        SidebarMode::Grooves,
-    ];
-
-    /// The commands that show the modes, in the modes' order.
-    pub(crate) const COMMANDS: [Command; SidebarMode::ALL.len()] = SidebarMode::commands();
-
-    /// The command of each mode, in the modes' order.
-    const fn commands() -> [Command; SidebarMode::ALL.len()] {
-        let mut commands = [SidebarMode::ALL[0].command(); SidebarMode::ALL.len()];
-        let mut at = 0;
-        while at < commands.len() {
-            commands[at] = SidebarMode::ALL[at].command();
-            at += 1;
-        }
-        commands
-    }
+    /// The modes whose lists the sidebar shows. The patterns are in a window of their own.
+    pub const ALL: [SidebarMode; 4] =
+        [SidebarMode::Scales, SidebarMode::Mixers, SidebarMode::Draws, SidebarMode::Grooves];
 
     /// The mode's icon.
     pub const fn icon(self) -> Icon {

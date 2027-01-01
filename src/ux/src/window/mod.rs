@@ -135,6 +135,7 @@ use llamatron_session::navigation::open_pages::{VisitId, ARRANGE_PLACE};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::page_opening::{PageOpener, PageOpening};
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
@@ -150,6 +151,7 @@ use crate::description::context_bar::UiContextBarDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiTabLabel,
 };
+use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::{UiPageCursor, UiPageDescription};
@@ -162,15 +164,15 @@ use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, tempo_text, UiArrangement};
 use crate::looks::bespoke::pattern;
-use crate::looks::clip_pictures::UiClipPictures;
-use crate::looks::drag::describe_drag;
+use crate::looks::clip_pictures::{UiClipPictures, UiPicturedPatterns};
+use crate::looks::drag::{describe_drag, describe_tile_drag};
 use crate::looks::lists::{describe_sidebar, place_cursor};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::command_context::UiFootShown;
 use crate::window::description_cache::UiDescriptionCache;
-use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress};
+use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
@@ -217,7 +219,7 @@ pub struct UiWindow {
     placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     drawn_clip_pictures: UiClipPictures,
-    clip_pictures_cache: UiDescriptionCache<(), BTreeMap<String, ClipPicture>>,
+    clip_pictures_cache: UiDescriptionCache<UiPicturedPatterns, BTreeMap<String, ClipPicture>>,
     part_pictures: UiPartPictures,
     foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
@@ -350,6 +352,9 @@ impl UiWindow {
             UiUserInput::Dropped(UiDroppedFile { path }) => self.take_dropped(path),
             UiUserInput::Room(room) => self.room = Some(room),
             UiUserInput::TopBarRoom(room) => self.top_bar_room = room,
+            UiUserInput::TilesRoom(room) => {
+                self.session.set_pattern_columns(usize::from(room.columns));
+            }
             UiUserInput::Rows(rows) => self.scroll_rows(rows),
             UiUserInput::Closing => self.quit(),
         }
@@ -419,7 +424,7 @@ impl UiWindow {
         let part_pictures = self.changed_part_pictures();
         let sidebar = self.sidebar();
         let sidebar_cursor = self.sidebar_cursor(&sidebar);
-        let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
+        let drag = self.drag_description();
         let top_bar = self.top_bar();
         let context_bar = self.context_bar();
         let status = self.session.status().clone();
@@ -452,6 +457,15 @@ impl UiWindow {
         }
     }
 
+    /// The drag under way, over the window of the patterns where it is open, else over the page and the sidebar.
+    pub(crate) fn drag_description(&self) -> Option<UiDragDescription> {
+        let drag = self.session.drag()?;
+        Some(match self.session.patterns_window() {
+            Some(window) => describe_tile_drag(drag, &window.shown(&self.session.document)),
+            None => describe_drag(drag, &self.describe_page(), &self.sidebar().list),
+        })
+    }
+
     /// Whether the set, the status, an export's progress or which plugins are loading changed between inputs since the
     /// window was last described, or a notice opened, as where a plugin loaded or was refused or an audio input was
     /// unplugged, so that the page asks for its description again.
@@ -464,16 +478,21 @@ impl UiWindow {
             || self.described.loading_plugins != self.session.playback.loading_plugins()
     }
 
-    /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none
-    /// elsewhere, where no clip is shown.
-    fn changed_clip_pictures(&mut self) -> BTreeMap<String, ClipPicture> {
-        if *self.page_address() != PageAddress::Arrange {
-            return BTreeMap::new();
+    /// The patterns whose pictures are shown, on Arrange and in the window of the patterns; none elsewhere.
+    fn pictured_patterns(&self) -> Option<UiPicturedPatterns> {
+        if matches!(self.shown_dialog(), Some(OpenDialog::Patterns(_))) {
+            return Some(UiPicturedPatterns::All);
         }
+        (*self.page_address() == PageAddress::Arrange).then_some(UiPicturedPatterns::OfClips)
+    }
+
+    /// The pictures of the patterns shown that are other than when last described.
+    fn changed_clip_pictures(&mut self) -> BTreeMap<String, ClipPicture> {
+        let Some(pictured) = self.pictured_patterns() else { return BTreeMap::new() };
         let (document, drawn) = (&self.session.document, &mut self.drawn_clip_pictures);
         let now = self
             .clip_pictures_cache
-            .description(document.revision(), &(), || drawn.describe(document));
+            .description(document.revision(), &pictured, || drawn.describe(document, pictured));
         let last = self.described.clip_pictures.replace(Arc::clone(&now));
         let is_new = |name: &String, picture: &ClipPicture| {
             last.as_ref().is_none_or(|last| last.get(name) != Some(picture))
@@ -1041,6 +1060,9 @@ impl UiWindow {
         }
         let is_main = press.button == UiPointerButton::Main;
         if self.has_subwindow() {
+            if let Some(name) = self.pressed_tile(press) {
+                self.begin_press(UiPressOrigin::PatternTile(name));
+            }
             let reply = is_main.then(|| self.session.click_in_dialog(self.dialog_spot(press)));
             if let Some(reply) = reply.flatten() {
                 self.answer_prompt(reply);

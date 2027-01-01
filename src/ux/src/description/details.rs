@@ -71,8 +71,9 @@ pub struct UiDetailsDescription {
     pub artwork: Option<PageArtwork>,
 }
 
-/// A button under a pattern's notes that opens or closes the box of some of its settings step by step: the settings, its
-/// icon and its label, whether their box is open, and whether any step has such a setting of its own.
+/// A button that chooses what a part of the page shows, such as one under a pattern's notes that opens or closes the box
+/// of some of its settings step by step: the settings, its icon and its label, whether what it chooses is shown, and
+/// whether any step has such a setting of its own.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBoxButton {

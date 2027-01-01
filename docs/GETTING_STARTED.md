@@ -40,7 +40,7 @@ groove, tracks, draws and scenes.
 
 ## Screen Layout
 
-![Arrange, with the patterns listed in the sidebar](screenshots/arrange.png)
+![Arrange](screenshots/arrange.png)
 
 **The top bar.** From the left:
 
@@ -55,9 +55,9 @@ groove, tracks, draws and scenes.
 - The current song's name with a `▼`. Click it to open the window Songs, to
   choose another song, add one or delete one ([Songs](MODEL.md#songs)).
 - The current song's tempo, such as `120 BPM`. Click it to type another.
-- Patterns (`Ctrl+P`), Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws
-  (`Ctrl+D`) and Grooves (`Ctrl+R`), each of which opens its list in the
-  sidebar.
+- Patterns (`Ctrl+P`), which opens the [window Patterns](PATTERNS.md#patterns-list),
+  and Scales (`Ctrl+L`), Mixers (`Ctrl+M`), Draws (`Ctrl+D`) and Grooves
+  (`Ctrl+R`), each of which opens its list in the sidebar.
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`. Dialogs have the other color. llamatron starts in
   the color you last chose.
@@ -98,19 +98,16 @@ presses that button.
 says what the last key or click did, or why it did nothing. The next key or
 click takes it away.
 
-**The sidebar.** Click Patterns, Scales, Mixers, Draws or Grooves
+**The sidebar.** Click Scales, Mixers, Draws or Grooves
 in the top bar to open its list at the left, which moves the page over. The
 button is lit while its list is open. Click it again, or the arrow beside the
 name of the list, to close the list, or click another to show that list. While
 the page shows an item opened from a list, another list shows the item you
 last opened from it, or its first. On Arrange, and on a page opened from
 Arrange, the page does not change. llamatron starts with every list closed. A
-list has a search box over it and buttons under it. In Patterns, the patterns
-of each group are under the group's heading, which starts with `▾`. Click the
-`▾` to fold the group, and the `▸` to open it again. Click a row, or press
-`ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
-a clip of it there. When the list has more rows than fit, a thin track at
-its right edge shows how far down the list you are.
+list has a search box over it and buttons under it. Click a row, or press
+`ENTER` on it, to open its page. When the list has more rows than fit, a thin
+track at its right edge shows how far down the list you are.
 
 **The page.** A page with tabs shows them across its top. `ESC` shows the page
 you looked at before. It shows each page once, however often you went back and
@@ -153,7 +150,7 @@ the keys of the page shown and shows About.
   the song or stops it.
 - `N` renames what a page shows, such as a track on its page, or the row under
   the cursor in the sidebar's list.
-- `Ctrl+N` makes a new one of what the cursor is on, such as a pattern in the
+- `Ctrl+N` makes a new one of what the cursor is on, such as a scale in the
   sidebar's list or a scene on Arrange.
 - `Bksp` clears a field, or deletes the item under the cursor. A deletion
   asks first where it takes more with it, such as a pattern clips play.
@@ -220,7 +217,7 @@ flowchart TD
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's header" --> TrackPage
-    ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
+    ArrangePage -- "Ctrl+P, a pattern in the window" --> PatternPage
     ArrangePage -- "Ctrl+L, a row of the sidebar" --> ScalePage
     ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
     ArrangePage -- "Ctrl+D, a row of the sidebar" --> DrawPage

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What every front end shows of the set, each declared once as data: the pages of the set's objects, a static each,
-//! which Page::of finds for an object; the pages a setting is edited on of its own; the set's lists; and the sidebar's
-//! modes.
+//! which Page::of finds for an object; the pages a setting is edited on of its own; the set's lists, its patterns by group
+//! and by track among them; and the sidebar's modes.
 
 pub mod about;
 pub mod artwork;
@@ -19,6 +19,7 @@ pub mod page_object;
 pub mod page_tab;
 pub mod part_tiles;
 pub mod pattern_cursor;
+pub mod pattern_lists;
 pub mod pattern_rows;
 pub mod row_sections;
 pub mod sidebar_modes;

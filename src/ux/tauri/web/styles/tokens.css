@@ -181,6 +181,12 @@
   --folder-date-cells: 16;
   --folder-size-cells: 6;
   --question-width: calc(640px * var(--glass-scale));
+  /* The window of the patterns: its list and a row of it, its search box, and the least width of a tile with the room
+     round it. */
+  --pattern-list-width: calc(205px * var(--glass-scale));
+  --pattern-row-line: round(calc(26px * var(--glass-scale)), 1px);
+  --pattern-search-width: calc(240px * var(--glass-scale));
+  --pattern-tile-width: calc(138px * var(--glass-scale) + 8px);
   --glass-corner: 6px;
   --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);

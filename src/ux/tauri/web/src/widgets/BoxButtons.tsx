@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The row of buttons under a pattern's notes, each opening or closing the box of some of the notes' settings: its icon
-// and its name, dark while its box is open, lit where a closed box has settings, outlined where the keys' cursor is on
-// it.
+// A row of buttons that each choose what a part of the page shows, as those under a pattern's notes, each opening or
+// closing the box of some of the notes' settings: its icon and its name, dark while what it chooses is shown, lit where
+// a closed box has settings, outlined where the keys' cursor is on it.
 import { CURSOR } from '../classNames';
 import type { UiBoxButton, UiTargetId } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';

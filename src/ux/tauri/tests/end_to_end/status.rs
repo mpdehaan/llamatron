@@ -10,18 +10,18 @@ use std::path::PathBuf;
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page_kind::ContextPlace;
+use llamatron_strings::text::window::MSG_ADD_GROUP_ROW;
 use llamatron_ux::actions::hint;
 use llamatron_ux::window::targets::{UiTargetId, UiTargetRange};
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LARGER_TYPE, PICTURES_WINDOW, REDO, RENAME, SINGLE_CLICK,
-    SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, LARGER_TYPE, PATTERNS_KEY, PATTERN_GROUP, PICTURES_WINDOW,
+    REDO, RENAME, SINGLE_CLICK, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE, UNDO,
 };
 use crate::details::UiGlassType;
 use crate::dialog_tabs::problems_of_rule;
-use crate::lists::{choose_mode, PATTERNS, PATTERNS_KEY};
 use crate::main_paths::UiPagePart;
 use crate::tour::UiTour;
 use crate::{least_window, UiDoorStep, UiSubwindowShown};
@@ -140,15 +140,13 @@ fn in_the_largest_type(tour: &mut UiTour, clip: UiTargetId) {
 /// Add Group given the name of a group the patterns have closes its dialog and is refused in the status.
 fn of_a_dialogs_answer(tour: &mut UiTour) {
     tour.press(&[ARRANGE_KEY, PATTERNS_KEY]);
-    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::AddGroup) });
-    let taken = crate::pattern_groups(PATTERNS).into_iter().next();
-    let text = taken.map(|(name, _)| name).unwrap_or_default();
-    let _: Value = tour.ask(&UiDoorStep::TypeBox { text });
+    tour.click(MSG_ADD_GROUP_ROW);
+    let _: Value = tour.ask(&UiDoorStep::TypeBox { text: PATTERN_GROUP.to_string() });
     tour.press(&[ENTER]);
     let shown = at_each_size(tour, "a group's name taken");
     let is_refused = shown.iter().all(|status| status.is_refusal && !status.is_cut);
     tour.expect(is_refused, format!("a group's name taken tells {shown:?}"));
-    tour.press(&[ARRANGE_KEY]);
+    tour.press(&[ESCAPE, ARRANGE_KEY]);
 }
 
 /// A file dropped while Help's dialog is open, which is not there, is refused by a message that names it, longer than
@@ -172,14 +170,13 @@ fn a_name_too_long_for_its_place_is_cut_and_still_clicked(tour: &mut UiTour, cli
     tour.click_place(clip, SINGLE_CLICK);
     tour.press(&[ENTER]);
     let shown = places(tour).into_iter().find(|place| place.is_shown);
-    let Some(UiPlaceShown { kind: clips_kind, title: pattern, .. }) = shown else {
+    let Some(UiPlaceShown { kind: clips_kind, .. }) = shown else {
         return tour.fault("the context bar names no clip on the clip's page");
     };
-    choose_mode(tour, PATTERNS);
-    tour.click_row(&pattern);
-    tour.press(&[RENAME]);
+    // The window of the patterns opens with the cursor on the clip's.
+    tour.press(&[PATTERNS_KEY, RENAME]);
     let _: Value = tour.ask(&UiDoorStep::TypeBox { text: LONGEST_NAME.to_string() });
-    tour.press(&[ENTER, ARRANGE_KEY]);
+    tour.press(&[ENTER, ESCAPE, ARRANGE_KEY]);
     tour.click_place(clip, SINGLE_CLICK);
     tour.press(&[ENTER]);
     tour.at_least_size(|tour| {

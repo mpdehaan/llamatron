@@ -5,53 +5,25 @@ play patterns, and many clips can play the same one.
 
 ## Patterns List
 
-Click Patterns in the top bar, or press `Ctrl+P`, to list the set's patterns. A
-pattern's icon shows its kind. Where the set has groups, each group's patterns
-are under its shaded heading, such as `▾ BASS`, the patterns in no group last
-under `▾ UNGROUPED`. `ENTER`, or a click on the `▾` at a heading's left, folds
-its group, shown `▸ BASS`, and again opens it. A click on the group's name
-only moves the cursor to the heading. While
-the search box has text, every group shows the patterns that match it, folded
-groups included. Clearing the search folds those groups again.
+Patterns in the top bar, or `Ctrl+P`, opens a window of the set's patterns, to
+find one, hear it and open it. By Group sorts them by the groups they were put
+in, and By Track by the tracks of the song that play them. The triangle on a
+pattern, or `L`, plays it over and over, and while it plays, the arrows go on to
+the next one. A double click opens a pattern, and a double click on its name
+renames it. To put a pattern in a group, drag it onto the group's name, or onto
+`UNGROUPED` to take it out. A new pattern goes in the group chosen at the left.
 
-| Key on a pattern | What it does |
-| --- | --- |
-| `ENTER` | Opens the pattern. A click opens it also, and Up and Down then open each pattern they reach. |
-| `Ctrl+N`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
-| `N` | Renames it |
-| `Ctrl+C` | Copies it |
-| `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
-| `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. Delete also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
-
-The buttons under the list, Add, Copy, Add Group and Delete, do the same as
-`Ctrl+N`, `Ctrl+C`, `Ctrl+J` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
-copied. A new group's name must differ from every other group's, and
-`ungrouped` is reserved for the patterns in no group. An empty group is saved
-with the set until a pattern joins it. A group whose last pattern leaves it
-goes away.
-Drag a pattern onto a cell of Arrange to play it there. Drag a pattern onto a
-group's heading, or among the group's patterns, to put it in that group. Drag
-it under `UNGROUPED` to take it out of its group. While the pattern is carried,
-the heading of the group it would join has a heavy outline. The Copy button
-under a pattern's page, or `Ctrl+C` there, copies the pattern shown, and the page
-stays open. The Delete button under a pattern's page deletes the pattern shown,
-as `Bksp` does in the list. The buttons under the list act on the list's
-pattern, and the buttons under the page act on the page's pattern. After a
-row is deleted, the cursor goes to the next row of the list, or to the row
-before where none follows. Once the list is empty, it goes to the Add button.
-
-| Key on a group's heading | What it does |
-| --- | --- |
-| `ENTER` or `Space` | Folds the group, or opens it again |
-| `N` | Renames the group. A double click on the group's name does the same. |
-| `Bksp` | Deletes the group and every pattern in it, after asking. Where clips play them, the dialog warns how many, such as `Warning: patterns are used in 4 clips`, and Delete also takes the patterns out of those clips. |
+Deleting a pattern takes it out of the clips that play it, after a question, and
+a clip left with no pattern is deleted. Deleting a group deletes every pattern in
+it. An empty group is saved with the set until a pattern joins it, and a group
+whose last pattern leaves it goes away.
 
 A pattern made on Arrange or on a clip's page goes in a group named after its
 track. A drum pattern is made on Arrange, from a drum track's empty cell.
 
 ## Pattern Page
 
-The bar with the llama names the pattern. A pattern opened from the sidebar that
+The bar with the llama names the pattern. A pattern opened from the window Patterns that
 only one track plays has that track there too. The page shows
 the pattern's steps on a roll or a kit, by its [kind](#pattern-kinds), with the
 pattern's settings over them. A [clip's page](CLIPS.md#clip-page) shows a pattern
@@ -186,8 +158,7 @@ as `C3`.
 
 Compare with draws the notes of another pattern behind the ones you are
 writing, for example the verse's tune while you write the chorus's. Press
-`ENTER` on it or click it to choose from the set's melodic patterns, or drag a
-pattern onto it from the sidebar. `Bksp` sets it back to `(none)`.
+`ENTER` on it or click it to choose from the set's melodic patterns. `Bksp` sets it back to `(none)`.
 
 The other pattern's notes are outlines filled with slanted lines, each at the
 time and the pitch where it sounds, even if that pattern has another step size
@@ -427,9 +398,8 @@ song's Default velocity where the step has no hit.
 
 `L` plays the pattern over and over until `L` is pressed again. Play at the top
 does the same. On a clip's page both play the clip. Stop stops either. The pattern goes on playing
-through edits, and each edit is heard on the next repeat. Choosing another
-pattern in the sidebar while it plays shows that pattern and plays it in
-place of the first, from its first step. A double click on Stop puts the
+through edits, and each edit is heard on the next repeat. Opening another
+pattern from the window Patterns while it plays plays that one in place of the first, from its first step. A double click on Stop puts the
 cursor on the pattern's first step. On the piano roll the view also centers
 on the note there, where the first step holds one.
 

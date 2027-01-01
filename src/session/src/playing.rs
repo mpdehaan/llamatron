@@ -22,7 +22,7 @@ use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
-use llamatron_playback::realtime::preview::{PatternToHear, PreviewSource};
+use llamatron_playback::realtime::preview::PatternToHear;
 
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::page_address::PageAddress;
@@ -153,7 +153,11 @@ impl SetSession {
     /// on its own, or the song from its first scene; on a scene's page, the song from that scene; on a page reached from
     /// a clip, that clip looped; on a pattern's or a scale's page of its own, the pattern looped or the scale once; on a
     /// track's page, or one reached from it, what Listen plays there; and on any other, the song from its first scene.
+    /// With the cursor of the window of the patterns on a pattern, that one looped.
     pub fn play(&mut self) -> Started {
+        if self.pattern_in_window().is_some() {
+            return self.listen_in_window();
+        }
         let visit = self.navigation.trail().on_glass();
         match (visit.address.clone(), visit.context.clone()) {
             (PageAddress::Arrange, _) => self.play_on_arrange(),
@@ -191,11 +195,14 @@ impl SetSession {
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
     /// the way up; on a track's page, the clip or the pattern that it was reached from, else its instrument; nothing on
-    /// any other page.
+    /// any other page. In the window of the patterns, the pattern under its cursor looped.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
             return Some(tried.map(|()| String::new()));
+        }
+        if self.patterns_window().is_some() {
+            return self.listen_in_window();
         }
         match self.navigation.trail().on_glass().address.clone() {
             PageAddress::Clip { track, scene } => self.listen_to_clip(ClipId { scene, track }),
@@ -250,16 +257,16 @@ impl SetSession {
         }
     }
 
-    /// While a pattern's Listen plays, the pattern whose page is now shown listened to in its place, at once from its
-    /// first step, as the status says, where it is another pattern (3550 A); the first stopped even where the one shown
-    /// is refused, so that Listen never goes on playing a pattern whose page is no longer shown. Nothing where no
-    /// pattern's Listen plays or no pattern's page is shown.
+    /// While a pattern's Listen plays, listen to the pattern shown in its place, at once from its first step, where it is
+    /// another one: the pattern under the cursor of the window of the patterns, else the one whose page is shown. The
+    /// first stops even where the one shown is refused.
     pub fn listen_to_shown_pattern(&mut self) {
-        let Some(PreviewSource::Pattern(playing)) = self.playback.preview().playing() else {
-            return;
+        let shown = match self.patterns_window() {
+            Some(_) => self.pattern_in_window(),
+            None => self.pattern_to_hear().map(|shown| shown.pattern),
         };
-        let Some(shown) = self.pattern_to_hear() else { return };
-        if playing.pattern == shown.pattern {
+        let (Some(playing), Some(shown)) = (self.listened_pattern(), shown) else { return };
+        if playing.pattern == shown {
             return;
         }
         self.playback.stop();

@@ -21,7 +21,7 @@ use crate::description::sidebar::UiSidebarDescription;
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The mode shown before one is chosen.
-const FIRST_SHOWN_MODE: SidebarMode = SidebarMode::Patterns;
+const FIRST_SHOWN_MODE: SidebarMode = SidebarMode::ALL[0];
 
 /// The mode shown: the one chosen, else the first shown.
 pub fn shown_mode(state: &SidebarState) -> SidebarMode {
@@ -123,47 +123,4 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
 pub fn place_cursor(list: &mut UiListDescription, state: &SidebarState) {
     list.cursor =
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use super::*;
-    use crate::description::list::UiListRow;
-    use crate::testing::constants::TEST_SET;
-
-    /// The sidebar showing a mode, as a click on its icon shows it.
-    fn state_of(mode: SidebarMode) -> SidebarState {
-        let mut state = SidebarState::default();
-        state.choose_mode(mode);
-        state
-    }
-
-    /// The Patterns list heads each group of the set's by its name, open, and the patterns in no
-    /// group last under a heading of their own; a pattern taken out of its group stands there.
-    #[test]
-    fn every_patterns_group_stands_under_its_heading_and_the_patterns_in_no_group_last() {
-        use llamatron_core::editing::described::HasSettings as _;
-        use llamatron_core::editing::refused::Refused;
-        use llamatron_model::objects::pattern::GROUP;
-        use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
-        let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let taken_out = "bounce";
-        let ungroup = |pattern: &mut llamatron_model::objects::pattern::Pattern| {
-            pattern.put(&GROUP, None);
-            Ok::<(), Refused>(())
-        };
-        document.change_pattern(taken_out, ungroup).expect("a pattern leaves its group");
-        let rows = describe_sidebar(&document, &state_of(SidebarMode::Patterns)).list.rows;
-        let headings: Vec<&str> =
-            rows.iter().filter(|row| row.group.is_some()).map(UiListRow::name).collect();
-        let groups = document.setlist().pattern_groups();
-        let titles = groups.iter().map(String::as_str).chain([MSG_WINDOW_UNGROUPED]);
-        let expected: Vec<String> =
-            titles.map(|title| shown::section_heading(title, SectionState::Open)).collect();
-        assert_eq!(headings, expected);
-        let last = rows.last().map(UiListRow::name);
-        assert_eq!(last, Some(taken_out), "the pattern in no group stands last");
-    }
 }

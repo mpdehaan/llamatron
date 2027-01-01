@@ -21,7 +21,7 @@ const RATCHET_KEYS: [Key; 9] = [
     Key::Character('9'),
 ];
 
-static KEY_TABLE: [(Command, &[Key]); 88] = [
+static KEY_TABLE: [(Command, &[Key]); 89] = [
     (Command::About, &[Key::F3]),
     (Command::Quit, &[Key::Command('q')]),
     (Command::Open, &[Key::Control('o'), Key::Command('o')]),
@@ -54,6 +54,7 @@ static KEY_TABLE: [(Command, &[Key]); 88] = [
     (Command::Loop, &[Key::Character('l')]),
     (Command::Silence, &[Key::Control('t')]),
     (Command::PatternsMode, &[Key::Control('p')]),
+    (Command::OpenPattern, &[Key::Enter]),
     (Command::ScalesMode, &[Key::Control('l')]),
     (Command::MixersMode, &[Key::Control('m')]),
     (Command::DrawsMode, &[Key::Control('d')]),

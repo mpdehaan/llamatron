@@ -10,11 +10,11 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New Set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
-  of settings (Chord, Keyswitch Map), but not while a slot's name is typed; in the Import MIDI dialog, the
+  of settings (Chord, Keyswitch Map, Patterns), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
-  the window Songs, Arrange); `Cmd+N` is New Set
-- `Ctrl+C` Copy, on Arrange, in the sidebar's list, in the window Songs and on the page of the thing copied · `Ctrl+X`
+  the windows Songs and Patterns, Arrange); `Cmd+N` is New Set
+- `Ctrl+C` Copy, on Arrange, in the sidebar's list, in the windows Songs and Patterns and on the page of the thing copied · `Ctrl+X`
   Cut and `Ctrl+V` Paste, on Arrange · `Bksp` Delete: each where the cursor is on something it acts on (in a text box,
   they are the box's own)
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
@@ -27,7 +27,8 @@ is fixed.
   else the leftmost field of its topmost row, or its first row; the sidebar's first row, a bar's first button, the llama on
   the context bar); in a pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its page, in the notes of its first pattern
-- The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
+- `Ctrl+P` the window Patterns, opened or closed
+- The sidebar's modes, wherever no dialog is open: `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode); while the page shows a row's page, the item last opened from the list chosen shows in its place, else the
   list's first
@@ -92,8 +93,7 @@ is fixed.
 - Mouse: a click puts the cursor; a click on an empty cell where the cursor is does what `ENTER` does; a double click
   opens; a click on a scene's or a clip's play button plays it, or stops it while it plays; a click on the corner's play triangle plays the song from its first scene, or stops it while
   it plays, and one on its eighth notes opens the window Song; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
-  empty cell of a track of its kind moves there; a pattern dragged
-  from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
+  empty cell of a track of its kind moves there; a scale dragged onto a clip, a
   scene or the corner sets its Scale, and a groove dragged onto a scene, a track or the corner its Groove.
 - `Bksp` Delete: a clip, a scene with no clips and a track with no clips at once, 3689 A; a scene or a track with
   clips, or a track that clips grab from, asks first, saying how many
@@ -102,24 +102,12 @@ is fixed.
 ## Sidebar Lists
 
 - `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `Ctrl+N`
-  (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
-  groove) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
-  at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, Delete taking it out of them, a clip
-  left with no pattern going, 3455 A; anything else
-  in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
-  else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
-- Patterns: `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
-  pattern under the cursor left in its own; a name another group has refused, and `ungrouped`, "the name
-  (ungrouped) is reserved", 3403 A) · on a group's heading in the
-  list, `Space` or `ENTER` open/close, as a click on its `▾` or `▸` mark does, `N` Rename group, as a double click on
-  its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `Delete pattern group
-  (name)?`, warning `Warning: patterns are used in N clips` where clips play them; Delete deletes every pattern of the
-  group, taking each out of its clips); a pattern dragged onto a group's heading, folded or
-  open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
-  it is carried
+  (3404; in the search box, the box's own) or the foot's Add adds (a scale or a groove) · `N` Rename · `Ctrl+C` Copy ·
+  `Bksp` Delete (an item nothing uses at once, 3456; one in use refused, listing its uses); after a deletion the list's
+  cursor goes to the next row, else the row before, else, the list empty, the keys to the foot's Add · typing in the
+  search box narrows the list
 - Mixers and Draws: no Add, Rename, Copy or Delete
-- The foot's buttons: Add (every mode that adds), Copy (every mode that copies, dimmed on a row that cannot be
-  copied, such as a group's heading), Add Group (Patterns), Delete; Copy and Delete act on, and are lit by, the list's row
+- The foot's buttons: Add (every mode that adds), Copy (every mode that copies), Delete; Copy and Delete act on, and are lit by, the list's row
   under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `Ctrl+C` there, copy what the page shows as
   the list's `Ctrl+C` does, the page staying and the list's cursor going to the copy
@@ -152,8 +140,7 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
   another: Left and Right carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · on a count: `[`, `]` and
   digits, as on any number · `Ctrl+N`, or `ENTER` on `+ Pattern`, adds an existing pattern of the track's kind or a new
-  one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a pattern
-  dragged from the sidebar onto a name goes in at its place, onto `+ Pattern` last; a name dragged onto another takes
+  one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a name dragged onto another takes
   its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
 - The buttons at the right of a clip's patterns (Clip settings, Fades and the others), reached by Right from
   `+ Pattern`: `Space`, `ENTER` or a click opens the window of its settings
@@ -211,8 +198,7 @@ the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
 wheel, and the map at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
 moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll or the Kit shows the steps there, and
 a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from and
-Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` chooses none; a pattern
-dragged from the sidebar onto Compare with is chosen.
+Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` chooses none.
 
 - Every drawing: `M` Manipulate · `O` Load over · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step
   (never the last step)
@@ -264,6 +250,17 @@ dragged from the sidebar onto Compare with is chosen.
 - The window Songs: Up and Down move along the songs, then to `+ Song` · `ENTER` turns to the song, or on `+ Song` adds
   one · `Ctrl+N` adds a song · `N` renames · `Ctrl+C` copies · `Bksp` deletes, asking first, as a click on the row's
   `del` does · a click on a song turns to it · `ESC`, its X or a click outside it closes it
+- The window Patterns (`Ctrl+P`), from the left: the list, under By Group and By Track, then the search box over the
+  patterns. Left from the first pattern of a line goes to the list, Right from the list to the patterns, Up from the
+  top line to the search box, Down or `ENTER` there back; Up from the list's first row goes to By Group and By Track,
+  where Left and Right show the one or the other · on a pattern: `ENTER` opens it · `L` listens, and while it plays a
+  move of the cursor plays the pattern it reaches · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (at once where no clip
+  plays it, else asking first, Delete taking it out of its clips, a clip left with no pattern going) · `Ctrl+N` adds a
+  melodic pattern by the name typed, in the group chosen · `Ctrl+J` adds an empty group by the name typed · on a
+  group: `N` Rename · `Bksp` deletes it with its patterns, asking first · Mouse: a click on a row shows its patterns,
+  a double click renames a group; on a pattern, a click on its triangle listens, a double click on its picture opens
+  it and one on its name renames it; a pattern dragged onto a group's row joins the group, and onto `UNGROUPED` leaves
+  its own · `ESC`, its X, `Ctrl+P` or a click outside it closes it
 - A question: Left and Right move between YES and NO, or, of one that deletes, Delete and Cancel · `ENTER` answers · `ESC` refuses
 - The question before quitting, New Set or Open, and the one before a file is replaced: Left and Right move along its
   buttons · `ENTER` presses the one the cursor is on · `ESC` Cancel

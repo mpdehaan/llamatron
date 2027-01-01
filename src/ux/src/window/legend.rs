@@ -18,8 +18,7 @@ use crate::window::UiWindow;
 
 /// The scopes of the commands every page answers to, which the legend leaves to the keys list: the program's own and
 /// the sidebar's.
-const GLOBAL_SCOPES: [CommandScope; 3] =
-    [CommandScope::Everywhere, CommandScope::SidebarList, CommandScope::SidebarModes];
+const GLOBAL_SCOPES: [CommandScope; 2] = [CommandScope::Everywhere, CommandScope::SidebarModes];
 
 impl UiWindow {
     pub(super) fn is_legend_shown(&self) -> bool {

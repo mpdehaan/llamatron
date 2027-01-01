@@ -160,7 +160,7 @@ While somewhat originally inspired by ASCII trackers, llamatron has a full GUI i
 
 Everything can be manipulated by keyboard and mouse and is designed to encourage exploration and experimentation.
 
-Drag and drop is fairly widely supported for a range of operations, such as applying patterns, scales, and grooves
+Drag and drop is fairly widely supported for a range of operations, such as applying scales and grooves
 from the sidebar.
 
 (Llamatron's UI is built using Tauri, a Rust-based browser layer, using TypeScript and Preact.)
