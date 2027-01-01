@@ -281,7 +281,9 @@
   font-size: var(--context-name-size);
 }
 
-/* Two buttons that share the line between them and together are as high as the buttons beside them. */
+/* Two buttons that share the line between them and together are as high as the buttons beside them. They look the same
+   under the pointer: its tint is so near that of a button that is on that one turned off would still look on until the
+   pointer left it. */
 .button-stack {
   display: flex;
   flex: none;
@@ -303,10 +305,6 @@
 
 .stacked-button:not(:first-child) {
   margin-top: calc(-1 * var(--heavy-line));
-}
-
-.stacked-button:hover:not(.shown) {
-  background: var(--hover-fill);
 }
 
 .midi-buttons > .stacked-button {
