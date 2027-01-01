@@ -139,6 +139,7 @@ const RULE = {
   LinesBetweenTilesAlike: 60,
   TrackNamesOverClipNames: 61,
   CursorAndPlayingToldApart: 62,
+  WordsFilledIn: 63,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1521,7 +1522,24 @@ export function brokenRules(): string[] {
     ...picturesInTheirRoom(),
     ...trackNamesOverClipNames(),
     ...cursorAndPlayingToldApart(),
+    ...wordsFilledIn(),
   ];
+}
+
+/** A place in a text that a value is to be filled into, by its name, such as {number}. */
+const UNFILLED = /\{[a-z_]+[^{}]*\}/u;
+
+/** Rule 63: no text of the window, nor one shown while the pointer is on a thing, has the name of a value in braces where
+ * the value belongs. The sets that the walks open have no text of a person's own with braces. */
+function wordsFilledIn(): string[] {
+  const texts = all(document.body, '*').flatMap((element) => {
+    const nodes = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
+    return [element.title, ...nodes.map((node) => node.textContent ?? '')];
+  });
+  const worded = texts.filter((text) => typeof text === 'string' && text.trim() !== '');
+  return [...new Set(lookedAt(RULE.WordsFilledIn, worded).filter((text) => UNFILLED.test(text)))].map(
+    (text) => `63: "${text}" is not filled in`,
+  );
 }
 
 /** How many characters of a drawing name it in a problem. */

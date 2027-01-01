@@ -216,10 +216,10 @@ impl Operation {
             _ if !request.answers.is_empty() => Ok(None),
             Prompting::Once(dialog) => dialog(scope, &request.target),
             Prompting::Field => match self.change {
-                Change::Field(setting) => {
-                    let row = request.target.rows().and_then(|rows| rows.row(scope, setting));
-                    Ok(row.map(|row| Dialog::field(setting, &row)))
-                }
+                Change::Field(setting) => Ok(request.target.rows().and_then(|rows| {
+                    let row = rows.row(scope, setting)?;
+                    Some(Dialog::field(setting, &row, rows.labels(&row).full))
+                })),
                 Change::Edit(_) | Change::Request(_) => Ok(None),
             },
         }

@@ -11,7 +11,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::History;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::commands::dialog::field_prompt;
+use llamatron_model::commands::dialog::first_text;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
@@ -188,7 +188,7 @@ impl SettingsDialog {
         match field.row.control {
             ControlKind::Toggle => return Some(DialogPress::Edit(FieldEdit::Flip)),
             ControlKind::Typed | ControlKind::Stepped | ControlKind::Gauge(_) => {
-                self.typed = Some(field_prompt(&field.row).1);
+                self.typed = Some(first_text(&field.row));
             }
             _ => {}
         }

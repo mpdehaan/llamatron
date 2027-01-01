@@ -233,17 +233,16 @@ impl Dialog {
         Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
     }
 
-    /// A setting of the operation's target asked as its field asks it, as `of_field` titles it and fills its box.
-    pub fn field(setting: SettingId, row: &ResolvedRow) -> Dialog {
-        let (title, first_text) = field_prompt(row);
-        let input = DialogInput::Field { setting, first_text };
-        Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
+    /// A setting of the operation's target, by its full label, asked as its field asks it, as `of_field` titles it and
+    /// fills its box.
+    pub fn field(setting: SettingId, row: &ResolvedRow, label: String) -> Dialog {
+        let input = DialogInput::Field { setting, first_text: first_text(row) };
+        Dialog::new(field_title(row, label), Vec::new(), vec![input], CONFIRM_BUTTONS)
     }
 
-    /// A page's field typed in its box: titled as its prompt, its value in the box.
-    pub fn of_field(row: &ResolvedRow) -> Dialog {
-        let (title, first_text) = field_prompt(row);
-        Dialog::text_input(title, first_text, Check::Text(row.text_limit))
+    /// A page's field, by its full label, typed in its box: titled as its prompt, its value in the box.
+    pub fn of_field(row: &ResolvedRow, label: String) -> Dialog {
+        Dialog::text_input(field_title(row, label), first_text(row), Check::Text(row.text_limit))
     }
 
     /// The dialog, its choice's rows under a title of their own, where they have one.
@@ -294,17 +293,20 @@ impl Dialog {
     }
 }
 
-/// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
-/// value, a number as its field shows it with no unit, or the text that plays where the object leaves a text out.
-pub fn field_prompt(row: &ResolvedRow) -> (String, String) {
-    let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
-    let text = match &row.own {
+/// The title of the box a setting's field is typed in: its prompt, else its full label.
+fn field_title(row: &ResolvedRow, label: String) -> String {
+    row.title.clone().unwrap_or(label)
+}
+
+/// The first text of the box a setting's field is typed in: the object's own value, a number as its field shows it with
+/// no unit, or the text that plays where the object leaves a text out.
+pub fn first_text(row: &ResolvedRow) -> String {
+    match &row.own {
         PlainValue::Whole(held) => typed_number(row, *held),
         PlainValue::Nothing => match &row.default {
             Some(PlainValue::Text(text)) => text.clone(),
             _ => String::new(),
         },
         own => own.choice_text().unwrap_or_default(),
-    };
-    (title, text)
+    }
 }

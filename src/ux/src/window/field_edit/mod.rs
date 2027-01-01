@@ -8,6 +8,7 @@
 //! renaming what the page shows. Each action is one step of the set's history, but `[` and `]` on a gauge, which are
 //! one step until the cursor leaves it; a refusal is lit in the status and the value stays.
 
+use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::addresses::scope::EditScope;
@@ -154,6 +155,16 @@ impl UiWindow {
         rows.row(self.session.document.scope(), setting)
     }
 
+    /// The dialog that a setting's field is typed in, and the size of its box where it has several lines; none for a
+    /// field of no setting.
+    pub(in crate::window) fn typing_dialog(
+        &self,
+        edit: &UiFieldSubject,
+    ) -> Option<(Dialog, Option<TextArea>)> {
+        let (row, (rows, _)) = (self.field_row(edit)?, edit.row()?);
+        Some((Dialog::of_field(&row, rows.labels(&row).full), row.control.typing_area()))
+    }
+
     /// Change what a field changes, as one step of the set's history; a refusal is shown as every refusal is and
     /// nothing changes. A row of names' switch only flips, and the page's name is only typed.
     pub(in crate::window) fn change_field(&mut self, edit: &UiFieldSubject, change: FieldEdit<'_>) {
@@ -242,12 +253,11 @@ impl UiWindow {
                 (Dialog::text_input(rename_title(&item, &old), old, Check::Name), None)
             }
             FieldId::Setting { .. } => {
-                let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
-                let Some(row) = row else {
+                let asked = field.subject.as_ref().and_then(|edit| self.typing_dialog(edit));
+                let Some(asked) = asked else {
                     return;
                 };
-                let area = row.control.typing_area();
-                (Dialog::of_field(&row), area)
+                asked
             }
             FieldId::Switch { .. }
             | FieldId::Fixed(_)

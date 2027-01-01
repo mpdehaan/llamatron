@@ -26,12 +26,17 @@ fn places(reader: &UiDescriptionReader) -> Vec<Focus> {
     places.into_iter().map(|(_, place)| place).collect()
 }
 
-/// The titles of the prompt or picker that each setting of the tab shown opens.
-fn dialog_titles(reader: &UiDescriptionReader) -> Vec<String> {
+/// The full label of each setting of the tab shown and the titles of the box and the list that it opens.
+fn labels_and_titles(reader: &UiDescriptionReader) -> Vec<String> {
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let subjects = fields.filter_map(|field| field.subject.as_ref());
-    let rows = subjects.filter_map(|subject| reader.window().field_row(subject));
-    rows.flat_map(|row| [row.title, row.list_title]).flatten().collect()
+    let words = subjects.filter_map(|subject| {
+        let (window, (rows, _)) = (reader.window(), subject.row()?);
+        let row = window.field_row(subject)?;
+        let (dialog, _) = window.typing_dialog(subject)?;
+        Some([Some(rows.labels(&row).full), Some(dialog.title), row.list_title])
+    });
+    words.flatten().flatten().collect()
 }
 
 /// Whether the page shows one tab as a row of them; a tab that is a tile is a block of settings, whose title it shows.
@@ -58,7 +63,7 @@ pub(super) fn faults(reader: &UiDescriptionReader) -> Vec<String> {
     let fields = reader.details().into_iter().flat_map(|page| page.fields());
     let blank = fields.filter(|field| is_blank_setting(field));
     faults.extend(blank.map(|field| format!("{} shows no value", field.label)));
-    let (text, titles) = (reader.details_text(), dialog_titles(reader));
+    let (text, titles) = (reader.details_text(), labels_and_titles(reader));
     let words = text.lines().chain(titles.iter().map(String::as_str));
     let unfilled = words.filter(|line| line.contains(FIELD_OPENING));
     faults.extend(unfilled.map(|line| format!("the words of {line:?} are not all filled in")));
