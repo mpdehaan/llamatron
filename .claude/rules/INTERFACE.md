@@ -39,6 +39,7 @@ The conventions every page, dialog and message follows. What one page does is in
   - A list in groups sorts the choices inside each group.
   - A list that a person arranges stays as they arranged it.
 - The program sorts every list unless its declaration says which exception it is.
+- Every value in a dropdown MUST be lowercase, the names of synths, effects, presets and sounds and abbreviations included. Only a name that the user typed, the letter of a note, a key or a chord, and a unit keep their capitals.
 - The list of a combo box MUST be a box drawn on the glass, touching the combo box. A dialog, a window of settings and the Onscreen Keyboard MUST be centered on the window.
 - Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
 
