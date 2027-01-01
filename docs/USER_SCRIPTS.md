@@ -17,7 +17,7 @@ sh setup.sh
 ### `make build`
 
 Builds llamatron. Run it after cloning or updating ([Building
-llamatron](BUILDING_THE_BACKEND.md)).
+llamatron](BUILDING.md)).
 
 ```
 make build

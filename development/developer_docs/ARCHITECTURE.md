@@ -3,7 +3,7 @@
 A tour of llamatron's code: its parts, how a song travels through them, how
 the sound engine plays it, and the rules the code keeps. It assumes no
 knowledge of Rust. The [guide](../../docs/GUIDE.md) says how to use the
-program, [Building llamatron](../../docs/BUILDING_THE_BACKEND.md) how to build
+program, [Building llamatron](../../docs/BUILDING.md) how to build
 it, and `CLAUDE.md` holds the rules for whoever edits the code, with the
 detailed notes in `.claude/`.
 

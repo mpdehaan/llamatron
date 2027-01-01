@@ -17,7 +17,7 @@ llamatron is a digital audio workstation.
 | [Installing](INSTALLING.md) | Installing llamatron, and why and when to install FluidSynth. |
 | [FluidSynth](FLUIDSYNTH.md) | Installing the software synthesizer that plays General MIDI sounds. |
 | [Recording](INSTALLING_RECORDING.md) | Setting up a Mac to record videos. |
-| [Building llamatron](BUILDING_THE_BACKEND.md) | Building llamatron from its source. |
+| [Building llamatron](BUILDING.md) | Building llamatron from its source. |
 
 ### Getting Started
 
