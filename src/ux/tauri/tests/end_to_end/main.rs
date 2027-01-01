@@ -256,6 +256,7 @@ pub enum UiDoorStep {
     SystemItemChosen { item: SystemMenuItem },
     LayerColors,
     Subwindow,
+    DialogFaults,
     ClickShade,
     Dropdowns,
     Arrows,

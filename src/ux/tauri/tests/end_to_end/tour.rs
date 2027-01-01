@@ -434,8 +434,11 @@ impl UiTour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// Nothing found wrong on the way, and every picture that the tables ask of the test shown.
+    /// Nothing found wrong on the way, in any dialog that was open among it, and every picture that the tables ask of the
+    /// test shown.
     fn finish(mut self) {
+        let in_dialogs: Vec<String> = self.ask(&UiDoorStep::DialogFaults);
+        self.problems.extend(in_dialogs);
         let awaited = self.door.awaited_pictures();
         self.expect(
             awaited.is_empty(),

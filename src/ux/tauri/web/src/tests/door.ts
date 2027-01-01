@@ -6,6 +6,7 @@ import { onDoorStep } from '../bridge';
 import type { UiDragLook } from '../generated/descriptions';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { boxesChanged, boxesShown, holdPlace } from './arrangeInUse';
+import { checkOpenDialogs, dialogFaults } from './dialogRules';
 import { keyWork } from './keyWork';
 import {
   SCROLLED_PLACES,
@@ -98,6 +99,7 @@ const STEP = {
   TypeFilter: 'TypeFilter',
   LayerColors: 'LayerColors',
   Subwindow: 'Subwindow',
+  DialogFaults: 'DialogFaults',
   ClickShade: 'ClickShade',
   Dropdowns: 'Dropdowns',
   Arrows: 'Arrows',
@@ -166,6 +168,7 @@ type DoorStep =
   | { step: typeof STEP.TypeFilter; text: string }
   | { step: typeof STEP.LayerColors }
   | { step: typeof STEP.Subwindow }
+  | { step: typeof STEP.DialogFaults }
   | { step: typeof STEP.ClickShade }
   | { step: typeof STEP.Dropdowns }
   | { step: typeof STEP.Arrows }
@@ -204,12 +207,14 @@ type DoorStep =
 const FOCUS_STEPS: string[] = [STEP.Keys, STEP.Click, STEP.ClickRow, STEP.ClickPlace, STEP.PressInSidebar];
 
 /** A step of the door, its answer written as the door's text, a key's or a click's with what then has the web engine's
- * focus. */
+ * focus. The dialogs that the step before it left open are checked first. */
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
   if (step.step === STEP.Ready) {
     return 'ready';
   }
+  await answersPainted();
+  checkOpenDialogs();
   const answered = await answer(step);
   return JSON.stringify(FOCUS_STEPS.includes(step.step) ? { ...(answered as object), focused: focused() } : answered);
 }
@@ -297,7 +302,6 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
 
 /** What a step of the door answers. */
 async function answer(step: AnsweredStep): Promise<unknown> {
-  await answersPainted();
   if (isPointerStep(step)) {
     return answerPointer(step);
   }
@@ -360,6 +364,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return layerColors();
     case STEP.Subwindow:
       return subwindow();
+    case STEP.DialogFaults:
+      return dialogFaults();
     case STEP.Dropdowns:
       return dropdowns();
     case STEP.Arrows:

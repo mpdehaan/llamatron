@@ -156,17 +156,29 @@ body {
 }
 
 /* Round a window of settings a click reaches what it is on, which does its own work as the window closes. */
-.subwindow-shade:has(> .settings-window) {
+.subwindow-shade:has(.settings-window) {
   pointer-events: none;
 }
 
-.settings-window {
+/* The program's whole window, in whose middle a dialog is. The dialog is laid out in it and not placed by its own edges:
+   some versions of WebKit take the height of a box placed by its edges as known before its content is laid out, which
+   leaves a content that grows from nothing with no height. */
+.subwindow-place {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+}
+
+.subwindow-place > .subwindow {
   pointer-events: auto;
 }
 
 /* A dialog under the dropdown of its field takes no click but on its fields: any other goes to the glass around it. Each
    closes the dropdown, but for the second click of the two that opened it. */
-.subwindow-shade.under-dropdown > .subwindow {
+.subwindow-shade.under-dropdown > .subwindow-place > .subwindow {
   pointer-events: none;
 }
 
@@ -180,11 +192,7 @@ body {
 .subwindow {
   --subwindow-side: max(calc(3 * var(--glass-cell)), var(--chevron-margin));
   --subwindow-band: 0px;
-  position: fixed;
-  inset: 0;
-  width: fit-content;
-  height: fit-content;
-  margin: auto;
+  position: relative;
   max-width: min(calc(0.9 * var(--window-glass-width)), 1200px);
   max-height: calc(100% - 2 * var(--subwindow-inset));
   display: flex;
@@ -259,7 +267,7 @@ body {
 .subwindow .glass {
   position: relative;
   inset: auto;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   padding: 0;
   background: none;
@@ -420,7 +428,7 @@ body {
    inside the room the text scrolls in where it is taller than the window, its scroll mark at its right (3387 A). */
 .subwindow .dialog-frame {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
 }
 
@@ -446,6 +454,13 @@ body {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+/* A page in a dialog is as tall as its content, or as the largest of the tabs. */
+.subwindow .tab-look > .details {
+  flex: 1 1 auto;
+  height: auto;
   min-height: 0;
 }
 

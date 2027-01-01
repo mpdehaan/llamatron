@@ -371,7 +371,7 @@ function overlaps(one: DOMRect, other: DOMRect): boolean {
 }
 
 /** The part of an element's box that is in view, cut to every area that scrolls around it. */
-function placeInView(element: HTMLElement): DOMRect {
+export function placeInView(element: HTMLElement): DOMRect {
   let place = element.getBoundingClientRect();
   let area = element.parentElement?.closest(`.${SCROLL_AREA}`);
   while (area) {

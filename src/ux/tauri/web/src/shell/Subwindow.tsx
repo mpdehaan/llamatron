@@ -45,6 +45,8 @@ export const SHADE = 'subwindow-shade';
 const UNDER_DROPDOWN = 'under-dropdown';
 /** The same around a dialog that nothing else is drawn on the window's glass with. */
 const ALONE = 'alone';
+/** A dialog's title line. */
+export const SUBWINDOW_HEAD = 'subwindow-head';
 /** The upper right corner of a dialog's title line, where the X that closes it is, its icon alone. */
 const CLOSE_CORNER = 'close-corner';
 /** A dialog whose title is in a dark bar that reaches its edges. */
@@ -99,18 +101,20 @@ function Dialog({ dialog, color, pictures, drag }: { dialog: UiOpenDialog; color
   const style = STYLE_CLASSES[dialog.style];
   return (
     <div class={shade} data-closing-action={dialog.close ?? undefined}>
-      <div class={dialog.patterns ? `${style} ${PATTERNS_WINDOW}` : style} data-glass={color}>
-        <div class="subwindow-head">
-          {dialog.files?.icon && <Icon icon={ICON_DRAWINGS[dialog.files.icon]} />}
-          <div class="subwindow-title">{dialog.title}</div>
-          {dialog.close_button && (
-            <span class={CLOSE_CORNER}>
-              <ButtonBar buttons={[dialog.close_button]} />
-            </span>
-          )}
+      <div class="subwindow-place">
+        <div class={dialog.patterns ? `${style} ${PATTERNS_WINDOW}` : style} data-glass={color}>
+          <div class={SUBWINDOW_HEAD}>
+            {dialog.files?.icon && <Icon icon={ICON_DRAWINGS[dialog.files.icon]} />}
+            <div class="subwindow-title">{dialog.title}</div>
+            {dialog.close_button && (
+              <span class={CLOSE_CORNER}>
+                <ButtonBar buttons={[dialog.close_button]} />
+              </span>
+            )}
+          </div>
+          <Body dialog={dialog} pictures={pictures} drag={drag} />
+          {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
         </div>
-        <Body dialog={dialog} pictures={pictures} drag={drag} />
-        {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
       </div>
     </div>
   );
