@@ -12,7 +12,6 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational};
-use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::step_order::StepOrder;
 use llamatron_model::objects::song::draw_settings::{DrawDirection, DIRECTION, SLOTS};
 use llamatron_model::objects::song::Draw;
@@ -22,11 +21,6 @@ use crate::units::DRAW_COUNT;
 
 /// Every draw's value, in the draws' order.
 pub(crate) type Values = [i64; DRAW_COUNT];
-
-/// The place of a draw by its name, AD first.
-pub(crate) fn draw_place(name: &str) -> Option<usize> {
-    DRAW_NAMES.iter().position(|found| *found == name)
-}
 
 /// What one step does to the draws: at a time in its scene, from the track at a place in the song, the draws it takes, each
 /// once.

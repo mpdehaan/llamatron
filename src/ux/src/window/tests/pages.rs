@@ -7,7 +7,6 @@
 use std::path::Path;
 
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::objects::track_type::TrackType;
@@ -18,12 +17,12 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     PageName, MSG_AUTHOR_LABEL, MSG_CLIP_SETTINGS_TAB, MSG_DESCRIPTION_LABEL, MSG_ENTRY_SIZE_LABEL,
     MSG_FADES_TAB, MSG_NAME_LABEL, MSG_NEW_SET_BUTTON, MSG_ORDER_HEADING, MSG_OVER_RAMP_PART,
-    MSG_REPEAT_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SET_TAB, MSG_STEPS_SHORT_LABEL,
-    MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_REPEAT_LABEL, MSG_SET_TAB, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SHORT_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
+use llamatron_strings::shown;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{fill, named, shown};
 
 use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
@@ -235,10 +234,8 @@ fn a_scenes_page_opens_on_its_name_and_enter_on_a_button_over_it_opens_its_windo
     reader.click(TEST_SCENE, UiClickCount::Double);
     assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL));
     reader.arrow_to(Key::Up, MSG_FADES_TAB);
-    reader.arrow_to(Key::Right, MSG_RESET_DRAWS_TAB);
     reader.press(Key::Enter);
-    let first = named(MSG_RESET_LABEL, &[(fill::NAME, DRAW_NAMES[0].into())]);
-    assert!(reader.is_shown(&first), "the window Reset Draws");
+    assert_eq!(reader.subwindow_title(), Some(MSG_FADES_TAB));
 }
 
 /// The clips of Arrange, each by its track's name and its scene's.
@@ -554,21 +551,6 @@ fn a_styles_bar_shows_its_name_and_enter_opens_its_editor_over_the_tracks_page()
     reader.click_context(PageName::TRACK);
     assert_eq!(reader.shown_place(), Some((PageName::TRACK, bass)));
     assert!(reader.is_shown(ENGINE_FIELD), "a click there shows the track's page");
-}
-
-/// The draws of the tests' set have no numbers.
-#[test]
-fn a_scenes_window_reset_draws_has_a_switch_for_each_draw_that_space_turns_on() {
-    let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_SCENE, UiClickCount::Double);
-    reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single);
-    for name in DRAW_NAMES {
-        let label = named(MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
-        reader.move_to(&label);
-        reader.press(Key::Space);
-        let control = &reader.field(&label).control;
-        assert_eq!(*control, UiFieldControl::Toggle { is_on: true }, "{label}");
-    }
 }
 
 /// A clip with no name of its own shows its first pattern's name alone, also once the pattern is renamed; a name typed

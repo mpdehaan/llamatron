@@ -175,7 +175,7 @@ fn a_route_reads_and_moves_what_is_offered_under_each_word() {
     }
 }
 
-/// The number under a Source that reads a MIDI CC is the CC it reads, stored as the source that reads it; nothing
+/// The number after a Source that reads a MIDI CC is the CC it reads, stored as the source that reads it; nothing
 /// starts it on the CC a route first reads.
 #[test]
 fn a_sources_cc_number_is_stored_as_the_source_that_reads_it() {

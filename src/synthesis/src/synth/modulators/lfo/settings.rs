@@ -15,14 +15,13 @@ use super::{DIVISION, FADE_IN, KEY, RATE, RATIO, RESTART, SHAPE, SPEED, SYNC};
 use crate::constants::spec;
 use crate::registry;
 use crate::registry::part_heading;
-use crate::synth::modulators::{slot_layout, CompiledLfo, LfoRestart, LfoShape, ON, SHAPES};
+use crate::synth::modulators::{slot_layout, CompiledLfo, DrawnShape, LfoRestart, ON, SHAPES};
 use crate::synth::speeds as speed;
 
 impl ClosedSet for LfoRestart {
     const ALL: &'static [LfoRestart] =
-        &[LfoRestart::EachNote, LfoRestart::EachScene, LfoRestart::OnPlay, LfoRestart::Never];
-    const WORDS: &'static [&'static str] =
-        &[spec::EACH_NOTE, spec::EACH_SCENE, spec::ON_PLAY, spec::NEVER];
+        &[LfoRestart::EachNote, LfoRestart::EachScene, LfoRestart::Never];
+    const WORDS: &'static [&'static str] = &[spec::EACH_NOTE, spec::EACH_SCENE, spec::NEVER];
     const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
@@ -62,10 +61,15 @@ impl LfoModulator {
         speed::hertz(self.get(&SPEED).word(), percent as f64)
     }
 
+    /// The shape its Shape names, the first of them where its word is unknown.
+    pub(crate) fn shape(&self) -> DrawnShape {
+        registry::named(SHAPES, self.get(&SHAPE)).unwrap_or(SHAPES[0].value)
+    }
+
     /// Its settings as its sound reads them.
     pub(crate) fn compiled(&self) -> CompiledLfo {
         CompiledLfo {
-            shape: registry::named(SHAPES, self.get(&SHAPE)).unwrap_or(LfoShape::Sine),
+            shape: self.shape().shape,
             quarters: self.get(&SYNC).then(|| speed::quarters_in(self.get(&DIVISION))),
             hertz: self.hertz(),
             ratio: self.follows_the_key().then(|| self.get(&RATIO).to_float()),
@@ -107,7 +111,7 @@ impl HasLayout for LfoModulator {
             ObjectSetting::of(&RESTART),
             ObjectSetting::of(&ON),
         ])
-        .with_first(&[SHAPE.id(), SPEED.id(), DIVISION.id(), RATIO.id(), RESTART.id()])
+        .with_first(&[SHAPE.id(), SPEED.id(), RESTART.id(), FADE_IN.id()])
         .with_last(&[KEY.id(), SYNC.id(), ON.id()])
     }
 

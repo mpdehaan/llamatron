@@ -13,14 +13,9 @@ import {
 } from '../generated/descriptions';
 import { HALF, TWICE, type Area, type Place, type PlacedText, type Sheet, type Stroke } from './sheet';
 
-/** How a part is drawn: without marks where it shares a tile with others; and large, in the panel beside its settings. */
-export type PartLook = { isPlain: boolean; isLarge: boolean };
-
-/** The parts a picture's width and its height are counted in: the drawings' own measure. */
-type Side = { side: number };
-
-/** Everything that drawing one picture needs beside its sheet. */
-export type DrawnPicture = { picture: PartPicture; look: PartLook } & Side;
+/** Everything that drawing one picture needs beside its sheet: the picture; whether without marks, where its part shares a
+ * tile with others; and the parts that a picture's width and its height are counted in. */
+export type DrawnPicture = { picture: PartPicture; isPlain: boolean; side: number };
 
 /** The room under a picture for the texts of its marks, and where the middle of those texts is over the sheet's end, in
  * the sheet's own type sizes. */
@@ -77,8 +72,8 @@ export const footOf = (sheet: Sheet, isPlain: boolean) =>
 const markTextAt = (sheet: Sheet) => sheet.height - sheet.textSize * FOOT_TEXT;
 
 /** Where a picture's points are on a sheet with a foot. */
-function placer({ picture, look, side }: DrawnPicture, sheet: Sheet) {
-  const foot = footOf(sheet, look.isPlain);
+function placer({ picture, isPlain, side }: DrawnPicture, sheet: Sheet) {
+  const foot = footOf(sheet, isPlain);
   const from = picture.kind === PartPictureKindValues.Curves && picture.base === null ? TOP_ROOM : 1;
   const down = (place: number) => from + (place / side) * (foot - from);
   const at = ([across, height]: [number, number]): Place => [(across / side) * sheet.width, down(height)];
@@ -141,18 +136,22 @@ function drawCurve(sheet: Sheet, drawn: DrawnPicture, curve: PartCurve): void {
   }
 }
 
-/** A ring at a point with a text beside it, on the side of it that has the room. */
+/** A ring at a point with a text beside it, in the first place that has the room: at its right and a little over it, under
+ * it, and the same at its left. */
 function drawPoint(sheet: Sheet, [x, y]: Place, text: string): void {
   sheet.ring([x, y], RING.radius, RING.width);
   const { across, over, scale } = POINT_BESIDE;
-  const isAtLeft = x + across + sheet.widthOf(text, scale) > sheet.width;
-  const place: Place = [isAtLeft ? x - across : x + across, Math.max(sheet.textSize * HALF, y - over)];
-  sheet.text(text, place, { alpha: POINT_TEXT, align: isAtLeft ? 'right' : 'left', scale });
+  const lines = [Math.max(sheet.textSize * HALF, y - over), y + over];
+  const places = [
+    ...lines.map((line) => ({ at: [x + across, line] as Place, align: 'left' as const })),
+    ...lines.map((line) => ({ at: [x - across, line] as Place, align: 'right' as const })),
+  ];
+  places.some(({ at, align }) => sheet.text(text, at, { alpha: POINT_TEXT, align, scale }));
 }
 
 /** Curves over one another; the part's own left out where the note that sounds now is drawn in its place. */
 function drawCurves(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
-  const { picture, look } = drawn;
+  const { picture, isPlain } = drawn;
   const { foot, down, at } = placer(drawn, sheet);
   for (const level of picture.levels) {
     sheet.hair([0, down(level)], [sheet.width, down(level)], LEVEL_LINE);
@@ -160,7 +159,7 @@ function drawCurves(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
   if (picture.base !== null) {
     sheet.hair([0, down(picture.base)], [sheet.width, down(picture.base)], BASE_LINE);
   }
-  const points = isMoved || look.isPlain ? [] : picture.points;
+  const points = isMoved || isPlain ? [] : picture.points;
   const curves = picture.curves.filter(({ role }) => !isMoved || role !== PartCurveRoleValues.Own);
   curves.forEach((curve) => {
     drawCurve(sheet, drawn, curve);
@@ -168,7 +167,7 @@ function drawCurves(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
   points.forEach(({ across, down: height, text }) => {
     drawPoint(sheet, at([across, height]), text);
   });
-  if (!look.isPlain) {
+  if (!isPlain) {
     drawMarks(sheet, drawn, foot);
   }
 }
@@ -177,7 +176,7 @@ function drawCurves(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
 function drawOutline(sheet: Sheet, drawn: DrawnPicture): void {
   const { foot, at } = placer(drawn, sheet);
   const [top = [], under = []] = drawn.picture.curves.map(({ points }) => points.map(at));
-  if (!drawn.look.isPlain) {
+  if (!drawn.isPlain) {
     drawMarks(sheet, drawn, foot);
   }
   sheet.hair([0, foot * HALF], [sheet.width, foot * HALF], BASE_LINE);
@@ -243,7 +242,7 @@ function drawBands(sheet: Sheet, drawn: DrawnPicture): void {
   });
 }
 
-/** Where the curves of a surface are, by the number of each from the back, and the width of each. */
+/** Where the curves of a surface are, by the number of each from the back. */
 function surfacePlacer(sheet: Sheet, { picture, side }: DrawnPicture, foot: number) {
   const last = Math.max(1, picture.curves.length - 1);
   const [over, deep] = [sheet.width * SURFACE.over, foot * SURFACE.deep];
@@ -255,14 +254,14 @@ function surfacePlacer(sheet: Sheet, { picture, side }: DrawnPicture, foot: numb
     return points.map(([across, down]) => [left + (across / side) * wide, floor - (1 - down / side) * tall]);
   };
   const floorOf = (at: number) => foot - deep * (1 - at / last);
-  return { row, floorOf, wide, tall, last };
+  return { row, floorOf, tall, last };
 }
 
 /** A curve at each of many moments, one behind another, the first at the back, each covering those behind it. */
 function drawSurface(sheet: Sheet, drawn: DrawnPicture): void {
-  const { picture, side } = drawn;
+  const { picture } = drawn;
   const { foot } = placer(drawn, sheet);
-  const { row, floorOf, wide, tall, last } = surfacePlacer(sheet, drawn, foot);
+  const { row, floorOf, tall, last } = surfacePlacer(sheet, drawn, foot);
   picture.curves.forEach((_, at) => {
     const places = row(at);
     const [first, end] = [places[0], places.at(-1)];
@@ -273,12 +272,7 @@ function drawSurface(sheet: Sheet, drawn: DrawnPicture): void {
     const share = at / last;
     sheet.line(places, { alpha: SURFACE.back + SURFACE.front * share, width: 1 });
   });
-  const { isLarge } = drawn.look;
-  const captionAt = isLarge ? sheet.textSize * HALF : markTextAt(sheet);
-  sheet.text(picture.caption ?? '', [sheet.width - 1, captionAt], { alpha: CAPTION_TEXT, align: 'right' });
-  for (const { across, text } of isLarge ? picture.marks : []) {
-    sheet.text(text, [1 + (across / side) * wide, markTextAt(sheet)], { alpha: MARK_TEXT, align: 'center' });
-  }
+  sheet.text(picture.caption ?? '', [sheet.width - 1, markTextAt(sheet)], { alpha: CAPTION_TEXT, align: 'right' });
 }
 
 /** What of a picture stays as it is until its settings change; `isMoved`, whether the note that sounds now is drawn in
@@ -305,13 +299,12 @@ export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): 
 /** Where the note that sounds now is on a picture, over what stays. */
 export function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment): void {
   const { foot, at } = placer(drawn, sheet);
-  const { picture } = drawn;
   if (moment.row !== null) {
     sheet.line(surfacePlacer(sheet, drawn, foot).row(moment.row), MOMENT_ROW);
     return;
   }
   if (moment.curve.length > 0) {
-    const shape = picture.curves.at(-1)?.shape ?? PartCurveShapeValues.Line;
+    const shape = drawn.picture.curves.at(-1)?.shape ?? PartCurveShapeValues.Line;
     drawOwn(sheet, drawn, moment.curve.map(at), shape);
   }
   if (moment.point) {

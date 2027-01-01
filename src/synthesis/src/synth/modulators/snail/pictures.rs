@@ -13,7 +13,7 @@ use super::{text, LANES, SLOW, SLOWER, SLOWER_SPEED, SLOWEST_SPEED, SLOW_SPEED};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PicturePlan, PictureRoom, PointsSource,
+    PicturePlan, PointsSource,
 };
 use crate::synth::modulators::ON;
 
@@ -49,7 +49,6 @@ const fn circuit(
         heading,
         source: PointsSource::Measured,
         moved_by: MovedBy::Only(moved_by),
-        room: PictureRoom::TileAndPanel,
         draw,
     }
 }

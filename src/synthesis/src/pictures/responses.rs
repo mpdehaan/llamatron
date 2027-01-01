@@ -5,7 +5,7 @@
 
 use super::{
     text, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureRoom, PointsSource, FREQUENCY, RESPONSE_POINTS,
+    PointsSource, FREQUENCY, RESPONSE_POINTS,
 };
 use crate::dsp::response::{decibels_of, Response};
 
@@ -21,27 +21,25 @@ pub(crate) const fn entry(
     moved_by: MovedBy,
     draw: fn(&PictureInputs<'_>) -> Picture,
 ) -> PictureEntry {
-    PictureEntry {
-        heading: text::MSG_RESPONSE,
-        source: PointsSource::Formula,
-        moved_by,
-        room: PictureRoom::Tile,
-        draw: DrawFunction::Curves(draw),
-    }
+    entry_drawn_by(moved_by, DrawFunction::Curves(draw))
 }
 
-/// The curve of a response under a name, at a number of frequencies.
+pub(crate) const fn entry_drawn_by(moved_by: MovedBy, draw: DrawFunction) -> PictureEntry {
+    PictureEntry { heading: text::MSG_RESPONSE, source: PointsSource::Formula, moved_by, draw }
+}
+
+/// The curve of a response under a name, over the frequencies of an axis.
 pub(crate) fn curve(
     label: &'static str,
-    points: usize,
+    across: &PictureAxis,
     response: impl Fn(f64) -> Response,
 ) -> PictureCurve {
-    PictureCurve::along(label, &FREQUENCY, points, |hertz| decibels_of(response(hertz)))
+    PictureCurve::along(label, across, RESPONSE_POINTS, |hertz| decibels_of(response(hertz)))
 }
 
 /// The picture of one response between some levels.
 pub(crate) fn picture(up: PictureAxis, response: impl Fn(f64) -> Response) -> Picture {
-    Picture::new(FREQUENCY, up, vec![curve(text::MSG_ONLY_CURVE, RESPONSE_POINTS, response)])
+    Picture::new(FREQUENCY, up, vec![curve(text::MSG_ONLY_CURVE, &FREQUENCY, response)])
 }
 
 /// The picture of an equalizer's response.

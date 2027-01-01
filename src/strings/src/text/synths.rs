@@ -6,7 +6,6 @@
 pub const MSG_DEVICE_LABEL: &str = "Device";
 pub const MSG_CHANNEL_LABEL: &str = "Channel";
 pub const MSG_GM_SOUND_LABEL: &str = "GM sound";
-pub const MSG_KEYSWITCH_MAP_LABEL: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";

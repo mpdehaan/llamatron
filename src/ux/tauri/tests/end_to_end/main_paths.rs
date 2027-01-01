@@ -951,10 +951,8 @@ fn a_scenes_page_and_windows_show_whole_at_the_least_size_and_the_pictures(
     let owner = "a scene's";
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     show_at_both_sizes(walk, &format!("{owner} notes"));
-    for window in [tabs::FADES, tabs::RESET_DRAWS] {
-        walk.tour.click_place(scene.target, DOUBLE_CLICK);
-        show_window_whole(walk, owner, &window.label());
-    }
+    walk.tour.click_place(scene.target, DOUBLE_CLICK);
+    show_window_whole(walk, owner, MSG_FADES_TAB);
     walk.tour.click_place(scene.target, DOUBLE_CLICK);
     walk.tour.click(MSG_FADES_TAB);
     walk.tour.at_least_size(|tour| {

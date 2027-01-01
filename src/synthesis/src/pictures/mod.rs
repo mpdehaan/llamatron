@@ -7,9 +7,9 @@
 //! measured by running the component itself; where a component has neither, its plan says so and why.
 
 mod constants;
-pub mod figure;
 pub(crate) mod measures;
 pub mod movement;
+pub mod portrait;
 pub(crate) mod responses;
 pub mod text;
 
@@ -21,18 +21,18 @@ use llamatron_core::editing::control::Growth;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::setting::SettingId;
 
-use self::figure::FigurePlan;
 use self::measures::{harmonic_bars, harmonics_picture, hit_harmonics_picture};
 use self::movement::Follows;
+use self::portrait::Portrait;
 use crate::effects::pictures::TailTimes;
 
-/// How a component is drawn: by its pictures; by a figure made from its settings, which no picture could show; as what
-/// flows from each source of a route to what the route moves; as the frequencies in what it plays now; as a block of its
-/// values, with the reason; or not at all, with the reason.
+/// How a component is drawn: by its pictures; by what it stands for, from its data; as what flows from each source of a
+/// route to what the route moves; as the frequencies in what it plays now; as a block of its values, with the reason; or
+/// not at all, with the reason.
 #[derive(Clone, Copy)]
 pub enum PicturePlan {
     Pictures(&'static [PictureEntry]),
-    Figure(FigurePlan),
+    Portrait(fn(&Data) -> Portrait),
     Flows,
     Spectrum,
     Values(&'static str),
@@ -44,7 +44,7 @@ impl PicturePlan {
     pub fn entries(&self) -> &'static [PictureEntry] {
         match self {
             PicturePlan::Pictures(entries) => entries,
-            PicturePlan::Figure(_)
+            PicturePlan::Portrait(_)
             | PicturePlan::Flows
             | PicturePlan::Spectrum
             | PicturePlan::Values(_)
@@ -53,29 +53,18 @@ impl PicturePlan {
     }
 }
 
-/// One picture of a component: its heading, where its points come from, the settings that move it, where it is shown, and
-/// what works it out from the component's data.
+/// One picture of a component: its heading, where its points come from, the settings that move it, and what works it out
+/// from the component's data.
 #[derive(Clone, Copy)]
 pub struct PictureEntry {
     pub heading: &'static str,
     pub source: PointsSource,
     pub moved_by: MovedBy,
-    pub room: PictureRoom,
     pub(crate) draw: DrawFunction,
 }
 
-/// Where the pictures of an entry are shown: on the part's tile; in the panel, large beside the part's settings; each at
-/// both places; or the first on the tile and the others in the panel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PictureRoom {
-    Tile,
-    Panel,
-    TileAndPanel,
-    TileThenPanel,
-}
-
 /// What an entry works out: some curves; several pictures from one run of the component; a sound, drawn as its wave or
-/// its outline with its harmonics beside it; or a tail, drawn as three bands of it and as all of its frequencies.
+/// its outline with its harmonics beside it; or a tail, drawn as three bands of it.
 #[derive(Clone, Copy)]
 pub(crate) enum DrawFunction {
     Curves(fn(&PictureInputs<'_>) -> Picture),
@@ -101,38 +90,11 @@ pub(crate) enum SoundCourse {
     DiesAway,
 }
 
-/// A picture under its heading, with where its points come from and whether it is shown on the tile and in the panel.
+/// A picture under its heading, with where its points come from.
 pub struct HeadedPicture {
     pub heading: &'static str,
     pub source: PointsSource,
-    pub is_on_tile: bool,
-    pub is_in_panel: bool,
     pub picture: Picture,
-}
-
-impl PictureRoom {
-    /// Whether an entry shown there has a picture in the panel.
-    pub const fn has_panel_picture(self) -> bool {
-        !matches!(self, PictureRoom::Tile)
-    }
-
-    /// Whether an entry's picture is on the tile, by its place among the entry's.
-    const fn is_on_tile(self, place: usize) -> bool {
-        match self {
-            PictureRoom::Tile | PictureRoom::TileAndPanel => true,
-            PictureRoom::Panel => false,
-            PictureRoom::TileThenPanel => place == 0,
-        }
-    }
-
-    /// Whether an entry's picture is in the panel, by its place among the entry's.
-    const fn is_in_panel(self, place: usize) -> bool {
-        match self {
-            PictureRoom::Tile => false,
-            PictureRoom::Panel | PictureRoom::TileAndPanel => true,
-            PictureRoom::TileThenPanel => place > 0,
-        }
-    }
 }
 
 /// By its heading alone: the address of the function that draws it is another in every run of the program.
@@ -143,8 +105,8 @@ impl fmt::Debug for PictureEntry {
 }
 
 impl PictureEntry {
-    /// The entry's pictures of a component's data: one, a sound's and its harmonics', a tail's two, or none where it has
-    /// nothing to draw, as the movement of a filter that nothing moves.
+    /// The entry's pictures of a component's data: one, a sound's and its harmonics', or none where it has nothing to
+    /// draw, as an Amp that no envelope opens.
     pub fn pictures(&self, inputs: &PictureInputs<'_>) -> Vec<HeadedPicture> {
         let drawn: Vec<(&'static str, Picture)> = match self.draw {
             DrawFunction::Curves(draw) => vec![(self.heading, draw(inputs))],
@@ -161,20 +123,11 @@ impl PictureEntry {
                 let harmonics = draw_harmonics(&sound.samples, sound.rate);
                 vec![(self.heading, sound.picture), (text::MSG_HARMONICS, harmonics)]
             }
-            DrawFunction::Tail(draw) => {
-                let tail = draw(inputs);
-                [tail.bands(), tail.surface()].map(|picture| (self.heading, picture)).into()
-            }
+            DrawFunction::Tail(draw) => vec![(self.heading, draw(inputs).bands())],
         };
-        let headed = |(place, (heading, picture))| HeadedPicture {
-            heading,
-            source: self.source,
-            is_on_tile: self.room.is_on_tile(place),
-            is_in_panel: self.room.is_in_panel(place),
-            picture,
-        };
+        let headed = |(heading, picture)| HeadedPicture { heading, source: self.source, picture };
         let is_drawn = |headed: &HeadedPicture| !headed.picture.curves.is_empty();
-        drawn.into_iter().enumerate().map(headed).filter(is_drawn).collect()
+        drawn.into_iter().map(headed).filter(is_drawn).collect()
     }
 }
 
@@ -224,7 +177,7 @@ pub struct DrawnAt {
 }
 
 /// What the envelope connected to a part gives it, Env 1 the Amp and Env 2 the filter: the highest level it sends there,
-/// none where it does not reach the part, and its own data, an unset envelope's where the sound has none.
+/// 0 where it does not reach the part, and its own data, an unset envelope's where the sound has none.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EnvelopeReach {
     pub(crate) highest: f64,
@@ -261,7 +214,7 @@ impl<'a> PictureInputs<'a> {
         PictureInputs { part, rate, reach, tempo, is_tempo_read, is_envelope_read }
     }
 
-    /// The highest level that the envelope connected to the part sends there, none where no envelope reaches it.
+    /// The highest level that the envelope connected to the part sends there, 0 where no envelope reaches it.
     pub(crate) fn highest_envelope_level(&self) -> f64 {
         self.reach.highest
     }
@@ -301,7 +254,7 @@ impl PictureInputs<'_> {
     }
 }
 
-/// How a picture's curves are drawn together: over one another; one behind another, each at a moment of the axis from
+/// How a picture's curves are drawn together: over one another; one behind another, each at a moment of an envelope from
 /// the first at the back; as far above a line as under it, each a band of a tail's frequencies; as the bars of echoes;
 /// or as the outline of a sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -320,11 +273,12 @@ pub struct PictureText {
     pub value: TextValue,
 }
 
-/// The value in a picture's text: a setting's number as its format shows it, or a time.
+/// The value in a picture's text: a setting's number as its format shows it, a time, or a frequency in hertz.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TextValue {
     Setting(Format, i64),
     Seconds(f64),
+    Frequency(i64),
 }
 
 /// A point marked on a picture, with what is written beside it.
@@ -395,11 +349,12 @@ pub struct PictureCurve {
     pub points: Vec<(f64, f64)>,
 }
 
-/// How a curve's points are drawn: joined by a line, each a bar of its own from the bottom of the picture, or each a
-/// mark joined to no other.
+/// How a curve's points are drawn: joined by a line; joined, with the room between the line and the level 0 filled; each
+/// a bar of its own from the bottom of the picture; or each a mark joined to no other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CurveMarks {
     Line,
+    FilledToZero,
     Bars,
     Marks,
 }
@@ -409,6 +364,7 @@ impl CurveMarks {
     pub const fn word(self) -> &'static str {
         match self {
             CurveMarks::Line => constants::LINE,
+            CurveMarks::FilledToZero => constants::FILLED_TO_ZERO,
             CurveMarks::Bars => constants::BARS,
             CurveMarks::Marks => constants::MARKS,
         }

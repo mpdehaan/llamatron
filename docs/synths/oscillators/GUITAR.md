@@ -80,8 +80,8 @@ keyboard sound as you play them, whatever the style is.
 ## Techniques
 
 A note's [Keyswitch](../../PATTERNS.md#keyswitches) settings choose how the Guitar
-plays it. The Guitar's
-[Keyswitch Map](../../INSTRUMENTS.md#keyswitch-map) names its ten slots, on
+plays it. The Guitar's window
+[Keyswitches](../../INSTRUMENTS.md#keyswitches) names its ten slots, on
 MIDI notes 0 to 9: Palm mute, Legato, Bend, Vibrato, Dead note, Harmonic,
 Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
 
@@ -186,7 +186,7 @@ fret of its highest string, F3, or E3 half a step down. The ten keyswitches on
 MIDI notes 0 to 9 are the guitar's, except that the slots of Squeal and Bar dip
 are Slap and Pop on a bass: a note marked Slap is slapped with the thumb and a
 note marked Pop is popped with a finger, whatever Played with says. The
-Keyswitch Map names them so on a bass's track.
+window Keyswitches names them so on a bass's track.
 
 > [!TIP]
 > Write bass lines by hand, or choose keys/band as the Mode in the

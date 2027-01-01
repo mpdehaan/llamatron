@@ -392,8 +392,7 @@
 .tile-cells,
 .tile-pictures,
 .part-canvas-room,
-.part-panel,
-.panel-pictures {
+.part-panel {
   contain: size layout;
 }
 
@@ -655,40 +654,21 @@
   outline-color: var(--lit-fill);
 }
 
-/* The robot that a part stands for, a thin line, and the blocks made from the part's settings. */
-.part-figure {
+/* What a part stands for, such as a robot, in the middle of its tile. */
+.part-portrait {
   --artwork-ink: color-mix(in srgb, var(--glass-ink) 82%, transparent);
   --artwork-shade: color-mix(in srgb, var(--glass-ink) 45%, transparent);
   --artwork-faint: color-mix(in srgb, var(--glass-ink) 18%, transparent);
   display: grid;
   flex: 1;
-  grid-template-columns: 5fr 4fr;
   min-width: 0;
   min-height: 0;
 }
 
-.part-figure > svg {
+.part-portrait > svg {
   width: 100%;
   height: 100%;
   min-height: 0;
-}
-
-.figure-blocks {
-  box-sizing: border-box;
-  border-left: var(--hairline) solid var(--artwork-shade);
-  shape-rendering: crispedges;
-}
-
-.figure-blocks .light {
-  fill: var(--artwork-faint);
-}
-
-.figure-blocks .middle {
-  fill: var(--artwork-shade);
-}
-
-.figure-blocks .dark {
-  fill: var(--artwork-ink);
 }
 
 /* The settings of a part, in the panel under the tiles or in a tile that shows its tab's settings, and the fields in a
@@ -782,8 +762,7 @@
   min-height: 0;
 }
 
-/* Under the tiles the panel of the chosen part: its head, then its settings, beside them the pictures that its tile does
-   not show. */
+/* Under the tiles the panel of the chosen part: its head, then its settings. */
 .part-panel {
   position: relative;
   display: flex;
@@ -792,15 +771,11 @@
   box-shadow: var(--box-shadow);
 }
 
-/* A panel only as tall as its settings, or as the panel's least height where it has pictures beside them. */
+/* A panel only as tall as its settings. */
 .part-panel.fits-settings {
   flex: none;
   min-height: 0;
   contain: layout;
-}
-
-.part-panel.fits-settings:has(.panel-pictures) {
-  min-height: var(--panel-least-height);
 }
 
 .fits-settings .tab-box > .tab-body:only-child {
@@ -882,13 +857,6 @@
   max-width: 100%;
 }
 
-/* Beside a part's pictures they take it as far as the pictures' own room. */
-.panel-settings:has(+ .panel-pictures) {
-  --before-pictures: calc(2 * var(--glass-cell) + var(--chevron-margin));
-  max-width: calc(100% - max(var(--panel-pictures-width), var(--before-pictures)));
-  margin-right: var(--before-pictures);
-}
-
 .panel-settings > .tab-frame {
   flex: 0 1 auto;
 }
@@ -912,22 +880,6 @@
 
 .panel-settings > .tab-frame > .across-mark {
   margin-top: calc(var(--gap) / 2);
-}
-
-.part-panel {
-  --panel-pictures-width: calc(330px * var(--glass-scale));
-}
-
-@container tiled-page (width < 50em) {
-  .part-panel {
-    --panel-pictures-width: 0px;
-  }
-}
-
-.panel-pictures {
-  display: flex;
-  flex: 1;
-  min-width: 0;
 }
 
 /* The columns of a panel, of a tile that shows its settings and of a line of fields are in no box, each row as wide as its

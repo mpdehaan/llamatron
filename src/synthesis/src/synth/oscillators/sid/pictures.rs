@@ -15,7 +15,7 @@ use crate::dsp::HALF;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, DrawnSound, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PictureRoom, PointsSource, CURVE_POINTS,
+    PictureInputs, PointsSource, CURVE_POINTS,
 };
 use crate::synth::oscillators::pictures::{drawn_noise, pitch_axis, steady_note};
 use crate::synth::oscillators::SidWave;
@@ -24,7 +24,6 @@ pub(super) const ARPEGGIO_STEPS: PictureEntry = PictureEntry {
     heading: text::MSG_ARPEGGIO_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(&[ARPEGGIO.id(), ARPEGGIO_SPEED.id(), FRAME_RATE.id()]),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(arpeggio_steps),
 };
 

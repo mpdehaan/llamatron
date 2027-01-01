@@ -1,30 +1,23 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pictures of a reverb's tail, from when it begins after a sound and when each frequency of it has fallen 60 dB:
-//! three bands of it over time, and all of its frequencies at each of many moments.
+//! The picture of a reverb's tail, from when it begins after a sound and when each frequency of it has fallen 60 dB:
+//! three bands of it over time.
 
 use std::sync::OnceLock;
 
 use llamatron_strings::shown;
 
 use super::text;
-use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureKind, PictureRoom, PictureText, PointsSource, TextValue, CURVE_POINTS, FREQUENCY,
-    RESPONSE_POINTS,
+    PictureKind, PointsSource, CURVE_POINTS, FREQUENCY, RESPONSE_POINTS,
 };
 
 /// The shortest time that a tail is drawn against, in seconds.
 const LEAST_DRAWN_SECONDS: f64 = 0.5;
 /// How far a tail has fallen where it ends, in decibels.
 const FALLEN: f64 = 60.0;
-/// The level of a tail as it falls.
-const TAIL_LEVEL: PictureAxis = PictureAxis::decibels(-FALLEN, 0.0);
-/// How many moments of a tail its surface shows, and the points of each.
-const SURFACE_CURVES: usize = 34;
-const SURFACE_POINTS: usize = 64;
 
 /// A band of a tail: the frequency whose fall it shows, in hertz, which names it, and how high it is drawn as it
 /// begins, a higher one less, so that all three are seen.
@@ -65,7 +58,6 @@ pub(crate) const fn tail(
         heading: text::MSG_TAIL_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        room: PictureRoom::TileThenPanel,
         draw: DrawFunction::Tail(draw),
     }
 }
@@ -110,10 +102,6 @@ impl TailTimes {
         (-FALLEN * since / fall).max(-FALLEN)
     }
 
-    fn longest(&self) -> f64 {
-        self.ends.iter().map(|(_, end)| *end).fold(LEAST_DRAWN_SECONDS, f64::max)
-    }
-
     /// Three bands of the tail over time, each as loud as it is, the lowest behind the others.
     pub(crate) fn bands(&self) -> Picture {
         let shown =
@@ -133,20 +121,6 @@ impl TailTimes {
         };
         let curves = shown.iter().map(band_curve).collect();
         Picture::new(across, PictureAxis::level(0.0, 1.0), curves).drawn_as(PictureKind::Bands)
-    }
-
-    /// The level of every frequency of the tail at each of many moments, the first at the back.
-    pub(crate) fn surface(&self) -> Picture {
-        let longest = self.longest();
-        let moments = PictureAxis::time(longest).places(SURFACE_CURVES);
-        let curves = moments.map(|seconds| {
-            let level = |hertz: f64| self.level_at(hertz, seconds);
-            PictureCurve::along(MSG_ONLY_CURVE, &FREQUENCY, SURFACE_POINTS, level)
-        });
-        let value = TextValue::Seconds(longest);
-        Picture::new(FREQUENCY, TAIL_LEVEL, curves.collect())
-            .drawn_as(PictureKind::Surface)
-            .with_caption(PictureText { text: text::MSG_TAIL_SECONDS, value })
     }
 }
 

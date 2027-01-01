@@ -13,7 +13,7 @@ use crate::pictures::measures::wave_curve;
 use crate::pictures::text::{MSG_ONLY_CURVE, MSG_WAVE};
 use crate::pictures::{
     AxisUnit, DrawFunction, DrawnSound, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PictureRoom, PointsSource, SoundCourse, CURVE_POINTS,
+    PictureInputs, PointsSource, SoundCourse, CURVE_POINTS,
 };
 
 /// The notes drawn, C2 for a type made for bass and C3 for any other.
@@ -49,7 +49,6 @@ pub(crate) const fn sound_entry(
         heading: MSG_WAVE,
         source: PointsSource::Measured,
         moved_by,
-        room: PictureRoom::Tile,
         draw: DrawFunction::Sound(draw),
     }
 }
@@ -63,7 +62,6 @@ pub(crate) const fn sweep(
         heading: text::MSG_SWEEP_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(draw),
     }
 }

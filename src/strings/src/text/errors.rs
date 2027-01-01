@@ -134,8 +134,8 @@ pub const ERR_ID_TWICE: &str = "two items have the id ({id})";
 pub const ERR_BAD_CLIP_ENTRY: &str =
     "each clip needs its scene's id, its track's id and its settings, got {value!r}";
 pub const ERR_SCENE_NO_SUCH_SCALE: &str = "no scale called ({scale})";
-pub const ERR_BAD_RESET_DRAWS: &str =
-    "reset_draws must be a list of draws from: {names}, got {value!r}";
+pub const ERR_RESET_DRAWS_NOT_TRUE_OR_FALSE: &str =
+    "reset_draws must be true or false, got {value!r}";
 pub const ERR_NAME_NOT_TEXT: &str = "name must be text, got {value!r}";
 pub const ERR_NOT_A_SETLIST: &str = "expected the set's settings at the top of the file";
 pub const ERR_NOT_A_SONG: &str = "expected a song's settings, got {value!r}";

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's Keyswitch Map, the session's (`KeyswitchMap`), drawn on the glass: the table of its slots, each slot
+//! An instrument's window Keyswitches, the session's (`KeyswitchMap`), drawn on the glass: the table of its slots, each
 //! after its number, the cursor on a slot's name or note; while a slot is renamed, the line asking its name over the box
 //! it is typed in; the one-octave note picker laid over it as a fly-out; and the slot's cell or the picker's key a click
 //! lands on.
@@ -16,6 +16,7 @@ use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace};
 use llamatron_session::keyswitch_slots::KeyswitchSlots;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_strings::labels::ColumnHeadings;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
@@ -215,7 +216,7 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap) -> UiSubwindowDescription {
         longest: NAME_LIMIT.longest(),
         is_on_last_line: true,
     });
-    drawing_window(messages::MSG_KEYSWITCH_MAP_TITLE, drawing, target, cursor.as_ref())
+    drawing_window(ActionTitle::KEYSWITCH_MAP, drawing, target, cursor.as_ref())
         .with_text_box(name_box)
 }
 

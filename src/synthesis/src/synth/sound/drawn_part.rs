@@ -5,14 +5,14 @@
 //! sound gives its pictures.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{ObjectRow, SavedObject as _, SavedObjectAccess};
+use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::setting::SettingId;
 
 use super::settings::{GLIDE, GLIDES, GLIDE_SHAPE};
 use super::{component_in, glide, SynthSound, VOICE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
-use crate::pictures::figure::{share_of_range, Figure};
+use crate::pictures::portrait::Portrait;
 use crate::pictures::{
     DrawnAt, EnvelopeReach, HeadedPicture, PictureEntry, PictureInputs, PicturePlan,
 };
@@ -21,11 +21,10 @@ use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
 use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
 
 /// A part of a sound as it is drawn: how its component is drawn, the component's settings that its page shows, its
-/// data, and what Env 2 gives the filter.
+/// data, and what the envelope connected to it gives it.
 pub struct DrawnPart {
     component: &'static str,
     plan: PicturePlan,
-    editor: Option<SavedObjectAccess>,
     settings: Vec<SettingId>,
     part: Data,
     reach: EnvelopeReach,
@@ -36,11 +35,11 @@ impl DrawnPart {
     /// no registered component.
     pub fn from_data(slot: &str, part: Data) -> Option<DrawnPart> {
         let component = component_in(slot, &part)?;
-        let editor = component.editor();
-        let settings = editor.map(|editor| shown_settings(editor, &part)).unwrap_or_default();
+        let settings = component.editor().map(|editor| shown_settings(editor, &part));
+        let settings = settings.unwrap_or_default();
         let plan = component.picture_plan()?;
         let reach = EnvelopeReach::full(Data::Null);
-        Some(DrawnPart { component: component.name(), plan, editor, settings, part, reach })
+        Some(DrawnPart { component: component.name(), plan, settings, part, reach })
     }
 
     /// The glide of a sound by its settings, drawn beside the oscillators that slide.
@@ -48,7 +47,6 @@ impl DrawnPart {
         DrawnPart {
             component: spec::GLIDE,
             plan: glide::PICTURES,
-            editor: None,
             settings: vec![GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()],
             part,
             reach: EnvelopeReach::none(),
@@ -59,12 +57,10 @@ impl DrawnPart {
     /// default are the same data.
     pub(super) fn from_kit_voice(part: &Data) -> DrawnPart {
         let part = KitVoiceSettings::from_data(part).to_data();
-        let editor = SavedObjectAccess::of::<KitVoiceSettings>();
         DrawnPart {
             component: spec::KIT_VOICES,
             plan: VOICE_PLAN,
-            editor: Some(editor),
-            settings: shown_settings(editor, &part),
+            settings: shown_settings(SavedObjectAccess::of::<KitVoiceSettings>(), &part),
             part,
             reach: EnvelopeReach::none(),
         }
@@ -80,12 +76,10 @@ impl DrawnPart {
         self.plan
     }
 
-    /// The figure it is drawn by, made from the settings that its page shows; none for a part drawn otherwise.
-    pub fn figure(&self) -> Option<Figure> {
-        let PicturePlan::Figure(plan) = self.plan else { return None };
-        let rows = self.editor.into_iter().flat_map(|editor| shown_rows(editor, &self.part));
-        let shares: Vec<f64> = rows.map(|row| share_of_range(&row.facts)).collect();
-        Some(Figure::new((plan.portrait)(&self.part), &shares))
+    /// The portrait it is drawn by; none for a part drawn otherwise.
+    pub fn portrait(&self) -> Option<Portrait> {
+        let PicturePlan::Portrait(portrait_of) = self.plan else { return None };
+        Some(portrait_of(&self.part))
     }
 
     /// What the envelope connected to it gives it.
@@ -124,12 +118,8 @@ impl DrawnPart {
 
 /// The settings of a component that its page shows for some data of its own.
 fn shown_settings(editor: SavedObjectAccess, part: &Data) -> Vec<SettingId> {
-    shown_rows(editor, part).map(|row| row.id).collect()
-}
-
-/// The rows of a component that its page shows for some data of its own.
-fn shown_rows(editor: SavedObjectAccess, part: &Data) -> impl Iterator<Item = ObjectRow> {
-    (editor.columns)(part, &Data::Null).into_iter().flat_map(|column| column.rows)
+    let columns = (editor.columns)(part, &Data::Null);
+    columns.into_iter().flat_map(|column| column.rows).map(|row| row.id).collect()
 }
 
 impl SynthSound {
@@ -189,12 +179,10 @@ impl SynthSound {
 
     /// What Env 2 gives the filter: nothing where it does not reach it.
     fn filter_sweep(&self) -> EnvelopeReach {
-        let reaches =
-            self.has_envelopes() && self.reaches_filter() && !self.is_disconnected(spec::ENV2);
-        if reaches {
-            EnvelopeReach::full(self.played_part(spec::ENV2))
-        } else {
-            EnvelopeReach::none()
+        let has_env2 = self.has_envelopes() && self.reaches_filter();
+        match has_env2 && !self.is_disconnected(spec::ENV2) {
+            true => EnvelopeReach::full(self.played_part(spec::ENV2)),
+            false => EnvelopeReach::none(),
         }
     }
 }
@@ -263,7 +251,7 @@ mod tests {
             let part = component.drawn(starting).expect("a registered component");
             match part.plan() {
                 PicturePlan::Pictures(entries) => assert!(!entries.is_empty(), "{name}"),
-                PicturePlan::Figure(_) | PicturePlan::Flows | PicturePlan::Spectrum => {}
+                PicturePlan::Portrait(_) | PicturePlan::Flows | PicturePlan::Spectrum => {}
                 PicturePlan::Values(reason) | PicturePlan::Nothing(reason) => {
                     assert!(!reason.is_empty(), "{name}");
                 }
@@ -272,50 +260,6 @@ mod tests {
             wrong.extend(moved_faults(&component));
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
-    }
-
-    /// Every part that every preset gives pictures has one of them on its tile, so that no tile is empty.
-    #[test]
-    fn every_part_with_pictures_has_one_on_its_tile() {
-        let presets =
-            oscillators::REGISTRY.iter().flat_map(|entry| oscillators::presets(entry.name));
-        for preset in presets {
-            for part in preset.sound().drawn_parts() {
-                let pictures = part.pictures(AT);
-                let is_on_tile = |picture: &HeadedPicture| picture.is_on_tile;
-                let has_one = pictures.is_empty() || pictures.iter().any(is_on_tile);
-                assert!(has_one, "{}: {}", preset.name(), part.component());
-            }
-        }
-    }
-
-    /// Every component drawn by a figure has another one once any of its settings is moved.
-    #[test]
-    fn every_setting_of_a_component_drawn_by_a_figure_changes_the_figure() {
-        let figure_of = |component: &TriedComponent, data: &Data| {
-            component.drawn(data.clone()).and_then(|part| part.figure())
-        };
-        let mut unmoved = Vec::new();
-        for component in TriedComponent::every() {
-            let from = moved_from(&component);
-            if figure_of(&component, component.starting()).is_none() {
-                continue;
-            }
-            for tried in settings_of(&component, &from) {
-                let changes = |data: &Data| {
-                    let moved = tried
-                        .values
-                        .iter()
-                        .filter_map(|value| component.stored(data, &tried, value));
-                    let before = figure_of(&component, data);
-                    moved.into_iter().any(|data| figure_of(&component, &data) != before)
-                };
-                if !from.iter().any(changes) {
-                    unmoved.push(format!("{}: {}", component.name, tried.setting.name()));
-                }
-            }
-        }
-        assert!(unmoved.is_empty(), "{unmoved:#?}");
     }
 
     /// Every preset of every type gives each part of its sound its pictures, every point finite and on its axes.

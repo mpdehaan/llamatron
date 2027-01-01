@@ -206,7 +206,8 @@ fn beside_in_band<'a>(
     beside.min_by_key(|each| (each.column.abs_diff(from.column), each.row.abs_diff(from.row)))
 }
 
-/// None at the table's edge that way.
+/// None at the table's edge that way. Up and Down go to the cell in the same column, or to the nearest at its left where
+/// the row has none there.
 fn table_toward(table: &UiFieldTable, id: &FieldId, key: Key) -> Option<FieldId> {
     let named =
         |row: usize, column: usize| table.rows.get(row)?.cells.get(column)?.as_ref()?.id().cloned();
@@ -215,9 +216,10 @@ fn table_toward(table: &UiFieldTable, id: &FieldId, key: Key) -> Option<FieldId>
             (0..each.cells.len()).find(|column| named(row, *column).as_ref() == Some(id))?;
         Some((row, column))
     })?;
+    let in_row = |row: usize| (0..=column).rev().find_map(|at| named(row, at));
     match key {
-        Key::Up => (0..row).rev().find_map(|above| named(above, column)),
-        Key::Down => (row + 1..table.rows.len()).find_map(|below| named(below, column)),
+        Key::Up => in_row(row.checked_sub(1)?),
+        Key::Down => in_row(row + 1),
         Key::Left => (0..column).rev().find_map(|before| named(row, before)),
         Key::Right => (column + 1..table.columns.len()).find_map(|after| named(row, after)),
         _ => None,

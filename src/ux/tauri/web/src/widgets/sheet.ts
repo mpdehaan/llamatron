@@ -373,24 +373,27 @@ export class Sheet {
   }
 
   /** A text on the line whose middle is at a place, over whatever is there; left out where it would be over another text
-   * of the sheet or past its edge. */
-  text(text: string, at: Place, lettering: Lettering): void {
-    this.texts([{ text, at }], lettering);
+   * of the sheet or past its edge. Whether it is written. */
+  text(text: string, at: Place, lettering: Lettering): boolean {
+    return this.texts([{ text, at }], lettering);
   }
 
-  /** Texts that are read together, each as one text is written; all of them are left out where one would be. */
-  texts(texts: PlacedText[], lettering: Lettering): void {
+  /** Texts that are read together, each as one text is written; all of them are left out where one would be. Whether
+   * they are written. */
+  texts(texts: PlacedText[], lettering: Lettering): boolean {
     const written = texts.filter(({ text }) => text !== '');
     const rooms = written.map((text) => this.roomOf(text, lettering));
     const { beside = TEXT_ROOM } = lettering;
     const isFree = (room: TakenRoom, index: number) =>
       [...this.taken, ...rooms.slice(0, index)].every((other) => isApart(room, other, beside));
-    if (rooms.every((room, index) => this.isInside(room) && isFree(room, index))) {
+    const hasRoom = rooms.every((room, index) => this.isInside(room) && isFree(room, index));
+    if (hasRoom) {
       this.taken.push(...rooms);
       for (const text of written) {
         this.write(text, lettering);
       }
     }
+    return hasRoom;
   }
 
   private roomOf({ text, at: [x, y] }: PlacedText, { align = 'left', scale = 1 }: Lettering): TakenRoom {

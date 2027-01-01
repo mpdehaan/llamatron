@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The routes of the Mod Matrix drawn on a sheet: a band from what each reads to what it moves, as thick as its Amount,
-// a ring with a name on one that has a Via, the names at both sides where there is room, and over them each band
-// brighter while what it reads is high.
+// a ring on one that has a Via with its name where there is room, the names at both sides, and over them each band brighter
+// while what it reads is high.
 import type { FlowEnd, RouteFlow, RouteFlows } from '../generated/descriptions';
 import { HALF, TWICE, type Sheet } from './sheet';
 
@@ -14,24 +14,34 @@ export type DrawnRoutes = { flows: RouteFlows; slot: number | null; side: number
 /** The strengths of a band from what it reads to what it moves, of its edge, and those of the band at the cursor. */
 const BAND = { from: 0.62, to: 0.37, edge: 0.55 };
 const CURSOR_BAND = { from: 0.95, to: 0.6, edge: 0.55 };
-/** The names' strength, the room from a name to the bands, and the least room between the names that is left for the
- * bands. */
-const NAME = { alpha: 0.95, room: 9, beside: 6 };
-const LEAST_BANDS = 70;
-/** The mark at each end of a band, its width in pixels, and where bands without names end. */
+/** The names' strength, the room from the edge of the sheet or from a name to the bands, how high the line of a name is in
+ * its type sizes, and the least width between the names that is left for the bands. */
+const NAME = { alpha: 0.95, room: 9, beside: 6, line: 1.05 };
+const LEAST_BANDS = 24;
+/** The mark at each end of a band, its width in pixels. */
 const END_MARK = 3;
-/** The ring of a Via, and how far its name is over it. */
+/** The ring of a Via, and how far its name is over it beside a name of the sheet's own size. */
 const RING = { radius: 4, width: 1.6, over: 13 };
-/** The room of the bands on a sheet, and whether the names are at its sides. */
-type BandRoom = { left: number; right: number; isNamed: boolean };
+/** The room of the bands on a sheet between the names, and how large the names are against the sheet's own size. */
+type BandRoom = { left: number; right: number; scale: number };
 
-function roomOf(sheet: Sheet, { flows }: DrawnRoutes): BandRoom {
+/** The room from a name to the one under it where they are the closest, in the parts the drawing's height is counted
+ * in. */
+function closestLines({ flows, side }: DrawnRoutes): number {
+  const apart = (ends: FlowEnd[]) => ends.slice(1).map(({ middle }, at) => middle - (ends[at]?.middle ?? 0));
+  return Math.min(side, ...apart(flows.sources), ...apart(flows.destinations));
+}
+
+/** The names as large as their lines and the bands between the widest of them leave the room for, up to the sheet's own
+ * size. */
+function roomOf(sheet: Sheet, drawn: DrawnRoutes): BandRoom {
+  const { sources, destinations } = drawn.flows;
   const widest = (ends: FlowEnd[]) => Math.max(0, ...ends.map((end) => sheet.widthOf(end.name)));
-  const [before, after] = [widest(flows.sources), widest(flows.destinations)];
-  const isNamed = flows.is_named && sheet.width - before - after > LEAST_BANDS;
-  const left = isNamed ? before + NAME.room : END_MARK;
-  const right = sheet.width - (isNamed ? after + NAME.room : END_MARK);
-  return { left, right, isNamed };
+  const [before, after] = [widest(sources), widest(destinations)];
+  const byHeight = ((closestLines(drawn) / drawn.side) * sheet.height) / (sheet.textSize * NAME.line);
+  const byWidth = (sheet.width - TWICE * NAME.room - LEAST_BANDS) / (before + after);
+  const scale = Math.min(1, byHeight, byWidth);
+  return { left: before * scale + NAME.room, right: sheet.width - after * scale - NAME.room, scale };
 }
 
 function drawBand(
@@ -50,7 +60,8 @@ function drawBand(
 export function drawRoutes(sheet: Sheet, drawn: DrawnRoutes): void {
   const { flows, side } = drawn;
   const room = roomOf(sheet, drawn);
-  const { left, right, isNamed } = room;
+  const { left, right, scale } = room;
+  const lettering = { alpha: NAME.alpha, scale };
   const down = (place: number) => (place / side) * sheet.height;
   for (const flow of flows.flows) {
     drawBand(sheet, drawn, room, flow, 1);
@@ -62,22 +73,19 @@ export function drawRoutes(sheet: Sheet, drawn: DrawnRoutes): void {
       sheet.box({ x, y: middle - half, width: END_MARK, height: TWICE * half }, 1);
     }
   }
-  if (isNamed) {
-    for (const { name, middle } of flows.sources) {
-      sheet.text(name, [left - NAME.beside, down(middle)], { alpha: NAME.alpha, align: 'right' });
-    }
-    for (const { name, middle } of flows.destinations) {
-      sheet.text(name, [right + NAME.beside, down(middle)], { alpha: NAME.alpha });
-    }
+  for (const { name, middle } of flows.sources) {
+    sheet.text(name, [left - NAME.beside, down(middle)], { ...lettering, align: 'right' });
+  }
+  for (const { name, middle } of flows.destinations) {
+    sheet.text(name, [right + NAME.beside, down(middle)], lettering);
   }
   for (const flow of flows.flows) {
     if (flow.via !== null) {
       const [x, y] = [(left + right) * HALF, down((flow.from + flow.to) * HALF)];
       sheet.ring([x, y], RING.radius, RING.width);
-      const over = Math.max(sheet.textSize * HALF, y - RING.over - down(flow.thickness) * HALF * HALF);
-      if (isNamed) {
-        sheet.text(flow.via, [x, over], { alpha: NAME.alpha, align: 'center' });
-      }
+      const over = y - RING.over * scale - down(flow.thickness) * HALF * HALF;
+      const line = Math.max(sheet.textSize * scale * HALF, over);
+      sheet.text(flow.via, [x, line], { ...lettering, align: 'center' });
     }
   }
 }

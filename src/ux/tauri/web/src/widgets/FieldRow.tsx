@@ -70,7 +70,6 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.Typed:
     case UiFieldControlKinds.Prompted:
     case UiFieldControlKinds.OwnEditor:
-    case UiFieldControlKinds.MultiPicker:
     case UiFieldControlKinds.Fixed:
       return <ValueText field={field} />;
     // Each is drawn across its box by the row, with no label beside it.

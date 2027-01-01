@@ -19,13 +19,12 @@ use crate::fields::picker::FieldPicker;
 use crate::fields::shown_numbers::{held_number, held_text, numbered, whole_part};
 
 /// A person's edit of a field: `[` or `]` a number of steps, a choice by its key (none for the choice that leaves the
-/// setting out), a switch flipped, one of a row of names' switches flipped by its name, a text typed, or `Bksp`.
+/// setting out), a switch flipped, a text typed, or `Bksp`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum FieldEdit<'a> {
     Step(i64),
     Choose(Option<&'a str>),
     Flip,
-    Switch(&'a str),
     Type(&'a str),
     Clear,
 }
@@ -57,10 +56,9 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>) -> Edited {
         FieldEdit::Flip if row.control == ControlKind::Toggle => {
             Edited::Stores(unless_left_out(row, Data::Bool(!row.is_on())))
         }
-        FieldEdit::Switch(name) if row.control == ControlKind::MultiPicker => switched(row, name),
         FieldEdit::Type(text) => typed(row, text),
         FieldEdit::Clear if can_clear(row) => cleared(row),
-        FieldEdit::Flip | FieldEdit::Switch(_) | FieldEdit::Clear => Edited::Keeps,
+        FieldEdit::Flip | FieldEdit::Clear => Edited::Keeps,
     }
 }
 
@@ -167,20 +165,6 @@ pub fn in_effect(row: &ResolvedRow) -> Option<i64> {
     let held = [Some(&row.own), above, row.default.as_ref(), row.unset_value.as_ref()];
     let found = held.into_iter().flatten().find_map(whole_part);
     found.or_else(|| whole_part(&row.effective))
-}
-
-/// A row of names with one name's switch flipped: the names then on, in the order offered; none where none is.
-fn switched(row: &ResolvedRow, name: &str) -> Edited {
-    let on: Vec<String> = match &row.own {
-        PlainValue::List(names) => names.iter().filter_map(PlainValue::choice_text).collect(),
-        _ => Vec::new(),
-    };
-    let is_on_after = |value: &PlainValue| {
-        value.choice_text().is_some_and(|each| (each == name) != on.contains(&each))
-    };
-    let offered = row.choices.iter().flatten().map(|choice| choice.value.clone());
-    let after: Vec<Data> = offered.filter(is_on_after).filter_map(PlainValue::into_data).collect();
-    Edited::Stores((!after.is_empty()).then_some(Data::List(after)))
 }
 
 /// What an empty text typed stores: no text, where the setting takes that and would play one of its own left out; else

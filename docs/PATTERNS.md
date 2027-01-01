@@ -615,16 +615,16 @@ Inversion still changes the chord above the bass.
 ### Keyswitches
 
 A keyswitch tells a sample library how to play a note, such as sustain or
-pizzicato. Set up the slots in the instrument's
-[Keyswitch Map](INSTRUMENTS.md#keyswitch-map).
+pizzicato. Set up the slots in the instrument's window
+[Keyswitches](INSTRUMENTS.md#keyswitches).
 
-Each slot of the map that is filled in has a row in the box Keyswitch under the
+Each slot that is filled in has a row in the box Keyswitch under the
 roll. A step can have several slots on. With no slot filled in, there is no
 Keyswitch.
 
 Where tracks with different instruments play the pattern, only the slots it uses
 already are shown, by number. Open the pattern from a clip to see the slots of
-that clip's track. A slot with no note in the map sends nothing.
+that clip's track. A slot with no note sends nothing.
 
 ### CCs
 

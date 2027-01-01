@@ -279,7 +279,7 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
     <div class="details">
       <PageLines details={details}>
         <PageTabs details={details} pictures={pictures} drag={drag} />
-        <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
+        <UnderTabs details={details} remarks={remarks} isEmpty={isUnderTilesEmpty}>
           {tabBox}
         </UnderTabs>
       </PageLines>
@@ -294,16 +294,15 @@ export function Details({ details, visit = 0, pictures = NO_PICTURES, drag = nul
  * panel with nothing drawn in it where the chosen tile shows its own settings; else the tab box. */
 type UnderTabsShown = {
   details: UiDetailsDescription;
-  pictures: PicturesByPart;
   remarks: ComponentChildren;
   isEmpty: boolean;
   children: ComponentChildren;
 };
 
-function UnderTabs({ details, pictures, remarks, isEmpty, children }: UnderTabsShown) {
+function UnderTabs({ details, remarks, isEmpty, children }: UnderTabsShown) {
   if (details.panel) {
     return (
-      <PartPanel panel={details.panel} details={details} pictures={pictures} remarks={remarks}>
+      <PartPanel panel={details.panel} details={details} remarks={remarks}>
         {children}
       </PartPanel>
     );

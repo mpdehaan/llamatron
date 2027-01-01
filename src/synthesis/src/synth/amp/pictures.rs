@@ -10,7 +10,7 @@ use crate::pictures::measures::Tone;
 use crate::pictures::text::{MSG_LEVEL, MSG_ONLY_CURVE};
 use crate::pictures::{
     AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PictureRoom, PointsSource, CURVE_POINTS,
+    PictureInputs, PointsSource, CURVE_POINTS,
 };
 
 /// The level of Env 1, which the opening is drawn against.
@@ -24,7 +24,6 @@ pub(crate) const fn opening(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_OPENING_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(opening_picture),
     }
 }
@@ -43,7 +42,6 @@ pub(crate) const fn sine(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_SINE_PICTURE,
         source: PointsSource::Measured,
         moved_by,
-        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let amp = compiled(inputs.part);
             let mut state = AmpState::default();

@@ -10,7 +10,7 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New Set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page and in a window
-  of settings (Chord, Keyswitch Map, Patterns), but not while a slot's name is typed; in the Import MIDI dialog, the
+  of settings (Chord, Keyswitches, Patterns), but not while a slot's name is typed; in the Import MIDI dialog, the
   choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the windows Songs and Patterns, Arrange); `Cmd+N` is New Set
@@ -52,13 +52,13 @@ is fixed.
   top to the context bar; Down from its bottom to the page's own buttons (Copy and Delete), where it has any. A
   track's page has the track's own settings on its first line (Mute, Name, Groove, Accent, Velocity): Up from Engine,
   Type or Preset goes to them and Down comes back, Left and Right go along them. At the right of Engine, Type and
-  Preset it has two rows of buttons (MIDI CCs, Chords, Arp; Style, Timing, Keyswitch map, and Preview words
+  Preset it has two rows of buttons (MIDI CCs, Chords, Arp; Style, Timing, Keyswitches, and Preview words
   for a Speech instrument): Right from Preset goes to the first, Left from the first of a row back to Preset, Left and
   Right along a row, Up and Down from one row to the other, Up from the upper row to Velocity, Down from the lower row
-  to the tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has one row of buttons at the
-  top right (Fades, Reset Draws) over the scene's settings, and opens with the cursor on Name: `ENTER` or a click opens
-  the window of the button. `Space` plays the song from the scene everywhere on the page but on the switch Launch
-  together, which it flips.
+  to the tiles, and `Space`, `ENTER` or a click opens the window of the button. A scene's page has the button Fades at the
+  top right over the scene's settings, and opens with the cursor on Name: `ENTER` or a click opens the window of the
+  button. `Space` plays the song from the scene everywhere on the page but on the switches Launch together and Reset
+  draws, which it flips.
 - The context bar, under the top bar (the llama, the places of the page's scene, track, clip and pattern, and at its
   right end Recording over Audition and the square `?` over the square `L`): Left and Right move, Up and Down go from one
   button of such a pair to the other, `ENTER` shows the thing's page or presses the button, which steps Recording or turns
@@ -177,7 +177,7 @@ Down from Slots and a click on a slot go.
   whose tile is chosen, once · `P` for a Speech instrument Preview words (a box of several lines, what the keys and `L`
   say) · on the GM sound's picker, `L` tries the sound under the cursor once (C
   major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`
-  Keyswitch map (also its button): Up and Down move over the ten slots, Left and Right between a slot's name and
+  Keyswitches (also its button): Up and Down move over the ten slots, Left and Right between a slot's name and
   note · `N` types the slot's name in a box (`ENTER` or `ESC` gives it to the slot) · `ENTER` opens the note picker on
   the slot (Left and Right a semitone, Up and Down an octave, `ENTER` takes, `ESC` closes) · `Bksp` empties the slot ·
   each change is written at once, as an undo step of its own; a click puts the cursor on a slot's name or note
@@ -277,7 +277,7 @@ opens the list, and on Compare with the window Patterns; `[` and `]` step, and `
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
   last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
-- A window of settings (Chord, a clip's Fades, Global, Song, the Keyswitch Map): each change is applied at once · `ESC`, its X or a
+- A window of settings (Chord, a clip's Fades, Global, Song, Keyswitches): each change is applied at once · `ESC`, its X or a
   click outside it closes it and cancels nothing, and what is clicked does its own work, but for the button that opened
   it, which only closes it · Play and Stop leave it open
 - Chord: arrows move along a list and between lists, and Down from a list's last row to the line of Omit, Bass and Bass

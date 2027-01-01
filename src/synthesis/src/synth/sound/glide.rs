@@ -14,7 +14,7 @@ use crate::dsp::{MILLISECONDS_A_SECOND, SEMITONES_AN_OCTAVE};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PicturePlan, PictureRoom, PictureText, PointsSource, TextValue, CURVE_POINTS,
+    PictureInputs, PicturePlan, PictureText, PointsSource, TextValue, CURVE_POINTS,
 };
 use crate::synth::oscillators;
 use crate::synth::text::{MSG_GLIDE_PICTURE, MSG_GLIDE_TIME, MSG_PITCH_FROM_NOTE};
@@ -30,7 +30,6 @@ pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: MSG_GLIDE_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(const { &[GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()] }),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(slide_picture),
 }]);
 

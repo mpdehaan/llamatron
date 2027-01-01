@@ -117,7 +117,7 @@ fn unheard_memories() -> Vec<String> {
     if !differs(&remembering(forgetting), &remembering(most_memory)) {
         unwired.push("env1 vactrol memory".to_string());
     }
-    // Restart is heard from the second note on: Each note starts the LFO again with it, On play lets it run on.
+    // Restart is heard from the second note on: "each note" starts the LFO again with it, "never" lets it run on.
     let (slow_rate_percent, vibrato_percent) = (20, 30);
     let restarting = |restart: &str| {
         let lfo = sound(&[
@@ -135,7 +135,7 @@ fn unheard_memories() -> Vec<String> {
             &[PITCH, PITCH],
         )
     };
-    if !differs(&restarting(spec::ON_PLAY), &restarting(spec::EACH_NOTE)) {
+    if !differs(&restarting(spec::NEVER), &restarting(spec::EACH_NOTE)) {
         unwired.push("lfo restart".to_string());
     }
     unwired

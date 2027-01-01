@@ -227,7 +227,6 @@ pub struct PageTab {
     pub type_row: Option<PageRow>,
     pub header: Vec<PageRow>,
     pub above_tabs: Vec<PageRow>,
-    pub introduction: Option<&'static str>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
@@ -265,7 +264,6 @@ impl PageTab {
             type_row: None,
             header: Vec::new(),
             above_tabs: Vec::new(),
-            introduction: None,
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
@@ -352,7 +350,6 @@ impl PageTab {
         }
         let switch = placed.switch.map(switch_row);
         PageTab {
-            introduction: placed.introduction,
             top: switch.into_iter().chain(PageRow::settings(rows, &placed.top)).collect(),
             columns,
             remarks: placed.remarks,

@@ -10,7 +10,7 @@ use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 /// The Keyswitch Map's title, and its note picker's title's start.
-const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map";
+const KEYSWITCH_MAP_TITLE: &str = "Keyswitches";
 const NOTE_PICKER_TITLE: &str = "Note of slot";
 /// The first slot's line, under the headings; what an empty slot shows for its name and its note.
 const FIRST_SLOT_LINE: usize = 1;

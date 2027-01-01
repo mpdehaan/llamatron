@@ -53,6 +53,8 @@ mod long_plugin_name;
 #[cfg(test)]
 mod main_paths;
 #[cfg(test)]
+mod matrix_tile;
+#[cfg(test)]
 mod menus;
 #[cfg(test)]
 mod midi_device;

@@ -72,7 +72,6 @@ pub const MSG_LINE_JOIN: &str = "\n";
 pub const MSG_SCALE_NOTES_DETAIL: &str = "{root} {kind}: {notes}";
 pub const MSG_HIT_VELOCITY_TITLE: &str = "Velocity";
 pub const MSG_HIT_CHANCE_TITLE: &str = "Probability, in percent";
-pub const MSG_KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_NAME_PROMPT: &str = "Name of slot {slot} (blank for none)";
 pub const MSG_KEYSWITCH_NOTE_TITLE: &str = "Note of slot {slot}";
 pub const MSG_KEYSWITCH_NOTE_NAMED_TITLE: &str = "Note of slot {slot}: {name}";

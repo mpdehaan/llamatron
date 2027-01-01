@@ -126,7 +126,7 @@ relaxes. Only an LFO can move a rate, and an LFO with Key on is not moved.
 ## MIDI CC Sources
 
 Choose MIDI CC as the Source or the Via to move the sound with a controller or
-a pattern's CC row. A row below shows the CC's number, which is 74 by default.
+a pattern's CC row. The CC's number is beside it, and is 74 by default.
 Change it with `[`, `]` or `ENTER`.
 
 To use a pattern's CC row, set the track's CC number to match, in its window

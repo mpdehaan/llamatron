@@ -31,7 +31,6 @@ use llamatron_strings::labels::MSG_NAME_LABEL;
 use llamatron_strings::synths::MSG_ENGINE_LABEL;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::OUTPUT_PICTURE_PLAN;
-use llamatron_synthesis::pictures::figure::{BlockShade, Figure};
 use llamatron_synthesis::pictures::{DrawnAt, HeadedPicture, PictureAxis, PicturePlan};
 use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
@@ -94,13 +93,6 @@ impl WrittenDrawing<'_> {
                 parts.iter().flat_map(|part| part.pictures(at)).collect()
             }
             WrittenDrawing::Plan(_) => Vec::new(),
-        }
-    }
-
-    fn figure(&self) -> Option<Figure> {
-        match self {
-            WrittenDrawing::Parts(parts) => parts[0].figure(),
-            WrittenDrawing::Plan(_) => None,
         }
     }
 
@@ -205,14 +197,13 @@ impl InstrumentWriter<'_> {
         let plan = part.drawing.plan();
         let (drawn, reason) = match plan {
             PicturePlan::Pictures(_) => (keys::PICTURES, None),
-            PicturePlan::Figure(_) => (keys::FIGURE, None),
+            PicturePlan::Portrait(_) => (keys::PORTRAIT, None),
             PicturePlan::Flows => (keys::FLOWS, None),
             PicturePlan::Spectrum => (keys::SPECTRUM, None),
             PicturePlan::Values(reason) => (keys::VALUES, Some(reason)),
             PicturePlan::Nothing(reason) => (keys::NOTHING, Some(reason)),
         };
         let pictures = part.drawing.pictures(self.at);
-        let figure = part.drawing.figure();
         let groups = part
             .groups
             .iter()
@@ -225,10 +216,6 @@ impl InstrumentWriter<'_> {
             (
                 keys::PICTURES,
                 Data::List(pictures.iter().map(picture_data).collect()),
-            ),
-            (
-                keys::FIGURE,
-                figure.as_ref().map_or(Data::Null, figure_data),
             ),
         ])
     }
@@ -306,18 +293,6 @@ impl InstrumentWriter<'_> {
     }
 }
 
-/// A figure's rows of blocks from the top, each block's shade a digit from 0, the ground, to 3, the darkest.
-fn figure_data(figure: &Figure) -> Data {
-    let row = |shades: &Vec<BlockShade>| {
-        let digits: String = shades
-            .iter()
-            .map(|shade| (*shade as u8).to_string())
-            .collect();
-        Data::text(&digits)
-    };
-    Data::List(figure.blocks.iter().map(row).collect())
-}
-
 /// The rows of a tab in their groups: those over its columns, each column's, and each line of its table.
 fn tab_groups(tab: &PageTab) -> Vec<RowGroup> {
     let mut groups = vec![RowGroup::new(None, tab.top.clone())];
@@ -337,7 +312,6 @@ fn picture_data(headed: &HeadedPicture) -> Data {
         heading,
         source,
         picture,
-        ..
     } = headed;
     let point = |(across, up): &(f64, f64)| Data::List(vec![number(*across), number(*up)]);
     let curves = picture.curves.iter().map(|curve| {

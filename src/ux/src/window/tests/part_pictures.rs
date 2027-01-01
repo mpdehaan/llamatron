@@ -6,17 +6,14 @@
 
 use std::collections::BTreeMap;
 
-use llamatron_drawing::part_drawing::{PartDrawing, PartFigure, PartPictures};
+use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_drawing::part_picture::PartPicture;
-use llamatron_drawing::route_flows::RouteFlows;
-use llamatron_model::addresses::sound_addresses::VoicePlace;
+use llamatron_drawing::route_flows::{FlowEnd, RouteFlows};
+use llamatron_model::pages::artwork::Artwork;
 use llamatron_model::pages::part_tiles::MATRIX_PART;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_MATRIX_TAB};
-use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::pictures::text::MSG_HARMONICS;
 
 use crate::testing::constants::{KIT_TRACK, MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
@@ -32,14 +29,13 @@ const UNDO_KEY: Key = Key::Control('z');
 const CUTOFF: &str = "Cutoff";
 /// The label of a setting of a drum's, whose steps move the drum's own picture alone.
 const DRUM_DECAY: &str = "Decay";
-/// The heading of the filter's picture in the panel.
-const SAW_THROUGH_FILTER: &str = "Saw through filter";
-/// The label of a setting of Speech's.
-const SPEECH_BREATH: &str = "Breath";
+/// The label of the setting of Speech's that chooses who speaks.
+const SPEECH_VOICE: &str = "Voice";
+/// A voice of Speech's other than its first.
+const OTHER_VOICE: &str = "Robot 1";
 /// The steps of a key pressed again and again.
 const FAST_STEPS: usize = 8;
-/// The most routes whose ends the Mod Matrix's tile names, and a route the tests add, by what its pickers offer.
-const MOST_NAMED: usize = 5;
+/// A route the tests add, by what its pickers offer.
 const ADDED_ROUTE: (&str, &str) = ("Velocity", "Amp / Level");
 /// The steps of a route's Amount from +1% to more than the thinnest band shows.
 const STEPS_TO_A_WIDER_BAND: usize = 30;
@@ -98,38 +94,6 @@ fn the_pictures_of_an_instruments_parts_arrive_once_its_page_opens() {
     }
 }
 
-/// Whether a part has a picture in the panel, as its page says once it opens, and the headings of those there now.
-fn panel_pictures(reader: &UiDescriptionReader, part: &str) -> (bool, Vec<&'static str>) {
-    match reader.part_pictures().get(part) {
-        Some(PartDrawing::Pictures(PartPictures { has_panel_picture, made })) => {
-            let in_panel = made.iter().filter(|picture| picture.is_in_panel);
-            (*has_panel_picture, in_panel.map(|picture| picture.heading).collect())
-        }
-        other => panic!("{part} is drawn as {other:?}"),
-    }
-}
-
-/// The panel shows only the pictures that a tile does not: a saw through the filter and a drum's harmonics, and nothing
-/// of the Amp and the envelopes; and whether it shows any is known before they arrive, so that its room is there.
-#[test]
-fn the_panel_shows_the_pictures_that_no_tile_does_and_their_room_is_there_before_them() {
-    let first_drum = VoicePlace::KitVoice { number: 1 }.key();
-    let cases = [
-        (TEST_TRACK, SoundWords::FILTER.to_string(), vec![SAW_THROUGH_FILTER]),
-        (TEST_TRACK, spec::AMP.to_string(), vec![]),
-        (TEST_TRACK, spec::ENV1.to_string(), vec![]),
-        (KIT_TRACK, first_drum, vec![MSG_HARMONICS]),
-    ];
-    for (track, part, expected) in cases {
-        let mut reader = UiDescriptionReader::new();
-        reader.open_instrument(track);
-        let (has_room, _) = panel_pictures(&reader, &part);
-        assert_eq!(has_room, !expected.is_empty(), "{part}, before they arrive");
-        reader.wait_for_pictures();
-        assert_eq!(panel_pictures(&reader, &part), (has_room, expected), "{part}");
-    }
-}
-
 #[test]
 fn a_changed_setting_makes_again_only_the_picture_it_moves() {
     let mut reader = on_cutoff();
@@ -185,26 +149,26 @@ fn a_drums_value_follows_each_key_before_its_picture_is_made() {
     assert!(is_of_one_part(&changed), "the drum's own alone: {changed:?}");
 }
 
-/// Each figure of a part, such as Speech's robot.
-fn figures(reader: &UiDescriptionReader) -> Vec<PartFigure> {
-    let figure = |drawing: &PartDrawing| match drawing {
-        PartDrawing::Figure(figure) => Some(figure.clone()),
+/// The portrait of each part that has one, such as Speech's robot.
+fn portraits(reader: &UiDescriptionReader) -> Vec<Artwork> {
+    let portrait = |drawing: &PartDrawing| match drawing {
+        PartDrawing::Portrait(artwork) => Some(*artwork),
         _ => None,
     };
-    reader.part_pictures().values().filter_map(figure).collect()
+    reader.part_pictures().values().filter_map(portrait).collect()
 }
 
-/// Speech is drawn as one figure, whose blocks change with a setting at the key itself, no picture being made for it.
+/// Speech is drawn as the robot of its voice, which changes with the Voice at the key itself.
 #[test]
-fn speechs_blocks_follow_a_setting_at_once() {
+fn speechs_robot_follows_its_voice_at_once() {
     let mut reader = on_speech();
-    let before = figures(&reader);
+    let before = portraits(&reader);
     assert_eq!(before.len(), 1);
-    reader.click(SPEECH_BREATH, UiClickCount::Single);
-    reader.press(STEP_UP);
-    let after = figures(&reader);
-    assert_eq!(after[0].portrait, before[0].portrait);
-    assert_ne!(after[0].blocks, before[0].blocks);
+    reader.click(SPEECH_VOICE, UiClickCount::Single);
+    reader.click_subwindow_row(OTHER_VOICE);
+    let after = portraits(&reader);
+    assert_eq!(after.len(), 1);
+    assert_ne!(after, before);
 }
 
 /// The routes of the Mod Matrix as they are drawn.
@@ -215,15 +179,18 @@ fn route_flows(reader: &UiDescriptionReader) -> RouteFlows {
     }
 }
 
-/// The Mod Matrix's tile names the ends of up to five routes, and of six shows the bands alone.
+/// The Mod Matrix's tile has every route of a full table, each of its ends by the whole name that the table shows.
 #[test]
-fn the_mod_matrixs_tile_names_up_to_five_routes() {
+fn the_mod_matrixs_tile_names_both_ends_of_every_route_as_its_table_does() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    let (source, destination) = ADDED_ROUTE;
+    let has_name = |ends: &[FlowEnd], name: &str| ends.iter().any(|end| end.name == name);
     for lane in 1..table(&reader).rows.len() {
         choose_route(&mut reader, lane, ADDED_ROUTE);
         let drawn = route_flows(&reader);
         assert_eq!(drawn.flows.len(), lane + 1);
-        assert_eq!(drawn.is_named, drawn.flows.len() <= MOST_NAMED, "{drawn:?}");
+        assert!(has_name(&drawn.sources, source), "{drawn:?}");
+        assert!(has_name(&drawn.destinations, destination), "{drawn:?}");
     }
 }
 
@@ -231,7 +198,7 @@ fn the_mod_matrixs_tile_names_up_to_five_routes() {
 #[test]
 fn the_mod_matrixs_tile_draws_every_route_its_heading_counts_while_another_tile_is_chosen() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
-    for lane in 1..MOST_NAMED {
+    for lane in 1..table(&reader).rows.len() {
         choose_route(&mut reader, lane, ADDED_ROUTE);
         reader.click(MSG_FILTER_TAB, UiClickCount::Single);
         let drawn = route_flows(&reader).flows.len();

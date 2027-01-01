@@ -21,7 +21,8 @@ use ts_rs::TS;
 pub const PART_PICTURE_SIDE: u16 = 2000;
 
 /// The frequencies marked, in hertz, and whether each is written: the tens are, those between them have no text.
-const FREQUENCY_MARKS: [(i64, bool); 8] = [
+const FREQUENCY_MARKS: [(i64, bool); 9] = [
+    (10, true),
     (50, false),
     (100, true),
     (200, false),
@@ -55,16 +56,14 @@ const SECONDS_A_MINUTE: f64 = 60.0;
 /// How far past the end of the axis a mark may be from rounding, in marks.
 const MARK_ROUNDING: f64 = 0.001;
 
-/// A picture of a part: its heading; how it is drawn, and whether on the tile and in the panel; the height of the line for
-/// nothing, where it is inside the picture, and of the other lines of level; its marks and its curves, the last drawn
-/// over the others; the points marked on it; what is written at its foot; and how much of a kit's common time it lasts,
-/// in the parts of a picture's width, all of it for any other.
+/// A picture of a part: its heading; how it is drawn; the height of the line for nothing, where it is inside the picture,
+/// and of the other lines of level; its marks and its curves, the last drawn over the others; the points marked on it;
+/// what is written at its foot; and how much of a kit's common time it lasts, in the parts of a picture's width, all of
+/// it for any other.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct PartPicture {
     pub heading: &'static str,
     pub kind: PartPictureKind,
-    pub is_on_tile: bool,
-    pub is_in_panel: bool,
     pub base: Option<u16>,
     pub levels: Vec<u16>,
     pub marks: Vec<PartPictureMark>,
@@ -157,8 +156,6 @@ impl PartPicture {
         PartPicture {
             heading: headed.heading,
             kind: kind_of(picture.kind),
-            is_on_tile: headed.is_on_tile,
-            is_in_panel: headed.is_in_panel,
             base: axes.base(),
             levels: axes.levels(),
             marks: marks_of(&axes.across),
@@ -227,6 +224,7 @@ impl PlacedAxes {
             CurveMarks::Bars => PartCurveShape::Bars,
             CurveMarks::Marks => PartCurveShape::Marks,
             CurveMarks::Line if role != PartCurveRole::Own => PartCurveShape::Line,
+            CurveMarks::FilledToZero => PartCurveShape::FilledToBase,
             CurveMarks::Line if is_even(&self.up) => PartCurveShape::FilledToBase,
             CurveMarks::Line => PartCurveShape::FilledToFoot,
         };
@@ -295,6 +293,7 @@ fn shown_text(text: &PictureText) -> String {
     let value = match &text.value {
         TextValue::Setting(format, number) => shown_number(format, *number),
         TextValue::Seconds(seconds) => shown_seconds(*seconds),
+        TextValue::Frequency(hertz) => shown::frequency(*hertz),
     };
     named(text.text, &[(fill::VALUE, value.as_str().into())])
 }

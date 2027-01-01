@@ -188,6 +188,12 @@ fn reset_part_on_a_kits_drum_gives_it_back_as_its_slot_starts() {
     assert_eq!(drum_name(&reader), own_name, "the drum is as its slot starts, its name too");
 }
 
+/// The columns of the Mod Matrix's table, the number of a CC after its Source and after its Via.
+pub(super) const SOURCE_COLUMN: usize = 0;
+const SOURCE_CC_COLUMN: usize = 1;
+pub(super) const VIA_COLUMN: usize = 2;
+pub(super) const MOVES_COLUMN: usize = 4;
+
 /// The table the page shows.
 pub(super) fn table(reader: &UiDescriptionReader) -> UiFieldTable {
     reader.details().and_then(|page| page.table.clone()).expect("the page shows a table")
@@ -235,15 +241,18 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
         "{lanes:?}"
     );
 
-    let source = cell_label(&shown, 0, 0);
+    let source = cell_label(&shown, 0, SOURCE_COLUMN);
     reader.click(&source, UiClickCount::Single);
     // A click on a choice opens its picker, which ESC closes, the cursor staying on it.
     reader.press(Key::Escape);
     assert!(table(&reader).rows[0].remark.is_some(), "the lane says what it does");
+    let via_of = |lane: usize| {
+        Some((Some(headings[VIA_COLUMN].clone()), cell_label(&shown, lane, VIA_COLUMN)))
+    };
     reader.press(Key::Right);
-    assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 0, 1))));
+    assert_eq!(cursor_name(&reader), via_of(0), "a Source that is no CC has no number after it");
     reader.press(Key::Down);
-    assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 1, 1))));
+    assert_eq!(cursor_name(&reader), via_of(1));
     reader.press(Key::Up);
     reader.press(Key::Up);
     assert!(
@@ -253,10 +262,10 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
 }
 
 #[test]
-fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
+fn a_lanes_source_stepped_onto_midi_cc_has_its_number_at_its_right() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
     let shown = table(&reader);
-    let lane_source = cell_label(&shown, MATRIX_LANE, 0);
+    let lane_source = cell_label(&shown, MATRIX_LANE, SOURCE_COLUMN);
     reader.click(&lane_source, UiClickCount::Single);
     reader.press(Key::Escape);
     let rows = shown.rows.len();
@@ -269,16 +278,16 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
         reader.press(Key::Character(']'));
     }
     assert!(is_midi_cc(&reader), "] steps the Source onto MIDI CC");
-    let grown = table(&reader);
-    assert_eq!(grown.rows.len(), rows + 1, "a row under the lane holds its CC");
-    assert_eq!(grown.rows[MATRIX_LANE + 1].label, "", "the CC's row has no number");
+    let number = cell_label(&table(&reader), MATRIX_LANE, SOURCE_CC_COLUMN);
+    let under_cursor = |reader: &UiDescriptionReader| cursor_name(reader).map(|(_, label)| label);
+    reader.press(Key::Right);
+    assert_eq!(under_cursor(&reader).as_ref(), Some(&number), "Right reaches the CC's number");
+    let first = reader.value(&number).to_string();
+    reader.press(Key::Character(']'));
+    assert_ne!(reader.value(&number), first, "] steps the number");
     reader.press(Key::Down);
-    let cc = cell_label(&grown, MATRIX_LANE + 1, 0);
-    assert_eq!(
-        cursor_name(&reader),
-        Some((Some(shown.columns[0].title.clone()), cc)),
-        "Down reaches the CC's number"
-    );
+    let below = cell_label(&shown, MATRIX_LANE + 1, SOURCE_COLUMN);
+    assert_eq!(under_cursor(&reader), Some(below), "Down reaches the next lane's Source, no CC");
 }
 
 #[test]

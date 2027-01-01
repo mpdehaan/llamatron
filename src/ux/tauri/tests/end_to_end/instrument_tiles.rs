@@ -26,13 +26,14 @@ use crate::constants::{
 use crate::details::{UiFieldBoxes, UiGlassType};
 use crate::lists::UiCursorWords;
 use crate::main_paths::open_mode;
+use crate::matrix_tile::show_a_route_in_every_slot;
 use crate::midi_device::stop_at_each_size;
 use crate::tour::UiTour;
 use crate::window::EDGE_GRAIN;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 /// Checks the page as it is against every layout rule, its cursor in view, and names it.
-fn check_look(tour: &mut UiTour, name: &str) {
+pub(crate) fn check_look(tour: &mut UiTour, name: &str) {
     let glass: UiGlassType = tour.ask(&UiDoorStep::GlassType);
     tour.expect(glass.layout.is_empty(), format!("{name} breaks {:?}", glass.layout));
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
@@ -54,7 +55,7 @@ const EMPTY: &str = "FX 4";
 /// oscillators, with more settings than the panel has the room for, in groups.
 const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
     [(FIRST_EFFECT, "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), (OSCILLATORS, "Drone")];
-const OSCILLATORS: &str = "Oscillators";
+pub(crate) const OSCILLATORS: &str = "Oscillators";
 /// The part with its settings on several tabs, chosen on its tile, their names, the field that chooses its mode, on the
 /// first of them, the mode it starts in, and the one that leaves a column of the other with no setting.
 const WITH_TABS: (&str, &str) = (OSCILLATORS, "Guitar");
@@ -68,7 +69,7 @@ const FRETLESS_FIELD: &str = "Fretless";
 /// them, and two of a tile that parts share.
 const WITH_THEIR_TYPES: [&str; 5] = ["Filter", "Amp", "Mod 1", "Mod 2", FIRST_EFFECT];
 /// The tile that shows the route that the cursor is on, and the name of its picture then.
-const ROUTES: &str = "Mod Matrix";
+pub(crate) const ROUTES: &str = "Mod Matrix";
 const ROUTE_AT_THE_CURSOR: &str = "Mod Matrix route at the cursor";
 const SETTING_AT_THE_CURSOR: &str = "Oscillators setting at the cursor";
 /// The tiles whose pictures move while the instrument sounds.
@@ -177,7 +178,7 @@ fn show_what_moves(tour: &mut UiTour) {
 }
 
 /// The type of a part, such as an effect, chosen in the list of its tile.
-fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
+pub(crate) fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
     tour.click_type_on_tile(tile);
     tour.click(choice);
 }
@@ -391,6 +392,7 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     tour.click(PRESET);
     show_the_tiles(tour, SYNTH);
     show_the_route_at_the_cursor(tour);
+    show_a_route_in_every_slot(tour);
     show_parts_drawn_their_own_way(tour);
     show_a_parts_tabs(tour);
     for tile in WITH_THEIR_TYPES {

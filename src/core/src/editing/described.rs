@@ -639,12 +639,10 @@ fn typed_value<K: ValueKind>(
 
 /// The switch is first on the tab, and turns every other setting of it off. The settings of `top` are above the columns,
 /// and `column_choice` is the one of them that chooses which columns show, such as a mode. Each group of columns after
-/// the first starts a new row under the one before. The introduction is the text above everything on the tab, and the
-/// remarks are the lines under everything.
+/// the first starts a new row under the one before. The remarks are the lines under everything.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
-    pub introduction: Option<&'static str>,
     pub switch: Option<&'static Setting<FlagKind>>,
     pub top: Vec<SettingId>,
     pub column_choice: Option<SettingId>,
@@ -659,7 +657,6 @@ impl SettingsTab {
         let column_groups = vec![columns.into_iter().map(placed).collect()];
         SettingsTab {
             name,
-            introduction: None,
             switch: None,
             top: Vec::new(),
             column_choice: None,

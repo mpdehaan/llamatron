@@ -9,7 +9,7 @@ use std::f64::consts::TAU;
 use super::{
     text, Picture, PictureAxis, PictureCurve, PictureKind, CURVE_POINTS, FREQUENCY, RESPONSE_POINTS,
 };
-use crate::dsp::blep::{saw, sine};
+use crate::dsp::blep::sine;
 use crate::dsp::response::{decibels_of, Response};
 use crate::dsp::windowed_spectrum::SpectrumReader;
 use crate::dsp::HALF;
@@ -21,11 +21,11 @@ const HARMONICS_LEVEL: PictureAxis = PictureAxis::decibels(HARMONICS_FLOOR, 0.0)
 /// Each column of a thinned wave gives two points: its lowest sample and its highest.
 const POINTS_A_COLUMN: usize = 2;
 
-/// A steady tone that a component is drawn with: its frequency, its wave at a place in its cycle and a step a sample,
-/// and how many of its cycles go by before the two that are drawn, so that the component has settled.
+/// A steady tone that a component is drawn with: its frequency, its wave at a place in its cycle, and how many of its
+/// cycles go by before the two that are drawn, so that the component has settled.
 pub(crate) struct Tone {
     hertz: f64,
-    wave: fn(f64, f64) -> f64,
+    wave: fn(f64) -> f64,
     settling_cycles: f64,
 }
 
@@ -34,10 +34,7 @@ const DRAWN_CYCLES: f64 = 2.0;
 
 impl Tone {
     /// A sine at full level, an octave under the tuning note.
-    pub(crate) const SINE: Tone =
-        Tone { hertz: 220.0, wave: |place, _| sine(place), settling_cycles: 2.0 };
-    /// A saw at full level, C2, whose many harmonics show what a filter takes out.
-    pub(crate) const SAW: Tone = Tone { hertz: 65.406, wave: saw, settling_cycles: 4.0 };
+    pub(crate) const SINE: Tone = Tone { hertz: 220.0, wave: sine, settling_cycles: 2.0 };
 
     /// The tone as it goes into a component and as it comes out, over its drawn cycles.
     pub(crate) fn through(&self, rate: f64, process: impl FnMut(f64) -> f64) -> Picture {
@@ -62,7 +59,7 @@ impl Tone {
         let step = self.hertz / rate;
         let first = (self.settling_cycles / step) as usize;
         let count = first + (DRAWN_CYCLES / step) as usize;
-        let input = |place: usize| (self.wave)((place as f64 * step).fract(), step);
+        let input = |place: usize| (self.wave)((place as f64 * step).fract());
         let mut played = ToneThrough { input: Vec::new(), output: Vec::new() };
         for place in 0..count {
             let (sample, out) = (input(place), process(input(place)));

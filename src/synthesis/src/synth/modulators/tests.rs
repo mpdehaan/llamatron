@@ -149,29 +149,26 @@ fn a_tempo_lfo_follows_the_song_tempo() {
     assert!((at_240 - (at_120 + at_120)).abs() < EXACT, "{at_240}");
 }
 
-/// An On play LFO stands still while playback is stopped and starts from zero when it starts from silence; a Never one
-/// goes on from where it stood; a second player starting while one plays restarts nothing.
+/// An LFO moves only while something plays the instrument, and one that nothing restarts starts its cycle as playback
+/// starts from silence: a second player starting while one plays leaves it alone.
 #[test]
-fn on_play_starts_from_zero_and_never_goes_on() {
+fn an_lfo_moves_while_something_plays_and_starts_its_cycle_as_playback_starts() {
     let one_hertz = 1.0;
-    let restarting = |restart: &str| {
-        let mut pairs = vec![(spec::RESTART, Data::from(restart))];
-        pairs.extend(at_hertz(one_hertz));
-        settings(&pairs)
-    };
-    let mut lfos = LfoBank::compiled(&[restarting(spec::ON_PLAY), restarting(spec::NEVER)], RATE);
-    let cycles = |lfos: &LfoBank, place: usize| lfos.lfos[place].as_ref().expect("an LFO").cycles;
+    let mut pairs = vec![(spec::RESTART, Data::from(spec::NEVER))];
+    pairs.extend(at_hertz(one_hertz));
+    let mut lfos = LfoBank::compiled(&[settings(&pairs)], RATE);
+    let cycles = |lfos: &LfoBank| lfos.lfos[0].as_ref().expect("an LFO").cycles;
     lfos.play_started();
     lfos.advance(0..MOST_FRAMES, &no_controls(), &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
-    let reached = cycles(&lfos, 1);
+    let reached = cycles(&lfos);
+    assert!(reached > 0.0);
     lfos.play_started();
-    assert!(cycles(&lfos, 0) > 0.0, "a second start while playing restarts nothing");
+    assert_eq!(cycles(&lfos), reached, "a second start while playing restarts nothing");
     lfos.play_stopped();
     lfos.play_stopped();
     assert!(!lfos.is_on(), "stopped, it stands still");
     lfos.play_started();
-    assert_eq!(cycles(&lfos, 0), 0.0);
-    assert_eq!(cycles(&lfos, 1), reached);
+    assert_eq!(cycles(&lfos), 0.0);
 }
 
 /// Fade in rises from nothing at the note's start to full at its time, smoothly, and is full at once with no fade.

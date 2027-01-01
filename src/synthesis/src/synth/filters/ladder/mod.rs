@@ -14,7 +14,7 @@ use llamatron_strings::shown;
 
 pub(crate) use self::settings::LadderFilter;
 pub(crate) use self::sound::*;
-use super::{pictures, ENV_AMOUNT, KEY_TRACK, USUAL_STARTS};
+use super::{pictures, KEY_TRACK, USUAL_STARTS};
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, Part};
@@ -36,10 +36,9 @@ pub(crate) static BASS_COMPENSATION: Setting<WholeKind> = declared::percent(
     STARTING_BASS_COMPENSATION,
 );
 
-pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[
-    pictures::response(MovedBy::EveryBut(const { &[KEY_TRACK.id(), USUAL_STARTS.drive.id()] })),
-    pictures::saw(MovedBy::EveryBut(const { &[ENV_AMOUNT.id(), KEY_TRACK.id()] })),
-]);
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::response(
+    MovedBy::EveryBut(const { &[KEY_TRACK.id(), USUAL_STARTS.drive.id()] }),
+)]);
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,

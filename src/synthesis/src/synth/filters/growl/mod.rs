@@ -17,7 +17,7 @@ use llamatron_core::editing::word::ClosedSet;
 
 pub(crate) use self::settings::GrowlFilter;
 pub(crate) use self::sound::*;
-use super::{pictures, FilterMode, StartedSettings, ENV_AMOUNT, KEY_TRACK};
+use super::{pictures, FilterMode, StartedSettings, KEY_TRACK};
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
@@ -57,12 +57,9 @@ pub(crate) static PEAK: Setting<ChoiceKind<GrowlPeak>> =
 pub(crate) static UNEVEN: Setting<WholeKind> =
     declared::percent(constants::UNEVEN, text::MSG_UNEVEN, STARTING_UNEVEN);
 
-pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[
-    pictures::response(MovedBy::EveryBut(
-        const { &[PEAK.id(), KEY_TRACK.id(), STARTS.drive.id()] },
-    )),
-    pictures::saw(MovedBy::EveryBut(const { &[ENV_AMOUNT.id(), KEY_TRACK.id()] })),
-]);
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::response(
+    MovedBy::EveryBut(const { &[PEAK.id(), KEY_TRACK.id(), STARTS.drive.id()] }),
+)]);
 
 pub(crate) static GROWL: Part = Part {
     name: constants::NAME,

@@ -29,7 +29,6 @@ pub mod undo_grouping;
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_math::constants::units::PAIR;
 use llamatron_strings::labels;
 use llamatron_strings::labels::PageName;
 
@@ -46,7 +45,9 @@ use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::pattern::{ENTRY_SIZE, GROUPING, STEP_ORDER, STEP_SIZE, TIME_SIGNATURE, WORDS};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
-use crate::objects::scene::{Scene, GROOVE, LAUNCH_TOGETHER, REPEAT, SCALE, TEMPO, VELOCITY};
+use crate::objects::scene::{
+    Scene, GROOVE, LAUNCH_TOGETHER, REPEAT, RESET_DRAWS, SCALE, TEMPO, VELOCITY,
+};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Draw;
 use crate::objects::track::settings::TrackContext;
@@ -74,7 +75,7 @@ pub static TRACK_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
-/// A scene's: its settings over the notes of its tracks, drawn, and its fades and the draws it resets in windows.
+/// A scene's: its settings over the notes of its tracks, drawn, and its fades in a window.
 pub static SCENE_PAGE: Page = Page::new(
     Some(&page_kind::SCENE),
     PageHead::Nothing,
@@ -82,7 +83,7 @@ pub static SCENE_PAGE: Page = Page::new(
         TabSource::Drawings(TabDrawings { names: |_, _| &[tabs::SCENE], lines: scene_lines }),
         TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
     ])
-    .with_windows(&[tabs::FADES, tabs::RESET_DRAWS])
+    .with_windows(&[tabs::FADES])
     .with_tab_row_buttons(&SCENE_TAB_ROW),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
@@ -204,14 +205,15 @@ fn scene_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>>
     let PageObject::Scene(scene) = object else { return Vec::new() };
     let rows = scene.shared();
     let field = |row: PageRow| PageField { label: None, row };
-    let line = |settings: [SettingId; PAIR]| {
-        PageRow::settings(&rows, &settings).into_iter().map(field).collect::<Vec<_>>()
+    let line = |settings: &[SettingId]| {
+        PageRow::settings(&rows, settings).into_iter().map(field).collect::<Vec<_>>()
     };
     let name = object.own_name(scope).map(PageRow::Name);
+    let playing = line(&[REPEAT.id(), LAUNCH_TOGETHER.id(), RESET_DRAWS.id()]);
     vec![
-        name.into_iter().map(field).chain(line([REPEAT.id(), LAUNCH_TOGETHER.id()])).collect(),
-        line([SCALE.id(), GROOVE.id()]),
-        line([TEMPO.id(), VELOCITY.id()]),
+        name.into_iter().map(field).chain(playing).collect(),
+        line(&[SCALE.id(), GROOVE.id()]),
+        line(&[TEMPO.id(), VELOCITY.id()]),
     ]
 }
 

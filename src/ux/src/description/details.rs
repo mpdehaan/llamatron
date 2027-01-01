@@ -676,7 +676,6 @@ pub enum UiFieldControl {
     Steps {
         steps: UiDrawing,
     },
-    MultiPicker,
     Fixed,
     /// The level of the sound that comes in on one of an instrument's audio inputs, from 0, as the lights report it.
     Level {
@@ -698,7 +697,7 @@ pub enum UiFieldControl {
 impl UiFieldControl {
     /// Whether a click on the field drops down a list of its choices.
     pub fn is_list(&self) -> bool {
-        matches!(self, UiFieldControl::Choice { .. } | UiFieldControl::MultiPicker)
+        matches!(self, UiFieldControl::Choice { .. })
     }
 
     /// Whether a click on the field gives it any of its values: a list, a gauge or a switch.
@@ -731,9 +730,7 @@ impl UiFieldSubject {
     /// The rows it reads and the setting it changes, where it changes one.
     pub fn row(&self) -> Option<(&SharedRows, SettingId)> {
         match &self.id {
-            FieldId::Setting { setting, .. } | FieldId::Switch { setting, .. } => {
-                Some((self.rows.as_ref()?, *setting))
-            }
+            FieldId::Setting { setting, .. } => Some((self.rows.as_ref()?, *setting)),
             _ => None,
         }
     }

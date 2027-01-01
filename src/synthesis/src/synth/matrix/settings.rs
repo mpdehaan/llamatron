@@ -2,25 +2,24 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A Mod Matrix route's settings as an object: what it reads, what scales it, what it moves, which way and how far, each
-//! offering what the parts of the sound holding it give; and the number of the MIDI CC its Source or Via reads, on the
-//! row under its lane.
+//! offering what the parts of the sound holding it give; and the number of the MIDI CC that its Source or its Via
+//! reads.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::{fill, messages, synths};
+use llamatron_strings::{messages, synths};
 
 use super::offered::{destination_names, OfferPlace, OfferTable};
 use super::route_context::{destinations, sources, vias, RouteContext};
 use super::source_kind::RouteSourceKind;
-use super::text::{MSG_CC_SHOWN, MSG_POLARITIES_SHOWN, MSG_POLARITY_NAMES};
+use super::text::{MSG_POLARITIES_SHOWN, MSG_POLARITY_NAMES};
 use super::{
     control_named, control_word, AMOUNT, DEFAULT_CONTROL, DESTINATION, POLARITY, SOURCE, VIA,
 };
@@ -121,7 +120,6 @@ fn control_entry(
         .again()
         .labeled(label)
         .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
-        .formatted_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
         .titled(messages::MSG_MIDI_CC_TITLE.to_string())
 }
 

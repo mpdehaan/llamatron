@@ -13,7 +13,7 @@ use crate::pictures::measures::Tone;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureCurve, PictureEntry, PictureInputs, PicturePlan,
-    PictureRoom, PointsSource, CURVE_POINTS, LEVEL_IN, LEVEL_OUT,
+    PointsSource, CURVE_POINTS, LEVEL_IN, LEVEL_OUT,
 };
 
 pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
@@ -21,7 +21,6 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
         heading: text::MSG_STEPS_PICTURE,
         source: PointsSource::Formula,
         moved_by: MovedBy::Only(&[BITS.id()]),
-        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let crusher = undithered(inputs);
             let code = |level: f64| crusher.coded(level);
@@ -33,7 +32,6 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
         heading: text::MSG_SINE_PICTURE,
         source: PointsSource::Measured,
         moved_by: MovedBy::EveryBut(&[DITHER.id(), MIX.id()]),
-        room: PictureRoom::Tile,
         draw: DrawFunction::Curves(|inputs| {
             let mut crusher = undithered(inputs);
             Tone::SINE.through(inputs.rate, |sample| crusher.process(sample))

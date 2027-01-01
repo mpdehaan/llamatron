@@ -1,25 +1,26 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The picture of an LFO over a note: two of its cycles, or as many as its Fade in lasts, each point from the functions
-//! that the sound calls for each sample.
+//! The picture of an LFO over a note: as many of its cycles as its shape is drawn over, or as its Fade in lasts, each
+//! point from the functions that the sound calls for each sample.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::lfo::LfoModulator;
 use super::{draw_held, faded_in, shaped, tempo_step, text, CompiledLfo, HELD_VALUES, ON};
-use crate::dsp::UNSEEDED;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PictureRoom, PointsSource, CURVE_POINTS,
+    PointsSource, CURVE_POINTS,
 };
 
-/// How many cycles an LFO is drawn over, and the most that its Fade in's time is drawn with, past which its cycles
-/// would be closer together than the picture's points can show.
-const DRAWN_CYCLES: f64 = 2.0;
+/// The most cycles that an LFO's Fade in is drawn with: more would be closer together than the picture's points can
+/// show.
 const MOST_CYCLES: f64 = 24.0;
+/// The number of the instrument whose random values are drawn: one whose first values, as many as a random shape is drawn
+/// with, reach near both ends of the range.
+const DRAWN_INSTRUMENT: u64 = 4;
 
 /// The picture of an LFO's value over a note.
 pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
@@ -27,7 +28,6 @@ pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
         heading: text::MSG_CYCLES_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        room: PictureRoom::TileAndPanel,
         draw: DrawFunction::Curves(lfo_picture),
     }
 }
@@ -38,9 +38,10 @@ fn lfo_picture(inputs: &PictureInputs<'_>) -> Picture {
     let lfo = modulator.compiled();
     let cycles_a_second = lfo.cycles_a_second(inputs);
     let depth = if modulator.get(&ON) { 1.0 } else { 0.0 };
-    let seconds = lfo.fade.clamp(DRAWN_CYCLES / cycles_a_second, MOST_CYCLES / cycles_a_second);
+    let fewest_cycles = modulator.shape().drawn_cycles;
+    let seconds = lfo.fade.clamp(fewest_cycles / cycles_a_second, MOST_CYCLES / cycles_a_second);
     let mut held = vec![0.0; HELD_VALUES];
-    draw_held(&mut held, UNSEEDED);
+    draw_held(&mut held, DRAWN_INSTRUMENT);
     let step = cycles_a_second / inputs.rate;
     let value = |age: f64| {
         depth * shaped(lfo.shape, age * cycles_a_second, step, &held) * faded_in(age, lfo.fade)
@@ -82,6 +83,7 @@ mod tests {
             let picture = lfo_picture(&inputs);
             let samples = (picture.across.high * inputs.rate) as usize;
             let mut bank = LfoBank::compiled(std::slice::from_ref(&part), inputs.rate);
+            bank.seed(DRAWN_INSTRUMENT);
             let still = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
             let controls = ControlBank::compiled(&[], inputs.rate);
             let mut played = Vec::new();

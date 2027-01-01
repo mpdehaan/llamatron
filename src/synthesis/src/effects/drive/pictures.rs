@@ -7,15 +7,14 @@
 use super::{compiled_drive, text, AMOUNT, CURVE};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
-    DrawFunction, MovedBy, Picture, PictureCurve, PictureEntry, PicturePlan, PictureRoom,
-    PointsSource, CURVE_POINTS, LEVEL_IN, LEVEL_OUT, LEVEL_OUT_PAST_FULL,
+    DrawFunction, MovedBy, Picture, PictureCurve, PictureEntry, PicturePlan, PointsSource,
+    CURVE_POINTS, LEVEL_IN, LEVEL_OUT, LEVEL_OUT_PAST_FULL,
 };
 
 pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: text::MSG_CURVE_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(&[CURVE.id(), AMOUNT.id()]),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(|inputs| {
         let drive = compiled_drive(inputs.part, inputs.rate);
         let level = |level: f64| drive.level_out(level);

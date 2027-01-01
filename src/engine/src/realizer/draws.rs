@@ -19,9 +19,7 @@ use llamatron_model::objects::song::Song;
 use crate::clip_player::ClipSlotPlayer;
 use crate::error::Rendered;
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
-use crate::registers::{
-    draw_place, DrawAccess, DrawPositions, DrawSlots, StepDrawEvent, Timeline, Values,
-};
+use crate::registers::{DrawAccess, DrawPositions, DrawSlots, StepDrawEvent, Timeline, Values};
 use crate::units::DRAW_COUNT;
 
 /// What the draws' seed adds, so that their random values draw apart from everything else.
@@ -43,22 +41,9 @@ pub(super) fn takes_draws(setlist: &Setlist) -> bool {
     })
 }
 
-/// The places of the draws named, each once, in order.
-fn draw_places(names: &[String]) -> Vec<usize> {
-    let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
-    places.sort();
-    places.dedup();
-    places
-}
-
-/// Reset the draws a scene names to reset, on the scene's first play.
 fn reset_on_first_play(draws: &mut DrawPositions, written: &SceneRepeat<'_>) {
-    if !written.first_play {
-        return;
-    }
-    let named = draw_places(&written.scene.get(&scene::RESET_DRAWS));
-    for name in named {
-        draws.reset(name);
+    if written.first_play && written.scene.get(&scene::RESET_DRAWS) {
+        (0..DRAW_COUNT).for_each(|draw| draws.reset(draw));
     }
 }
 

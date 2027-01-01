@@ -72,7 +72,7 @@ fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
 fn the_keyswitch_map_button_opens_the_map() {
     let mut reader = reader_after(KeyswitchMap, &[]);
     reader.send(choose(Command::KeyswitchMap));
-    assert_eq!(reader.subwindow_title(), Some("Keyswitch Map"));
+    assert_eq!(reader.subwindow_title(), Some("Keyswitches"));
 }
 
 /// The lines of the map open, and the characters of its widest.

@@ -118,10 +118,6 @@ pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     (named(unit, &[(fill::COUNT, words[0].into())]) == text && count > 0).then_some(count)
 }
 
-pub(crate) fn names_in(value: &Data) -> Option<Vec<&str>> {
-    value.as_list()?.iter().map(Data::as_str).collect()
-}
-
 fn named_in(names: Option<&dyn KnownNames>, test: impl Fn(&dyn KnownNames) -> bool) -> bool {
     names.is_none_or(test)
 }

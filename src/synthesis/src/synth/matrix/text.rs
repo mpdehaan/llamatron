@@ -20,7 +20,7 @@ pub(crate) static MSG_POLARITY_NAMES: &[(&str, &str)] =
 pub const MSG_POLARITIES_SHOWN: [&str; 2] = ["± Bipolar", "+ Unipolar"];
 /// A lane's row heading in the table, its number.
 pub const MSG_LANE_LABEL: &str = "{number}";
-/// A Source or Via that reads a MIDI CC, as its cell shows it.
+/// A Source or Via that reads a MIDI CC, as the line under the table and the tile's picture name it.
 pub const MSG_CC_SHOWN: &str = "CC {number}";
 /// The line under the table saying what the cursor's lane does: what it reads, what it moves, and over what range.
 pub const MSG_ROUTE_REMARK: &str = "{source} to {destination}: {range}";

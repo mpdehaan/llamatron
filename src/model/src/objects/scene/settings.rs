@@ -9,9 +9,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::column::PlacedColumn;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{
-    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
-};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::{Format, ReadoutKind, Template};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -25,14 +23,12 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
-use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages, named, synths, TemplateValue};
+use llamatron_strings::{errors, labels, marks, messages, synths};
 
 use super::Scene;
-use crate::constants::{problem_keys, tabs};
 use crate::file::constants::file_format::{
-    FadeWords, SceneWords, SetSectionWords, TrackWords, VelocityWords, DRAW_NAMES,
+    FadeWords, SceneWords, SetSectionWords, TrackWords, VelocityWords,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -45,9 +41,7 @@ use crate::objects::naming::{comment_name_refused, rename_prompt};
 use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::schema::validation::{
-    check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
-};
+use crate::schema::validation::{check_groove_choice, Blank, KnownNames, Lookup};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// How many times a scene plays where it names no repeat.
@@ -121,27 +115,9 @@ pub static TEMPO_FADE: RampPair<ExactKind> = RampPair {
         over: ramp_over(SceneWords::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
     },
 };
-pub static RESET_DRAWS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
-    SceneWords::RESET_DRAWS,
-    labels::MSG_RESET_DRAWS_TAB,
-    CheckedKind::by(check_reset_draws),
-)
-.drawn(ControlKind::MultiPicker);
-
-/// The draws a scene resets: names of draws.
-fn check_reset_draws(
-    value: &Data,
-    _names: Option<&dyn KnownNames>,
-) -> Result<(), NearestValueError> {
-    let fits =
-        names_in(value).is_some_and(|names| names.iter().all(|name| DRAW_NAMES.contains(name)));
-    refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
-        vec![
-            (problem_keys::NAMES, listed(DRAW_NAMES).into()),
-            (fill::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
+pub static RESET_DRAWS: Setting<FlagKind> =
+    Setting::new(SceneWords::RESET_DRAWS, labels::MSG_RESET_DRAWS_LABEL, FlagKind)
+        .error_text(errors::ERR_RESET_DRAWS_NOT_TRUE_OR_FALSE);
 pub static VELOCITY: Setting<WholeKind> = Setting::optional(
     TrackWords::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
@@ -201,23 +177,6 @@ fn tempo_ramps_box() -> PlacedColumn {
     let tempo = Template { text: marks::MSG_TEMPO_SHOWN, field: fill::TEMPO };
     let levels = RampLevels { spacing: LevelSpacing::Doublings, measured_as: Some(tempo) };
     TEMPO_FADE.placed(levels)
-}
-
-/// The tab of the draws a scene starts again.
-fn reset_draws_tab() -> SettingsTab {
-    SettingsTab {
-        introduction: Some(labels::MSG_RESET_DRAWS_INTRODUCTION),
-        top: vec![RESET_DRAWS.id()],
-        ..SettingsTab::new(tabs::RESET_DRAWS, Vec::new())
-    }
-}
-
-/// The draws a scene may start again, each under its switch's label.
-fn resettable_draws(_scene: &Scene, _around: &SceneContext<'_>) -> Vec<LabeledChoice> {
-    let choice = |name: &&str| {
-        LabeledChoice::word(name, named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]))
-    };
-    DRAW_NAMES.iter().map(choice).collect()
 }
 
 /// The tempo ramps in and out, by their place.
@@ -286,7 +245,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(ObjectSetting::of(&TEMPO_FADE.switch));
         entries.extend(tempo_ramp::<RAMP_IN>());
         entries.extend(tempo_ramp::<RAMP_OUT>());
-        entries.push(ObjectSetting::of(&RESET_DRAWS).offering(resettable_draws));
+        entries.push(ObjectSetting::of(&RESET_DRAWS));
         entries.push(
             ObjectSetting::of(&GROOVE)
                 .offering(grooves)
@@ -300,9 +259,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.extend(VELOCITY_FADE.entries());
         entries.extend(VOLUME_FADE.entries());
         let ramps = loudness_ramp_boxes().into_iter().chain([tempo_ramps_box()]);
-        ObjectLayout::filed(entries)
-            .with_tab(fades_tab(ramps.collect()))
-            .with_tab(reset_draws_tab())
+        ObjectLayout::filed(entries).with_tab(fades_tab(ramps.collect()))
     }
 }
 

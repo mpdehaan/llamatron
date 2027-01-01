@@ -53,8 +53,8 @@ To audition presets, press `L` so that the instrument keeps playing, and step
 through them with `[` and `]`. If none of them is better, one `Ctrl+Z` gives
 back the sound that the track had before.
 
-A preset replaces the whole sound, but it leaves Mixer No., Pan and the
-Keyswitch Map alone, since those are about the track's place in the song and
+A preset replaces the whole sound, but it leaves Mixer No., Pan and
+Keyswitches alone, since those are about the track's place in the song and
 not about the sound. To change only one part of a sound, such as
 its filter, choose another type on that part's tile instead
 ([Synthesizers](SYNTHS.md#choosing-a-synth)), and if an experiment goes wrong,
@@ -184,16 +184,14 @@ that makes no sound itself. With keyswitches a single violin track can play a
 sustained line and then four pizzicato notes, without a second track.
 
 Every library uses different notes for this, so llamatron gives them names.
-The Keyswitch Map of a track gives up to ten keyswitches a name and a note,
-and each note of a pattern then chooses its keyswitches by name
+The window Keyswitches of a track gives up to ten keyswitches a name and a
+note, and each note of a pattern then chooses its keyswitches by name
 ([Keyswitches](PATTERNS.md#keyswitches)). A pattern written for one library
-therefore still works when the track changes to another: only the map needs
-new notes.
+therefore still works when the track changes to another: only the notes in the
+window change.
 
-### Keyswitch Map
-
-Press `K` on a track's page to open the map, and give each slot that is needed
-a name and a note, such as `C0 (24)`. A slot with no note sends nothing.
+Press `K` on a track's page to open the window, and give each slot that is
+needed a name and a note, such as `C0 (24)`. A slot with no note sends nothing.
 
 ### How Keyswitches Play
 
@@ -207,5 +205,5 @@ exports of those tracks. FluidSynth has no use for them, so they are not sent
 to it and are not in General MIDI exports.
 
 On a built-in synth that has techniques of its own, such as the
-[Guitar](synths/oscillators/GUITAR.md#techniques)'s palm mute, the map starts
+[Guitar](synths/oscillators/GUITAR.md#techniques)'s palm mute, the slots start
 filled in with them, and a note's keyswitches choose the technique.

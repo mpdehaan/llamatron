@@ -24,8 +24,8 @@ pub struct PictureRequest {
     reach: EnvelopeReach,
 }
 
-/// What a request made: its pictures, beside the request and whether they are made from the song's tempo and from Env
-/// 2's data.
+/// What a request made: its pictures, beside the request and whether they are made from the song's tempo and from the
+/// envelope's data.
 pub struct MadePictures {
     request: PictureRequest,
     pictures: Vec<HeadedPicture>,
@@ -51,11 +51,6 @@ impl PictureRequest {
         self.entry.heading
     }
 
-    /// Whether any picture of the entry asked for is in the panel.
-    pub fn has_panel_picture(&self) -> bool {
-        self.entry.room.has_panel_picture()
-    }
-
     /// Whether another request makes the same pictures.
     pub fn is_same(&self, other: &PictureRequest) -> bool {
         self.is_at_same_tempo(other)
@@ -71,7 +66,7 @@ impl PictureRequest {
         self.reach.envelope == other.reach.envelope
     }
 
-    /// Whether another request makes the same pictures wherever the tempo and Env 2 are the same.
+    /// Whether another request makes the same pictures wherever the tempo and the envelope are the same.
     fn is_same_beside_tempo_and_envelope(&self, other: &PictureRequest) -> bool {
         self.component == other.component
             && self.heading() == other.heading()

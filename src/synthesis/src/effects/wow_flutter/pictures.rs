@@ -14,7 +14,7 @@ use crate::pictures::measures::wave_curve;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureEntry, PictureInputs,
-    PicturePlan, PictureRoom, PointsSource,
+    PicturePlan, PointsSource,
 };
 
 /// How long the pitch is followed, in seconds, past two turns of the slowest machine's reel after its first, and how
@@ -29,7 +29,6 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: text::MSG_PITCH_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::EveryBut(&[STEREO.id(), MIX.id()]),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(pitch),
 }]);
 

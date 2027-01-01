@@ -25,7 +25,7 @@ windows for everything else that belongs to the track:
 | --- | --- |
 | Chords, Arp, Style, Timing | The track's [generators](GENERATORS.md), which play on every clip of the track unless a clip has its own of the same kind. A drum track has no Chords or Style, and a drum kit no Arp. |
 | MIDI CCs | The CC numbers the track sends. See [MIDI CCs](#midi-ccs). |
-| Keyswitch map | The names and notes of the instrument's keyswitches. See [Keyswitch Map](INSTRUMENTS.md#keyswitch-map). |
+| Keyswitches | The names and notes of the instrument's [keyswitches](INSTRUMENTS.md#keyswitches). |
 
 ## Settings
 

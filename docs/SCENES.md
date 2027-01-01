@@ -37,16 +37,13 @@ differ.
 | Name | The scene's name |
 | Repeat | How many times the scene plays, from 1 to 999 |
 | Launch together | Starts every clip of the scene together in live playing. See [Playing Live](PLAYING_LIVE.md). |
+| Reset draws | Starts every draw again with this scene. See [Draws](DRAWS.md#reset-draws-on-a-scene). |
 | Scale | A scale for this scene, in place of the song's |
 | Groove | A groove for this scene, in place of the song's. `(no groove)` plays it straight. |
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)` |
 | Velocity | How loud the scene is, from 0% to 200%. See [Velocity](#velocity). |
 
 `Bksp` on Scale, Groove or Tempo gives the scene the song's again.
-
-The page also has two buttons, [Fades](#fades) and
-[Reset Draws](DRAWS.md#reset-draws-on-a-scene), which are described below and
-on the page about draws.
 
 ## Scene Length
 

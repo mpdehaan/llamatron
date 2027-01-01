@@ -70,13 +70,12 @@ pub enum LfoShape {
     SmoothRandom,
 }
 
-/// When an LFO's cycle starts again: at each note, at each scene, when playback starts from silence, or never, standing
-/// still while playback is stopped and going on from there when it starts again.
+/// When an LFO's cycle starts again while playback goes on: at each note, at each scene, or never, its cycle starting
+/// only as playback starts from silence.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum LfoRestart {
     EachNote,
     EachScene,
-    OnPlay,
     Never,
 }
 
@@ -93,23 +92,43 @@ struct Lfo {
     quarters: Option<f64>,
 }
 
+/// A shape and how many of its cycles its picture shows.
+#[derive(Clone, Copy, Debug)]
+pub struct DrawnShape {
+    pub(crate) shape: LfoShape,
+    pub(crate) drawn_cycles: f64,
+}
+
+/// How many cycles are drawn of a shape that is the same in each.
+const REPEATED_CYCLES: f64 = 2.0;
+/// How many cycles are drawn of a random shape: enough values that they spread over the whole range.
+const RANDOM_CYCLES: f64 = 16.0;
+
+const fn repeated(shape: LfoShape) -> DrawnShape {
+    DrawnShape { shape, drawn_cycles: REPEATED_CYCLES }
+}
+
+const fn random(shape: LfoShape) -> DrawnShape {
+    DrawnShape { shape, drawn_cycles: RANDOM_CYCLES }
+}
+
+const fn choice(
+    name: &'static str,
+    shown: &'static str,
+    value: DrawnShape,
+) -> RegisteredChoice<DrawnShape> {
+    RegisteredChoice { name, shown, value }
+}
+
 /// Every LFO shape a spec may name, its name, and what it is, in the order its picker offers them.
-pub static SHAPES: &[RegisteredChoice<LfoShape>] = &[
-    RegisteredChoice { name: spec::SINE, shown: text::MSG_SINE, value: LfoShape::Sine },
-    RegisteredChoice { name: spec::TRIANGLE, shown: text::MSG_TRIANGLE, value: LfoShape::Triangle },
-    RegisteredChoice { name: spec::SAW_UP, shown: text::MSG_SAW_UP, value: LfoShape::SawUp },
-    RegisteredChoice { name: spec::SAW_DOWN, shown: text::MSG_SAW_DOWN, value: LfoShape::SawDown },
-    RegisteredChoice { name: spec::SQUARE, shown: text::MSG_SQUARE, value: LfoShape::Square },
-    RegisteredChoice {
-        name: spec::SAMPLE_AND_HOLD,
-        shown: text::MSG_SAMPLE_AND_HOLD,
-        value: LfoShape::SampleAndHold,
-    },
-    RegisteredChoice {
-        name: spec::SMOOTH_RANDOM,
-        shown: text::MSG_SMOOTH_RANDOM,
-        value: LfoShape::SmoothRandom,
-    },
+pub static SHAPES: &[RegisteredChoice<DrawnShape>] = &[
+    choice(spec::SINE, text::MSG_SINE, repeated(LfoShape::Sine)),
+    choice(spec::TRIANGLE, text::MSG_TRIANGLE, repeated(LfoShape::Triangle)),
+    choice(spec::SAW_UP, text::MSG_SAW_UP, repeated(LfoShape::SawUp)),
+    choice(spec::SAW_DOWN, text::MSG_SAW_DOWN, repeated(LfoShape::SawDown)),
+    choice(spec::SQUARE, text::MSG_SQUARE, repeated(LfoShape::Square)),
+    choice(spec::SAMPLE_AND_HOLD, text::MSG_SAMPLE_AND_HOLD, random(LfoShape::SampleAndHold)),
+    choice(spec::SMOOTH_RANDOM, text::MSG_SMOOTH_RANDOM, random(LfoShape::SmoothRandom)),
 ];
 
 /// Every LFO shape's word and name, as its Shape's picker offers them, worked out once.
@@ -386,12 +405,12 @@ impl LfoBank {
         }
     }
 
-    /// Playback of the instrument started: from silence, every On play LFO starts its cycle from zero; while something
-    /// already plays it, nothing restarts. A Snail never starts again: it goes on from where it stood.
+    /// Playback of the instrument started: from silence, every LFO that nothing else restarts starts its cycle from zero;
+    /// while something already plays it, nothing restarts. A Snail never starts again: it goes on from where it stood.
     pub fn play_started(&mut self) {
         if self.players == 0 {
             for lfo in self.lfos.iter_mut().flatten() {
-                if lfo.restart == LfoRestart::OnPlay {
+                if lfo.restart == LfoRestart::Never {
                     lfo.cycles = 0.0;
                 }
             }

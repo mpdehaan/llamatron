@@ -368,9 +368,7 @@ fn kind_changed(control: &UiFieldControl) -> Option<UiKindChanged> {
         UiFieldControl::Toggle { .. } => Some(UiKindChanged::Switch),
         UiFieldControl::Typed => Some(UiKindChanged::Text),
         UiFieldControl::TextArea(_) => Some(UiKindChanged::TextOfSeveralLines),
-        // A choice of several shows on a page as a switch for each.
-        UiFieldControl::MultiPicker
-        | UiFieldControl::Prompted
+        UiFieldControl::Prompted
         | UiFieldControl::PromptButton { .. }
         | UiFieldControl::OwnEditor
         | UiFieldControl::Steps { .. }

@@ -27,6 +27,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, labels, marks, messages, midi_devices, named, synths};
 use llamatron_synthesis::constants::systems::{HAS_EXTERNAL_MIDI, HOSTS_PLUGINS};
 use llamatron_synthesis::constants::tabs as part_tabs;
@@ -101,11 +102,11 @@ pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
 pub static GLIDES: Setting<FlagKind> =
     Setting::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
         .error_text(errors::ERR_GLIDES_NOT_TRUE_OR_FALSE);
-/// Its keyswitch map, a keyswitch a slot, an empty slot blank; none where it is left out. The Keyswitch Map dialog
-/// edits it whole.
+/// Its keyswitch map, a keyswitch a slot, an empty slot blank; none where it is left out. The window Keyswitches edits
+/// it whole.
 pub static KEYSWITCHES: Setting<OptionalListKind<ObjectKind<NamedKeyswitch>>> = Setting::optional(
     InstrumentWords::KEYSWITCHES,
-    synths::MSG_KEYSWITCH_MAP_LABEL,
+    ActionTitle::KEYSWITCH_MAP,
     OptionalListKind::counted(ObjectKind::new(), (KEYSWITCH_SLOTS, KEYSWITCH_SLOTS)),
 )
 .error_text(errors::ERR_BAD_KEYSWITCHES);

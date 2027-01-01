@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mod Matrix's table: its columns, each a route's setting under its heading, with every value it can show, so that
-//! a front end makes it as wide as its widest; and its lanes, each a row of its route's settings, a row under it holding
-//! the number of each MIDI CC its Source or Via reads, and the line saying what it does.
+//! a front end makes it as wide as its widest; and its lanes, each a row of its route's settings, the number of each
+//! MIDI CC that its Source or Via reads right after it, and the line saying what it does.
 
 use std::sync::Arc;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -44,13 +45,21 @@ impl MatrixColumn {
         let heading = setting.short_label().unwrap_or(setting.label());
         MatrixColumn { setting: setting.id(), heading, values }
     }
+
+    /// The column of the number of the MIDI CC that a Source or Via reads: the heading of the Source or Via is over
+    /// both.
+    fn control_of(end: &Setting<impl ValueKind>) -> MatrixColumn {
+        MatrixColumn { setting: end.id().again(), heading: "", values: every_control_number }
+    }
 }
 
 /// The settings of a route its lane shows, a column each, in order.
 fn every_matrix_column() -> Vec<MatrixColumn> {
     vec![
         MatrixColumn::new(&SOURCE, every_source_label),
+        MatrixColumn::control_of(&SOURCE),
         MatrixColumn::new(&VIA, every_source_label),
+        MatrixColumn::control_of(&VIA),
         MatrixColumn::new(&DESTINATION, every_destination_label),
         MatrixColumn::new(&POLARITY, every_polarity_label),
         MatrixColumn::new(&AMOUNT, every_amount_label),
@@ -66,26 +75,22 @@ pub fn matrix_columns() -> Vec<PageTableColumn> {
     every_matrix_column().into_iter().map(column).collect()
 }
 
-/// The Mod Matrix of a sound and its owner as a table, each lane's rows under its label, where its routes stand worked
-/// out once for every lane.
+/// The Mod Matrix of a sound and its owner as a table, a lane a row, where its routes stand worked out once for every
+/// lane.
 pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> PageTable {
     let context = Arc::new(MatrixRoute::context(sound.synth()));
     let lane = |number: usize| {
         let route =
             SoundItemRef::<MatrixRoute>::from_context(owner.clone(), number, Arc::clone(&context));
-        let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
         let route_shown: MatrixRoute = sound.synth().list_item(number);
-        let (remark, is_idle) = (route_remark(&route_shown), !route_shown.is_connected());
-        let rows = lane_rows(scope, &route);
-        let row = move |(place, cells): (usize, Vec<Option<PageRow>>)| PageTableRow {
-            label: if place == 0 { label.clone() } else { String::new() },
-            cells,
-            remark: Some(remark.clone()),
-            is_idle,
-        };
-        rows.into_iter().enumerate().map(row).collect::<Vec<_>>()
+        PageTableRow {
+            label: named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]),
+            cells: lane_cells(scope, &route),
+            remark: Some(route_remark(&route_shown)),
+            is_idle: !route_shown.is_connected(),
+        }
     };
-    let rows = (1..=MATRIX_SLOTS as usize).flat_map(lane).collect();
+    let rows = (1..=MATRIX_SLOTS as usize).map(lane).collect();
     PageTable { columns: matrix_columns(), rows }
 }
 
@@ -129,25 +134,16 @@ pub(crate) fn connected_routes(sound: &Sound) -> Vec<MatrixRoute> {
     every_route(sound).filter(MatrixRoute::is_connected).collect()
 }
 
-/// A lane's rows: its route's setting under each column, and, where its Source or Via reads a MIDI CC, the row under it
-/// with the setting of each CC's number under its Source or its Via, none under the others.
-fn lane_rows(scope: ReadScope<'_>, route: &SoundItemRef<MatrixRoute>) -> Vec<Vec<Option<PageRow>>> {
+/// A lane's cells: its route's setting under each column, none where the setting does not show, as the number of a CC
+/// that the route does not read.
+fn lane_cells(scope: ReadScope<'_>, route: &SoundItemRef<MatrixRoute>) -> Vec<Option<PageRow>> {
     let rows: SharedRows = route.shared();
-    let cell = |setting: SettingId| Some(PageRow::Setting { rows: rows.clone(), setting });
-    let settings: Vec<SettingId> =
-        every_matrix_column().iter().map(|column| column.setting).collect();
     let is_shown =
         |setting: SettingId| route.row_facts(scope, setting).is_some_and(|facts| facts.is_visible);
-    let control = |setting: &SettingId| {
-        let control = setting.again();
-        ([SOURCE.id(), VIA.id()].contains(setting) && is_shown(control)).then(|| cell(control))?
+    let cell = |MatrixColumn { setting, .. }: MatrixColumn| {
+        is_shown(setting).then(|| PageRow::Setting { rows: rows.clone(), setting })
     };
-    let controls: Vec<Option<PageRow>> = settings.iter().map(control).collect();
-    let mut lanes = vec![settings.iter().map(|setting| cell(*setting)).collect()];
-    if controls.iter().any(Option::is_some) {
-        lanes.push(controls);
-    }
-    lanes
+    every_matrix_column().into_iter().map(cell).collect()
 }
 
 /// A route's Amount as its cell shows it.
@@ -155,7 +151,7 @@ fn amount_text(amount: i64) -> String {
     shown_number(&AMOUNT.format(), amount)
 }
 
-/// A CC a route reads, as its cell names it.
+/// A CC that a route reads, as a text about the route names it.
 fn control_text(number: i64) -> String {
     named(matrix::text::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
 }
@@ -167,8 +163,11 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
 fn every_source_label() -> Vec<String> {
     let mut sources = names_of(source_names());
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-    sources.push(control_text(MAX_CC_NUMBER));
     sources
+}
+
+fn every_control_number() -> Vec<String> {
+    vec![shown_number(&Format::plain(), MAX_CC_NUMBER)]
 }
 
 fn every_destination_label() -> Vec<String> {

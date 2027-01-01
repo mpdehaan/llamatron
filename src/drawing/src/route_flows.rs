@@ -19,12 +19,8 @@ const HIGHEST_LINE_WITH_VIA: f64 = 620.0;
 const NAME_SPACE: f64 = 100.0;
 /// The thinnest band, so that a route at a small Amount is seen.
 const THINNEST_BAND: f64 = 30.0;
-/// The most routes that the drawing has the room to name.
-const MOST_NAMED: usize = 5;
-/// What separates the part that a name begins with, such as a filter, from what the route moves there.
-const PART_SEPARATOR: &str = " / ";
 
-/// A name beside the bands that end at it, without the part that it begins with, and its middle from the drawing's top.
+/// A name beside the bands that end at it, and its middle from the drawing's top.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct FlowEnd {
     pub name: String,
@@ -42,22 +38,13 @@ pub struct RouteFlow {
     pub thickness: u16,
 }
 
-/// The routes that read something and move something: their sources from the top, what they move from the top, their
-/// bands, and whether there is room to name them.
+/// The routes that read something and move something: their sources from the top, what they move from the top, and their
+/// bands.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct RouteFlows {
     pub sources: Vec<FlowEnd>,
     pub destinations: Vec<FlowEnd>,
     pub flows: Vec<RouteFlow>,
-    pub is_named: bool,
-}
-
-impl FlowEnd {
-    /// The end of the bands at a source or at what is moved, by its whole name.
-    fn new(whole_name: &str, middle: f64) -> FlowEnd {
-        let name = whole_name.rsplit(PART_SEPARATOR).next().unwrap_or(whole_name);
-        FlowEnd { name: name.to_string(), middle: middle.round() as u16 }
-    }
 }
 
 /// The routes that end at one name, by their places among the routes, and how high they are together there.
@@ -96,7 +83,11 @@ impl<'r> PlacedSide<'r> {
     }
 
     fn into_ends(self) -> Vec<FlowEnd> {
-        self.names.into_iter().map(|(name, middle)| FlowEnd::new(name, middle)).collect()
+        let end = |(name, middle): (&str, f64)| FlowEnd {
+            name: name.to_string(),
+            middle: middle.round() as u16,
+        };
+        self.names.into_iter().map(end).collect()
     }
 }
 
@@ -149,12 +140,7 @@ impl RouteFlows {
             thickness: bands[at].round() as u16,
         };
         let flows = routes.iter().enumerate().map(flow).collect();
-        RouteFlows {
-            flows,
-            sources: from.into_ends(),
-            destinations: to.into_ends(),
-            is_named: routes.len() <= MOST_NAMED,
-        }
+        RouteFlows { flows, sources: from.into_ends(), destinations: to.into_ends() }
     }
 }
 
@@ -172,24 +158,25 @@ mod tests {
         }
     }
 
-    /// Two routes of one source and two that move one thing end together at its one name, a band twice as thick for
-    /// twice the Amount, and what a route moves is named without its part.
+    /// Two routes of one source and two that move one thing end together at its one whole name, a band twice as thick
+    /// for twice the Amount.
     #[test]
     fn routes_that_share_an_end_share_its_name() {
         let (half, full) = (MOST_AMOUNT / 2, MOST_AMOUNT);
+        let (source, moved) = ("Mod 4 / Rate", "Filter / Cutoff");
         let routes = [
-            route("Env 2", "Filter / Cutoff", full),
-            route("Env 2", "Filter / Resonance", -half),
-            route("Velocity", "Filter / Cutoff", half),
+            route(source, moved, full),
+            route(source, "Filter / Resonance", -half),
+            route("Velocity", moved, half),
         ];
-        let RouteFlows { sources, destinations, flows, is_named } = RouteFlows::new(&routes);
+        let RouteFlows { sources, destinations, flows } = RouteFlows::new(&routes);
         let names = |ends: &[FlowEnd]| ends.iter().map(|end| end.name.clone()).collect();
-        let (sources, moved): (Vec<String>, Vec<String>) = (names(&sources), names(&destinations));
-        assert_eq!(sources, ["Env 2", "Velocity"]);
-        assert_eq!(moved.len(), destinations.len());
-        assert!(moved.contains(&"Cutoff".to_string()) && moved.contains(&"Resonance".to_string()));
+        let (sources, mut destinations): (Vec<String>, Vec<String>) =
+            (names(&sources), names(&destinations));
+        destinations.sort_unstable();
+        assert_eq!(sources, [source, "Velocity"]);
+        assert_eq!(destinations, [moved, "Filter / Resonance"]);
         assert_eq!(flows[0].thickness, flows[1].thickness * 2);
-        assert!(is_named);
     }
 
     /// Every band is inside the drawing whatever the routes: as many as the Mod Matrix has, each at its full Amount, all
@@ -206,7 +193,6 @@ mod tests {
                 })
                 .collect();
             let drawn = RouteFlows::new(&routes);
-            assert!(!drawn.is_named);
             for end in [|flow: &RouteFlow| flow.from, |flow: &RouteFlow| flow.to] {
                 let mut places: Vec<(u16, u16)> =
                     drawn.flows.iter().map(|flow| (end(flow), flow.thickness)).collect();

@@ -77,6 +77,6 @@ for both. A step that is silenced by probability still takes its number.
 
 ## Reset Draws on a Scene
 
-The button Reset Draws on the Scene page opens a window that sends draws back to
-their first slot, so that a verse starts the same way each time. A scene resets
-a draw when it first starts, and not on its repeats.
+The switch Reset draws on the Scene page sends all eight draws back to their
+first slot, so that a verse starts the same way each time. A scene resets the
+draws when it first starts, and not on its repeats.

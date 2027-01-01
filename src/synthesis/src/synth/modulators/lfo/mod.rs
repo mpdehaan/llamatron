@@ -69,7 +69,7 @@ pub(crate) static FADE_IN: Setting<WholeKind> =
         .short(text::MSG_SHORT_FADE_IN);
 pub(crate) static RESTART: Setting<ChoiceKind<LfoRestart>> =
     Setting::new(spec::RESTART, text::MSG_RESTART, ChoiceKind::named(text::MSG_RESTART_NAMES))
-        .defaulting_to(LfoRestart::OnPlay)
+        .defaulting_to(LfoRestart::Never)
         .short(text::MSG_SHORT_RESTART);
 
 /// A Key LFO has a speed only once a note plays, so its Key and its Ratio move no picture; and its Restart says when a

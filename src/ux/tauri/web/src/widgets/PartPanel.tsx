@@ -3,15 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The panel under a page's tiles: at its top the name of the part shown, what it is, the names of its tabs where it has
 // several, and where the panel has no room for all its settings the names of their groups, those shown lit, a click on one
-// going to it; under them the settings, and beside these the pictures of the part that its tile does not show, or the
-// page's graphic where the part has none.
+// going to it; under them the settings, and beside these the page's graphic.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { PART_PANEL } from '../classNames';
 import {
   PanelHeightValues,
-  type PartDrawing,
-  PartDrawingKinds,
   type UiDetailsDescription,
   type UiPanelGroup,
   type UiPartPanel,
@@ -19,8 +16,6 @@ import {
 } from '../generated/descriptions';
 import { PageArtwork } from './Artwork';
 import { GlassTabs } from './GlassTabs';
-import { PartDrawn } from './PartDrawing';
-import type { PicturesByPart } from './PartTiles';
 import { RUN_AREA } from './scrolling';
 
 /** The class of the panel's bar, and of a panel's room with nothing drawn in it. */
@@ -108,24 +103,6 @@ function PanelHead({ panel, details }: { panel: UiPartPanel; details: UiDetailsD
   );
 }
 
-const hasPanelPicture = (drawing: PartDrawing) =>
-  drawing.kind === PartDrawingKinds.Pictures && drawing.drawn.has_panel_picture;
-
-/** The pictures of the chosen part that only the panel shows, their room there before they arrive; and the page's graphic
- * for a part that has none. */
-function PanelPictures({ details, pictures }: { details: UiDetailsDescription; pictures: PicturesByPart }) {
-  const tile = details.tabs.labels.find((tab) => tab.is_chosen)?.tile;
-  const drawing = tile?.part ? pictures[tile.part] : undefined;
-  if (tile?.part && drawing && hasPanelPicture(drawing)) {
-    return (
-      <div class="panel-pictures">
-        <PartDrawn partKey={tile.part} drawing={drawing} isLarge isLit />
-      </div>
-    );
-  }
-  return details.artwork && !isArtworkUnderPanel(details) && <PageArtwork artwork={details.artwork} />;
-}
-
 /** Whether the page's graphic is at the foot of the page and not in the panel, which ends over it. */
 export function isArtworkUnderPanel({ panel }: UiDetailsDescription): boolean {
   return panel?.height === PanelHeightValues.Settings;
@@ -135,12 +112,11 @@ export function isArtworkUnderPanel({ panel }: UiDetailsDescription): boolean {
 type PanelShown = {
   panel: UiPartPanel;
   details: UiDetailsDescription;
-  pictures: PicturesByPart;
   remarks: ComponentChildren;
   children: ComponentChildren;
 };
 
-export function PartPanel({ panel, details, pictures, remarks, children }: PanelShown) {
+export function PartPanel({ panel, details, remarks, children }: PanelShown) {
   return (
     <section class={panel.height === PanelHeightValues.Settings ? `${PART_PANEL} ${FITS_SETTINGS}` : PART_PANEL}>
       <PanelHead panel={panel} details={details} />
@@ -149,7 +125,7 @@ export function PartPanel({ panel, details, pictures, remarks, children }: Panel
           {children}
           {remarks}
         </div>
-        <PanelPictures details={details} pictures={pictures} />
+        {details.artwork && !isArtworkUnderPanel(details) && <PageArtwork artwork={details.artwork} />}
       </div>
     </section>
   );

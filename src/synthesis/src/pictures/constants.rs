@@ -12,6 +12,7 @@ pub(crate) const SEMITONES: &str = "semitones";
 pub(crate) const TURNS_A_SECOND: &str = "turns_a_second";
 /// How the points of a written picture's curve are drawn.
 pub(super) const LINE: &str = "line";
+pub(super) const FILLED_TO_ZERO: &str = "filled_to_zero";
 pub(super) const BARS: &str = "bars";
 pub(super) const MARKS: &str = "marks";
 /// Where the points of a written picture come from.

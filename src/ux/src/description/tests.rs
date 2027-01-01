@@ -14,9 +14,7 @@ use llamatron_drawing::drawn::{
     PlayHeadSpan, Primitive, Role, RoleRun, RowName, RowsMap, TrackColor, TrackSound, DOTS_ACROSS,
     DOTS_DOWN, PARTS_OF_A_DOT,
 };
-use llamatron_drawing::part_drawing::{
-    FigureShade, OutputPicture, PartDrawing, PartFigure, PartPictures, SpeakersPicture,
-};
+use llamatron_drawing::part_drawing::{OutputPicture, PartDrawing, SpeakersPicture};
 use llamatron_drawing::part_picture::{
     PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureKind, PartPictureMark,
     PartPictureMoment, PartPicturePoint, PART_PICTURE_SIDE,
@@ -94,7 +92,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 154] = [
+const DECLARATIONS: [fn(&Config) -> String; 151] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -122,9 +120,6 @@ const DECLARATIONS: [fn(&Config) -> String; 154] = [
     PictureBox::decl,
     ClipPictureKind::decl,
     PartDrawing::decl,
-    PartPictures::decl,
-    PartFigure::decl,
-    FigureShade::decl,
     RouteFlows::decl,
     FlowEnd::decl,
     RouteFlow::decl,

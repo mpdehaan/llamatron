@@ -9,12 +9,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::column::ColumnShare;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
@@ -23,7 +21,6 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
@@ -53,7 +50,6 @@ use crate::looks::own_editor::steps_in_field;
 use crate::looks::part_panel::{panel_columns, panel_of, tile_columns};
 use crate::looks::part_tabs::part_tab_groups;
 use crate::looks::ramp_graphs::UiColumnFacts;
-use crate::looks::remarks::remarks_grid;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// How many place numbers the page has given out, from the first of its range.
@@ -114,10 +110,7 @@ pub fn describe_sourced_page(
     let shown_columns: Vec<_> =
         groups.iter().skip(first_of_columns).flat_map(|group| &group.columns).collect();
     let panel = panel_of((shown, &tabs), &shown_columns, page.panel_height, || numbers.target());
-    let introduction =
-        shown.introduction.map(|text| Remark::new(text.to_string(), RemarkWeight::Main));
     Some(UiDetailsDescription {
-        opening: introduction.map(|remark| remarks_grid(&[remark])),
         header: header_group(header, least_header_cells).columns,
         above_tabs,
         panel,
@@ -351,7 +344,7 @@ pub(super) fn line_fields(
 ) -> Vec<UiFieldDescription> {
     let mut fields = Vec::new();
     for (field, facts) in line.iter().zip(shown_facts(&line_rows(line), document)) {
-        for shown in fields_of(&field.row, facts, document, numbers) {
+        if let Some(shown) = field_of_row(&field.row, facts, document, numbers) {
             let label = field.label.map_or_else(|| shown.label.clone(), str::to_string);
             fields.push(UiFieldDescription { label, ..shown });
         }
@@ -515,21 +508,13 @@ fn lines_showing(tab: &PageTab, document: &Document) -> u32 {
 /// How many lines rows take for their objects as they are, as `row_fields` describes them, the heading over a field
 /// counted.
 fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
-    let count = |(row, facts): (&PageRow, Option<ResolvedRow>)| match (row, facts) {
-        (PageRow::Setting { .. }, None) | (PageRow::Heading(_), _) => 0,
-        (_, Some(facts)) if facts.control == ControlKind::MultiPicker => {
-            facts.choices.iter().flatten().count()
-        }
-        _ => 1,
-    };
     let mut lines = 0;
     let mut lines_above = 0;
     for (row, facts) in rows.iter().zip(shown_facts(rows, document)) {
-        let of_row = u32::try_from(count((row, facts))).unwrap_or(u32::MAX);
-        match row {
-            PageRow::Heading(_) => lines_above = HEADING_ABOVE_LINES,
-            _ if of_row > 0 => lines += of_row + std::mem::take(&mut lines_above),
-            _ => {}
+        match (row, facts) {
+            (PageRow::Heading(_), _) => lines_above = HEADING_ABOVE_LINES,
+            (PageRow::Setting { .. }, None) => {}
+            _ => lines += 1 + std::mem::take(&mut lines_above),
         }
     }
     lines
@@ -630,8 +615,8 @@ fn align_first_boxes(
 pub(super) fn every_field(rows: &[PageRow], document: &Document) -> Vec<UiFieldDescription> {
     let mut numbers = UiDetailsNumbers::default();
     let facts = all_facts(rows, document);
-    let fields = |(row, facts)| fields_of(row, facts, document, &mut numbers);
-    rows.iter().zip(facts).flat_map(fields).collect()
+    let field = |(row, facts)| field_of_row(row, facts, document, &mut numbers);
+    rows.iter().zip(facts).filter_map(field).collect()
 }
 
 /// The fields of rows, each that shows for its object as it is, in order, the first one after a heading under it.
@@ -646,47 +631,41 @@ pub(super) fn row_fields(
         if let PageRow::Heading(text) = row {
             heading = Some(text.clone());
         }
-        let mut shown = fields_of(row, facts, document, numbers);
-        if let Some(first) = shown.first_mut() {
-            first.heading_above = heading.take();
+        if let Some(field) = field_of_row(row, facts, document, numbers) {
+            fields.push(UiFieldDescription { heading_above: heading.take(), ..field });
         }
-        fields.extend(shown);
     }
     fields
 }
 
-/// The fields of a row by its facts where it shows: a setting's under the label its column shows, or a switch under
-/// each name it offers; the page's name, typed; a row of no setting by its text; a button by its command, enabled until
-/// the window gives it its availability where it is; an audio input's level.
-fn fields_of(
+/// The field of a row by its facts where it shows: a setting's under the label its column shows; the page's name, typed;
+/// a row of no setting by its text; a button by its command, enabled until the window gives it its availability where it
+/// is; an audio input's level.
+fn field_of_row(
     row: &PageRow,
     facts: Option<ResolvedRow>,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
-) -> Vec<UiFieldDescription> {
-    match row {
+) -> Option<UiFieldDescription> {
+    let field = match row {
         PageRow::Setting { rows, setting } => {
-            let Some(facts) = facts else { return Vec::new() };
-            if facts.control == ControlKind::MultiPicker {
-                return switches_of(&facts, (rows, *setting), numbers);
-            }
+            let facts = facts?;
             let subject = UiFieldSubject::setting(rows, *setting);
             let field = field_of(&facts, rows.labels(&facts).shown, numbers.target());
-            vec![with_steps(UiFieldDescription { subject: Some(subject), ..field }, document)]
+            with_steps(UiFieldDescription { subject: Some(subject), ..field }, document)
         }
         PageRow::Fixed { label, text } => {
             let id = FieldId::Fixed(label);
-            vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
+            UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())
         }
-        PageRow::Name(name) => vec![name_field(name, numbers.target())],
-        PageRow::Heading(_) => Vec::new(),
-        PageRow::Button { rows, command } => {
-            vec![button_field(rows, *command, numbers.target())]
-        }
+        PageRow::Name(name) => name_field(name, numbers.target()),
+        PageRow::Heading(_) => return None,
+        PageRow::Button { rows, command } => button_field(rows, *command, numbers.target()),
         PageRow::InputLevel { input, number } => {
-            vec![input_level_field(*input, *number, numbers.target())]
+            input_level_field(*input, *number, numbers.target())
         }
-    }
+    };
+    Some(field)
 }
 
 /// A button among a column's fields: a command on the object of some rows.
@@ -717,26 +696,6 @@ fn with_steps(field: UiFieldDescription, document: &Document) -> UiFieldDescript
     }
 }
 
-/// A row of several names: a switch for each name it offers, on where the object stores the name.
-fn switches_of(
-    row: &ResolvedRow,
-    (rows, setting): (&SharedRows, SettingId),
-    numbers: &mut UiDetailsNumbers,
-) -> Vec<UiFieldDescription> {
-    let on: &[PlainValue] = match &row.own {
-        PlainValue::List(names) => names,
-        _ => &[],
-    };
-    let switch = |choice: &LabeledChoice| {
-        let name = choice.value.choice_text().unwrap_or_default();
-        let control = UiFieldControl::Toggle { is_on: on.contains(&choice.value) };
-        let id = FieldId::Switch { rows: rows.address(), setting, name };
-        let subject = UiFieldSubject { id, rows: Some(rows.clone()) };
-        UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, subject)
-    };
-    row.choices.iter().flatten().map(switch).collect()
-}
-
 /// A row as its field shows it under a label, its value as the session shows it with its source apart, and how it is
 /// changed; what it changes is the caller's to give.
 pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> UiFieldDescription {
@@ -763,7 +722,6 @@ fn control_of(row: &ResolvedRow, shown: ValueText) -> UiFieldControl {
         ControlKind::Toggle => UiFieldControl::Toggle { is_on: row.is_on() },
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
-        ControlKind::MultiPicker => UiFieldControl::MultiPicker,
         _ if row.gauge().is_some() => gauge_of(row, shown),
         ControlKind::TextArea(area) => UiFieldControl::TextArea(area),
         _ if row.choices.is_some() => {
@@ -958,6 +916,7 @@ fn placed_groups(tab: &PageTab) -> Vec<Vec<&PageColumn>> {
 }
 
 /// A table's fields, row by row, each cell under its full label, each column as wide as the widest value it can show.
+/// A list may name its choices longer than a cell shows them, so a field of choices takes its column's own values.
 fn table_of(
     table: &PageTable,
     widest_of: fn(&UiFieldDescription, UiGaugeTextCells) -> u32,
@@ -979,7 +938,8 @@ fn table_of(
     let gauge_text = widest_gauge_text(rows.iter().flat_map(|row| row.cells.iter().flatten()));
     let heading = |(at, column): (usize, &PageTableColumn)| {
         let shown = rows.iter().filter_map(|row| row.cells.get(at)?.as_ref());
-        let shown = shown.map(|field| widest_of(field, gauge_text));
+        let unlisted = shown.filter(|field| choices_of(field).is_none());
+        let shown = unlisted.map(|field| widest_of(field, gauge_text));
         let widest = column.values.iter().map(|value| cells(value)).chain(shown).max();
         let width = cells(column.heading).max(widest.unwrap_or(0));
         UiListHeading::new(column.heading, width)

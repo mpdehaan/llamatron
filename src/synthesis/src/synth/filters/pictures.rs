@@ -2,19 +2,16 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pictures of every filter: how loud it passes each frequency where Env 2 sweeps it through its Cutoff, with its
-//! curves over that sweep, and at each of many moments of Env 2, from the circuit's own response to a quiet sound; and a
-//! low saw as it goes in and as it comes out, measured from the filter itself.
+//! curves over that sweep, and at each of many moments of Env 2, from the circuit's own response to a quiet sound.
 
-use super::{text, CompiledFilter, FilterModulation, FilterState, CUTOFF};
+use super::{text, CompiledFilter, FilterModulation, CUTOFF};
 use crate::dsp::response::decibels_of;
 use crate::dsp::smoother::SETTLED;
-use crate::pictures::measures::Tone;
 use crate::pictures::movement::{Follows, NoteOnPictures, PictureMoment};
-use crate::pictures::text::{MSG_ONLY_CURVE, MSG_ONLY_VALUE, MSG_RESPONSE};
+use crate::pictures::text::{MSG_ONLY_CURVE, MSG_ONLY_VALUE};
 use crate::pictures::{
     responses, DrawFunction, MovedBy, Picture, PictureCurve, PictureEntry, PictureInputs,
-    PictureKind, PicturePoint, PictureRoom, PictureText, PointsSource, TextValue, FREQUENCY,
-    RESPONSE_POINTS,
+    PictureKind, PicturePoint, PictureText, TextValue, FREQUENCY, RESPONSE_POINTS,
 };
 use crate::synth::envelopes::pictures::drawn_levels;
 
@@ -26,24 +23,7 @@ const SURFACE_POINTS: usize = 64;
 
 /// The pictures of a filter's response.
 pub(crate) const fn response(moved_by: MovedBy) -> PictureEntry {
-    PictureEntry {
-        heading: MSG_RESPONSE,
-        source: PointsSource::Formula,
-        moved_by,
-        room: PictureRoom::Tile,
-        draw: DrawFunction::Several(response_pictures),
-    }
-}
-
-/// The picture of a saw through a filter.
-pub(crate) const fn saw(moved_by: MovedBy) -> PictureEntry {
-    PictureEntry {
-        heading: text::MSG_SAW_PICTURE,
-        source: PointsSource::Measured,
-        moved_by,
-        room: PictureRoom::Panel,
-        draw: DrawFunction::Curves(saw_picture),
-    }
+    responses::entry_drawn_by(moved_by, DrawFunction::Several(response_pictures))
 }
 
 /// A filter as Env 2 sweeps it: the filter, how far Env 2 at its highest moves its cutoff, in octaves, and its Cutoff in
@@ -82,7 +62,9 @@ impl SweptFilter {
 
     /// The curve of the filter's response under some moves.
     fn curve(&self, label: &'static str, points: usize, moves: FilterModulation) -> PictureCurve {
-        responses::curve(label, points, |hertz| self.filter.quiet_response(moves, hertz))
+        PictureCurve::along(label, &FREQUENCY, points, |hertz| {
+            decibels_of(self.filter.quiet_response(moves, hertz))
+        })
     }
 }
 
@@ -96,12 +78,11 @@ fn response_pictures(inputs: &PictureInputs<'_>) -> Vec<Picture> {
         .map(|level| swept.curve(text::MSG_SWEPT, RESPONSE_POINTS, swept.moves_at(level)));
     let moves = swept.moves_at_cutoff();
     let own = swept.curve(MSG_ONLY_CURVE, RESPONSE_POINTS, moves);
-    let mut response =
-        Picture::new(FREQUENCY, responses::FILTERED, over_sweep.chain([own]).collect())
-            .following(Follows::Response);
-    response.points = vec![swept.filter.point_at_cutoff(moves, CUTOFF.value_in(inputs.part))];
+    let response = Picture::new(FREQUENCY, responses::FILTERED, over_sweep.chain([own]).collect())
+        .following(Follows::Response);
+    let points = vec![swept.filter.point_at_cutoff(moves, CUTOFF.value_in(inputs.part))];
     let surface = swept.is_swept().then(|| surface_picture(&swept, inputs));
-    [response].into_iter().chain(surface).collect()
+    [Picture { points, ..response }].into_iter().chain(surface).collect()
 }
 
 /// The response of a swept filter at each of many moments of a note of Env 2, the first at the back.
@@ -115,16 +96,6 @@ fn surface_picture(swept: &SweptFilter, inputs: &PictureInputs<'_>) -> Picture {
         .drawn_as(PictureKind::Surface)
         .with_caption(PictureText { text: text::MSG_SWEEP_SECONDS, value: seconds })
         .following(Follows::Moment(levels))
-}
-
-/// A low saw through a filter at the moment that its response is drawn at.
-fn saw_picture(inputs: &PictureInputs<'_>) -> Picture {
-    let swept = SweptFilter::new(inputs);
-    let mut state = FilterState::default();
-    Tone::SAW.through(inputs.rate, |sample| match &swept {
-        Some(swept) => swept.filter.process(&mut state, sample, swept.moves_at_cutoff()),
-        None => sample,
-    })
 }
 
 impl CompiledFilter {
@@ -143,7 +114,7 @@ impl CompiledFilter {
         let NoteOnPictures { octaves, resonance, .. } = *note;
         let moves = FilterModulation { octaves, resonance, edit_left: SETTLED };
         let response = |hertz: f64| self.quiet_response(moves, hertz);
-        let curve = responses::curve(MSG_ONLY_CURVE, RESPONSE_POINTS, response);
+        let curve = responses::curve(MSG_ONLY_CURVE, &FREQUENCY, response);
         let moment = Picture::new(FREQUENCY, responses::FILTERED, vec![curve]);
         PictureMoment::Curve {
             points: moment.curves.into_iter().flat_map(|curve| curve.points).collect(),
@@ -162,7 +133,7 @@ mod tests {
     use crate::dsp::testing::{decibels, RATE};
     use crate::pictures::measures::ClickResponse;
     use crate::synth::filters::testing::filter_data;
-    use crate::synth::filters::{FilterEntry, REGISTRY};
+    use crate::synth::filters::{FilterEntry, FilterState, REGISTRY};
 
     /// Each curve of a swept filter's surface is the filter's own response at the level that Env 2 has at that moment.
     #[test]

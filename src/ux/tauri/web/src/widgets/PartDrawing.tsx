@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What a part of an instrument shows on its tile or, large, in the panel: a canvas that its pictures, its routes or its
-// output are drawn on, or a figure for a part that no curve can show.
+// What a part of an instrument shows on its tile: a canvas that its pictures, its routes or its output are drawn on, or
+// what it stands for where no curve can show it.
 import { memo } from 'preact/compat';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type PartDrawing, PartDrawingKinds } from '../generated/descriptions';
+import { ArtworkDrawing } from './Artwork';
 import { fitAndWatch } from './fitting';
 import { type CanvasPart, PartCanvas } from './partCanvases';
-import { PartFigure } from './PartFigure';
 import { tokenOf } from './tokens';
 
 /** The class of the canvases. */
@@ -19,13 +19,12 @@ const SIDE_TOKEN = '--part-picture-side';
 /** The loudest a part is, in percent. */
 const FULL_LEVEL = 100;
 
-/** A part to draw: its key and what it shows; whether large, in the panel; whether it shares its tile with others
- * and is drawn without marks; whether its ground is lit, as the chosen tile's and the panel's are; whether nothing uses
- * it; how loud it is, in percent of the loudest; and the slot of the Mod Matrix that the cursor is on. */
+/** A part to draw: its key and what it shows; whether it shares its tile with others and is drawn without marks; whether
+ * its ground is lit, as the chosen tile's is; whether nothing uses it; how loud it is, in percent of the loudest; and
+ * the slot of the Mod Matrix that the cursor is on. */
 export type PartShown = {
   partKey: string;
   drawing: PartDrawing;
-  isLarge?: boolean;
   isPlain?: boolean;
   isLit?: boolean;
   isUnused?: boolean;
@@ -34,8 +33,8 @@ export type PartShown = {
 };
 
 function canvasPart(shown: PartShown): CanvasPart {
-  const { drawing, isLarge = false, isPlain = false, level = FULL_LEVEL, slot = null } = shown;
-  const part = { drawing, look: { isLarge, isPlain }, level: level / FULL_LEVEL, slot, side: tokenOf(SIDE_TOKEN) };
+  const { drawing, isPlain = false, level = FULL_LEVEL, slot = null } = shown;
+  const part = { drawing, isPlain, level: level / FULL_LEVEL, slot, side: tokenOf(SIDE_TOKEN) };
   return { key: shown.partKey, part, isUnused: shown.isUnused ?? false };
 }
 
@@ -65,8 +64,10 @@ function CanvasDrawing(shown: PartShown) {
 
 function Shown(shown: PartShown) {
   const { drawing } = shown;
-  return drawing.kind === PartDrawingKinds.Figure ? (
-    <PartFigure figure={drawing.drawn} />
+  return drawing.kind === PartDrawingKinds.Portrait ? (
+    <div class="part-portrait">
+      <ArtworkDrawing picture={drawing.drawn} />
+    </div>
   ) : (
     <CanvasDrawing {...shown} />
   );

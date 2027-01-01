@@ -11,7 +11,7 @@ use super::sound::{Chorus, CONTROL_SAMPLES};
 use super::{text, AGE, CIRCUIT, DEPTH, SPEED};
 use crate::pictures::{
     AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PicturePlan, PictureRoom, PointsSource, CURVE_POINTS,
+    PictureInputs, PicturePlan, PointsSource, CURVE_POINTS,
 };
 
 /// How long the lines are followed, in seconds: a slow sweep's whole cycle at the circuits' own speed.
@@ -23,7 +23,6 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
     heading: text::MSG_DELAYS_PICTURE,
     source: PointsSource::Formula,
     moved_by: MovedBy::Only(&[CIRCUIT.id(), SPEED.id(), DEPTH.id(), AGE.id()]),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(delays),
 }]);
 

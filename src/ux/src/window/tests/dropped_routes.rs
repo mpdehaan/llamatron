@@ -13,16 +13,15 @@ use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
 };
 
-use super::instrument_page::{cell_label, open_instrument_tab, table};
+use super::instrument_page::{
+    cell_label, open_instrument_tab, table, MOVES_COLUMN, SOURCE_COLUMN, VIA_COLUMN,
+};
 use crate::testing::constants::{MATRIX_TRACK, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
-/// The columns of the Mod Matrix's table the tests choose in, and what a cell that names nothing shows.
-const SOURCE_COLUMN: usize = 0;
-const VIA_COLUMN: usize = 1;
-const MOVES_COLUMN: usize = 2;
+/// What a cell of the Mod Matrix's table that names nothing shows.
 const NOTHING: &str = "(none)";
 /// The lanes the tests put routes in: the tests' track's one route stands in the first.
 const FIRST_LANE: usize = 0;

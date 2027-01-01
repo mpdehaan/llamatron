@@ -142,7 +142,7 @@ pub static TRACK_TAB_ROW: Bar = Bar::new(&[
     &[Command::Style, Command::Timing, Command::KeyswitchMap, Command::PreviewWords],
 ]);
 
-pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades, Command::ResetDraws]]);
+pub static SCENE_TAB_ROW: Bar = Bar::new(&[&[Command::Fades]]);
 
 pub static CLIP_TAB_ROW: Bar = Bar::new(&[&[
     Command::ClipSettings,

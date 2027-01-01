@@ -14,8 +14,8 @@ use super::{
 };
 use crate::pictures::measures::wave_curve;
 use crate::pictures::{
-    DrawFunction, MovedBy, Picture, PictureAxis, PictureEntry, PictureInputs, PictureRoom,
-    PointsSource, FREQUENCY,
+    DrawFunction, MovedBy, Picture, PictureAxis, PictureEntry, PictureInputs, PointsSource,
+    FREQUENCY,
 };
 use crate::synth::oscillators::key_run::{first_draw, INSTRUMENT_SEED};
 
@@ -43,7 +43,6 @@ pub(super) const MOTION: PictureEntry = PictureEntry {
         TALK.id(),
         ACCENT.id(),
     ]),
-    room: PictureRoom::Tile,
     draw: DrawFunction::Curves(motion),
 };
 

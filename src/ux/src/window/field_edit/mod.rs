@@ -166,7 +166,7 @@ impl UiWindow {
     }
 
     /// Change what a field changes, as one step of the set's history; a refusal is shown as every refusal is and
-    /// nothing changes. A row of names' switch only flips, and the page's name is only typed.
+    /// nothing changes. The page's name is only typed.
     pub(in crate::window) fn change_field(&mut self, edit: &UiFieldSubject, change: FieldEdit<'_>) {
         let done = match (&edit.id, edit.row(), change) {
             (FieldId::Setting { .. }, Some((rows, setting)), _) => {
@@ -175,10 +175,6 @@ impl UiWindow {
                     Some(place) => self.session.edit_plugin_field(place, edited),
                     None => self.session.edit(|scope, _| edited(scope)),
                 }
-            }
-            (FieldId::Switch { name, .. }, Some((rows, setting)), FieldEdit::Flip) => {
-                let switch = FieldEdit::Switch(name);
-                self.session.edit(|edited, _| rows.edit(edited, setting, switch))
             }
             (FieldId::Name, _, FieldEdit::Type(text)) => return self.rename(text),
             _ => self.session.edit(|_, _| Ok(())),
@@ -259,11 +255,9 @@ impl UiWindow {
                 };
                 asked
             }
-            FieldId::Switch { .. }
-            | FieldId::Fixed(_)
-            | FieldId::RollSource(_)
-            | FieldId::Button { .. }
-            | FieldId::Size => return,
+            FieldId::Fixed(_) | FieldId::RollSource(_) | FieldId::Button { .. } | FieldId::Size => {
+                return
+            }
         };
         self.session.ask_in_box(id, dialog, area);
     }

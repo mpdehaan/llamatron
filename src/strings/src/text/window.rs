@@ -104,7 +104,7 @@ impl ActionTitle {
     pub const FRACTURE: &'static str = "Fracture";
     pub const SCENE_VIEW: &'static str = "Scene view";
     pub const SONG_SETTINGS: &'static str = "Song settings";
-    pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
+    pub const KEYSWITCH_MAP: &'static str = "Keyswitches";
     pub const OPEN_PLUGIN: &'static str = "Open";
     pub const MEASURE_LATENCY: &'static str = "Measure Latency";
     pub const NEW_DEVICE: &'static str = "New Device";

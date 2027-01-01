@@ -17,11 +17,7 @@ pub(crate) const MSG_SHORT_FADE_IN: &str = "Fade in";
 pub(crate) const MSG_FADE_IN_OFF: &str = "off";
 pub(crate) const MSG_RESTART: &str = "LFO {number} restart";
 pub(crate) const MSG_SHORT_RESTART: &str = "Restart";
-pub(crate) static MSG_RESTART_NAMES: &[(&str, &str)] = &[
-    (spec::EACH_NOTE, "Each note"),
-    (spec::EACH_SCENE, "Each scene"),
-    (spec::ON_PLAY, "On play"),
-    (spec::NEVER, "Never"),
-];
+pub(crate) static MSG_RESTART_NAMES: &[(&str, &str)] =
+    &[(spec::EACH_NOTE, "each note"), (spec::EACH_SCENE, "each scene"), (spec::NEVER, "never")];
 /// What the LFO offers the Mod Matrix to move, after its slot's name: its rate.
 pub(crate) const MSG_RATE_OFFER: &str = "Rate";
