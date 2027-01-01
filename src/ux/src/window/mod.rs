@@ -137,6 +137,7 @@ use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::page_opening::{PageOpener, PageOpening};
+use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
@@ -1273,8 +1274,12 @@ impl UiWindow {
 
     /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,
     /// such as the computer's MIDI inputs, is the one that is there now; the page's choices for any other field. It opens
-    /// on the plugin that is loading for a Plugin field, as the field shows it.
+    /// on the plugin that is loading for a Plugin field, as the field shows it. A field that chooses a pattern opens the
+    /// window of the patterns.
     fn open_field_picker(&mut self, name: FieldId, choices: FieldPicker) {
+        if name == FieldId::RollSource(RollSource::CompareWith) {
+            return self.session.choose_pattern_to_compare();
+        }
         let subject = self.field_subject(&name);
         let loading = subject.as_ref().and_then(UiFieldSubject::row).and_then(|(rows, setting)| {
             self.session.plugin_loading_on_field(&rows.address(), setting)

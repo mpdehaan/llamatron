@@ -7,9 +7,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::labels::{
-    MSG_COUNT_LABEL, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
-};
+use llamatron_strings::text::labels::MSG_COUNT_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_PATTERN;
 
 use crate::testing::constants::{
@@ -20,6 +18,8 @@ use crate::window::input::UiClickCount;
 
 /// A name the tests' set has no pattern of.
 const NEW_PATTERN: &str = "added tune";
+/// The title of the window that chooses a pattern for the tests' clip.
+const PATTERN_FOR_CLIP: &str = "Pattern for chords, in intro";
 const RENAME_KEY: Key = Key::Character('n');
 
 /// A clip's patterns that name one pattern twice, another between and one after.
@@ -41,26 +41,24 @@ fn a_clips_add_button_and_ctrl_n_add_a_pattern_chosen_or_new() {
     let mut reader = on_clip();
     let before = reader.clip_patterns();
     reader.click(MSG_WINDOW_ADD_PATTERN, UiClickCount::Single);
-    assert_eq!(
-        reader.subwindow_rows(),
-        [MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE]
-    );
-    reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
-    let offered = reader.subwindow_rows();
-    let chosen = offered.first().expect("the track's kind has patterns").clone();
-    reader.click_subwindow_row(&chosen);
+    assert_eq!(reader.subwindow_title(), Some(PATTERN_FOR_CLIP));
+    let chosen = reader.tiles().last().expect("the track's kind has patterns").clone();
+    reader.take_tile(&chosen);
     assert_eq!(reader.clip_patterns(), [before.clone(), vec![chosen]].concat());
     reader.press(UNDO_KEY);
     assert_eq!(reader.clip_patterns(), before);
     reader.press(ADD_KEY);
-    reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE);
-    reader.type_in_box(NEW_PATTERN);
-    reader.press(Key::Enter);
-    assert_eq!(reader.clip_patterns().last().map(String::as_str), Some(NEW_PATTERN));
+    assert_eq!(reader.subwindow_title(), Some(PATTERN_FOR_CLIP), "so does Ctrl+N");
+    reader.press(ADD_KEY);
+    assert!(!reader.is_subwindow_open(), "a new pattern closes the window");
+    let after = reader.clip_patterns();
+    let (added, own) = after.split_last().expect("the clip has patterns");
+    assert_eq!(own, before);
+    assert!(!before.contains(added), "{added} is new");
+    assert_eq!(reader.chosen_clip_pattern(), Some(before.len()), "the new one is shown");
 }
 
-/// The reader on the tests' clip's page, its own patterns taken out and the repeating ones added: each new name made in a
-/// box, a name already made chosen among the existing ones.
+/// The reader on the tests' clip's page, its own patterns taken out and the repeating ones added, each new one renamed.
 fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
     let mut reader = on_clip();
     let own = reader.clip_patterns();
@@ -68,10 +66,10 @@ fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
         let is_made = reader.clip_patterns().iter().any(|each| each == name);
         reader.press(ADD_KEY);
         if is_made {
-            reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
-            reader.click_subwindow_row(name);
+            reader.take_tile(name);
         } else {
-            reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE);
+            reader.press(ADD_KEY);
+            reader.press(RENAME_KEY);
             reader.type_in_box(name);
             reader.press(Key::Enter);
         }

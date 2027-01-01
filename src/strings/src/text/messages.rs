@@ -7,8 +7,6 @@ pub const MSG_NO_SCALE: &str = "no scale";
 pub const MSG_CHORD_NOT_RECOGNIZED: &str = "chord not recognized";
 pub const MSG_PATTERN_AT_MOST_STEPS: &str = "pattern is at its most steps ({steps})";
 pub const MSG_GRABBERS_STOP: &str = "{count} clip(s) that grab from it will stop grabbing.";
-pub const MSG_PATTERN_FOR_CLIP_TITLE: &str = "Pattern for this clip";
-pub const MSG_NEW_PATTERN_CHOICE: &str = "(new pattern)";
 pub const MSG_PASTED_WITHOUT_GRAB: &str =
     "pasted without its grab from {track}, which would go round in a circle here";
 pub const MSG_SCENE_SCALE_TITLE: &str = "Scene scale";

@@ -1,16 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of the refusal of a pattern put where tracks of another kind play: pasted, dropped or its clip moved on
-//! Arrange, or dropped on a clip's Patterns, for every pair of kinds, naming the pattern's kind and the tracks'.
+//! Tests of the patterns offered where a pattern is chosen, those of the kind that fits there; and of the refusal of a
+//! pattern put where tracks of another kind play: pasted, dropped or its clip moved on Arrange, or dropped on a clip's
+//! Patterns, for every pair of kinds, naming the pattern's kind and the tracks'.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::ClipRef;
 use llamatron_model::commands::dialog::Answer;
-use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::pattern_choice::{pattern_to_compare, PatternChoice};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::LOAD_OVER;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
     DropPlace, DropTrack, ADD_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
@@ -19,14 +24,13 @@ use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, Taking, MOVE_CLIP, PASTE,
 };
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_strings::text::errors::ERR_NO_OTHER_PATTERNS;
 use llamatron_strings::text::labels::MSG_DRUM_KINDS;
-use llamatron_strings::text::messages::{
-    MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_KIND_REFUSED, MSG_SCENE_KIND_REFUSED,
-};
+use llamatron_strings::text::messages::{MSG_PATTERN_KIND_REFUSED, MSG_SCENE_KIND_REFUSED};
 use llamatron_strings::{fill, named};
 
-use crate::list_operations::add_track;
-use crate::operations::{apply, one_song_set, SONG};
+use crate::list_operations::{add_pattern, add_track};
+use crate::operations::{apply, one_song_set, GLOBAL, RIFF, SONG};
 
 /// The first row of a clip's Patterns, counted from 0.
 const FIRST_ROW: usize = 0;
@@ -57,13 +61,47 @@ fn set_of_every_kind() -> Option<EveryKind> {
     for &kind in TrackType::ALL {
         let track = add_track(&mut set, kind)?;
         let cell = arranged(ArrangePlace::Cell { scene, track });
-        let new_pattern = vec![Answer::Word(MSG_NEW_PATTERN_CHOICE)];
+        let new_pattern = vec![Answer::NewPattern(None)];
         apply(&mut set, &ADD_CLIP, cell, new_pattern).ok()?;
         let clip = ClipRef { scene: FIRST_SCENE, track };
         let pattern = clip.pattern_names(set.song(SONG)?)?.pop()?;
         tracks.push(KindTrack { kind, track, pattern });
     }
     Some(EveryKind { set, scene, tracks })
+}
+
+/// The patterns to choose from for an operation, or its refusal.
+fn offered(
+    set: &Setlist,
+    operation: &Operation,
+    target: impl Fn(ReadScope<'_>) -> Option<Target>,
+) -> Option<Result<PatternChoice, Refused>> {
+    let scope = ReadScope::new(set, &GLOBAL, SONG)?;
+    operation.pattern_choice(scope, &Request::new(target(scope)?)).transpose()
+}
+
+#[test]
+fn a_clip_and_load_over_offer_the_patterns_of_their_kind_and_compare_with_those_of_no_kit() {
+    let EveryKind { mut set, scene, tracks } = set_of_every_kind().expect("a track of each kind");
+    for KindTrack { kind, track, pattern } in &tracks {
+        let cell = |_: ReadScope<'_>| Some(arranged(ArrangePlace::Cell { scene, track: *track }));
+        let clip = offered(&set, &ADD_CLIP, cell).expect("a choice").expect("not refused");
+        assert_eq!(clip.names, [pattern.as_str()], "a {kind:?} clip");
+        let whole =
+            |scope: ReadScope<'_>| WholePattern::new(scope, pattern, 0).map(Target::Pattern);
+        let over = offered(&set, &LOAD_OVER, whole).expect("a choice");
+        let none = Refused::said(ERR_NO_OTHER_PATTERNS.to_string());
+        assert_eq!(over.err(), Some(none), "no other {kind:?} pattern");
+    }
+    add_pattern(&mut set, RIFF).expect("a second melodic pattern");
+    let [melodic, voice, _] = tracks.as_slice() else { panic!("three kinds") };
+    let whole =
+        |scope: ReadScope<'_>| WholePattern::new(scope, &melodic.pattern, 0).map(Target::Pattern);
+    let over = offered(&set, &LOAD_OVER, whole).expect("a choice").expect("not refused");
+    assert_eq!(over.names, [RIFF]);
+    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
+    let compared = pattern_to_compare(scope, &melodic.pattern, None).names;
+    assert_eq!(compared, [voice.pattern.as_str(), RIFF]);
 }
 
 /// What Arrange's cursor is on, the song stopped.

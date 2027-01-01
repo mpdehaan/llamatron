@@ -77,13 +77,18 @@ pub fn patterns_to_load_over(setlist: &Setlist, name: &str) -> Vec<String> {
     })
 }
 
+/// The patterns that a pattern can be compared with on a piano roll: the set's others that are drawn on one, by name.
+pub fn patterns_to_compare(setlist: &Setlist, name: &str) -> Vec<String> {
+    other_patterns(setlist, name, |_, other| TrackType::ON_ROLL.contains(&other.get(&TRACK_TYPE)))
+}
+
 /// The patterns whose steps can go among a pattern's own, by name.
 pub(super) fn patterns_to_mix_in(setlist: &Setlist, name: &str) -> Vec<String> {
     other_patterns(setlist, name, Pattern::mixes_with)
 }
 
 /// A choice of other patterns under a title, each row a pattern's name; refused where there are none.
-pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Dialog, Refused> {
+pub(super) fn choose_pattern(title: &str, names: Vec<String>) -> Result<Dialog, Refused> {
     if names.is_empty() {
         return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
     }

@@ -115,11 +115,10 @@ impl SetSession {
         if let Some(cursor) = self.navigation.trail_mut().arrange_cursor_mut() {
             *cursor = before.arranged.cursor_after(self.document.song(), cursor);
         }
-        match self.dialog.as_mut() {
-            Some(OpenDialog::Songs(window)) => window.follow_renames(renames),
-            Some(OpenDialog::Patterns(window)) => window.follow_renames(renames),
-            _ => {}
+        if let Some(OpenDialog::Songs(window)) = self.dialog.as_mut() {
+            window.follow_renames(renames);
         }
+        self.follow_change_in_patterns_window(renames);
     }
 
     /// What is shown, read before a change of the set, which `follow_set_change` then follows.

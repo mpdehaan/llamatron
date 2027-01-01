@@ -11,12 +11,11 @@ use llamatron_document::history::Renames;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{ClipId, TrackId};
-use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::playing_clips::PlayingClips;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_backdrop::{NoteBehind, RollBackdrop};
+use llamatron_model::objects::pattern::whole_pattern::patterns_to_compare;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::TrackType;
 
 use crate::navigation::open_pages::VisitId;
 use crate::set_session::SetSession;
@@ -84,15 +83,6 @@ impl RollBehind {
         }
         choices
     }
-}
-
-/// The patterns of a set that a pattern can be compared with, by name.
-fn comparable_patterns(scope: ReadScope<'_>, pattern: &str) -> Vec<String> {
-    let setlist = scope.setlist();
-    let mut names = setlist.names_of(SetSectionWords::PATTERNS);
-    names.retain(|name| name != pattern && setlist.pattern_type(name) != Some(TrackType::Kit));
-    names.sort_by_cached_key(|name| name_order(name));
-    names
 }
 
 /// What a person chose for the patterns' piano rolls while the set is open: for a pattern opened from a clip the track
@@ -187,7 +177,7 @@ impl SetSession {
         let chosen = choices.chords_from(name, clip);
         let under = clip.map(|clip| self.playback.chords_under(document, (name, clip), chosen));
         let under = under.unwrap_or_default();
-        let comparable = comparable_patterns(scope, name);
+        let comparable = patterns_to_compare(document.setlist(), name);
         let is_listed = |other: &&str| comparable.iter().any(|it| it == other);
         let compared = choices.compared(name).filter(is_listed);
         let notes = compared

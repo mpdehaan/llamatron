@@ -168,9 +168,14 @@ fn open_first_pattern(tour: &mut UiTour, arrange: &UiArrangeDescription) {
     tour.press(&[ENTER]);
 }
 
-/// A pattern's page opened from the window of the patterns, its name typed into the search and its tile clicked twice.
+/// A pattern's page opened from the window of the patterns.
 pub(crate) fn open_pattern(tour: &mut UiTour, pattern: &str) {
     tour.press(&[PATTERNS_KEY]);
+    take_pattern(tour, pattern);
+}
+
+/// A pattern opened or chosen in the window of the patterns, its name typed into the search and its tile clicked twice.
+pub(crate) fn take_pattern(tour: &mut UiTour, pattern: &str) {
     let _: serde_json::Value = tour.ask(&UiDoorStep::TypeBox { text: pattern.to_string() });
     tour.double_click(pattern);
 }

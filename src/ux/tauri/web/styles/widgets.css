@@ -3034,7 +3034,7 @@
 .status.refusal,
 .box-buttons > .bar-button.open,
 .pattern-rows .table-row.chosen,
-.patterns-window > .button-bar > .group-start:not(.greyed, .idle) {
+.patterns-window > .button-bar > :last-child:not(.greyed, .idle) {
   background-color: var(--glass-ink);
 }
 
@@ -3042,7 +3042,7 @@
 .panel-group.chosen,
 .box-buttons > .bar-button.open,
 .pattern-rows .table-row.chosen,
-.patterns-window > .button-bar > .group-start:not(.greyed, .idle) {
+.patterns-window > .button-bar > :last-child:not(.greyed, .idle) {
   color: var(--pale-ink);
 }
 

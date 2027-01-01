@@ -32,6 +32,7 @@ pub mod open_dialog;
 pub mod own_editor;
 pub mod page_opening;
 pub mod pattern_page;
+mod patterns_purpose;
 pub mod patterns_window;
 pub mod picker_search;
 pub mod playing;

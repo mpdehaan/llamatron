@@ -84,8 +84,8 @@ is fixed.
   scene, `Ctrl+N` the same · `N` Rename scene · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
 - **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `N` Rename clip · `J` · `M` Mute ·
   `S` Solo · `I` Insert scene, `Ctrl+N` the same · `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Bksp`
-- **empty cell**: `ENTER` or `Ctrl+N` Add clip (a picker: a new blank pattern first, then the track's kind's; a new
-  one's page opens) · `M`, `S` · `I` Insert scene · `Ctrl+V`
+- **empty cell**: `ENTER` or `Ctrl+N` Add clip (the window Patterns with those of the track's kind; `Ctrl+N` in it
+  makes a new blank one, whose clip's page opens) · `M`, `S` · `I` Insert scene · `Ctrl+V`
 - **row after the scenes**: `ENTER` or `Ctrl+N` Add scene
 - `F` Fracture on the corner, a track's name, a scene's name or a clip: the song's, the track's or the
   scene's clips, asking first, or the clip at once
@@ -139,8 +139,8 @@ windows that a track's, a scene's, a clip's and a pattern's page open.
   shows its notes, `N` Rename, `Bksp` takes it out (never the last), `M` move pattern, where the clip plays
   another: Left and Right carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · on a count: `[`, `]` and
-  digits, as on any number · `Ctrl+N`, or `ENTER` on `+ Pattern`, adds an existing pattern of the track's kind or a new
-  one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a name dragged onto another takes
+  digits, as on any number · `Ctrl+N`, or `ENTER` on `+ Pattern`, opens the window Patterns with those of the track's kind,
+  where `ENTER` adds one and `Ctrl+N` a new one · `L` Listen loops the clip · Mouse: a click on a name shows its notes, and a double click renames it; a name dragged onto another takes
   its place, onto `+ Pattern` goes last, and over the chevron at an end of the row scrolls it
 - The buttons at the right of a clip's patterns (Clip settings, Fades and the others), reached by Right from
   `+ Pattern`: `Space`, `ENTER` or a click opens the window of its settings
@@ -197,10 +197,10 @@ in the Roll an octave up and down, the rows on screen moving with the cursor; in
 the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
 wheel, and the map at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
 moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll or the Kit shows the steps there, and
-a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from and
-Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` chooses none.
+a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from `ENTER` or a click
+opens the list, and on Compare with the window Patterns; `[` and `]` step, and `Bksp` chooses none.
 
-- Every drawing: `M` Manipulate · `O` Load over · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step
+- Every drawing: `M` Manipulate · `O` Load over (the window Patterns with the others of its kind) · `L` Listen · `I` Insert step (before the cursor's) · `D` Remove step
   (never the last step)
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
   it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
@@ -260,7 +260,10 @@ Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` cho
   group: `N` Rename · `Bksp` deletes it with its patterns, asking first · Mouse: a click on a row shows its patterns,
   a double click renames a group; on a pattern, a click on its triangle listens, a double click on its picture opens
   it and one on its name renames it; a pattern dragged onto a group's row joins the group, and onto `UNGROUPED` leaves
-  its own · `ESC`, its X, `Ctrl+P` or a click outside it closes it
+  its own · `ESC`, its X, `Ctrl+P` or a click outside it closes it. Opened to choose a pattern (from an empty cell,
+  `+ Pattern`, Compare with or Load over) it has the same keys, but `ENTER` and a double click on a pattern use it there;
+  `Ctrl+N` makes a new one and uses it, for an empty cell and for `+ Pattern` alone; and `Ctrl+P` opens every pattern in
+  its place
 - A question: Left and Right move between YES and NO, or, of one that deletes, Delete and Cancel · `ENTER` answers · `ESC` refuses
 - The question before quitting, New Set or Open, and the one before a file is replaced: Left and Right move along its
   buttons · `ENTER` presses the one the cursor is on · `ESC` Cancel

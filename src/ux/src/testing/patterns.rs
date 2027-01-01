@@ -6,7 +6,7 @@
 use llamatron_strings::labels::PageName;
 
 use crate::description::list::UiListRow;
-use crate::description::patterns::{UiPatternFacts, UiPatternTile, UiPatternsPart};
+use crate::description::patterns::{UiPatternTile, UiPatternsPart};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::{expect_shown, subwindow_list, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -44,6 +44,12 @@ impl UiDescriptionReader {
     #[track_caller]
     pub fn open_pattern(&mut self, name: &str) {
         self.open_patterns();
+        self.take_tile(name);
+    }
+
+    /// Open a pattern or choose it, as the window is open to do, by a double click on its tile.
+    #[track_caller]
+    pub fn take_tile(&mut self, name: &str) {
         self.click_tile(name, UiTilePart::Picture, UiClickCount::Double);
     }
 
@@ -89,9 +95,9 @@ impl UiDescriptionReader {
             return Some(&part.search_placeholder);
         }
         let views = part.views.iter().map(|view| (view.target, view.label.as_str()));
-        let adding = part.add_group.iter().chain(&part.new_pattern);
-        let adding = adding.map(|button| (button.target, button.title.as_str()));
-        let mut others = views.chain(adding);
+        let titled = part.add_group.iter().chain(&part.no_pattern).chain(&part.new_pattern);
+        let titled = titled.map(|button| (button.target, button.title.as_str()));
+        let mut others = views.chain(titled);
         let other = others.find(|(target, _)| Some(*target) == part.cursor);
         other.map(|(_, title)| title).or_else(|| self.tile_under_cursor())
     }
@@ -102,9 +108,19 @@ impl UiDescriptionReader {
         tiles.iter().find(|tile| tile.light.is_some()).map(|tile| tile.name.as_str())
     }
 
-    /// What the window says of what its cursor is on.
-    pub fn pattern_facts(&self) -> Option<&UiPatternFacts> {
-        self.patterns_part().map(|part| &part.facts)
+    /// What the window says of where the pattern under its cursor is used.
+    pub fn pattern_uses(&self) -> Option<&str> {
+        self.patterns_part().map(|part| part.uses.as_str())
+    }
+
+    /// Click the tile that chooses no pattern or the one that adds a pattern, by its words.
+    #[track_caller]
+    pub fn click_titled_tile(&mut self, title: &str, clicks: UiClickCount) {
+        let titled = |part: &UiPatternsPart| [part.no_pattern.clone(), part.new_pattern.clone()];
+        let tiles = self.patterns_part().map(titled).unwrap_or_default();
+        let tile = tiles.iter().flatten().find(|tile| tile.title == title);
+        let target = expect_shown(tile, "tile of no pattern's own", title, Vec::new).target;
+        self.click_target(target, clicks);
     }
 
     /// Click a row of the window's list, by its words.

@@ -57,6 +57,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::Outcome;
+use crate::commands::pattern_choice::pattern_to_load;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
     PatternRowWords, PatternWords, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
@@ -71,9 +72,7 @@ pub use crate::objects::pattern::settings::{
     STEP_SIZE, TIME_SIGNATURE, WORDS,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
-use crate::objects::pattern::whole_pattern::{
-    change_pattern, choose_pattern, patterns_to_load_over, WholePattern,
-};
+use crate::objects::pattern::whole_pattern::{change_pattern, WholePattern};
 use crate::objects::setlist::uses::counted;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::values::grouping::Grouping;
@@ -627,9 +626,10 @@ pub const STEPS_RANGE: WholeRange = WholeRange { lowest: MIN_STEPS, highest: MAX
 pub static SIZE: Operation =
     Operation::asks_each(ActionTitle::SIZE, size_prompt, Change::Edit(apply_size));
 
-/// Load over: the set's other patterns of the pattern's kind listed, then whether to replace the notes it has.
+/// Load over: another pattern of the pattern's kind chosen, then whether to replace the notes it has.
 pub static LOAD_OVER: Operation =
-    Operation::asks_each(ActionTitle::LOAD_OVER, load_over_prompt, Change::Edit(apply_load_over));
+    Operation::asks_each(ActionTitle::LOAD_OVER, load_over_question, Change::Edit(apply_load_over))
+        .choosing_pattern(pattern_to_load);
 
 /// Insert step: a blank step put before the cursor's step, the steps after it moving on one.
 pub static INSERT_STEP: Operation = Operation::immediate(
@@ -687,25 +687,17 @@ fn apply_size(
     Ok(Outcome::default())
 }
 
-/// The patterns that may be loaded over the pattern listed, refused where there are none; then, where it has notes they
-/// would replace, whether to.
-fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
-    let setlist = scope.setlist();
-    let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
-    match request.answers.as_slice() {
-        [] => {
-            let title =
-                named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, name.as_str().into())]);
-            choose_pattern(&title, patterns_to_load_over(setlist, name)).map(Some)
-        }
-        [Answer::Name(other)] => {
-            let has_notes = setlist.pattern(name).is_some_and(Pattern::has_note_steps);
-            let words = [(fill::NAME, name.as_str().into()), (fill::OTHER, other.as_str().into())];
-            let title = || named(messages::MSG_LOAD_OVER_QUESTION, &words);
-            Ok(has_notes.then(|| Dialog::yes_no(title(), Vec::new())))
-        }
-        _ => Ok(None),
-    }
+/// Whether to replace the notes of the pattern with those of the one chosen; nothing asked where it has none.
+fn load_over_question(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
+    let (Some(WholePattern { name, .. }), [Answer::Name(other)]) =
+        (request.pattern(), request.answers.as_slice())
+    else {
+        return Ok(None);
+    };
+    let has_notes = scope.setlist().pattern(name).is_some_and(Pattern::has_note_steps);
+    let words = [(fill::NAME, name.as_str().into()), (fill::OTHER, other.as_str().into())];
+    let title = || named(messages::MSG_LOAD_OVER_QUESTION, &words);
+    Ok(has_notes.then(|| Dialog::yes_no(title(), Vec::new())))
 }
 
 fn apply_load_over(

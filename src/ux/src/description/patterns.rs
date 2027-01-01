@@ -8,7 +8,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::details::UiBoxButton;
-use crate::description::pattern_row::UiAddingButton;
+use crate::description::pattern_row::UiTitledButton;
 use crate::lights::UiLightId;
 use crate::window::targets::UiTargetId;
 
@@ -16,15 +16,18 @@ use crate::window::targets::UiTargetId;
 pub struct UiPatternsPart {
     /// The buttons that choose what sorts the rows of the list.
     pub views: Vec<UiBoxButton>,
-    pub add_group: Option<UiAddingButton>,
+    pub add_group: Option<UiTitledButton>,
     pub search_placeholder: String,
     pub has_search_keys: bool,
-    /// The row chosen and how many patterns it shows, beside the search box.
-    pub heading: String,
+    /// How many patterns the row chosen shows, beside the search box.
+    pub count: String,
+    /// The tile that chooses no pattern, before the others.
+    pub no_pattern: Option<UiTitledButton>,
     pub tiles: Vec<UiPatternTile>,
-    pub new_pattern: Option<UiAddingButton>,
+    pub new_pattern: Option<UiTitledButton>,
     pub play_hint: String,
-    pub facts: UiPatternFacts,
+    /// Where the pattern under the cursor is used; empty with the cursor on any other place.
+    pub uses: String,
     /// What the cursor is on, but for a row of the list and the search box.
     pub cursor: Option<UiTargetId>,
 }
@@ -40,13 +43,4 @@ pub struct UiPatternTile {
     pub icon: Icon,
     /// Its light while the pattern is listened to; none while it is not.
     pub light: Option<UiLightId>,
-}
-
-/// What the cursor is on, in words: a pattern's name, its kind, length and group, and the clips that play it; or the row
-/// chosen and how many patterns it shows.
-#[derive(Serialize, TS, Clone, Debug, PartialEq)]
-pub struct UiPatternFacts {
-    pub name: String,
-    pub facts: String,
-    pub uses: String,
 }

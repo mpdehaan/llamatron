@@ -6,12 +6,12 @@
 // that fits, as a row of tabs does, with a chevron at each end that has more past it.
 import { CURSOR } from '../classNames';
 import type {
-  UiAddingButton,
   UiDragDescription,
   UiPatternRow,
   UiPlacedButton,
   UiPlacedPattern,
   UiTargetId,
+  UiTitledButton,
 } from '../generated/descriptions';
 import { PlacedButtonBar } from './ButtonBar';
 import { Chevron } from './Chevron';
@@ -56,7 +56,7 @@ function PlacedPattern({ pattern, cursor, drag }: UiPlacedPatternShown) {
   );
 }
 
-type UiAddingButtonShown = { adding: UiAddingButton } & Omit<UiPatternRowShown, 'row'>;
+type UiAddingButtonShown = { adding: UiTitledButton } & Omit<UiPatternRowShown, 'row'>;
 
 function AddingButton({ adding: { target, title }, cursor, drag }: UiAddingButtonShown) {
   return (

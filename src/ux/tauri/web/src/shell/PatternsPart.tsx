@@ -3,21 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the window of the set's patterns shows between its title and its buttons: at the left the list that sorts the
 // patterns, under the buttons of what it sorts them by; at the right the box that searches them, over a tile for each
-// pattern found, drawn as a clip is on Arrange, and the facts of the one that the cursor is on.
+// pattern found, drawn as a clip is on Arrange, and where the one that the cursor is on is used.
 import { memo } from 'preact/compat';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { send } from '../bridge';
 import { CURSOR } from '../classNames';
 import {
   type ClipPicture as Picture,
-  type UiAddingButton,
   type UiDragDescription,
   type UiListDescription,
-  type UiPatternFacts,
   type UiPatternsPart,
   type UiPatternTile,
   type UiTargetId,
   type UiTextBox,
+  type UiTitledButton,
   UiUserInputKinds,
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
@@ -65,8 +64,8 @@ function Tile({ tile, picture, hint, marks }: UiTileShown) {
 /** A tile, drawn again only where its description, its picture or its marks are others than before. */
 const ShownTile = memo(Tile);
 
-/** A place that adds, its words in the type of names. */
-function Adding({ button, classes, cursor }: { button: UiAddingButton; classes: string; cursor: UiTargetId | null }) {
+/** A tile or a row of its words alone, in the type of names. */
+function Titled({ button, classes, cursor }: { button: UiTitledButton; classes: string; cursor: UiTargetId | null }) {
   return (
     <div class={button.target === cursor ? `${classes} ${CURSOR}` : classes} data-target={button.target}>
       <span class="name">{button.title}</span>
@@ -100,6 +99,7 @@ function Tiles({ part, pictures, drag }: UiTilesShown) {
       cursor={part.cursor}
       end={AREA_END.Anywhere}
     >
+      {part.no_pattern && <Titled button={part.no_pattern} classes="no-pattern" cursor={part.cursor} />}
       {part.tiles.map((tile) => (
         <ShownTile
           key={tile.name}
@@ -109,21 +109,8 @@ function Tiles({ part, pictures, drag }: UiTilesShown) {
           marks={boxMarks(tile.target, part.cursor, drag)}
         />
       ))}
-      {part.new_pattern && <Adding button={part.new_pattern} classes="add" cursor={part.cursor} />}
+      {part.new_pattern && <Titled button={part.new_pattern} classes="add" cursor={part.cursor} />}
     </ScrollFrame>
-  );
-}
-
-/** Two lines about what the cursor is on. */
-function Facts({ facts }: { facts: UiPatternFacts }) {
-  return (
-    <div class="pattern-facts">
-      <div>
-        <span class="name">{facts.name}</span>
-        {facts.facts}
-      </div>
-      <div>{facts.uses}</div>
-    </div>
   );
 }
 
@@ -136,16 +123,16 @@ export function PatternsPart({ part, list, box, isUnderQuestion, pictures, drag 
         <BoxButtons buttons={part.views} cursor={part.cursor} />
         <ScrollFrame frame={{ class: 'pattern-rows' }} cursor={list.cursor} end={AREA_END.Anywhere}>
           <GlassTable list={list} cursor={list.cursor} drag={drag} />
-          {part.add_group && <Adding button={part.add_group} classes="table-row" cursor={part.cursor} />}
+          {part.add_group && <Titled button={part.add_group} classes="table-row" cursor={part.cursor} />}
         </ScrollFrame>
       </div>
       <div class="found-patterns">
         <div class="pattern-search">
           <KeysBox box={box} hasKeys={part.has_search_keys && !isUnderQuestion} placeholder={part.search_placeholder} />
-          <span class="name">{part.heading}</span>
+          <span class="name">{part.count}</span>
         </div>
         <Tiles part={part} pictures={pictures} drag={drag} />
-        <Facts facts={part.facts} />
+        <div class="pattern-uses">{part.uses}</div>
       </div>
     </>
   );

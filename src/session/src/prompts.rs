@@ -25,6 +25,7 @@ use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::page_opening::PageOpening;
 use crate::pattern_page::questions::PageQuestion;
+use crate::patterns_purpose::PatternsPurpose;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
@@ -229,10 +230,22 @@ fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
 }
 
 impl SetSession {
-    /// Run an operation on a request, answered so far as it is: its next prompt shown and waiting, or, where it asks
-    /// nothing more, its change made and its result applied (`apply_result`). The outcome where it was applied, for what
-    /// the front end still does of it; none while a prompt waits or where it was refused.
+    /// Run an operation on a request, answered so far as it is: the window to choose its pattern open, or its next prompt
+    /// shown and waiting, or, where it asks nothing more, its change made and its result applied (`apply_result`), that
+    /// window closed first. The outcome where it was applied, for what the front end still does of it; none while it
+    /// waits or where it was refused.
     pub fn run(&mut self, operation: &'static Operation, request: Request) -> Option<Outcome> {
+        match operation.pattern_choice(self.document.scope(), &request) {
+            Err(refused) => {
+                self.show_refusal(refused);
+                return None;
+            }
+            Ok(Some(_)) => {
+                self.open_patterns_for(PatternsPurpose::Operation { operation, request });
+                return None;
+            }
+            Ok(None) => {}
+        }
         let before = self.shown_before_change();
         let result = match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Err(refused),
@@ -243,6 +256,9 @@ impl SetSession {
             }
             Ok(None) => self.apply(operation, &request),
         };
+        if result.is_ok() {
+            self.close_patterns_of(operation);
+        }
         self.apply_result(result, &before)
     }
 

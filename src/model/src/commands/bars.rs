@@ -54,10 +54,10 @@ pub static TOP_BAR_LISTS: Bar = Bar::new(&[&[
     Command::GroovesMode,
 ]]);
 
-/// The buttons under the window of the patterns: those that edit at its left, and the one that opens the pattern at its
-/// right.
+/// The buttons under the window of the patterns: those that edit the pattern at its left, and at its right the one that
+/// adds a pattern and the one that opens the pattern or chooses it.
 pub static PATTERNS_BUTTONS: Bar =
-    Bar::new(&[&[Command::Add, Command::Copy, Command::Delete], &[Command::OpenPattern]]);
+    Bar::new(&[&[Command::Copy, Command::Delete], &[Command::Add, Command::OpenPattern]]);
 
 pub static TOP_BAR_PROGRAM: Bar = Bar::new(&[&[Command::GlassColor, Command::Power]]);
 

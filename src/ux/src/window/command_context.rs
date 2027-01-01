@@ -24,7 +24,7 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::pattern_page::CursorGrid;
-use llamatron_session::patterns_window::PatternsWindow;
+use llamatron_session::patterns_window::{PatternsPlace, PatternsWindow};
 use llamatron_session::prompts::PromptState;
 use llamatron_strings::text::window::MSG_NEW_PATTERN_BUTTON;
 
@@ -172,12 +172,17 @@ impl UiWindow {
         region_buttons(&self.page_bars(), (context, self.page_key_scope()), &edits)
     }
 
-    /// The buttons under the window of the patterns. One whose command cannot act is shown dim, so that no button moves;
-    /// with the cursor on a group, Delete deletes the group.
+    /// The buttons under the window of the patterns. One whose command cannot act is shown dim, so that no button moves,
+    /// but for the one that adds a pattern, left out of a window that adds none; with the cursor on a group, Delete
+    /// deletes the group.
     pub(super) fn patterns_buttons(&self) -> Vec<UiBarButton> {
         let dispatcher = self.dispatcher();
         let is_on_group = self.session.group_in_window().is_some();
+        let has_add = self.adds_pattern_in_window();
         grouped_buttons(PATTERNS_BUTTONS, |command| {
+            if command == Command::Add && !has_add {
+                return None;
+            }
             let acting = match command {
                 Command::Delete if is_on_group => Command::DeleteGroup,
                 command => command,
@@ -360,6 +365,7 @@ impl UiWindow {
         let has_picker = self.session.picker().is_some();
         let is_on_page_in_window = !self.has_subwindow() && self.has_page_window();
         let takes_history = dialog.is_some_and(OpenDialog::takes_history_steps);
+        let patterns = self.session.patterns_window();
         let is_on_pattern = self.session.pattern_in_window().is_some();
         vec![
             (
@@ -371,13 +377,17 @@ impl UiWindow {
                 Fact::ListWindowOpen,
                 matches!(dialog, Some(OpenDialog::Songs(_) | OpenDialog::Patterns(_))),
             ),
-            (Fact::PatternsOpen, self.session.patterns_window().is_some()),
-            (Fact::OnListedPattern, is_on_pattern),
-            (Fact::OnGroupHeading, self.session.group_in_window().is_some()),
+            (Fact::BrowsingPatterns, patterns.is_some_and(|window| !window.is_to_choose())),
+            (Fact::ChoosingPattern, patterns.is_some_and(PatternsWindow::is_to_choose)),
             (
-                Fact::CanAddGroup,
-                self.session.patterns_window().is_some_and(PatternsWindow::has_add_group_row),
+                Fact::CanTakePattern,
+                matches!(
+                    self.session.place_in_patterns_window(),
+                    Some(PatternsPlace::Pattern(_) | PatternsPlace::NoPattern)
+                ),
             ),
+            (Fact::OnGroupHeading, self.session.group_in_window().is_some()),
+            (Fact::CanAddGroup, patterns.is_some_and(PatternsWindow::has_add_group_row)),
             (Fact::KeyswitchMapOpen, matches!(dialog, Some(OpenDialog::KeyswitchMap(_)))),
             (Fact::DialogListens, is_on_pattern || self.session.sound_under_cursor().is_some()),
             (Fact::DialogAsks, self.has_answer()),

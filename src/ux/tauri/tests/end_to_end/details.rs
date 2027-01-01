@@ -550,16 +550,21 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
 
 /// The tests' clip opened by a double click on Arrange.
 pub(crate) fn open_tests_clip(tour: &mut UiTour) {
+    double_click_cell(tour, TEST_TRACK);
+}
+
+/// The cell of a track on the row of the tests' scene, which opens its clip, or the choice of a pattern where it is empty.
+pub(crate) fn double_click_cell(tour: &mut UiTour, track: &str) {
     let arrange = crate::test_arrange();
     let scene = arrange.scenes.iter().position(|row| row.header.name == TEST_SCENE);
-    let track = arrange.tracks().find(|each| each.name == TEST_TRACK).map(|each| each.id);
+    let track = arrange.tracks().find(|each| each.name == track).map(|each| each.id);
     let (Some(scene), Some(track)) = (scene, track) else {
         panic!("Arrange shows the tests' track and scene");
     };
     let place = Focus::Clip { track, scene: arrange.scenes[scene].header.id };
     let mut cells = arrange.grid().into_iter().flatten().flatten();
     let target = cells.find(|(_, at)| *at == place).map(|(target, _)| target);
-    tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
+    tour.click_place(target.expect("Arrange shows the tests' cell"), DOUBLE_CLICK);
 }
 
 #[test]

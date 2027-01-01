@@ -122,6 +122,7 @@ fn a_search_narrows_the_tiles_of_every_group_and_counts_what_it_finds_in_each() 
     assert_eq!(count(OTHER_GROUP), Some(0));
     reader.press(Key::Enter);
     assert_eq!(reader.tile_under_cursor(), Some(STABS), "ENTER goes to the first one found");
+    assert_eq!(reader.pattern_uses(), Some("Used in 1 clip in intro"));
 }
 
 #[test]
@@ -191,8 +192,8 @@ fn rename((how, ask): UiWindowAct, title: &str, has_name: fn(&Setlist) -> bool) 
     reader.press(Key::Enter);
     assert!(has_name(setlist(&reader)), "{how}");
     assert_eq!(reader.subwindow_title(), Some(PageName::PATTERNS), "the window stays");
-    let on = reader.pattern_facts().map(|facts| facts.name.as_str());
-    assert_eq!(on, Some(RENAMED), "{how}: the cursor is on what was renamed");
+    let shown = [reader.tiles(), reader.subwindow_rows()].concat();
+    assert!(shown.iter().any(|name| name == RENAMED), "{how}: {shown:?}");
     reader.press(UNDO_KEY);
     assert_eq!(*setlist(&reader), before, "{how}: one undo");
 }

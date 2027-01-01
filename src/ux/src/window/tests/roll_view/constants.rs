@@ -4,7 +4,6 @@
 //! The names in the tests' set, and the words on its Roll, that the tests of what a piano roll shows use.
 
 use llamatron_math::Rational;
-use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 /// The tests' set's track of tunes, its bass's track with the patterns it plays in the verse and the chorus, and those
 /// scenes.
@@ -20,9 +19,8 @@ pub(super) const FIRST_BAR: usize = 1;
 pub(super) const SECOND_BAR: usize = 2;
 pub(super) const THIRD_BAR: usize = 3;
 pub(super) const PAIR: usize = 2;
-/// The patterns of the tests' set that the verse's tune can be compared with, none first: every other melodic one.
-pub(super) const CHOICES: [&str; 14] = [
-    MSG_NONE_SHOWN,
+/// The patterns of the tests' set that the verse's tune can be compared with: every other melodic one.
+pub(super) const CHOICES: [&str; 13] = [
     "bounce",
     "bounce-2",
     "bounce-3",

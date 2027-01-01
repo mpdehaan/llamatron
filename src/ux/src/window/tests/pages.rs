@@ -21,7 +21,6 @@ use llamatron_strings::labels::{
     MSG_REPEAT_LABEL, MSG_RESET_DRAWS_TAB, MSG_RESET_LABEL, MSG_SET_TAB, MSG_STEPS_SHORT_LABEL,
     MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
-use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_VOLUME_LABEL};
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named, shown};
@@ -177,7 +176,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(lead, intro, UiClickCount::Double);
     assert!(reader.is_on_arrange());
-    assert_eq!(reader.subwindow_title(), Some(MSG_PATTERN_FOR_CLIP_TITLE));
+    assert_eq!(reader.subwindow_title(), Some("Pattern for lead, in intro"));
     reader.press(Key::Escape);
     reader.click_cell(bass, intro, UiClickCount::Single);
     reader.press(Key::Enter);

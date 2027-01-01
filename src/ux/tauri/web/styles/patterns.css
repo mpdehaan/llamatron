@@ -2,7 +2,7 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The window of the set's patterns, one size whatever it shows: its list at its left, past a line down the window the
-   search, the tiles, the facts of one and the buttons. */
+   search, the tiles, where one is used and the buttons. */
 
 .patterns-window {
   --subwindow-side: var(--chevron-margin);
@@ -80,7 +80,7 @@
 }
 
 /* The names of the window that are in no tile. */
-:is(.pattern-rows, .pattern-search, .pattern-facts) .name {
+:is(.pattern-rows, .pattern-search) .name {
   font-family: var(--font-labels);
   font-size: var(--tab-size);
   font-weight: var(--heading-weight);
@@ -144,7 +144,12 @@
   scroll-padding: 0;
 }
 
-.pattern-tiles > .arrange-grid > .add > .name {
+.pattern-tiles > .arrange-grid > .no-pattern {
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+
+.pattern-tiles > .arrange-grid > :is(.no-pattern, .add) > .name {
   grid-area: 1 / 1;
 }
 
@@ -154,25 +159,19 @@
   height: var(--arrange-icon-size);
 }
 
-.pattern-facts {
+/* One line, cut at its right, which stays as high with nothing in it. */
+.pattern-uses {
   flex: none;
   overflow: hidden;
+  box-sizing: content-box;
+  height: var(--glass-line);
   padding: calc(0.5 * var(--gap)) calc(1.5 * var(--gap));
   border: var(--hairline) solid var(--glass-ink);
-  white-space: pre;
-}
-
-.pattern-facts > div {
-  overflow: hidden;
-  height: var(--glass-line);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pattern-facts .name {
-  margin-right: calc(3 * var(--gap));
-}
-
-/* Its buttons are under the tiles, the one that goes on with the pattern at the right, dark while it can act. */
+/* Its buttons are under the tiles, those that go on at the right, the last of them dark while it can act. */
 .patterns-window > .button-bar {
   grid-area: 3 / 2;
 }

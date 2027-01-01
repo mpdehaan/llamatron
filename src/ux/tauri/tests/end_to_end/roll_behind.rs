@@ -13,7 +13,7 @@ use crate::constants::{
 };
 use crate::edits::value_of;
 use crate::main_paths::DELETE;
-use crate::pattern_in_use::{shown, UiPatternOnPage, CHORDS_FIELD};
+use crate::pattern_in_use::{shown, take_pattern, UiPatternOnPage, CHORDS_FIELD};
 use crate::roll::drag;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
@@ -23,9 +23,7 @@ const COLUMNS_PAST_THE_END: u32 = 20;
 const STEPS_FIELD: &str = "Steps";
 const COMPARE_FIELD: &str = "Compare with";
 const MOST_LINES_OF_FIELDS: usize = 3;
-/// The pattern compared, and the rows of the list under (none) it is on.
 const COMPARED: &str = "lift tune";
-const ROWS_DOWN: usize = 8;
 const NONE: &str = "(none)";
 /// The steps of the pattern as it opens, wider than the page, and a number of them narrower than it.
 const MANY_STEPS: i64 = 128;
@@ -199,12 +197,11 @@ fn expect_compared(tour: &mut UiTour, expected: &str) {
     tour.expect(is_shown, format!("Compare with shows {compared:?}, not {expected}"));
 }
 
-/// A pattern chosen in the list Compare with opens is drawn behind the notes until Bksp takes it away.
+/// A pattern chosen in the window Compare with opens is drawn behind the notes until Bksp takes it away.
 fn a_pattern_chosen_is_compared(tour: &mut UiTour, size: &str) {
     tour.click(COMPARE_FIELD);
-    tour.press(&[DOWN; ROWS_DOWN]);
-    tour.name_look(&format!("list of patterns to compare{size}"));
-    tour.press(&[ENTER]);
+    tour.stop_in_any_size();
+    take_pattern(tour, COMPARED);
     expect_compared(tour, COMPARED);
     go_down_to_the_roll(tour);
     go_to_a_chord(tour, size);

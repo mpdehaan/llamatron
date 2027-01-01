@@ -276,7 +276,8 @@ fn enter_on_steps_sizes_a_pattern_asking_before_cutting_steps_that_contain_anyth
     assert_eq!(reader.saved_set(), before);
 }
 
-/// O lists the patterns of its kind, and loads the one chosen over the pattern, asking first where it has notes.
+/// O opens the window of the patterns with those of its kind, and loads the one chosen over the pattern, asking first
+/// where it has notes.
 #[test]
 fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let document = wizard_song();
@@ -285,10 +286,16 @@ fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let mut reader = on_pattern(&name);
     let before = reader.saved_set();
     reader.press(LOAD_OVER_KEY);
-    assert_eq!(reader.subwindow_rows(), others, "the patterns of its kind");
-    choose_listed(&mut reader, &others[0]);
+    assert_eq!(reader.tiles(), others, "the patterns of its kind");
+    reader.take_tile(&others[0]);
     assert!(reader.is_subwindow_open(), "a pattern with notes is loaded over once it is confirmed");
+    assert!(reader.tiles().is_empty(), "the question is over the page");
+    reader.press(Key::Escape);
+    assert_eq!(reader.tiles(), others, "ESC goes back to the choice");
+    assert_eq!(reader.saved_set(), before, "nothing is loaded");
     reader.press(Key::Enter);
+    reader.press(Key::Enter);
+    assert!(!reader.is_subwindow_open(), "loaded");
     let shown = |reader: &UiDescriptionReader| {
         let notes = reader.pattern_grid().notes(Role::Note);
         (notes, reader.value(MSG_STEPS_SHORT_LABEL).to_string())

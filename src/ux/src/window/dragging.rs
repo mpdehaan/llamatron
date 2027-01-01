@@ -130,12 +130,11 @@ impl UiWindow {
         if press.button != UiPointerButton::Main {
             return None;
         }
-        let Some(DialogSpot::Patterns(PatternsSpot::Pattern(tile))) = self.dialog_spot(press)
-        else {
+        let Some(DialogSpot::Patterns(PatternsSpot::Tile(tile))) = self.dialog_spot(press) else {
             return None;
         };
         let shown = self.session.patterns_window()?.shown(&self.session.document);
-        shown.names().get(tile).cloned()
+        shown.pattern_at(tile).map(str::to_string)
     }
 
     /// What a press on a place of the page is on.

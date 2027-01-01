@@ -295,7 +295,7 @@ to go back to Arrange.
 ### 3. Drum Pattern
 
 Put the cursor on `scene-1`'s empty cell in the `drum1` column and press
-`ENTER`. Choose `(new pattern)` with `ENTER`. A clip of a new blank kit
+`ENTER`. Click `+ New Pattern`. A clip of a new blank kit
 pattern goes in the cell, and the clip opens.
 Each row is a voice of the kit, named at its left. Press
 `Space` on steps 1, 5, 9 and 13 of the kick's row, or click them, to put a hit

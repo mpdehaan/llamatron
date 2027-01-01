@@ -44,7 +44,6 @@ pub const FEWEST: &str = "fewest";
 pub const FILE: &str = "file";
 pub const FIRST: &str = "first";
 pub const GROOVE: &str = "groove";
-pub const GROUP: &str = "group";
 pub const HIGH: &str = "high";
 pub const HIGHEST: &str = "highest";
 pub const INSTRUMENT: &str = "instrument";

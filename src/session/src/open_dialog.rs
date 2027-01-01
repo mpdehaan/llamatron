@@ -444,7 +444,7 @@ impl SetSession {
             DialogAnswer::No => self.answer_with(AnswerButton::No),
             DialogAnswer::NewFolder => self.answer_with(AnswerButton::NewFolder),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
-            DialogAnswer::Choose => self.open_pattern_in_window(),
+            DialogAnswer::Choose => self.take_pattern_in_window(),
         };
         self.stop_sound_trial_left(reply)
     }

@@ -57,6 +57,8 @@ pub fn type_lock<O: HasSettings, C>(object: &O, _around: &C) -> Option<&'static 
 impl TrackType {
     /// The kinds a track added among the drum tracks may be, in the order its question lists them.
     pub const DRUM_KINDS: [TrackType; 2] = [TrackType::Drum, TrackType::Kit];
+    /// The kinds whose patterns are drawn on a piano roll.
+    pub const ON_ROLL: [TrackType; 2] = [TrackType::Normal, TrackType::Drum];
 
     /// The tracks the drum tracks' `+`, or the melodic tracks', adds, as a sentence names them: "drum" for both drum
     /// kinds, "melodic".

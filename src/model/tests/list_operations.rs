@@ -33,7 +33,6 @@ use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_model::objects::track::SOLO;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
 use llamatron_strings::text::messages::{
     MSG_CLIPS_COUNTED, MSG_COPIED_TO, MSG_DELETE_PATTERN_TITLE, MSG_DELETE_QUESTION, MSG_USED_IN,
@@ -263,9 +262,8 @@ fn clip_of_two_patterns() -> Option<(Setlist, ArrangePlace)> {
     let cell = ArrangePlace::Cell { scene, track };
     let chosen = vec![Answer::Name(RIFF.to_string())];
     apply(&mut set, &ADD_CLIP, arranged(cell), chosen).ok()?;
-    let existing =
-        vec![Answer::Word(MSG_EXISTING_PATTERN_CHOICE), Answer::Name(SECOND_RIFF.to_string())];
-    apply(&mut set, &ADD_TO_CLIP, arranged(cell), existing).ok()?;
+    let second = vec![Answer::Name(SECOND_RIFF.to_string())];
+    apply(&mut set, &ADD_TO_CLIP, arranged(cell), second).ok()?;
     Some((set, cell))
 }
 

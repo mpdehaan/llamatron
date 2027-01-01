@@ -18,8 +18,7 @@ a clip left with no pattern is deleted. Deleting a group deletes every pattern i
 it. An empty group is saved with the set until a pattern joins it, and a group
 whose last pattern leaves it goes away.
 
-A pattern made on Arrange or on a clip's page goes in a group named after its
-track. A drum pattern is made on Arrange, from a drum track's empty cell.
+A drum pattern is made on Arrange, from a drum track's empty cell.
 
 ## Pattern Page
 

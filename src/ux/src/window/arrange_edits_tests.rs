@@ -16,13 +16,15 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
-use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PASTE_TRACK_AMONG_ITS_KIND};
+use llamatron_strings::text::messages::MSG_PASTE_TRACK_AMONG_ITS_KIND;
 use llamatron_strings::text::names::MSG_DISPLAY_NAME;
+use llamatron_strings::text::window::MSG_NEW_PATTERN_BUTTON;
 use llamatron_strings::{fill, named};
 
 use super::*;
 use crate::testing::constants::{
-    COPY_KEY, CUT_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, PASTE_KEY, RENAMED_SCENE, RENAMED_TRACK,
+    ADD_KEY, COPY_KEY, CUT_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, PASTE_KEY, RENAMED_SCENE,
+    RENAMED_TRACK, UNDO_KEY,
 };
 use crate::testing::{box_input, press_keys, UiDescriptionReader};
 
@@ -31,8 +33,8 @@ const INSERT_KEY: Key = Key::Character('i');
 const MUTE_KEY: Key = Key::Character('m');
 const RENAME_KEY: Key = Key::Character('n');
 const SOLO_KEY: Key = Key::Character('s');
-/// The keys that put a new blank pattern in an empty cell: ENTER asks the clip's pattern, a new one first.
-pub(super) const BLANK_PATTERN_KEYS: [Key; 2] = [Key::Enter, Key::Enter];
+/// The keys that put a new blank pattern in an empty cell: ENTER asks the clip's pattern, and Ctrl+N makes a new one.
+pub(super) const BLANK_PATTERN_KEYS: [Key; 2] = [Key::Enter, ADD_KEY];
 
 const RENAMED_CLIP: &str = "a renamed clip";
 const RENAMED_SONG: &str = "a renamed song";
@@ -386,33 +388,29 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
 }
 
 #[test]
-fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_one_and_opens_it() {
-    let mut window = wizard_window();
-    let before = set(&window);
+fn enter_or_a_click_on_an_empty_cell_offers_the_patterns_of_its_tracks_kind_or_a_new_one() {
+    let window = wizard_window();
     let (track, _, empty) = clip_and_empty_cell(&window);
     let patterns = patterns_for_track(window.session.document.scope(), track);
     let place = cell(&window, empty, track);
-    put(&mut window, place);
-    press_keys(&mut window, &[Key::Enter]);
-    let rows = [vec![MSG_NEW_PATTERN_CHOICE.to_string()], patterns.clone()].concat();
-    assert_eq!(picker_rows(&window), rows);
-    press_keys(&mut window, &[Key::Down, Key::Enter]);
-    let clip = song(&window).scenes()[empty].clip_slot(track).cloned();
-    assert_eq!(clip.map(|clip| clip.pattern_names()), Some(vec![patterns[0].clone()]));
-    undo_to(&mut window, &before);
-    let place = cell(&window, empty, track);
-    put(&mut window, place);
-    press_keys(&mut window, &BLANK_PATTERN_KEYS);
-    assert!(has_clip(&window, empty, track));
-    let is_clip = matches!(window.page_address(), PageAddress::Clip { .. });
-    assert!(is_clip, "the new clip's page opens");
-    window.show_arrange();
-    undo_to(&mut window, &before);
-    let place = cell(&window, empty, track);
-    put(&mut window, place.clone());
     let mut reader = UiDescriptionReader::of(window);
+    let before = reader.saved_set();
     reader.click_place(&place, UiClickCount::Single);
-    assert_eq!(picker_rows(reader.window()), rows, "a click where the cursor is asks it too");
+    reader.press(Key::Enter);
+    assert_eq!(reader.tiles(), patterns, "ENTER");
+    reader.take_tile(&patterns[0]);
+    assert!(reader.is_on_arrange(), "a pattern chosen opens no page");
+    let clip = song(reader.window()).scenes()[empty].clip_slot(track).cloned();
+    assert_eq!(clip.map(|clip| clip.pattern_names()), Some(vec![patterns[0].clone()]));
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.saved_set(), before, "one undo");
+
+    reader.click_place(&place, UiClickCount::Single);
+    assert_eq!(reader.tiles().len(), patterns.len(), "a click where the cursor is");
+    reader.click_titled_tile(MSG_NEW_PATTERN_BUTTON, UiClickCount::Double);
+    assert!(has_clip(reader.window(), empty, track));
+    let is_clip = matches!(reader.window().page_address(), PageAddress::Clip { .. });
+    assert!(is_clip, "the new pattern opens");
 }
 
 #[test]

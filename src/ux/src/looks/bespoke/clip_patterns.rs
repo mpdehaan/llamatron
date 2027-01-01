@@ -17,7 +17,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_PATTERN, MSG_WINDOW_PATTERN
 use llamatron_strings::{fill, named};
 
 use crate::description::details::UiFieldDescription;
-use crate::description::pattern_row::{UiAddingButton, UiPatternRow, UiPlacedPattern};
+use crate::description::pattern_row::{UiPatternRow, UiPlacedPattern, UiTitledButton};
 use crate::looks::details::{row_fields, UiDetailsNumbers};
 
 /// None on a page that shows no row of patterns. A pattern picked up is where the keys took it.
@@ -44,7 +44,7 @@ pub(super) fn pattern_row(
         patterns.push(UiPlacedPattern { target, row: Some(row), name, is_chosen, count });
     }
     let title = MSG_WINDOW_ADD_PATTERN.to_string();
-    let adding = UiAddingButton { target: numbers.target(), title };
+    let adding = UiTitledButton { target: numbers.target(), title };
     let label = MSG_WINDOW_PATTERN_LIST.to_string();
     Some(UiPatternRow { label, patterns, adding })
 }

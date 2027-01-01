@@ -4,6 +4,8 @@
 //! An operation: an edit of the set declared beside the object it changes, with the question it asks of what it acts
 //! on and the change it makes once answered.
 
+use std::fmt;
+
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -16,6 +18,7 @@ use crate::addresses::sound_resets::SoundReset;
 use crate::addresses::{InstrumentRef, PatternRef, SongRef};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
+use crate::commands::pattern_choice::{PatternChoice, PatternChoosing};
 use crate::commands::pending_object::SharedPending;
 use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
@@ -111,9 +114,10 @@ enum Prompting {
 }
 
 /// An operation: the title of the command it is, none for an edit a key makes on a cell of a page's drawing, which is
-/// no command; what it asks; and its change.
+/// no command; the pattern of the set it asks for first, where it asks for one; what it asks; and its change.
 pub struct Operation {
     pub title: Option<&'static str>,
+    choosing: Option<PatternChoosing>,
     prompting: Prompting,
     change: Change,
 }
@@ -133,15 +137,36 @@ impl Request {
     }
 }
 
+impl PartialEq for Operation {
+    fn eq(&self, other: &Operation) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl fmt::Debug for Operation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.title, formatter)
+    }
+}
+
 impl Operation {
+    const fn new(title: Option<&'static str>, prompting: Prompting, change: Change) -> Operation {
+        Operation { title, choosing: None, prompting, change }
+    }
+
     /// An operation applied at once, asking nothing.
     pub const fn immediate(title: &'static str, change: Change) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Nothing, change }
+        Operation::new(Some(title), Prompting::Nothing, change)
     }
 
     /// An operation asking a dialog once, applied with its answer.
     pub const fn asks_once(title: &'static str, dialog: Asking, change: Change) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Once(dialog), change }
+        Operation::new(Some(title), Prompting::Once(dialog), change)
+    }
+
+    /// The operation asking first for a pattern of the set, which is then its first answer.
+    pub const fn choosing_pattern(self, choosing: PatternChoosing) -> Operation {
+        Operation { choosing: Some(choosing), ..self }
     }
 
     /// An operation asking its dialogs one after another, each depending on the answers before.
@@ -150,23 +175,32 @@ impl Operation {
         next_dialog: NextDialog,
         change: Change,
     ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Each(next_dialog), change }
+        Operation::new(Some(title), Prompting::Each(next_dialog), change)
     }
 
     /// An operation asking a setting of its target exactly as the setting's field asks it, and storing the answer as
     /// the field stores it.
     pub const fn asks_field(title: &'static str, setting: SettingId) -> Operation {
-        Operation {
-            title: Some(title),
-            prompting: Prompting::Field,
-            change: Change::Field(setting),
-        }
+        Operation::new(Some(title), Prompting::Field, Change::Field(setting))
     }
 
     /// An edit a page's own input makes, such as a key on a cell of its drawing or a step dialog's choice: no command,
     /// so it has no title, and applied at once.
     pub const fn on_cell(change: Applying) -> Operation {
-        Operation { title: None, prompting: Prompting::Nothing, change: Change::Edit(change) }
+        Operation::new(None, Prompting::Nothing, Change::Edit(change))
+    }
+
+    /// The choice of a pattern asked before anything else of a request; none once it is made, and for an operation that
+    /// asks for none.
+    pub fn pattern_choice(
+        &self,
+        scope: ReadScope<'_>,
+        request: &Request,
+    ) -> Result<Option<PatternChoice>, Refused> {
+        match self.choosing {
+            Some(choosing) if request.answers.is_empty() => choosing(scope, &request.target),
+            _ => Ok(None),
+        }
     }
 
     /// The dialog asked next of a request; none once the operation can be applied. An operation asking once asks

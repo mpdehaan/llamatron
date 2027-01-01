@@ -112,12 +112,13 @@ impl ChoiceRow {
     }
 }
 
-/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by the
-/// key it stores, none for the choice that leaves the setting out.
+/// An answer to a dialog: a word of a fixed set, a name, a new pattern in a group or in none, a whole number, a text as
+/// typed, YES, or a field's choice by the key it stores, none for the choice that leaves the setting out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Word(&'static str),
     Name(String),
+    NewPattern(Option<String>),
     Number(i64),
     Text(String),
     Yes,

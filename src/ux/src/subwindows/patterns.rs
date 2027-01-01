@@ -2,30 +2,30 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window of the set's patterns described on the glass: the list that sorts them, the box that searches them, a tile
-//! for each pattern of the row chosen, and the facts of the one under the cursor; and the place of it under the pointer.
+//! for each pattern of the row chosen, and where the one under the cursor is used; and the place of it under the
+//! pointer.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_model::pages::pattern_lists::{pattern_facts, pattern_uses, PatternListView};
+use llamatron_model::pages::pattern_lists::{pattern_uses, PatternListView};
 use llamatron_session::patterns_window::{
     PatternsPlace, PatternsSpot, PatternsWindow, ShownPatterns, SEARCH_LIMIT,
 };
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::PageName;
+use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::window::{
     ActionTitle, MSG_ADD_GROUP_ROW, MSG_NEW_PATTERN_BUTTON, MSG_PATTERNS_COUNTED,
-    MSG_PATTERNS_SHOWN, MSG_WINDOW_FILTER_PLACEHOLDER,
+    MSG_WINDOW_FILTER_PLACEHOLDER,
 };
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiBoxButton;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::pattern_row::UiAddingButton;
-use crate::description::patterns::{UiPatternFacts, UiPatternTile, UiPatternsPart};
+use crate::description::pattern_row::UiTitledButton;
+use crate::description::patterns::{UiPatternTile, UiPatternsPart};
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::lights::UiLightId;
 use crate::window::input::{UiClickCount, UiPointerPress};
@@ -34,21 +34,20 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// The light of the tile whose pattern is listened to. Arrange's lights are numbered from 1.
 pub const LISTENED_LIGHT: UiLightId = UiLightId(0);
 
-/// The places of the window that are neither a row of its list nor a tile, each at its own number in their range.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum UiSinglePlace {
-    Views,
-    AddGroup = PatternListView::ALL.len() as isize,
-    NewPattern,
-}
+/// The place of the row that adds a group in the range of the buttons over the list, after them.
+const ADD_GROUP_PLACE: usize = PatternListView::ALL.len();
 
 /// The target at a place in a range of targets.
 fn target_at(range: UiTargetRange, at: usize) -> UiTargetId {
     UiTargetId(range.first() + u32::try_from(at).unwrap_or_default())
 }
 
-fn single_target(place: UiSinglePlace) -> UiTargetId {
-    target_at(UiTargetRange::PatternsPlaces, place as usize)
+fn view_target(view: usize) -> UiTargetId {
+    target_at(UiTargetRange::PatternsPlaces, view)
+}
+
+fn add_group_target() -> UiTargetId {
+    target_at(UiTargetRange::PatternsPlaces, ADD_GROUP_PLACE)
 }
 
 pub(crate) fn row_target(row: usize) -> UiTargetId {
@@ -67,42 +66,37 @@ pub fn patterns_subwindow(
     buttons: Vec<UiBarButton>,
 ) -> UiSubwindowDescription {
     let shown = window.shown(document);
+    let title = shown.choice.as_ref().map_or(PageName::PATTERNS, |choice| &choice.title);
+    let titled_tile = |place: PatternsPlace, title: &str| {
+        let target = tile_target(shown.index_of(&place)?);
+        Some(UiTitledButton { target, title: title.to_string() })
+    };
     let part = UiPatternsPart {
         views: view_buttons(window.view()),
-        add_group: window
-            .has_add_group_row()
-            .then(|| adding_button(UiSinglePlace::AddGroup, MSG_ADD_GROUP_ROW)),
+        add_group: window.has_add_group_row().then(|| UiTitledButton {
+            target: add_group_target(),
+            title: MSG_ADD_GROUP_ROW.to_string(),
+        }),
         search_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
         has_search_keys: shown.place == PatternsPlace::Search,
-        heading: named(
-            MSG_PATTERNS_SHOWN,
-            &[
-                (fill::NAME, shown.rows[shown.chosen].title.as_str().into()),
-                (fill::PATTERNS, counted(shown.names().len(), MSG_PATTERNS_COUNTED).into()),
-            ],
-        ),
+        count: counted(shown.count(), MSG_PATTERNS_COUNTED),
+        no_pattern: titled_tile(PatternsPlace::NoPattern, MSG_NONE_SHOWN),
         tiles: tiles(&shown, document, listened),
-        new_pattern: window
-            .has_new_pattern_tile()
-            .then(|| adding_button(UiSinglePlace::NewPattern, MSG_NEW_PATTERN_BUTTON)),
+        new_pattern: titled_tile(PatternsPlace::NewPattern, MSG_NEW_PATTERN_BUTTON),
         play_hint: ActionTitle::LISTEN.to_string(),
-        facts: facts(&shown, document),
+        uses: uses(&shown, document),
         cursor: cursor(window, &shown),
     };
     let look = UiPageDescription::List(list(&shown));
-    UiSubwindowDescription::settings_window(PageName::PATTERNS, look)
+    UiSubwindowDescription::settings_window(title, look)
         .with_buttons(buttons)
         .with_text_box(Some(search_box(window)))
         .with_patterns(part)
 }
 
-fn adding_button(place: UiSinglePlace, title: &str) -> UiAddingButton {
-    UiAddingButton { target: single_target(place), title: title.to_string() }
-}
-
 fn view_buttons(chosen: PatternListView) -> Vec<UiBoxButton> {
     let button = |(at, view): (usize, PatternListView)| UiBoxButton {
-        target: target_at(UiTargetRange::PatternsPlaces, UiSinglePlace::Views as usize + at),
+        target: view_target(at),
         section: None,
         icon: None,
         label: view.label().to_string(),
@@ -137,35 +131,25 @@ fn search_box(window: &PatternsWindow) -> UiTextBox {
 
 fn tiles(shown: &ShownPatterns, document: &Document, listened: Option<&str>) -> Vec<UiPatternTile> {
     let setlist = document.setlist();
-    let tile = |(at, name): (usize, &String)| {
+    let tile = |at: usize| {
+        let name = shown.pattern_at(at)?;
         Some(UiPatternTile {
             target: tile_target(at),
             play: target_at(UiTargetRange::PatternPlays, at),
             rename: target_at(UiTargetRange::PatternNames, at),
-            name: name.clone(),
+            name: name.to_string(),
             icon: setlist.pattern(name)?.get(&TRACK_TYPE).icon(),
             light: (listened == Some(name)).then_some(LISTENED_LIGHT),
         })
     };
-    shown.names().iter().enumerate().filter_map(tile).collect()
+    (0..shown.tiles.len()).filter_map(tile).collect()
 }
 
-fn facts(shown: &ShownPatterns, document: &Document) -> UiPatternFacts {
-    let of_pattern = match &shown.place {
-        PatternsPlace::Pattern(name) => {
-            pattern_facts(document.setlist(), name).map(|facts| (name, facts))
-        }
-        _ => None,
-    };
-    match of_pattern {
-        Some((name, facts)) => {
-            UiPatternFacts { name: name.clone(), facts, uses: pattern_uses(document.scope(), name) }
-        }
-        None => UiPatternFacts {
-            name: shown.rows[shown.chosen].title.clone(),
-            facts: counted(shown.names().len(), MSG_PATTERNS_COUNTED),
-            uses: String::new(),
-        },
+/// Where the pattern under the cursor is used; empty with the cursor on any other place.
+fn uses(shown: &ShownPatterns, document: &Document) -> String {
+    match &shown.place {
+        PatternsPlace::Pattern(name) => pattern_uses(document.scope(), name),
+        _ => String::new(),
     }
 }
 
@@ -173,12 +157,12 @@ fn facts(shown: &ShownPatterns, document: &Document) -> UiPatternFacts {
 fn cursor(window: &PatternsWindow, shown: &ShownPatterns) -> Option<UiTargetId> {
     match &shown.place {
         PatternsPlace::Views => {
-            let at = PatternListView::ALL.iter().position(|view| *view == window.view())?;
-            Some(target_at(UiTargetRange::PatternsPlaces, UiSinglePlace::Views as usize + at))
+            PatternListView::ALL.iter().position(|view| *view == window.view()).map(view_target)
         }
-        PatternsPlace::AddGroup => Some(single_target(UiSinglePlace::AddGroup)),
-        PatternsPlace::NewPattern => Some(single_target(UiSinglePlace::NewPattern)),
-        PatternsPlace::Pattern(_) => shown.cursor_tile().map(tile_target),
+        PatternsPlace::AddGroup => Some(add_group_target()),
+        PatternsPlace::NoPattern | PatternsPlace::Pattern(_) | PatternsPlace::NewPattern => {
+            shown.cursor_tile().map(tile_target)
+        }
         PatternsPlace::Row | PatternsPlace::Search => None,
     }
 }
@@ -198,22 +182,16 @@ pub fn patterns_spot(press: &UiPointerPress) -> Option<PatternsSpot> {
         return of_click(PatternsSpot::Row(row), PatternsSpot::OpenRow(row));
     }
     if let Some(tile) = at(UiTargetRange::PatternTiles) {
-        return of_click(PatternsSpot::Pattern(tile), PatternsSpot::OpenPattern(tile));
+        return of_click(PatternsSpot::Tile(tile), PatternsSpot::TakeTile(tile));
     }
     if let Some(tile) = at(UiTargetRange::PatternNames) {
-        return of_click(PatternsSpot::Pattern(tile), PatternsSpot::RenamePattern(tile));
+        return of_click(PatternsSpot::Tile(tile), PatternsSpot::RenameTile(tile));
     }
     if let Some(tile) = at(UiTargetRange::PatternPlays) {
         let is_single = press.clicks == UiClickCount::Single;
-        return is_single.then_some(PatternsSpot::HearPattern(tile));
+        return is_single.then_some(PatternsSpot::HearTile(tile));
     }
     let place = at(UiTargetRange::PatternsPlaces)?;
-    if let Some(view) = PatternListView::ALL.get(place) {
-        return Some(PatternsSpot::View(*view));
-    }
-    let spots = [
-        (UiSinglePlace::AddGroup, PatternsSpot::AddGroup),
-        (UiSinglePlace::NewPattern, PatternsSpot::NewPattern),
-    ];
-    spots.into_iter().find(|(single, _)| *single as usize == place).map(|(_, spot)| spot)
+    let view = PatternListView::ALL.get(place).copied().map(PatternsSpot::View);
+    view.or_else(|| (place == ADD_GROUP_PLACE).then_some(PatternsSpot::AddGroup))
 }

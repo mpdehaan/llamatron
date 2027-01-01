@@ -7,6 +7,7 @@
 use std::sync::LazyLock;
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
@@ -24,7 +25,8 @@ use llamatron_model::objects::setlist::pattern_groups::{
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::ADD_CLIP;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
-use llamatron_model::pages::pattern_lists::PatternListView;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::pattern_lists::{pattern_uses, PatternListView};
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_NAME_RESERVED;
 use llamatron_strings::text::fill;
@@ -32,7 +34,7 @@ use llamatron_strings::text::window::{
     MSG_PATTERNS_IN_OTHER_SONGS, MSG_PATTERNS_NOT_USED, MSG_WINDOW_UNGROUPED,
 };
 
-use crate::list_operations::{add_pattern, first_cell};
+use crate::list_operations::{add_pattern, add_track, first_cell};
 
 pub(crate) const SONG: &str = "a song";
 /// The global settings every test's scope reads, as they start.
@@ -159,7 +161,8 @@ fn two_grouped_patterns() -> Option<Setlist> {
 /// The patterns that the row of a title shows in a view of a song's list.
 fn listed_patterns(set: &Setlist, song: &str, view: PatternListView, title: &str) -> Vec<String> {
     let names = set.names_of(SetSectionWords::PATTERNS);
-    let rows = ReadScope::new(set, &GLOBAL, song).map(|scope| view.rows(scope, &names));
+    let scope = ReadScope::new(set, &GLOBAL, song);
+    let rows = scope.map(|scope| view.rows(scope, &names, TrackType::ALL));
     let mut rows = rows.into_iter().flatten();
     rows.find(|row| row.title == title).map(|row| row.names).unwrap_or_default()
 }
@@ -186,6 +189,33 @@ fn the_patterns_are_listed_by_their_groups_and_by_the_tracks_that_play_them() {
     ];
     for (song, view, title, names) in cases {
         assert_eq!(listed_patterns(&set, song, *view, title), *names, "{title} of {song}");
+    }
+}
+
+#[test]
+fn where_a_pattern_is_used_counts_its_clips_and_names_each_scene_once() {
+    let mut set = one_song_set().expect("a set of one song");
+    for name in [RIFF, SECOND_RIFF] {
+        add_pattern(&mut set, name).expect("a pattern");
+    }
+    let (scene, first) = first_cell(&set).expect("the first cell");
+    let second = add_track(&mut set, TrackType::Normal).expect("a second track");
+    for track in [first, second] {
+        let place = ArrangePlace::Cell { scene, track };
+        let chosen = vec![Answer::Name(RIFF.to_string())];
+        apply(&mut set, &ADD_CLIP, Target::Arranged { place, is_playing: false }, chosen)
+            .expect("a clip");
+    }
+    let typed = vec![Answer::Text(SECOND_SONG.to_string())];
+    apply(&mut set, &NEW_SONG, Target::Song, typed).expect("a second song");
+    let cases = [
+        (SONG, RIFF, "Used in 2 clips in scene-1"),
+        (SECOND_SONG, RIFF, "Used in 2 clips in scene-1 of a song"),
+        (SONG, SECOND_RIFF, "Not used in any clip"),
+    ];
+    for (song, name, expected) in cases {
+        let scope = ReadScope::new(&set, &GLOBAL, song).expect("the song");
+        assert_eq!(pattern_uses(scope, name), expected, "{name} seen from {song}");
     }
 }
 

@@ -16,7 +16,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::labels::{PageName, MSG_EXISTING_PATTERN_CHOICE};
+use llamatron_strings::labels::PageName;
 use llamatron_strings::text::window::MSG_ALL_PATTERNS;
 
 use crate::description::details::UiFieldDescription;
@@ -347,8 +347,7 @@ fn prepared() -> (UiDescriptionReader, String, String) {
         reader.click_cell(track, NEXT_SCENE, UiClickCount::Double);
         for other in unplayed(reader.window()).iter().take(PATTERNS_PLAYED - 1) {
             reader.press(ADD_KEY);
-            reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
-            reader.click_subwindow_row(other);
+            reader.take_tile(other);
         }
     }
     go_to_arrange(&mut reader);

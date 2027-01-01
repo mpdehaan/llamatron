@@ -24,7 +24,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
-    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
+    PageName, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON, MSG_REPEAT_LABEL,
 };
 use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::window::{
@@ -458,9 +458,8 @@ fn the_keys_list_names_the_keys_that_move_a_clips_pattern() {
     let mut clip = UiDescriptionReader::new();
     clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     clip.press(ADD_KEY);
-    clip.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE);
-    let offered = clip.subwindow_rows();
-    clip.click_subwindow_row(offered.first().expect("the set has another pattern"));
+    let offered = clip.tiles();
+    clip.take_tile(offered.first().expect("the set has another pattern"));
     let is_listed = |reader: &mut UiDescriptionReader, title: &str| {
         let listed = keys_listed(reader);
         reader.press(Key::Escape);

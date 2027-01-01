@@ -60,8 +60,8 @@ use crate::description::list::{
     UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowButton, UiRowTint,
 };
 use crate::description::page::{UiPageCursor, UiPageDescription};
-use crate::description::pattern_row::{UiAddingButton, UiPatternRow, UiPlacedPattern};
-use crate::description::patterns::{UiPatternFacts, UiPatternTile, UiPatternsPart};
+use crate::description::pattern_row::{UiPatternRow, UiPlacedPattern, UiTitledButton};
+use crate::description::patterns::{UiPatternTile, UiPatternsPart};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::{
     UiDropdownAnchor, UiDropdownFoot, UiFileLine, UiFilesPart, UiSearchLine, UiShownFolder,
@@ -94,7 +94,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 155] = [
+const DECLARATIONS: [fn(&Config) -> String; 154] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -148,7 +148,6 @@ const DECLARATIONS: [fn(&Config) -> String; 155] = [
     UiFileLine::decl,
     UiPatternsPart::decl,
     UiPatternTile::decl,
-    UiPatternFacts::decl,
     UiDropdownAnchor::decl,
     UiDropdownFoot::decl,
     UiTextBox::decl,
@@ -187,7 +186,7 @@ const DECLARATIONS: [fn(&Config) -> String; 155] = [
     UiPlacedButton::decl,
     UiPatternRow::decl,
     UiPlacedPattern::decl,
-    UiAddingButton::decl,
+    UiTitledButton::decl,
     TabTile::decl,
     TilePlace::decl,
     UiTabBoxMeasure::decl,

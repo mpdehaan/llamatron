@@ -37,7 +37,7 @@ pub fn describe_tile_drag(drag: &Drag, shown: &ShownPatterns) -> UiDragDescripti
         Carried::Item { name, .. } => name.as_str(),
         _ => "",
     };
-    let from = shown.names().iter().position(|each| each == name).map(tile_target);
+    let from = shown.tile_of(name).map(tile_target);
     let group_target = |place: &DragPlace| {
         let DragPlace::PatternGroup(group) = place else { return None };
         let filter = PatternFilter::Group(group.clone());

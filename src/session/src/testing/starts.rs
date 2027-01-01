@@ -16,15 +16,13 @@ use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::ADD_TRACK;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_playback::realtime::test_clock::TestClock;
-use llamatron_strings::labels::MSG_NEW_PATTERN_SOURCE_CHOICE;
-use llamatron_strings::messages::MSG_NEW_PATTERN_CHOICE;
 
 use crate::history::HistoryDirection;
 use crate::navigation::focus::Focus;
 use crate::navigation::page_address::PageAddress;
 use crate::set_session::SetSession;
 use crate::testing::constants::{
-    BASS, CHORUS, DRUM_TRACK, EFFECT, EFFECTS, LEAD, MULTITAP, SECOND_SCENE, SOLO, TUNE,
+    BASS, CHORUS, DRUM_GROUP, DRUM_TRACK, EFFECT, EFFECTS, LEAD, MULTITAP, SECOND_SCENE, SOLO, TUNE,
 };
 use crate::testing::places::{effect_owner, scene_id, track_id};
 
@@ -71,25 +69,26 @@ impl CaseStart {
 }
 
 /// The set every case starts from: scene-1 to scene-3; the melodic tracks main1 and main2 and the kit drum1; main1's
-/// clips, of pattern-1, bass and lead on scene-1 and of pattern-1 on scene-2; the kit's clip of drum1-1 on scene-1; the
-/// pattern solo, which no clip plays; groove-1 and scale-1; and an effect in each of the first two slots of main1's
-/// instrument.
+/// clips, of pattern-1, bass and lead on scene-1 and of pattern-1 on scene-2; the kit's clip of drum1-1, a pattern of the
+/// group drum1, on scene-1; the pattern solo, which no clip plays; groove-1 and scale-1; and an effect in each of the
+/// first two slots of main1's instrument.
 fn tests_set() -> Option<Document> {
     let mut session = SetSession::new(Document::new_set().ok()?);
     let cell = |track, scene| {
         let place = ArrangePlace::Cell { scene: scene_id(scene)?, track: track_id(track)? };
         Some(Target::Arranged { place, is_playing: false })
     };
-    let new_pattern = Answer::Word(MSG_NEW_PATTERN_SOURCE_CHOICE);
     let text = |name: &str| Answer::Text(name.to_string());
     let edits: Vec<(&'static Operation, Target, Vec<Answer>)> = vec![
         (&INSERT_SCENE, Target::NewScene { after: None }, Vec::new()),
         (&INSERT_SCENE, Target::NewScene { after: None }, Vec::new()),
         (&ADD_TRACK, Target::NewTrack { after: None, is_drums: false }, Vec::new()),
-        (&ADD_TO_CLIP, cell(1, 1)?, vec![new_pattern.clone(), text(BASS)]),
-        (&ADD_TO_CLIP, cell(1, 1)?, vec![new_pattern, text(LEAD)]),
+        (&ADD_PATTERN, Target::Song, vec![text(BASS)]),
+        (&ADD_PATTERN, Target::Song, vec![text(LEAD)]),
+        (&ADD_TO_CLIP, cell(1, 1)?, vec![Answer::Name(BASS.to_string())]),
+        (&ADD_TO_CLIP, cell(1, 1)?, vec![Answer::Name(LEAD.to_string())]),
         (&ADD_CLIP, cell(1, SECOND_SCENE)?, vec![Answer::Name(TUNE.to_string())]),
-        (&ADD_CLIP, cell(DRUM_TRACK, 1)?, vec![Answer::Word(MSG_NEW_PATTERN_CHOICE)]),
+        (&ADD_CLIP, cell(DRUM_TRACK, 1)?, vec![Answer::NewPattern(Some(DRUM_GROUP.to_string()))]),
         (&ADD_PATTERN, Target::Song, vec![text(SOLO)]),
         (&ADD_GROOVE, Target::Song, Vec::new()),
     ];

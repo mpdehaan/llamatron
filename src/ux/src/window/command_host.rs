@@ -124,7 +124,8 @@ impl CommandHost for UiWindow {
                 self.open_or_close_settings_window(is_open, SetSession::open_songs_window);
             }
             Modal::Patterns => {
-                let is_open = self.session.patterns_window().is_some();
+                let window = self.session.patterns_window();
+                let is_open = window.is_some_and(|window| !window.is_to_choose());
                 self.open_or_close_settings_window(is_open, SetSession::open_patterns_window);
             }
             Modal::KeyswitchMap => self.session.open_or_close_keyswitch_map(),

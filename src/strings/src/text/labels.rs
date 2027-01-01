@@ -51,9 +51,6 @@ pub const MSG_REPEAT_LABEL: &str = "Repeat";
 pub const MSG_PATTERNS_LABEL: &str = "Patterns";
 /// How many times in a row a clip plays one of its patterns.
 pub const MSG_COUNT_LABEL: &str = "Count";
-pub const MSG_ADD_PATTERN_TITLE: &str = "Add Pattern";
-pub const MSG_EXISTING_PATTERN_CHOICE: &str = "Choose an existing pattern";
-pub const MSG_NEW_PATTERN_SOURCE_CHOICE: &str = "New pattern";
 pub const MSG_LOOP_LABEL: &str = "Loop";
 pub const MSG_STEP_ORDER_LABEL: &str = "Step order";
 pub const MSG_WORDS_LABEL: &str = "Words";

@@ -10,8 +10,9 @@ use serde_json::Value;
 
 use crate::constants::{
     DOWN, ESCAPE, KIT_PATTERN, LEAST_SIZE, MELODIC_PATTERN, PART_OF_PATTERN_NAMES, PATTERNS_KEY,
-    RIGHT,
+    RIGHT, TUNE_TRACK,
 };
+use crate::details::double_click_cell;
 use crate::pattern_in_use::open_pattern;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
@@ -35,6 +36,10 @@ fn search(tour: &mut UiTour, text: &str) {
 }
 
 pub(crate) fn the_window_of_the_patterns_is_used_at_both_sizes(tour: &mut UiTour) {
+    double_click_cell(tour, TUNE_TRACK);
+    size_of_window(tour, "the patterns for a clip");
+    tour.name_look("the window that chooses a clip's pattern");
+    tour.press(&[ESCAPE]);
     for pattern in [MELODIC_PATTERN, KIT_PATTERN] {
         open_pattern(tour, pattern);
         tour.walk_page(&format!("Patterns {pattern}"));

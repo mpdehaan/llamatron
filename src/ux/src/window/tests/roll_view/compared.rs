@@ -56,9 +56,14 @@ fn set_with_spare() -> Document {
 fn on_tune_compared() -> UiDescriptionReader {
     let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
     reader.resize_glass(WIDE_ROOM);
-    choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, SPARE);
+    compare_with(&mut reader, SPARE);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE);
     reader
+}
+
+fn compare_with(reader: &mut UiDescriptionReader, name: &str) {
+    reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
+    reader.take_tile(name);
 }
 
 /// The notes drawn behind the pattern's own.
@@ -66,29 +71,33 @@ fn behind(reader: &UiDescriptionReader) -> BTreeSet<UiShownNote> {
     roll(reader).notes(Role::NoteBehind)
 }
 
-/// Compare with starts on none. ENTER and a click each open the list of the set's patterns by name, none first, without
-/// the one shown and without kits'. It is searched by typing (15).
+/// Compare with starts on none. ENTER and a click each open the window of the patterns with none first and the set's other
+/// patterns by name, without kits'. A search narrows them, and the window opens again on the one chosen.
 #[test]
-fn compare_with_starts_on_none_and_lists_the_sets_other_patterns_with_no_kits() {
+fn compare_with_starts_on_none_and_offers_the_sets_other_patterns_with_no_kits() {
     let mut reader = on_clips_roll(test_document(), TUNES, VERSE);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
     assert!(behind(&reader).is_empty());
     reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
-    assert_eq!(reader.subwindow_rows(), CHOICES, "a click opens the list");
+    assert_eq!(reader.tiles(), CHOICES, "a click opens the window");
+    reader.arrow_to(Key::Right, CHOICES[0]);
+    reader.arrow_to(Key::Left, MSG_NONE_SHOWN);
     reader.press(Key::Escape);
     reader.press(Key::Enter);
-    assert_eq!(reader.subwindow_rows(), CHOICES, "so does ENTER");
+    assert_eq!(reader.tiles(), CHOICES, "so does ENTER");
 
     let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
     reader.click(MSG_COMPARE_WITH_LABEL, UiClickCount::Single);
-    assert_eq!(reader.subwindow_rows().len(), CHOICES.len() + 1);
-    assert!(reader.search_line().is_some(), "ten choices or more are searched");
-    for letter in SPARE_LETTERS.chars() {
-        reader.press(Key::Character(letter));
-    }
-    assert_eq!(reader.subwindow_rows(), [SPARE], "typing narrows the list");
+    assert_eq!(reader.tiles().len(), CHOICES.len() + 1);
+    reader.type_in_box(SPARE_LETTERS);
+    assert_eq!(reader.tiles(), [SPARE], "typing narrows the patterns");
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "ENTER chooses what is left");
+    reader.press(Key::Enter);
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), SPARE, "ENTER on its tile chooses it");
+    reader.press(Key::Enter);
+    assert_eq!(reader.tile_under_cursor(), Some(SPARE), "the window opens on it");
+    reader.click_titled_tile(MSG_NONE_SHOWN, UiClickCount::Double);
+    assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), MSG_NONE_SHOWN);
 }
 
 /// The other pattern's notes are drawn where they sound, though its steps are longer and a note is of another scale: one
@@ -120,7 +129,7 @@ fn a_shorter_pattern_is_drawn_once_and_the_end_of_a_longer_one_is_not_drawn() {
     let last = behind(&reader).into_iter().map(|(_, _, last)| last).max();
     assert_eq!(last, Some(SPARE_DRAWN[0].2), "once");
     let mut reader = on_clips_roll(set_with_bass_of_a_bar(), BASS, VERSE);
-    choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, VERSE_TUNE);
+    compare_with(&mut reader, VERSE_TUNE);
     assert_eq!(roll(&reader).steps().len(), BAR_OF_EIGHTHS, "the pattern is no longer than it was");
     reader.resize_glass(TALL_ROOM);
     reader.scroll_rows(ROWS_OVER_THE_TUNE);
@@ -161,7 +170,7 @@ fn the_notes_behind_take_no_click_no_drag_and_no_key_and_are_not_heard() {
         let mut reader = UiDescriptionReader::of(window_on(set_with_spare()));
         reader.open_pattern(VERSE_TUNE);
         if let Some(name) = compared {
-            choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, name);
+            compare_with(&mut reader, name);
         }
         reader.listened_notes()
     };
@@ -181,7 +190,7 @@ fn the_pattern_compared_lasts_while_the_set_is_open_and_is_no_change_of_the_set(
     let mut reader = on_clips_roll(set_with_spare(), TUNES, VERSE);
     let exported_before = exported(&mut reader, COMPARED_EXPORT_FOLDER);
     let before = (reader.has_unsaved_changes(), reader.saved_set());
-    choose_in(&mut reader, MSG_COMPARE_WITH_LABEL, SPARE);
+    compare_with(&mut reader, SPARE);
     assert_eq!((reader.has_unsaved_changes(), reader.saved_set()), before, "no change");
     assert_eq!(
         exported(&mut reader, COMPARED_EXPORT_FOLDER),

@@ -16,7 +16,7 @@ use crate::window::targets::UiTargetId;
 pub struct UiPatternRow {
     pub label: String,
     pub patterns: Vec<UiPlacedPattern>,
-    pub adding: UiAddingButton,
+    pub adding: UiTitledButton,
 }
 
 /// A pattern at its place in the row, with how many times it plays there.
@@ -32,10 +32,9 @@ pub struct UiPlacedPattern {
     pub count: UiFieldDescription,
 }
 
-/// The button at the end of the row that adds a pattern to it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct UiAddingButton {
+pub struct UiTitledButton {
     pub target: UiTargetId,
     pub title: String,
 }

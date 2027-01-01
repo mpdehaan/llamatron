@@ -42,7 +42,9 @@ impl UiWindow {
         match keys_in {
             KeyScope::Dialog => match self.session.dialog()? {
                 OpenDialog::Songs(_) => Some(UiAdding::Song),
-                OpenDialog::Patterns(_) => Some(UiAdding::Pattern),
+                OpenDialog::Patterns(_) => {
+                    self.adds_pattern_in_window().then_some(UiAdding::Pattern)
+                }
                 _ => None,
             },
             KeyScope::Page if *self.page_address() == PageAddress::Arrange => {
@@ -55,6 +57,12 @@ impl UiWindow {
             }
             KeyScope::CarriedRow => None,
         }
+    }
+
+    /// Whether the window of the patterns is open and a pattern can be added in it.
+    pub(super) fn adds_pattern_in_window(&self) -> bool {
+        let window = self.session.patterns_window();
+        window.is_some_and(|window| window.can_add(&self.session.document))
     }
 
     /// The command that adds where Arrange's cursor is; none on the corner.

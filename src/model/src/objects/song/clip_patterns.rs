@@ -8,20 +8,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{
-    MSG_ADD_PATTERN_TITLE, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
-};
-use llamatron_strings::text::messages::{
-    MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PATTERN_FOR_CLIP_TITLE,
-};
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, named};
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::ClipRef;
-use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
+use crate::commands::dialog::Answer;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::pattern_choice::pattern_for_clip;
 use crate::fields::field_edits::copy_values_above;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::clip_pattern::{ClipPattern, PATTERN};
@@ -36,15 +31,15 @@ use crate::objects::song::clipboard::{pattern_kind_refused, ArrangePlace};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::lists::ListRowId;
 
-/// Add clip (ENTER on an empty cell): the clip's pattern chosen, a new blank one first, then those of the track's kind;
-/// a new pattern's page then opened.
+/// Add clip (ENTER on an empty cell): a clip of the pattern chosen or of a new one, whose page is then opened.
 pub static ADD_CLIP: Operation =
-    Operation::asks_once(ActionTitle::ADD_CLIP, clip_pattern_choice, Change::Edit(add_clip));
+    Operation::immediate(ActionTitle::ADD_CLIP, Change::Edit(add_clip))
+        .choosing_pattern(pattern_for_clip);
 
-/// Add pattern, on a clip's page: whether an existing pattern or a new one, then the pattern chosen or the new one's
-/// name; the cursor then on its row of the clip's list.
+/// Add pattern, on a clip's page: the pattern chosen or a new one, last in the clip's list, the cursor then on its row.
 pub static ADD_TO_CLIP: Operation =
-    Operation::asks_each(ActionTitle::ADD_PATTERN, added_pattern_prompt, Change::Edit(add_to_clip));
+    Operation::immediate(ActionTitle::ADD_PATTERN, Change::Edit(add_to_clip))
+        .choosing_pattern(pattern_for_clip);
 
 /// A pattern dragged onto a place of Arrange, the pattern given as the answer: a clip playing it where the cell is
 /// empty, else the cell's clip plays it alone; on a `+` a new track of the pattern's kind, on the row that adds a scene
@@ -104,7 +99,7 @@ impl ClipRow {
 }
 
 /// The cell a request acts on: its scene and its track.
-fn cell(target: &Target) -> Option<(SceneId, TrackId)> {
+pub(crate) fn cell(target: &Target) -> Option<(SceneId, TrackId)> {
     match target {
         Target::Arranged { place: ArrangePlace::Cell { scene, track }, .. } => {
             Some((*scene, *track))
@@ -277,21 +272,7 @@ fn placed_cell(scope: &EditScope<'_>, target: &Target) -> Option<(usize, TrackId
     Some((scope.read_scope()?.song().scene_index(scene)?, track))
 }
 
-/// The clip's pattern to choose: a new blank one first, then each of the track's kind.
-fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    let Some((_, track)) = cell(target) else { return Ok(None) };
-    let new = ChoiceRow::new(
-        vec![MSG_NEW_PATTERN_CHOICE.to_string()],
-        Answer::Word(MSG_NEW_PATTERN_CHOICE),
-    );
-    let named = patterns_for_track(scope, track)
-        .into_iter()
-        .map(|name| ChoiceRow::new(vec![name.clone()], Answer::Name(name)));
-    let rows = std::iter::once(new).chain(named).collect();
-    Ok(Some(Dialog::choice(MSG_PATTERN_FOR_CLIP_TITLE, rows)))
-}
-
-/// A clip of the pattern chosen put in the cell, or of a new blank one, whose page is then opened.
+/// A clip of the pattern chosen put in the cell, or of a new one, whose page is then opened.
 fn add_clip(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -300,62 +281,37 @@ fn add_clip(
     let Some((index, track)) = placed_cell(scope, &request.target) else {
         return Ok(Outcome::default());
     };
-    match request.answers.first() {
-        Some(Answer::Name(pattern)) => {
-            put_new_clip(scope, index, track, pattern)?;
-            Ok(Outcome::default())
-        }
-        Some(_) => {
-            put_blank_clip(scope, index, track)?;
-            let opened =
-                cell(&request.target).map(|(scene, track)| FocusAfter::ClipPage { scene, track });
-            Ok(opened.map_or_else(Outcome::default, Outcome::at))
-        }
-        None => Ok(Outcome::default()),
-    }
+    let Some(pattern) = chosen_pattern(scope, request, track)? else {
+        return Ok(Outcome::default());
+    };
+    put_new_clip(scope, index, track, &pattern)?;
+    let is_new = matches!(request.answers.first(), Some(Answer::NewPattern(_)));
+    let opened = cell(&request.target).filter(|_| is_new);
+    let opened = opened.map(|(scene, track)| FocusAfter::ClipPage { scene, track });
+    Ok(opened.map_or_else(Outcome::default, Outcome::at))
 }
 
-/// Puts a clip of a new blank pattern in a cell, by its scene's place: the pattern named from the track and grouped by
-/// it, as long as a bar of the song, of the track's kind.
-fn put_blank_clip(scope: &mut EditScope<'_>, index: usize, track: TrackId) -> Result<(), Refused> {
-    let Some(read) = scope.read_scope() else { return Ok(()) };
-    let group = read.song().track_own_name(track);
-    let kind = read.song().track_type(track);
-    let name = read.setlist().new_name(SetSectionWords::PATTERNS, &group);
-    add_new_pattern(scope, &name, Some(&group), kind)?;
-    put_new_clip(scope, index, track, &name)
-}
-
-/// First whether the pattern is an existing one or new; then the existing ones of the track's kind to choose from, or
-/// the new one's name asked, a name made from the track's first.
-fn added_pattern_prompt(
-    scope: ReadScope<'_>,
+/// The pattern that a request's first answer names, or a new blank one added to the set in the group it says: named from
+/// the track, as long as a bar of the song and of the track's kind.
+fn chosen_pattern(
+    scope: &mut EditScope<'_>,
     request: &Request,
-) -> Result<Option<Dialog>, Refused> {
-    let Some((_, track)) = cell(&request.target) else { return Ok(None) };
-    Ok(match request.answers.as_slice() {
-        [] => {
-            let words = [MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE];
-            Some(Dialog::of_words(MSG_ADD_PATTERN_TITLE, words))
-        }
-        [Answer::Word(MSG_EXISTING_PATTERN_CHOICE)] => {
-            let rows = patterns_for_track(scope, track)
-                .into_iter()
-                .map(|name| ChoiceRow::new(vec![name.clone()], Answer::Name(name)));
-            Some(Dialog::choice(MSG_ADD_PATTERN_TITLE, rows.collect()))
-        }
-        [Answer::Word(_)] => {
-            let word = scope.song().track_own_name(track);
-            let first_text = scope.setlist().new_name(SetSectionWords::PATTERNS, &word);
-            let title = MSG_NEW_PATTERN_PROMPT.to_string();
-            Some(Dialog::text_input(title, first_text, Check::Name))
-        }
-        _ => None,
-    })
+    track: TrackId,
+) -> Result<Option<String>, Refused> {
+    let group = match request.answers.first() {
+        Some(Answer::Name(name)) => return Ok(Some(name.clone())),
+        Some(Answer::NewPattern(group)) => group.as_deref(),
+        _ => return Ok(None),
+    };
+    let Some(read) = scope.read_scope() else { return Ok(None) };
+    let kind = read.song().track_type(track);
+    let track_name = read.song().track_own_name(track);
+    let name = read.setlist().new_name(SetSectionWords::PATTERNS, &track_name);
+    add_new_pattern(scope, &name, group, kind)?;
+    Ok(Some(name))
 }
 
-/// The pattern chosen added to the clip's list, or a new blank one of the name typed, of the kind of the clip's first
-/// pattern; the cursor then on its row.
+/// The pattern chosen, or a new one, added to the clip's list; the cursor then on its row.
 fn add_to_clip(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -366,19 +322,8 @@ fn add_to_clip(
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     let mut entries = clip_patterns(read, index, track);
-    let name = match request.answers.as_slice() {
-        [_, Answer::Name(name)] => name.clone(),
-        [_, Answer::Text(typed)] => {
-            let name = typed.trim().to_string();
-            let first =
-                entries.first().and_then(|first| read.setlist().pattern(&first.get(&PATTERN)));
-            let Some(first) = first else { return Ok(Outcome::default()) };
-            let kind = first.get(&TRACK_TYPE);
-            let group = read.song().track_own_name(track);
-            add_new_pattern(scope, &name, Some(&group), kind)?;
-            name
-        }
-        _ => return Ok(Outcome::default()),
+    let Some(name) = chosen_pattern(scope, request, track)? else {
+        return Ok(Outcome::default());
     };
     entries.push(ClipPattern::new(&name)?);
     let outcome = on_row(&entries, entries.len() - 1);

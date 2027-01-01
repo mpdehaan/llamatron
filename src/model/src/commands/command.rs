@@ -12,7 +12,9 @@ use llamatron_strings::text::labels::{
     self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN};
+use llamatron_strings::text::window::{
+    ActionTitle, MSG_USE_PATTERN, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN,
+};
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::systems::HAS_EXTERNAL_MIDI;
 
@@ -580,8 +582,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 118] = [
     (
         Command::OpenPattern,
         everywhere(MSG_WINDOW_KEYS_OPEN, None, &Answer(Choose))
-            .when(ShownWhen(Fact::OnListedPattern))
-            .in_dialog_when(Fact::OnListedPattern),
+            .when(ShownWhen(Fact::CanTakePattern))
+            .in_dialog_when(Fact::CanTakePattern)
+            .titled_when(Fact::ChoosingPattern, MSG_USE_PATTERN),
     ),
     (
         Command::ScalesMode,
@@ -1143,7 +1146,7 @@ fn listen(context: &CommandContext) -> Availability {
 }
 
 fn patterns(context: &CommandContext) -> Availability {
-    Availability::active_if(context.has(Fact::PatternsOpen))
+    Availability::active_if(context.has(Fact::BrowsingPatterns))
 }
 
 /// The Keyswitch map's availability: shown where the page has a sound of its own to map.

@@ -12,4 +12,5 @@ pub mod dialog;
 pub mod menus;
 pub mod operation;
 pub mod outcome;
+pub mod pattern_choice;
 pub mod pending_object;

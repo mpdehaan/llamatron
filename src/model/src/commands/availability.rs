@@ -46,8 +46,9 @@ pub enum Fact {
     HelpOpen,
     /// A window that lists the set's items of a kind, which the lists' commands edit there.
     ListWindowOpen,
-    PatternsOpen,
-    OnListedPattern,
+    BrowsingPatterns,
+    ChoosingPattern,
+    CanTakePattern,
     KeyswitchMapOpen,
     DialogListens,
     DialogAsks,
@@ -199,7 +200,7 @@ impl Fact {
         matches!(
             self,
             Fact::ListWindowOpen
-                | Fact::OnListedPattern
+                | Fact::CanTakePattern
                 | Fact::CanAddGroup
                 | Fact::OnGroupHeading
                 | Fact::DialogListens

@@ -6,21 +6,21 @@
 
 use llamatron_model::constants::tabs;
 use llamatron_strings::marks::{MSG_MORE_ABOVE, MSG_MORE_BELOW};
-use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::synths::MSG_OSCILLATORS_TAB;
 use llamatron_ux::testing::constants::TEST_TRACK;
 use llamatron_ux::testing::live_pages::details;
 use llamatron_ux::testing::roll::UiPatternGridShown;
 use llamatron_ux::window::UiWindow;
 
-use crate::constants::{ADD, ARRANGE_KEY, ENTER, ESCAPE, LEAST_SIZE};
+use crate::constants::{ADD, ARRANGE_KEY, ESCAPE, LEAST_SIZE};
 use crate::details::open_tests_clip;
 use crate::lists::close_list;
+use crate::pattern_in_use::take_pattern;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
-/// How many patterns are added to the clip's own.
-const PATTERNS_ADDED: usize = 3;
+/// The patterns added to the clip's own.
+const PATTERNS_ADDED: [&str; 3] = ["bounce-2", "pushes-2", "stabs-3"];
 const SPEECH: &str = "Speech";
 /// The page in the names of the pictures.
 const CLIPS_PAGE: &str = "a clip's page";
@@ -66,10 +66,9 @@ pub(crate) fn every_box_shows_whole_under_the_notes(tour: &mut UiTour, page: &st
 pub(crate) fn a_clips_page_shows_whole_at_both_sizes(tour: &mut UiTour) {
     close_list(tour);
     open_tests_clip(tour);
-    for _ in 0..PATTERNS_ADDED {
+    for pattern in PATTERNS_ADDED {
         tour.press(&[ADD]);
-        tour.click(MSG_EXISTING_PATTERN_CHOICE);
-        tour.press(&[ENTER]);
+        take_pattern(tour, pattern);
     }
     show_at_both_sizes(tour, CLIPS_PAGE);
     tour.at_least_size(|tour| every_box_shows_whole_under_the_notes(tour, CLIPS_PAGE));

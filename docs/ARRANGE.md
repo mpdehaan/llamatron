@@ -127,7 +127,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name | `Ctrl+X` | Cuts the scene. Press `Ctrl+V` on another scene's name to paste it. |
 | A scene's name | `Bksp` | Deletes the scene. If it has clips, a dialog asks first and says how many. |
 | The row after the scenes | `ENTER` or `Ctrl+N` | Adds a scene at the end |
-| An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
+| An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen in the window Patterns, or of a new blank pattern, which then opens |
 | A clip | `ENTER` or `J` | Opens the clip page, in the notes of its first pattern |
 | A clip | `N` | Renames this clip alone. With an empty name it shows the name of its pattern again. |
 | A clip | `Ctrl+C` | Copies the clip. Press `Ctrl+V` on another cell to paste it there. |

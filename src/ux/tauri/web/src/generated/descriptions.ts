@@ -116,11 +116,19 @@ export type UiPatternsPart = {
 /**
  * The buttons that choose what sorts the rows of the list.
  */
-views: Array<UiBoxButton>, add_group: UiAddingButton | null, search_placeholder: string, has_search_keys: boolean, 
+views: Array<UiBoxButton>, add_group: UiTitledButton | null, search_placeholder: string, has_search_keys: boolean, 
 /**
- * The row chosen and how many patterns it shows, beside the search box.
+ * How many patterns the row chosen shows, beside the search box.
  */
-heading: string, tiles: Array<UiPatternTile>, new_pattern: UiAddingButton | null, play_hint: string, facts: UiPatternFacts, 
+count: string, 
+/**
+ * The tile that chooses no pattern, before the others.
+ */
+no_pattern: UiTitledButton | null, tiles: Array<UiPatternTile>, new_pattern: UiTitledButton | null, play_hint: string, 
+/**
+ * Where the pattern under the cursor is used; empty with the cursor on any other place.
+ */
+uses: string, 
 /**
  * What the cursor is on, but for a row of the list and the search box.
  */
@@ -130,7 +138,6 @@ export type UiPatternTile = { target: UiTargetId, play: UiTargetId, rename: UiTa
  * Its light while the pattern is listened to; none while it is not.
  */
 light: UiLightId | null, };
-export type UiPatternFacts = { name: string, facts: string, uses: string, };
 export type UiDropdownAnchor = { "kind": "Target", target: UiTargetId, } | { "kind": "DrawingCursor", target: UiTargetId, };
 export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "DrawingCursor", } as const;
 export type UiDropdownFoot = { text: string, widest_cells: number, };
@@ -184,9 +191,9 @@ export type UiTabRow = { labels: Array<UiTabLabel>, };
 export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, tile?: TabTile, type_field?: UiFieldDescription, settings?: UiTileSettings, };
 export type UiTileSettings = { columns: Array<UiColumnDescription>, buttons: Array<UiPlacedButton>, };
 export type UiPlacedButton = { target: UiTargetId, button: UiBarButton, };
-export type UiPatternRow = { label: string, patterns: Array<UiPlacedPattern>, adding: UiAddingButton, };
+export type UiPatternRow = { label: string, patterns: Array<UiPlacedPattern>, adding: UiTitledButton, };
 export type UiPlacedPattern = { target: UiTargetId, name: string, is_chosen: boolean, count: UiFieldDescription, };
-export type UiAddingButton = { target: UiTargetId, title: string, };
+export type UiTitledButton = { target: UiTargetId, title: string, };
 export type TabTile = { place: TilePlace, title: string, detail: string, panel_detail: string | null, tabs_across: number, label: string | null, label_detail: string | null, part: string | null, name: string | null, level_percent: number, is_unused: boolean, is_empty: boolean, is_count: boolean, short_title: string, has_settings: boolean, };
 export type TilePlace = { row: number, column: number, rows: number, columns: number, };
 export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
