@@ -181,8 +181,9 @@
   --folder-date-cells: 16;
   --folder-size-cells: 6;
   --question-width: calc(640px * var(--glass-scale));
-  /* The window of the patterns: its list and a row of it, its search box, and the least width of a tile with the room
-     round it. */
+  /* The window of the patterns: the room over it and under it together, its list and a row of it, its search box, and the
+     least width of a tile with the room round it. */
+  --patterns-window-room: 225px;
   --pattern-list-width: calc(205px * var(--glass-scale));
   --pattern-row-line: round(calc(26px * var(--glass-scale)), 1px);
   --pattern-search-width: calc(240px * var(--glass-scale));
@@ -296,6 +297,7 @@
      between the glass's parts ends from the glass's edge or from the line across it. */
   --gap: 8px;
   --case-margin: 25px;
+  --window-glass-width: calc(100vw - 2 * var(--case-margin));
   --part-line-inset: 10px;
   /* The top bar: the room over its buttons and under them; its buttons, which touch, their icons, and the gap between two
      groups; and the set's file name's frame and the song's button, each one width, of whole pixels, so that nothing
@@ -371,6 +373,8 @@
   --artwork-label-inset: calc(var(--page-artwork-width) * 12 / 300);
   /* The scroll mark's block, standing across its track (LCD.8). */
   --scroll-block-width: 6px;
+  /* The least room between a dialog and the window's edges: the case, and the glass's own margin inside it. */
+  --subwindow-inset: calc(var(--case-margin) + var(--glass-padding));
   /* The padding of a dropdown, touching the thing it opened from. */
   --dropdown-padding: var(--gap);
   /* The circuit board under the glass, seen while the box turns on and off: its colors and contrast almost as drawn; the

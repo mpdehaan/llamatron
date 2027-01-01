@@ -10,9 +10,9 @@
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / var(--pattern-list-width) minmax(0, 1fr);
   gap: var(--gap) calc(1.5 * var(--gap));
-  width: min(95%, 1400px);
+  width: min(calc(0.95 * var(--window-glass-width)), 1400px);
   max-width: none;
-  height: min(calc(100% - 2 * var(--gap)), 800px);
+  height: min(calc(100% - var(--patterns-window-room)), 800px);
 }
 
 .patterns-window > .subwindow-head {

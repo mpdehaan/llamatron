@@ -581,21 +581,10 @@ function hasSameMiddle(one: DOMRect, other: DOMRect): boolean {
   return Math.abs(across) * HALF < 1 && Math.abs(down) * HALF < 1;
 }
 
-/** The page's part of the glass over the legend at the foot of the page shown. */
-function roomOverLegend(): DOMRect | null {
-  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
-  const legend = [...document.querySelectorAll(`.${GLASS_STACK} > .glass > ${PAGE_LEGEND}`)].at(-1);
-  if (!stack || !legend) {
-    return null;
-  }
-  return new DOMRect(stack.left, stack.top, stack.width, legend.getBoundingClientRect().top - stack.top);
-}
-
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it is where it belongs: a
  * dropdown just below or just above the thing it opened from, less than that thing's height away, lined up with it, and
- * at least as wide; a dialog inside the page's room over the legend, its middle at the room's. None where no subwindow
- * is open. */
+ * at least as wide; a dialog inside the window's glass, its middle at the glass's. None where no subwindow is open. */
 export function subwindow(): SubwindowShown | null {
   const frame = subwindowUnderKeys();
   if (!frame) {
@@ -607,8 +596,8 @@ export function subwindow(): SubwindowShown | null {
   const shown = { rows, width: box.width, height: box.height, cut: dialogTabsWhole() };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
-    const room = roomOverLegend();
-    const isCentered = !!room && isInside(box, room) && hasSameMiddle(box, room);
+    const glass = document.querySelector(`.${WINDOW_GLASS}`)?.getBoundingClientRect();
+    const isCentered = !!glass && isInside(box, glass) && hasSameMiddle(box, glass);
     const isInPlace = isCentered && !frame.dataset.anchor && !!frame.closest(`.${SHADE}`);
     return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isInPlace, ...shown };
   }

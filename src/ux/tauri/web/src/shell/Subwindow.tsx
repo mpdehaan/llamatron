@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog drawn on the glass, centered on the page, as a text screen draws a box, so that the window
+// A subwindow: a dialog drawn on the glass, centered on the window, as a text screen draws a box, so that the window
 // stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
 // buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the X in its upper right corner
 // where it has one; a window of settings is a dialog with that X alone, whose name is in its title bar;
@@ -17,7 +17,6 @@ import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
   type UiDropdownFoot,
-  type UiLegendDescription,
   UiPageDescriptionLooks,
   type UiSearchLine,
   type UiSubwindowDescription,
@@ -37,7 +36,6 @@ import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 import { DialogBox } from './DialogBox';
 import { FolderPart, QuestionPart } from './FilesPart';
-import { LegendUnderDialog } from './Legend';
 import { PatternsPart } from './PatternsPart';
 import { colorOver, frontColor } from './glassColor';
 
@@ -75,15 +73,13 @@ type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindo
 /** What is open, and the color of the glass that it opened over. */
 type UiSubwindowShown = { subwindow: UiSubwindowDescription | null; glassColor: GlassColor };
 
-/** What the page gives a dialog over it: the legend at the page's foot, the pictures of the patterns, by their names,
- * and the drag under way. */
+/** What the page gives a dialog over it: the pictures of the patterns, by their names, and the drag under way. */
 type UiGivenByPage = {
-  legend: UiLegendDescription | null;
   pictures: Record<string, ClipPicture>;
   drag: UiDragDescription | null;
 };
 
-/** The dialog open, and the question asked over it where one is, each over the page's legend. */
+/** The dialog open, and the question asked over it where one is. */
 export function Subwindow({ subwindow, glassColor, ...given }: UiSubwindowShown & UiGivenByPage) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
@@ -98,13 +94,7 @@ export function Subwindow({ subwindow, glassColor, ...given }: UiSubwindowShown 
 }
 
 /** A dialog on the glass around it. */
-function Dialog({
-  dialog,
-  color,
-  legend,
-  pictures,
-  drag,
-}: { dialog: UiOpenDialog; color: GlassColor } & UiGivenByPage) {
+function Dialog({ dialog, color, pictures, drag }: { dialog: UiOpenDialog; color: GlassColor } & UiGivenByPage) {
   const shade = [SHADE, dialog.dropdown && UNDER_DROPDOWN, dialog.is_alone && ALONE].filter(Boolean).join(' ');
   const style = STYLE_CLASSES[dialog.style];
   return (
@@ -122,14 +112,13 @@ function Dialog({
         <Body dialog={dialog} pictures={pictures} drag={drag} />
         {dialog.buttons.length > 0 && <ButtonBar buttons={dialog.buttons} cursor={dialog.button_cursor} />}
       </div>
-      <LegendUnderDialog legend={legend} />
     </div>
   );
 }
 
 /** What a dialog shows from its title to its buttons: its tabs, its look and its box, or what one about files or about
  * patterns does. */
-function Body({ dialog, pictures, drag }: { dialog: UiOpenDialog } & Omit<UiGivenByPage, 'legend'>) {
+function Body({ dialog, pictures, drag }: { dialog: UiOpenDialog } & UiGivenByPage) {
   const { files, patterns, look, text_box: box, question } = dialog;
   const isUnderQuestion = question !== undefined;
   if (files?.folder) {

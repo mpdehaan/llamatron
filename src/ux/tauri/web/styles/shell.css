@@ -148,20 +148,11 @@ body {
 }
 
 /* The page's glass round a dialog, left as it is, a click on which closes the dialog; over the page's fine lines, as the
-   dialog on it has its own. Its rows are the page's (glass.css), the room of the page's legend at its foot, so that the
-   dialog is centered over the legend. */
+   dialog on it has its own. */
 .subwindow-shade {
   position: absolute;
   inset: 0;
   z-index: 4;
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-  padding-bottom: var(--page-foot-room);
-}
-
-.legend-under-dialog {
-  padding-inline: var(--chevron-margin);
-  visibility: hidden;
 }
 
 /* Round a window of settings a click reaches what it is on, which does its own work as the window closes. */
@@ -183,17 +174,19 @@ body {
   pointer-events: auto;
 }
 
-/* Every dialog is a box centered on the page, with a box's outline and shadow, in the color of the glass that what is
-   behind it does not have (glassColor.ts), with a band of that color around its outline where its kind has one. Its
-   room at its left and right is three of the glass's cells (2478 B), and eight in the wide style, Help's (3098). */
+/* Every dialog is a box centered on the program's whole window, with a box's outline and shadow, in the color of the
+   glass that what is behind it does not have (glassColor.ts), with a band of that color around its outline where its
+   kind has one. Its room at its left and right is three of the glass's cells, and eight in the wide style, Help's. */
 .subwindow {
   --subwindow-side: max(calc(3 * var(--glass-cell)), var(--chevron-margin));
   --subwindow-band: 0px;
-  position: relative;
-  place-self: center;
+  position: fixed;
+  inset: 0;
   width: fit-content;
-  max-width: min(90%, 1200px);
-  max-height: calc(100% - 2 * var(--gap));
+  height: fit-content;
+  margin: auto;
+  max-width: min(calc(0.9 * var(--window-glass-width)), 1200px);
+  max-height: calc(100% - 2 * var(--subwindow-inset));
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -237,7 +230,7 @@ body {
 .settings-window {
   --subwindow-band: var(--window-band);
 
-  max-width: min(95%, 1200px);
+  max-width: min(calc(0.95 * var(--window-glass-width)), 1200px);
   box-shadow: 0 0 0 var(--subwindow-band) var(--glass-backlight);
 }
 
